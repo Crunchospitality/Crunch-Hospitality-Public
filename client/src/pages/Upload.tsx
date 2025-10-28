@@ -1,0 +1,167 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { ChevronLeft, Sparkles } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import DocumentUploadZone from "@/components/DocumentUploadZone";
+import StepIndicator from "@/components/StepIndicator";
+
+export default function Upload() {
+  const [, setLocation] = useLocation();
+  const [accountName, setAccountName] = useState("");
+  const [step, setStep] = useState(1);
+  const [foodMenu, setFoodMenu] = useState<FileList | null>(null);
+  const [cocktailMenu, setCocktailMenu] = useState<FileList | null>(null);
+  const [additionalDocs, setAdditionalDocs] = useState<FileList | null>(null);
+
+  const handleGenerate = () => {
+    console.log('Generating pitch summary...', { accountName, foodMenu, cocktailMenu, additionalDocs });
+    setLocation('/summary');
+  };
+
+  const canProceed = accountName.trim() !== "" && (foodMenu || cocktailMenu);
+
+  return (
+    <div className="flex flex-col h-screen pb-16">
+      <header className="bg-card border-b border-border p-4 sticky top-0 z-10">
+        <div className="flex items-center gap-3 mb-4">
+          <Link href="/">
+            <Button variant="ghost" size="icon" data-testid="button-back">
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-xl font-bold" data-testid="text-page-title">New Visit</h1>
+            <p className="text-sm text-muted-foreground">Upload client menus</p>
+          </div>
+        </div>
+
+        <StepIndicator
+          currentStep={step}
+          totalSteps={3}
+          steps={["Account Info", "Upload Menus", "Generate"]}
+        />
+      </header>
+
+      <main className="flex-1 overflow-auto">
+        <div className="p-4 space-y-4">
+          {step === 1 && (
+            <Card className="p-6">
+              <label className="block mb-2 text-sm font-medium">Account Name</label>
+              <Input
+                type="text"
+                placeholder="Enter account name..."
+                value={accountName}
+                onChange={(e) => setAccountName(e.target.value)}
+                className="mb-4"
+                data-testid="input-account-name"
+              />
+              <Button
+                className="w-full"
+                disabled={!accountName.trim()}
+                onClick={() => setStep(2)}
+                data-testid="button-continue-step1"
+              >
+                Continue
+              </Button>
+            </Card>
+          )}
+
+          {step === 2 && (
+            <>
+              <DocumentUploadZone
+                title="Food Menu"
+                description="Upload the client's current food menu"
+                onUpload={(files) => setFoodMenu(files)}
+              />
+
+              <DocumentUploadZone
+                title="Cocktail Menu"
+                description="Upload the client's cocktail or beverage menu"
+                onUpload={(files) => setCocktailMenu(files)}
+              />
+
+              <DocumentUploadZone
+                title="Additional Documents (Optional)"
+                description="Any other relevant documents"
+                onUpload={(files) => setAdditionalDocs(files)}
+              />
+
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => setStep(1)}
+                  data-testid="button-back-step2"
+                >
+                  Back
+                </Button>
+                <Button
+                  className="flex-1"
+                  disabled={!canProceed}
+                  onClick={() => setStep(3)}
+                  data-testid="button-continue-step2"
+                >
+                  Continue
+                </Button>
+              </div>
+            </>
+          )}
+
+          {step === 3 && (
+            <Card className="p-6">
+              <div className="text-center mb-6">
+                <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                  <Sparkles className="h-8 w-8 text-primary" />
+                </div>
+                <h2 className="text-lg font-semibold mb-2">Ready to Generate</h2>
+                <p className="text-sm text-muted-foreground">
+                  We'll analyze the uploaded menus against your spirit catalog to create personalized pitch recommendations
+                </p>
+              </div>
+
+              <div className="bg-muted rounded-md p-4 mb-6 space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Account:</span>
+                  <span className="font-medium" data-testid="text-review-account">{accountName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Food Menu:</span>
+                  <span className="font-medium">{foodMenu ? '✓' : '—'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Cocktail Menu:</span>
+                  <span className="font-medium">{cocktailMenu ? '✓' : '—'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Additional Docs:</span>
+                  <span className="font-medium">{additionalDocs ? '✓' : '—'}</span>
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => setStep(2)}
+                  data-testid="button-back-step3"
+                >
+                  Back
+                </Button>
+                <Button
+                  className="flex-1"
+                  onClick={handleGenerate}
+                  data-testid="button-generate-summary"
+                >
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  Generate Pitch
+                </Button>
+              </div>
+            </Card>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
