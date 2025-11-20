@@ -66,6 +66,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { title, category } = req.body;
+      
+      if (!title) {
+        return res.status(400).json({ error: "Document title is required" });
+      }
+      
+      if (!category) {
+        return res.status(400).json({ error: "Document category is required" });
+      }
+
       const document = await storage.createCompanyDocument({
         title,
         category,
@@ -73,8 +82,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       res.json(document);
-    } catch (error) {
-      res.status(400).json({ error: "Failed to upload document" });
+    } catch (error: any) {
+      console.error("Document upload error:", error);
+      res.status(500).json({ error: error.message || "Failed to upload document" });
     }
   });
 
@@ -92,8 +102,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       await storage.deleteCompanyDocument(req.params.id);
       res.json({ success: true });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to delete document" });
+    } catch (error: any) {
+      console.error("Document delete error:", error);
+      res.status(500).json({ error: error.message || "Failed to delete document" });
     }
   });
 
