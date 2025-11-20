@@ -24,7 +24,7 @@ const upload = multer({
       cb(null, file.fieldname + "-" + uniqueSuffix + path.extname(file.originalname));
     },
   }),
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: 50 * 1024 * 1024 },
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -59,7 +59,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/company-documents", upload.single("file"), async (req, res) => {
+  app.post("/api/company-documents", (req, res, next) => {
+    upload.single("file")(req, res, (err: any) => {
+      if (err) {
+        if (err.code === "LIMIT_FILE_SIZE") {
+          return res.status(400).json({ 
+            error: "File is too large. Maximum size is 50MB." 
+          });
+        }
+        console.error("Multer error:", err);
+        return res.status(400).json({ 
+          error: err.message || "File upload failed" 
+        });
+      }
+      next();
+    });
+  }, async (req, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ error: "No file uploaded" });
