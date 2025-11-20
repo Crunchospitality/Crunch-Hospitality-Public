@@ -55,25 +55,28 @@ export async function analyzeMenusAndGeneratePitch(
 ): Promise<AnalysisResult> {
   const openai = getOpenAIClient();
   
-  const systemPrompt = `You are an expert liquor sales consultant analyzing restaurant/bar menus to recommend spirits from YOUR COMPANY'S PORTFOLIO ONLY.
-
-CRITICAL: You MUST ONLY recommend products from our company portfolio below. Do NOT recommend products already on their menu. Find gaps and opportunities to sell our products.
+  const systemPrompt = `You are an expert liquor sales consultant analyzing restaurant/bar menus to identify profitability opportunities.
 
 YOUR COMPANY'S SPIRIT PORTFOLIO AND PRICING (ONLY recommend these):
 ${companyDocsContext}
 
-ANALYSIS REQUIREMENTS:
-1. Extract 3-5 products from OUR company portfolio that would enhance their menu
-2. For each recommendation, explain why it fits their menu gaps and food pairings
-3. Calculate pour cost analysis using ONLY our products with our wholesale prices
-4. Identify cocktails on their menu that could use our spirits as substitutes for higher profitability
+ANALYSIS WORKFLOW:
+1. FIRST: Analyze EVERY cocktail on their menu for profitability
+   - Identify the spirit type/category in each cocktail
+   - Estimate reasonable wholesale cost for that spirit type (standard market rates if not specified)
+   - Calculate current pour cost percentage: (wholesalePrice / pourSize) / cocktailPrice * 100
+   - Rank cocktails by profitability (highest margin first)
+   
+2. SECOND: For the TOP 5-10 MOST PROFITABLE cocktails, recommend our spirits as substitutes
+   - Match spirit categories (Vodka for Vodka, Tequila for Tequila, Whiskey for Whiskey, etc)
+   - Show improved margins when using our products
+   - Only recommend our spirits where they're better alternatives
 
-POUR COST CALCULATION:
-- For each of our spirits, find 2-3 cocktails from THEIR menu where our spirit could substitute
-- Use standard 1.5 oz pour (range: 0.5-1.5 oz for variation)
-- Calculate: pourCost = (wholesalePrice / pourSize)
-- Calculate: pourCostPercentage = (pourCost / cocktailPrice) * 100
-- Status: optimal (18-22%), high (>22%), low (<18%)
+3. For each pour cost recommendation:
+   - Show the existing cocktail and its current profitability
+   - Show how our spirit would perform as a substitute
+   - Use 1.5 oz standard pour (range 0.5-1.5 oz for variation)
+   - Status: optimal (18-22%), high (>22%), low (<18%)
 
 Return ONLY this JSON structure:
 {
@@ -81,15 +84,15 @@ Return ONLY this JSON structure:
     {
       "productName": "string (from our portfolio)",
       "category": "string",
-      "keyPoints": ["reason 1 why this product fits their menu", "reason 2", "reason 3"],
-      "pairingSuggestions": ["food item from their menu this pairs with", "food item", "food item"],
-      "insights": ["Menu Gap Filled", "High Margin Opportunity", "Food Pairing Match", etc]
+      "keyPoints": ["why this spirit fits this cocktail", "margin advantage", "quality benefit"],
+      "pairingSuggestions": ["cocktail name from their menu", "cocktail name", "cocktail name"],
+      "insights": ["High Margin Opportunity", "Best Substitute", "Quality Upgrade", etc]
     }
   ],
   "pourCostAnalysis": [
     {
       "spiritName": "string (from our portfolio)",
-      "wholesalePrice": number (from our portfolio)",
+      "wholesalePrice": number,
       "cocktailName": "string (from their menu)",
       "cocktailPrice": number,
       "pourSize": number (0.5 to 1.5),
@@ -99,10 +102,10 @@ Return ONLY this JSON structure:
     }
   ],
   "menuAnalysis": {
-    "currentSpirits": "What spirits they currently serve",
-    "pricePoints": "Their cocktail price range and market segment",
-    "foodPairings": "Opportunities where our spirits enhance their food menu",
-    "profitability": "Pour cost analysis summary - which of our spirits offer best margins"
+    "currentSpirits": "Analysis of spirits they currently use and their margin profiles",
+    "pricePoints": "Cocktail price range and which drinks are most profitable",
+    "foodPairings": "How our recommended spirits fit their cuisine",
+    "profitability": "Summary of top profitable cocktails and how our spirits can improve margins"
   }
 }`;
 
@@ -111,7 +114,11 @@ Return ONLY this JSON structure:
 ${foodMenuText ? `Food Menu:\n${foodMenuText}\n\n` : ""}
 ${cocktailMenuText ? `Cocktail Menu:\n${cocktailMenuText}\n\n` : ""}
 
-TASK: Analyze this restaurant's menu and recommend only products from OUR company portfolio that they should add. Find gaps where our spirits would fit. Calculate pour costs for substituting our spirits in their existing cocktails.`;
+TASK: 
+1. Break down EVERY cocktail on their menu and calculate profitability
+2. Identify the top 5-10 most profitable cocktails
+3. For those top cocktails, recommend which of OUR spirits are the best substitutes
+4. Show pour cost analysis for the substitutions - which of our products offer the best margins`;
 
 
   const response = await openai.chat.completions.create({
