@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import pdfParse from "pdf-parse";
 
 let openaiClient: OpenAI | null = null;
 
@@ -120,7 +121,17 @@ Please analyze these menus and provide spirit recommendations with pour cost ana
   return JSON.parse(content) as AnalysisResult;
 }
 
-export function extractTextFromFile(buffer: Buffer, filename: string): string {
-  const text = buffer.toString("utf-8");
-  return text.slice(0, 10000);
+export async function extractTextFromFile(buffer: Buffer, filename: string): Promise<string> {
+  try {
+    if (filename.toLowerCase().endsWith('.pdf')) {
+      const data = await pdfParse(buffer);
+      return data.text.slice(0, 10000);
+    } else {
+      const text = buffer.toString("utf-8");
+      return text.slice(0, 10000);
+    }
+  } catch (error) {
+    console.error("Error extracting text from file:", error);
+    return "";
+  }
 }

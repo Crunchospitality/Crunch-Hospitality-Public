@@ -174,14 +174,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const buffer = fs.readFileSync(
             path.join(uploadsDir, foodMenuFile.filename)
           );
-          foodMenuText = extractTextFromFile(buffer, foodMenuFile.filename);
+          foodMenuText = await extractTextFromFile(buffer, foodMenuFile.filename);
         }
 
         if (cocktailMenuFile) {
           const buffer = fs.readFileSync(
             path.join(uploadsDir, cocktailMenuFile.filename)
           );
-          cocktailMenuText = extractTextFromFile(buffer, cocktailMenuFile.filename);
+          cocktailMenuText = await extractTextFromFile(buffer, cocktailMenuFile.filename);
         }
 
         const companyDocs = await storage.getCompanyDocuments();
