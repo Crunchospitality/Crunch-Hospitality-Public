@@ -198,11 +198,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
 
         const companyDocs = await storage.getCompanyDocuments();
-        const companyDocsContext = companyDocs
-          .map((doc) => `${doc.title} (${doc.category})`)
-          .join("\n");
+        let companyDocsContext = "";
+        
+        for (const doc of companyDocs) {
+          try {
+            const docFilePath = path.join(uploadsDir, doc.filename);
+            if (fs.existsSync(docFilePath)) {
+              const docBuffer = fs.readFileSync(docFilePath);
+              const docText = await extractTextFromFile(docBuffer, doc.filename);
+              companyDocsContext += `\n\n[${doc.title} - ${doc.category}]\n${docText}`;
+            }
+          } catch (docError) {
+            console.warn(`Failed to extract text from company document ${doc.filename}:`, docError);
+            companyDocsContext += `\n\n[${doc.title} - ${doc.category}]\n(Document could not be processed)`;
+          }
+        }
 
-        const fullContext = `${companyDocsContext}\n\nExample spirits from our portfolio:\n- Highland Reserve Single Malt Whisky ($45 wholesale)\n- Artisan Craft Gin ($32 wholesale)\n- Premium Añejo Tequila ($58 wholesale)\n- Classic Vodka ($22 wholesale)\n- Spiced Rum ($28 wholesale)`;
+        const fullContext = companyDocsContext || "No company documents provided. Use general spirit knowledge for recommendations.";
 
         try {
           const analysis = await analyzeMenusAndGeneratePitch(
