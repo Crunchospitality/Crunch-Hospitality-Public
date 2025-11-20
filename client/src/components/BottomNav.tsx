@@ -1,14 +1,16 @@
 import { Building2, Upload, FileText } from "lucide-react";
-import { Link, useLocation } from "wouter";
-
-const navItems = [
-  { icon: Building2, label: "Accounts", path: "/" },
-  { icon: Upload, label: "Upload", path: "/upload" },
-  { icon: FileText, label: "Documents", path: "/documents" },
-];
+import { Link, useLocation as useWouterLocation } from "wouter";
+import { useTranslation } from "@/lib/locationContext";
 
 export default function BottomNav() {
-  const [location] = useLocation();
+  const [location] = useWouterLocation();
+  const { t } = useTranslation();
+
+  const navItems = [
+    { icon: Building2, label: t("accounts"), path: "/" },
+    { icon: Upload, label: t("upload"), path: "/upload" },
+    { icon: FileText, label: t("documents"), path: "/documents" },
+  ];
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border z-50 safe-area-bottom">

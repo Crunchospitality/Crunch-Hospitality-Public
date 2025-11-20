@@ -7,13 +7,21 @@ import AccountCard from "@/components/AccountCard";
 import EmptyState from "@/components/EmptyState";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation, useTranslation } from "@/lib/locationContext";
 import type { Account } from "@shared/schema";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
+  const { location } = useLocation();
+  const { t } = useTranslation();
 
   const { data: accounts = [], isLoading } = useQuery<Account[]>({
-    queryKey: ["/api/accounts"],
+    queryKey: ["/api/accounts", location],
+    queryFn: async () => {
+      const response = await fetch(`/api/accounts?location=${location}`);
+      if (!response.ok) throw new Error("Failed to fetch accounts");
+      return response.json();
+    },
   });
 
   const filteredAccounts = accounts.filter((account) =>
@@ -21,7 +29,7 @@ export default function Home() {
   );
 
   const formatLastVisit = (date: Date | null) => {
-    if (!date) return "Never visited";
+    if (!date) return t("never");
     const now = new Date();
     const visitDate = new Date(date);
     const diffMs = now.getTime() - visitDate.getTime();
@@ -50,7 +58,7 @@ export default function Home() {
             <h1 className="text-xl font-bold" data-testid="text-app-title">
               Spirit Sales
             </h1>
-            <p className="text-sm text-muted-foreground">Your accounts</p>
+            <p className="text-sm text-muted-foreground">{t("myAccounts")}</p>
           </div>
           <div className="flex gap-2">
             <Link href="/upload">
@@ -65,7 +73,7 @@ export default function Home() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Search accounts..."
+            placeholder={`${t("accounts")}...`}
             className="pl-9"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -85,7 +93,7 @@ export default function Home() {
               <p className="text-2xl font-bold" data-testid="text-accounts-count">
                 {accounts.length}
               </p>
-              <p className="text-xs text-muted-foreground">Accounts</p>
+              <p className="text-xs text-muted-foreground">{t("accounts")}</p>
             </Card>
             <Card className="p-4">
               <div className="flex items-center gap-2 mb-1">
@@ -99,7 +107,7 @@ export default function Home() {
             </Card>
           </div>
 
-          <h2 className="font-semibold text-base mb-3">Recent Accounts</h2>
+          <h2 className="font-semibold text-base mb-3">{t("myAccounts")}</h2>
 
           {filteredAccounts.length > 0 ? (
             <div className="space-y-3">
@@ -116,9 +124,9 @@ export default function Home() {
           ) : accounts.length === 0 ? (
             <EmptyState
               icon={Plus}
-              title="No accounts yet"
-              description="Start by creating a visit for your first account"
-              actionLabel="New Visit"
+              title={t("noAccounts")}
+              description={t("noAccountsDesc")}
+              actionLabel={t("newVisit")}
               onAction={() => (window.location.href = "/upload")}
             />
           ) : (

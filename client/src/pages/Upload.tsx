@@ -3,14 +3,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { ChevronLeft, Sparkles, Loader2 } from "lucide-react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation as useWouterLocation } from "wouter";
+import { useLocation, useTranslation } from "@/lib/locationContext";
 import DocumentUploadZone from "@/components/DocumentUploadZone";
 import StepIndicator from "@/components/StepIndicator";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Upload() {
-  const [, setLocation] = useLocation();
+  const [, setWouterLocation] = useWouterLocation();
+  const { location, language } = useLocation();
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [accountName, setAccountName] = useState("");
   const [step, setStep] = useState(1);
@@ -22,6 +25,8 @@ export default function Upload() {
     mutationFn: async () => {
       const formData = new FormData();
       formData.append("accountName", accountName);
+      formData.append("location", location || "florida");
+      formData.append("language", language);
 
       if (foodMenu?.[0]) {
         formData.append("foodMenu", foodMenu[0]);
@@ -46,7 +51,7 @@ export default function Upload() {
     },
     onSuccess: (data) => {
       sessionStorage.setItem("latestVisit", JSON.stringify(data));
-      setLocation("/summary");
+      setWouterLocation("/summary");
     },
     onError: () => {
       toast({
@@ -74,16 +79,16 @@ export default function Upload() {
           </Link>
           <div>
             <h1 className="text-xl font-bold" data-testid="text-page-title">
-              New Visit
+              {t("newVisit")}
             </h1>
-            <p className="text-sm text-muted-foreground">Upload client menus</p>
+            <p className="text-sm text-muted-foreground">{t("uploadMenus")}</p>
           </div>
         </div>
 
         <StepIndicator
           currentStep={step}
           totalSteps={3}
-          steps={["Account Info", "Upload Menus", "Generate"]}
+          steps={[t("accountInfo"), t("uploadMenusStep"), t("generate")]}
         />
       </header>
 
@@ -92,11 +97,11 @@ export default function Upload() {
           {step === 1 && (
             <Card className="p-6">
               <label className="block mb-2 text-sm font-medium">
-                Account Name
+                {t("accountName")}
               </label>
               <Input
                 type="text"
-                placeholder="Enter account name..."
+                placeholder={t("enterAccountName")}
                 value={accountName}
                 onChange={(e) => setAccountName(e.target.value)}
                 className="mb-4"
@@ -108,7 +113,7 @@ export default function Upload() {
                 onClick={() => setStep(2)}
                 data-testid="button-continue-step1"
               >
-                Continue
+                {t("continue")}
               </Button>
             </Card>
           )}
