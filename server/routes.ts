@@ -1,13 +1,204 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
+import { analyzeMenusAndGeneratePitch, extractTextFromFile } from "./ai";
+import {
+  insertAccountSchema,
+  insertCompanyDocumentSchema,
+  insertVisitSchema,
+} from "@shared/schema";
+
+const uploadsDir = path.join(process.cwd(), "uploads");
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: uploadsDir,
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+      cb(null, file.fieldname + "-" + uniqueSuffix + path.extname(file.originalname));
+    },
+  }),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  app.get("/api/accounts", async (req, res) => {
+    try {
+      const accounts = await storage.getAccounts();
+      res.json(accounts);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch accounts" });
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.post("/api/accounts", async (req, res) => {
+    try {
+      const validatedData = insertAccountSchema.parse(req.body);
+      const account = await storage.createAccount(validatedData);
+      res.json(account);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid account data" });
+    }
+  });
+
+  app.get("/api/company-documents", async (req, res) => {
+    try {
+      const { category } = req.query;
+      const documents = category
+        ? await storage.getCompanyDocumentsByCategory(category as string)
+        : await storage.getCompanyDocuments();
+      res.json(documents);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch documents" });
+    }
+  });
+
+  app.post("/api/company-documents", upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+
+      const { title, category } = req.body;
+      const document = await storage.createCompanyDocument({
+        title,
+        category,
+        filename: req.file.filename,
+      });
+
+      res.json(document);
+    } catch (error) {
+      res.status(400).json({ error: "Failed to upload document" });
+    }
+  });
+
+  app.get("/api/visits", async (req, res) => {
+    try {
+      const { accountId } = req.query;
+      const visits = accountId
+        ? await storage.getVisitsByAccount(accountId as string)
+        : await storage.getVisits();
+      res.json(visits);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch visits" });
+    }
+  });
+
+  app.get("/api/visits/:id", async (req, res) => {
+    try {
+      const visit = await storage.getVisit(req.params.id);
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+
+      const recommendations = await storage.getPitchRecommendationsByVisit(visit.id);
+      const pourCostAnalysis = await storage.getPourCostAnalysisByVisit(visit.id);
+
+      res.json({ visit, recommendations, pourCostAnalysis });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch visit details" });
+    }
+  });
+
+  app.post(
+    "/api/visits/analyze",
+    upload.fields([
+      { name: "foodMenu", maxCount: 1 },
+      { name: "cocktailMenu", maxCount: 1 },
+      { name: "additionalDocs", maxCount: 1 },
+    ]),
+    async (req, res) => {
+      try {
+        const { accountName, accountId } = req.body;
+        const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+
+        const foodMenuFile = files?.foodMenu?.[0];
+        const cocktailMenuFile = files?.cocktailMenu?.[0];
+        const additionalDocsFile = files?.additionalDocs?.[0];
+
+        let foodMenuText = null;
+        let cocktailMenuText = null;
+
+        if (foodMenuFile) {
+          const buffer = fs.readFileSync(
+            path.join(uploadsDir, foodMenuFile.filename)
+          );
+          foodMenuText = extractTextFromFile(buffer, foodMenuFile.filename);
+        }
+
+        if (cocktailMenuFile) {
+          const buffer = fs.readFileSync(
+            path.join(uploadsDir, cocktailMenuFile.filename)
+          );
+          cocktailMenuText = extractTextFromFile(buffer, cocktailMenuFile.filename);
+        }
+
+        const companyDocs = await storage.getCompanyDocuments();
+        const companyDocsContext = companyDocs
+          .map((doc) => `${doc.title} (${doc.category})`)
+          .join("\n");
+
+        const fullContext = `${companyDocsContext}\n\nExample spirits from our portfolio:\n- Highland Reserve Single Malt Whisky ($45 wholesale)\n- Artisan Craft Gin ($32 wholesale)\n- Premium Añejo Tequila ($58 wholesale)\n- Classic Vodka ($22 wholesale)\n- Spiced Rum ($28 wholesale)`;
+
+        const analysis = await analyzeMenusAndGeneratePitch(
+          accountName,
+          foodMenuText,
+          cocktailMenuText,
+          fullContext
+        );
+
+        const visit = await storage.createVisit({
+          accountId: accountId || "",
+          accountName,
+          foodMenuFilename: foodMenuFile?.filename || null,
+          cocktailMenuFilename: cocktailMenuFile?.filename || null,
+          additionalDocsFilename: additionalDocsFile?.filename || null,
+          pitchSummary: JSON.stringify(analysis.menuAnalysis),
+        });
+
+        for (const rec of analysis.pitchRecommendations) {
+          await storage.createPitchRecommendation({
+            visitId: visit.id,
+            ...rec,
+          });
+        }
+
+        for (const pourCost of analysis.pourCostAnalysis) {
+          await storage.createPourCostAnalysis({
+            visitId: visit.id,
+            spiritName: pourCost.spiritName,
+            wholesalePrice: pourCost.wholesalePrice.toString(),
+            cocktailName: pourCost.cocktailName,
+            cocktailPrice: pourCost.cocktailPrice.toString(),
+            pourSize: pourCost.pourSize.toString(),
+            pourCost: pourCost.pourCost.toString(),
+            pourCostPercentage: pourCost.pourCostPercentage.toString(),
+            status: pourCost.status,
+          });
+        }
+
+        if (accountId) {
+          await storage.updateAccountLastVisit(accountId);
+        }
+
+        const recommendations = await storage.getPitchRecommendationsByVisit(
+          visit.id
+        );
+        const pourCostAnalysis = await storage.getPourCostAnalysisByVisit(visit.id);
+
+        res.json({ visit, recommendations, pourCostAnalysis });
+      } catch (error) {
+        console.error("Analysis error:", error);
+        res.status(500).json({ error: "Failed to analyze menus" });
+      }
+    }
+  );
 
   const httpServer = createServer(app);
 

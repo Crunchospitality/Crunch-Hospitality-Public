@@ -1,37 +1,164 @@
-import { type User, type InsertUser } from "@shared/schema";
+import {
+  type Account,
+  type InsertAccount,
+  type CompanyDocument,
+  type InsertCompanyDocument,
+  type Visit,
+  type InsertVisit,
+  type PitchRecommendation,
+  type InsertPitchRecommendation,
+  type PourCostAnalysis,
+  type InsertPourCostAnalysis,
+} from "@shared/schema";
 import { randomUUID } from "crypto";
 
-// modify the interface with any CRUD methods
-// you might need
-
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Accounts
+  getAccounts(): Promise<Account[]>;
+  getAccount(id: string): Promise<Account | undefined>;
+  createAccount(account: InsertAccount): Promise<Account>;
+  updateAccountLastVisit(id: string): Promise<void>;
+
+  // Company Documents
+  getCompanyDocuments(): Promise<CompanyDocument[]>;
+  getCompanyDocumentsByCategory(category: string): Promise<CompanyDocument[]>;
+  createCompanyDocument(doc: InsertCompanyDocument): Promise<CompanyDocument>;
+
+  // Visits
+  getVisits(): Promise<Visit[]>;
+  getVisitsByAccount(accountId: string): Promise<Visit[]>;
+  getVisit(id: string): Promise<Visit | undefined>;
+  createVisit(visit: InsertVisit): Promise<Visit>;
+
+  // Pitch Recommendations
+  getPitchRecommendationsByVisit(visitId: string): Promise<PitchRecommendation[]>;
+  createPitchRecommendation(recommendation: InsertPitchRecommendation): Promise<PitchRecommendation>;
+
+  // Pour Cost Analysis
+  getPourCostAnalysisByVisit(visitId: string): Promise<PourCostAnalysis[]>;
+  createPourCostAnalysis(analysis: InsertPourCostAnalysis): Promise<PourCostAnalysis>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private accounts: Map<string, Account>;
+  private companyDocuments: Map<string, CompanyDocument>;
+  private visits: Map<string, Visit>;
+  private pitchRecommendations: Map<string, PitchRecommendation>;
+  private pourCostAnalyses: Map<string, PourCostAnalysis>;
 
   constructor() {
-    this.users = new Map();
+    this.accounts = new Map();
+    this.companyDocuments = new Map();
+    this.visits = new Map();
+    this.pitchRecommendations = new Map();
+    this.pourCostAnalyses = new Map();
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getAccounts(): Promise<Account[]> {
+    return Array.from(this.accounts.values()).sort((a, b) => {
+      if (!a.lastVisit) return 1;
+      if (!b.lastVisit) return -1;
+      return new Date(b.lastVisit).getTime() - new Date(a.lastVisit).getTime();
+    });
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
+  async getAccount(id: string): Promise<Account | undefined> {
+    return this.accounts.get(id);
+  }
+
+  async createAccount(insertAccount: InsertAccount): Promise<Account> {
+    const id = randomUUID();
+    const account: Account = { ...insertAccount, id, lastVisit: null };
+    this.accounts.set(id, account);
+    return account;
+  }
+
+  async updateAccountLastVisit(id: string): Promise<void> {
+    const account = this.accounts.get(id);
+    if (account) {
+      account.lastVisit = new Date();
+      this.accounts.set(id, account);
+    }
+  }
+
+  async getCompanyDocuments(): Promise<CompanyDocument[]> {
+    return Array.from(this.companyDocuments.values()).sort(
+      (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
     );
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async getCompanyDocumentsByCategory(category: string): Promise<CompanyDocument[]> {
+    return Array.from(this.companyDocuments.values())
+      .filter((doc) => doc.category === category)
+      .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
+  }
+
+  async createCompanyDocument(insertDoc: InsertCompanyDocument): Promise<CompanyDocument> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    const doc: CompanyDocument = { ...insertDoc, id, uploadedAt: new Date() };
+    this.companyDocuments.set(id, doc);
+    return doc;
+  }
+
+  async getVisits(): Promise<Visit[]> {
+    return Array.from(this.visits.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  async getVisitsByAccount(accountId: string): Promise<Visit[]> {
+    return Array.from(this.visits.values())
+      .filter((visit) => visit.accountId === accountId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async getVisit(id: string): Promise<Visit | undefined> {
+    return this.visits.get(id);
+  }
+
+  async createVisit(insertVisit: InsertVisit): Promise<Visit> {
+    const id = randomUUID();
+    const visit: Visit = { 
+      ...insertVisit, 
+      id, 
+      createdAt: new Date(),
+      foodMenuFilename: insertVisit.foodMenuFilename ?? null,
+      cocktailMenuFilename: insertVisit.cocktailMenuFilename ?? null,
+      additionalDocsFilename: insertVisit.additionalDocsFilename ?? null,
+      pitchSummary: insertVisit.pitchSummary ?? null,
+    };
+    this.visits.set(id, visit);
+    return visit;
+  }
+
+  async getPitchRecommendationsByVisit(visitId: string): Promise<PitchRecommendation[]> {
+    return Array.from(this.pitchRecommendations.values()).filter(
+      (rec) => rec.visitId === visitId
+    );
+  }
+
+  async createPitchRecommendation(insertRec: InsertPitchRecommendation): Promise<PitchRecommendation> {
+    const id = randomUUID();
+    const recommendation: PitchRecommendation = { 
+      ...insertRec, 
+      id,
+      insights: insertRec.insights ?? null,
+    };
+    this.pitchRecommendations.set(id, recommendation);
+    return recommendation;
+  }
+
+  async getPourCostAnalysisByVisit(visitId: string): Promise<PourCostAnalysis[]> {
+    return Array.from(this.pourCostAnalyses.values()).filter(
+      (analysis) => analysis.visitId === visitId
+    );
+  }
+
+  async createPourCostAnalysis(insertAnalysis: InsertPourCostAnalysis): Promise<PourCostAnalysis> {
+    const id = randomUUID();
+    const analysis: PourCostAnalysis = { ...insertAnalysis, id };
+    this.pourCostAnalyses.set(id, analysis);
+    return analysis;
   }
 }
 

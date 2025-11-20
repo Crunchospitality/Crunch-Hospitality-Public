@@ -6,30 +6,50 @@ import { Search, Plus, FileText, TrendingUp } from "lucide-react";
 import AccountCard from "@/components/AccountCard";
 import EmptyState from "@/components/EmptyState";
 import { Link } from "wouter";
-
-//todo: remove mock functionality
-const mockAccounts = [
-  { id: 1, name: "The Grand Hotel Restaurant", type: "Fine Dining", lastVisit: "2 days ago" },
-  { id: 2, name: "Urban Cocktail Lounge", type: "Bar & Lounge", lastVisit: "1 week ago" },
-  { id: 3, name: "Riverside Bistro", type: "Casual Dining", lastVisit: "3 days ago" },
-  { id: 4, name: "Skyline Rooftop Bar", type: "Rooftop Bar", lastVisit: "5 days ago" },
-  { id: 5, name: "Coastal Seafood House", type: "Fine Dining", lastVisit: "1 week ago" },
-];
+import { useQuery } from "@tanstack/react-query";
+import type { Account } from "@shared/schema";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [accounts] = useState(mockAccounts);
 
-  const filteredAccounts = accounts.filter(account =>
+  const { data: accounts = [], isLoading } = useQuery<Account[]>({
+    queryKey: ["/api/accounts"],
+  });
+
+  const filteredAccounts = accounts.filter((account) =>
     account.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const formatLastVisit = (date: Date | null) => {
+    if (!date) return "Never visited";
+    const now = new Date();
+    const visitDate = new Date(date);
+    const diffMs = now.getTime() - visitDate.getTime();
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    if (diffDays === 0) return "Today";
+    if (diffDays === 1) return "Yesterday";
+    if (diffDays < 7) return `${diffDays} days ago`;
+    if (diffDays < 30) return `${Math.floor(diffDays / 7)} week${Math.floor(diffDays / 7) > 1 ? 's' : ''} ago`;
+    return `${Math.floor(diffDays / 30)} month${Math.floor(diffDays / 30) > 1 ? 's' : ''} ago`;
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen pb-16">
+        <p className="text-muted-foreground">Loading...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-screen pb-16">
       <header className="bg-card border-b border-border p-4 sticky top-0 z-10">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h1 className="text-xl font-bold" data-testid="text-app-title">Spirit Sales</h1>
+            <h1 className="text-xl font-bold" data-testid="text-app-title">
+              Spirit Sales
+            </h1>
             <p className="text-sm text-muted-foreground">Your accounts</p>
           </div>
           <div className="flex gap-2">
@@ -60,23 +80,27 @@ export default function Home() {
             <Card className="p-4">
               <div className="flex items-center gap-2 mb-1">
                 <TrendingUp className="h-4 w-4 text-primary" />
-                <span className="text-xs text-muted-foreground">This Week</span>
+                <span className="text-xs text-muted-foreground">Active</span>
               </div>
-              <p className="text-2xl font-bold" data-testid="text-visits-count">8</p>
-              <p className="text-xs text-muted-foreground">Visits</p>
+              <p className="text-2xl font-bold" data-testid="text-accounts-count">
+                {accounts.length}
+              </p>
+              <p className="text-xs text-muted-foreground">Accounts</p>
             </Card>
             <Card className="p-4">
               <div className="flex items-center gap-2 mb-1">
                 <FileText className="h-4 w-4 text-primary" />
-                <span className="text-xs text-muted-foreground">Active</span>
+                <span className="text-xs text-muted-foreground">Recent</span>
               </div>
-              <p className="text-2xl font-bold" data-testid="text-accounts-count">{accounts.length}</p>
-              <p className="text-xs text-muted-foreground">Accounts</p>
+              <p className="text-2xl font-bold" data-testid="text-visits-count">
+                {accounts.filter((a) => a.lastVisit).length}
+              </p>
+              <p className="text-xs text-muted-foreground">Visited</p>
             </Card>
           </div>
 
           <h2 className="font-semibold text-base mb-3">Recent Accounts</h2>
-          
+
           {filteredAccounts.length > 0 ? (
             <div className="space-y-3">
               {filteredAccounts.map((account) => (
@@ -84,11 +108,19 @@ export default function Home() {
                   key={account.id}
                   accountName={account.name}
                   accountType={account.type}
-                  lastVisit={account.lastVisit}
+                  lastVisit={formatLastVisit(account.lastVisit)}
                   onClick={() => console.log(`Clicked account: ${account.name}`)}
                 />
               ))}
             </div>
+          ) : accounts.length === 0 ? (
+            <EmptyState
+              icon={Plus}
+              title="No accounts yet"
+              description="Start by creating a visit for your first account"
+              actionLabel="New Visit"
+              onAction={() => (window.location.href = "/upload")}
+            />
           ) : (
             <EmptyState
               icon={Search}

@@ -1,0 +1,112 @@
+import OpenAI from "openai";
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
+
+interface PitchRecommendation {
+  productName: string;
+  category: string;
+  keyPoints: string[];
+  pairingSuggestions: string[];
+  insights: string[];
+}
+
+interface PourCostItem {
+  spiritName: string;
+  wholesalePrice: number;
+  cocktailName: string;
+  cocktailPrice: number;
+  pourSize: number;
+  pourCost: number;
+  pourCostPercentage: number;
+  status: "optimal" | "high" | "low";
+}
+
+interface AnalysisResult {
+  pitchRecommendations: PitchRecommendation[];
+  pourCostAnalysis: PourCostItem[];
+  menuAnalysis: {
+    currentSpirits: string;
+    pricePoints: string;
+    foodPairings: string;
+    profitability: string;
+  };
+}
+
+export async function analyzeMenusAndGeneratePitch(
+  accountName: string,
+  foodMenuText: string | null,
+  cocktailMenuText: string | null,
+  companyDocsContext: string
+): Promise<AnalysisResult> {
+  const systemPrompt = `You are an expert liquor sales consultant analyzing restaurant/bar menus to recommend spirits and provide pour cost analysis.
+
+Your company's spirit portfolio and pricing:
+${companyDocsContext}
+
+Analyze the provided menus and generate:
+1. 3-5 spirit recommendations with key talking points and pairing suggestions
+2. Pour cost analysis comparing your wholesale prices against their cocktail prices (standard pour is 1.5 oz, range 0.5-1.5 oz, target pour cost is 20% of cocktail price)
+3. Menu analysis insights
+
+Return a JSON object with this exact structure:
+{
+  "pitchRecommendations": [
+    {
+      "productName": "string",
+      "category": "string",
+      "keyPoints": ["string", "string", "string"],
+      "pairingSuggestions": ["string", "string", "string"],
+      "insights": ["Menu Gap", "High Margin", "Seasonal Match", etc]
+    }
+  ],
+  "pourCostAnalysis": [
+    {
+      "spiritName": "string",
+      "wholesalePrice": number,
+      "cocktailName": "string (from their menu)",
+      "cocktailPrice": number,
+      "pourSize": number (0.5 to 1.5),
+      "pourCost": number,
+      "pourCostPercentage": number,
+      "status": "optimal" | "high" | "low" (optimal: 18-22%, high: >22%, low: <18%)
+    }
+  ],
+  "menuAnalysis": {
+    "currentSpirits": "Brief analysis of their current spirit selection",
+    "pricePoints": "Analysis of pricing indicating market segment",
+    "foodPairings": "Food pairing opportunities based on menu",
+    "profitability": "Summary of pour cost findings and opportunities"
+  }
+}`;
+
+  const userPrompt = `Account: ${accountName}
+
+${foodMenuText ? `Food Menu:\n${foodMenuText}\n\n` : ""}
+${cocktailMenuText ? `Cocktail Menu:\n${cocktailMenuText}\n\n` : ""}
+
+Please analyze these menus and provide spirit recommendations with pour cost analysis.`;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-4o",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt },
+    ],
+    response_format: { type: "json_object" },
+    temperature: 0.7,
+  });
+
+  const content = response.choices[0].message.content;
+  if (!content) {
+    throw new Error("No response from OpenAI");
+  }
+
+  return JSON.parse(content) as AnalysisResult;
+}
+
+export function extractTextFromFile(buffer: Buffer, filename: string): string {
+  const text = buffer.toString("utf-8");
+  return text.slice(0, 10000);
+}

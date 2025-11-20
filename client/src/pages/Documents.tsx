@@ -5,72 +5,64 @@ import { Button } from "@/components/ui/button";
 import DocumentCard from "@/components/DocumentCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import EmptyState from "@/components/EmptyState";
-
-//todo: remove mock functionality
-const mockDocuments = [
-  {
-    id: 1,
-    title: "Premium Spirits Catalog 2025",
-    category: "Product Catalog",
-    lastUpdated: "1 week ago",
-    type: "catalog"
-  },
-  {
-    id: 2,
-    title: "Whisky Pairing Guide",
-    category: "Sales Materials",
-    lastUpdated: "3 days ago",
-    type: "sales"
-  },
-  {
-    id: 3,
-    title: "Craft Gin Product Specs",
-    category: "Spec Sheets",
-    lastUpdated: "5 days ago",
-    type: "specs"
-  },
-  {
-    id: 4,
-    title: "Tequila Training Manual",
-    category: "Training",
-    lastUpdated: "2 weeks ago",
-    type: "training"
-  },
-  {
-    id: 5,
-    title: "Seasonal Cocktail Recipes",
-    category: "Sales Materials",
-    lastUpdated: "1 week ago",
-    type: "sales"
-  },
-  {
-    id: 6,
-    title: "Premium Vodka Portfolio",
-    category: "Product Catalog",
-    lastUpdated: "4 days ago",
-    type: "catalog"
-  }
-];
+import { useQuery } from "@tanstack/react-query";
+import type { CompanyDocument } from "@shared/schema";
 
 export default function Documents() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("all");
 
-  const filteredDocuments = mockDocuments.filter(doc => {
-    const matchesSearch = doc.title.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesTab = activeTab === "all" || doc.type === activeTab;
+  const { data: documents = [], isLoading } = useQuery<CompanyDocument[]>({
+    queryKey: ["/api/company-documents"],
+  });
+
+  const filteredDocuments = documents.filter((doc) => {
+    const matchesSearch = doc.title
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase());
+    const matchesTab =
+      activeTab === "all" ||
+      doc.category.toLowerCase().includes(activeTab.toLowerCase());
     return matchesSearch && matchesTab;
   });
+
+  const formatDate = (date: Date) => {
+    const now = new Date();
+    const docDate = new Date(date);
+    const diffMs = now.getTime() - docDate.getTime();
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    if (diffDays === 0) return "Today";
+    if (diffDays === 1) return "Yesterday";
+    if (diffDays < 7) return `${diffDays} days ago`;
+    if (diffDays < 30)
+      return `${Math.floor(diffDays / 7)} week${Math.floor(diffDays / 7) > 1 ? "s" : ""} ago`;
+    return `${Math.floor(diffDays / 30)} month${Math.floor(diffDays / 30) > 1 ? "s" : ""} ago`;
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen pb-16">
+        <p className="text-muted-foreground">Loading...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-screen pb-16">
       <header className="bg-card border-b border-border p-4 sticky top-0 z-10">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h1 className="text-xl font-bold" data-testid="text-page-title">Documents</h1>
+            <h1 className="text-xl font-bold" data-testid="text-page-title">
+              Documents
+            </h1>
             <p className="text-sm text-muted-foreground">Reference materials</p>
           </div>
-          <Button size="icon" onClick={() => console.log('Upload document')} data-testid="button-upload-doc">
+          <Button
+            size="icon"
+            onClick={() => console.log("Upload document")}
+            data-testid="button-upload-doc"
+          >
             <Upload className="h-5 w-5" />
           </Button>
         </div>
@@ -89,13 +81,25 @@ export default function Documents() {
       </header>
 
       <main className="flex-1 overflow-auto">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs
+          value={activeTab}
+          onValueChange={setActiveTab}
+          className="w-full"
+        >
           <div className="sticky top-0 bg-background z-10 border-b">
             <TabsList className="w-full justify-start rounded-none h-12 bg-transparent px-4">
-              <TabsTrigger value="all" data-testid="tab-all">All</TabsTrigger>
-              <TabsTrigger value="catalog" data-testid="tab-catalog">Catalogs</TabsTrigger>
-              <TabsTrigger value="sales" data-testid="tab-sales">Sales</TabsTrigger>
-              <TabsTrigger value="training" data-testid="tab-training">Training</TabsTrigger>
+              <TabsTrigger value="all" data-testid="tab-all">
+                All
+              </TabsTrigger>
+              <TabsTrigger value="catalog" data-testid="tab-catalog">
+                Catalogs
+              </TabsTrigger>
+              <TabsTrigger value="sales" data-testid="tab-sales">
+                Sales
+              </TabsTrigger>
+              <TabsTrigger value="training" data-testid="tab-training">
+                Training
+              </TabsTrigger>
             </TabsList>
           </div>
 
@@ -107,12 +111,20 @@ export default function Documents() {
                     key={doc.id}
                     title={doc.title}
                     category={doc.category}
-                    lastUpdated={doc.lastUpdated}
+                    lastUpdated={formatDate(doc.uploadedAt)}
                     onView={() => console.log(`View document: ${doc.title}`)}
                     onDownload={() => console.log(`Download document: ${doc.title}`)}
                   />
                 ))}
               </div>
+            ) : documents.length === 0 ? (
+              <EmptyState
+                icon={Upload}
+                title="No documents yet"
+                description="Upload company documents to reference during client visits"
+                actionLabel="Upload Document"
+                onAction={() => console.log("Upload document")}
+              />
             ) : (
               <EmptyState
                 icon={Search}

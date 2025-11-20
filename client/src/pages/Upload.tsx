@@ -2,22 +2,63 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { ChevronLeft, Sparkles } from "lucide-react";
+import { ChevronLeft, Sparkles, Loader2 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import DocumentUploadZone from "@/components/DocumentUploadZone";
 import StepIndicator from "@/components/StepIndicator";
+import { useMutation } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Upload() {
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
   const [accountName, setAccountName] = useState("");
   const [step, setStep] = useState(1);
   const [foodMenu, setFoodMenu] = useState<FileList | null>(null);
   const [cocktailMenu, setCocktailMenu] = useState<FileList | null>(null);
   const [additionalDocs, setAdditionalDocs] = useState<FileList | null>(null);
 
+  const analyzeMutation = useMutation({
+    mutationFn: async () => {
+      const formData = new FormData();
+      formData.append("accountName", accountName);
+
+      if (foodMenu?.[0]) {
+        formData.append("foodMenu", foodMenu[0]);
+      }
+      if (cocktailMenu?.[0]) {
+        formData.append("cocktailMenu", cocktailMenu[0]);
+      }
+      if (additionalDocs?.[0]) {
+        formData.append("additionalDocs", additionalDocs[0]);
+      }
+
+      const response = await fetch("/api/visits/analyze", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to analyze menus");
+      }
+
+      return response.json();
+    },
+    onSuccess: (data) => {
+      sessionStorage.setItem("latestVisit", JSON.stringify(data));
+      setLocation("/summary");
+    },
+    onError: () => {
+      toast({
+        title: "Analysis Failed",
+        description: "There was an error analyzing the menus. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleGenerate = () => {
-    console.log('Generating pitch summary...', { accountName, foodMenu, cocktailMenu, additionalDocs });
-    setLocation('/summary');
+    analyzeMutation.mutate();
   };
 
   const canProceed = accountName.trim() !== "" && (foodMenu || cocktailMenu);
@@ -32,7 +73,9 @@ export default function Upload() {
             </Button>
           </Link>
           <div>
-            <h1 className="text-xl font-bold" data-testid="text-page-title">New Visit</h1>
+            <h1 className="text-xl font-bold" data-testid="text-page-title">
+              New Visit
+            </h1>
             <p className="text-sm text-muted-foreground">Upload client menus</p>
           </div>
         </div>
@@ -48,7 +91,9 @@ export default function Upload() {
         <div className="p-4 space-y-4">
           {step === 1 && (
             <Card className="p-6">
-              <label className="block mb-2 text-sm font-medium">Account Name</label>
+              <label className="block mb-2 text-sm font-medium">
+                Account Name
+              </label>
               <Input
                 type="text"
                 placeholder="Enter account name..."
@@ -117,26 +162,31 @@ export default function Upload() {
                 </div>
                 <h2 className="text-lg font-semibold mb-2">Ready to Generate</h2>
                 <p className="text-sm text-muted-foreground">
-                  We'll analyze the uploaded menus against your spirit catalog to create personalized pitch recommendations
+                  We'll analyze the uploaded menus against your spirit catalog to
+                  create personalized pitch recommendations
                 </p>
               </div>
 
               <div className="bg-muted rounded-md p-4 mb-6 space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Account:</span>
-                  <span className="font-medium" data-testid="text-review-account">{accountName}</span>
+                  <span className="font-medium" data-testid="text-review-account">
+                    {accountName}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Food Menu:</span>
-                  <span className="font-medium">{foodMenu ? '✓' : '—'}</span>
+                  <span className="font-medium">{foodMenu ? "✓" : "—"}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Cocktail Menu:</span>
-                  <span className="font-medium">{cocktailMenu ? '✓' : '—'}</span>
+                  <span className="font-medium">{cocktailMenu ? "✓" : "—"}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Additional Docs:</span>
-                  <span className="font-medium">{additionalDocs ? '✓' : '—'}</span>
+                  <span className="font-medium">
+                    {additionalDocs ? "✓" : "—"}
+                  </span>
                 </div>
               </div>
 
@@ -145,6 +195,7 @@ export default function Upload() {
                   variant="outline"
                   className="flex-1"
                   onClick={() => setStep(2)}
+                  disabled={analyzeMutation.isPending}
                   data-testid="button-back-step3"
                 >
                   Back
@@ -152,10 +203,20 @@ export default function Upload() {
                 <Button
                   className="flex-1"
                   onClick={handleGenerate}
+                  disabled={analyzeMutation.isPending}
                   data-testid="button-generate-summary"
                 >
-                  <Sparkles className="h-4 w-4 mr-2" />
-                  Generate Pitch
+                  {analyzeMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Analyzing...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4 mr-2" />
+                      Generate Pitch
+                    </>
+                  )}
                 </Button>
               </div>
             </Card>

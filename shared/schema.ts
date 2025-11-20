@@ -1,18 +1,74 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, decimal } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
+export const accounts = pgTable("accounts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  name: text("name").notNull(),
+  type: text("type").notNull(),
+  lastVisit: timestamp("last_visit"),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const companyDocuments = pgTable("company_documents", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  category: text("category").notNull(),
+  filename: text("filename").notNull(),
+  uploadedAt: timestamp("uploaded_at").notNull().defaultNow(),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export const visits = pgTable("visits", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  accountId: varchar("account_id").notNull().references(() => accounts.id),
+  accountName: text("account_name").notNull(),
+  foodMenuFilename: text("food_menu_filename"),
+  cocktailMenuFilename: text("cocktail_menu_filename"),
+  additionalDocsFilename: text("additional_docs_filename"),
+  pitchSummary: text("pitch_summary"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const pitchRecommendations = pgTable("pitch_recommendations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  visitId: varchar("visit_id").notNull().references(() => visits.id),
+  productName: text("product_name").notNull(),
+  category: text("category").notNull(),
+  keyPoints: text("key_points").array().notNull(),
+  pairingSuggestions: text("pairing_suggestions").array().notNull(),
+  insights: text("insights").array(),
+});
+
+export const pourCostAnalysis = pgTable("pour_cost_analysis", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  visitId: varchar("visit_id").notNull().references(() => visits.id),
+  spiritName: text("spirit_name").notNull(),
+  wholesalePrice: decimal("wholesale_price", { precision: 10, scale: 2 }).notNull(),
+  cocktailName: text("cocktail_name").notNull(),
+  cocktailPrice: decimal("cocktail_price", { precision: 10, scale: 2 }).notNull(),
+  pourSize: decimal("pour_size", { precision: 4, scale: 2 }).notNull(),
+  pourCost: decimal("pour_cost", { precision: 10, scale: 2 }).notNull(),
+  pourCostPercentage: decimal("pour_cost_percentage", { precision: 5, scale: 2 }).notNull(),
+  status: text("status").notNull(),
+});
+
+export const insertAccountSchema = createInsertSchema(accounts).omit({ id: true, lastVisit: true });
+export const insertCompanyDocumentSchema = createInsertSchema(companyDocuments).omit({ id: true, uploadedAt: true });
+export const insertVisitSchema = createInsertSchema(visits).omit({ id: true, createdAt: true });
+export const insertPitchRecommendationSchema = createInsertSchema(pitchRecommendations).omit({ id: true });
+export const insertPourCostAnalysisSchema = createInsertSchema(pourCostAnalysis).omit({ id: true });
+
+export type InsertAccount = z.infer<typeof insertAccountSchema>;
+export type Account = typeof accounts.$inferSelect;
+
+export type InsertCompanyDocument = z.infer<typeof insertCompanyDocumentSchema>;
+export type CompanyDocument = typeof companyDocuments.$inferSelect;
+
+export type InsertVisit = z.infer<typeof insertVisitSchema>;
+export type Visit = typeof visits.$inferSelect;
+
+export type InsertPitchRecommendation = z.infer<typeof insertPitchRecommendationSchema>;
+export type PitchRecommendation = typeof pitchRecommendations.$inferSelect;
+
+export type InsertPourCostAnalysis = z.infer<typeof insertPourCostAnalysisSchema>;
+export type PourCostAnalysis = typeof pourCostAnalysis.$inferSelect;
