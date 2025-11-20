@@ -41,7 +41,7 @@ export default function Documents() {
   const uploadMutation = useMutation({
     mutationFn: async () => {
       if (!uploadFile || !uploadTitle) {
-        throw new Error("Missing required fields");
+        throw new Error("Please fill in all required fields");
       }
 
       const formData = new FormData();
@@ -55,7 +55,8 @@ export default function Documents() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to upload document");
+        const errorData = await response.json().catch(() => ({ error: "Unknown error" }));
+        throw new Error(errorData.error || `Upload failed with status ${response.status}`);
       }
 
       return response.json();
@@ -70,10 +71,10 @@ export default function Documents() {
         description: "The document has been added successfully.",
       });
     },
-    onError: () => {
+    onError: (error: Error) => {
       toast({
         title: "Upload Failed",
-        description: "There was an error uploading the document.",
+        description: error.message || "There was an error uploading the document.",
         variant: "destructive",
       });
     },
@@ -86,7 +87,8 @@ export default function Documents() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to delete document");
+        const errorData = await response.json().catch(() => ({ error: "Unknown error" }));
+        throw new Error(errorData.error || "Failed to delete document");
       }
     },
     onSuccess: () => {
@@ -96,10 +98,10 @@ export default function Documents() {
         description: "The document has been removed successfully.",
       });
     },
-    onError: () => {
+    onError: (error: Error) => {
       toast({
         title: "Delete Failed",
-        description: "There was an error deleting the document.",
+        description: error.message || "There was an error deleting the document.",
         variant: "destructive",
       });
     },
