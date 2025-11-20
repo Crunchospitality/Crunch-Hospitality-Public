@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import pdfParse from "pdf-parse";
+import * as pdfParse from "pdf-parse";
 
 let openaiClient: OpenAI | null = null;
 
