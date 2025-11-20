@@ -51,11 +51,18 @@ export async function analyzeMenusAndGeneratePitch(
   accountName: string,
   foodMenuText: string | null,
   cocktailMenuText: string | null,
-  companyDocsContext: string
+  companyDocsContext: string,
+  language: "en" | "es" = "en"
 ): Promise<AnalysisResult> {
   const openai = getOpenAIClient();
   
+  const languageInstruction = language === "es" 
+    ? "IMPORTANT: Generate ALL text in Spanish. All recommendations, analysis, and descriptions must be in Spanish."
+    : "Generate all text in English.";
+  
   const systemPrompt = `You are an expert liquor sales consultant analyzing restaurant/bar menus to identify profitability opportunities.
+
+${languageInstruction}
 
 YOUR COMPANY'S ACTUAL SPIRIT PORTFOLIO (ONLY recommend these specific products):
 ${companyDocsContext}

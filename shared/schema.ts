@@ -7,6 +7,7 @@ export const accounts = pgTable("accounts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   type: text("type").notNull(),
+  location: text("location").notNull().default("florida"),
   lastVisit: timestamp("last_visit"),
 });
 
@@ -14,6 +15,7 @@ export const companyDocuments = pgTable("company_documents", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
   category: text("category").notNull(),
+  location: text("location").notNull().default("florida"),
   filename: text("filename").notNull(),
   uploadedAt: timestamp("uploaded_at").notNull().defaultNow(),
 });

@@ -60,11 +60,11 @@ function extractProductsFromText(text: string): string {
   
   // Fallback: Extract brand and product names using pattern matching
   const brandMatches = text.match(/Empirical Spirits|Isolation Proof|Fallen Grape|January Spirits|Muyu Liqueurs|House of Negroni|Altamura/g);
-  const uniqueBrands = [...new Set(brandMatches || [])];
+  const uniqueBrands = Array.from(new Set(brandMatches || []));
   
   // Try to extract product names and prices more generically
   const pricePattern = /(\w+[\w\s]*?)\s+750 mL|700 mL.*?\$(\d+)/g;
-  const matches = [...text.matchAll(pricePattern)];
+  const matches = Array.from(text.matchAll(pricePattern));
   
   if (uniqueBrands.length > 0) {
     let result = "COSTA SPIRITS PRODUCTS:\n";
@@ -99,7 +99,8 @@ const upload = multer({
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/accounts", async (req, res) => {
     try {
-      const accounts = await storage.getAccounts();
+      const { location } = req.query;
+      const accounts = await storage.getAccounts(location as string);
       res.json(accounts);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch accounts" });
@@ -118,10 +119,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/company-documents", async (req, res) => {
     try {
-      const { category } = req.query;
+      const { category, location } = req.query;
       const documents = category
-        ? await storage.getCompanyDocumentsByCategory(category as string)
-        : await storage.getCompanyDocuments();
+        ? await storage.getCompanyDocumentsByCategory(category as string, location as string)
+        : await storage.getCompanyDocuments(location as string);
       res.json(documents);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch documents" });
@@ -229,7 +230,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     ]),
     async (req, res) => {
       try {
-        const { accountName, accountId } = req.body;
+        const { accountName, accountId, location, language } = req.body;
         const files = req.files as { [fieldname: string]: Express.Multer.File[] };
 
         const foodMenuFile = files?.foodMenu?.[0];
@@ -266,7 +267,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
 
-        const companyDocs = await storage.getCompanyDocuments();
+        const companyDocs = await storage.getCompanyDocuments(location);
         let fullCompanyText = "";
         
         for (const doc of companyDocs) {
@@ -291,7 +292,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             accountName,
             foodMenuText,
             cocktailMenuText,
-            fullContext
+            fullContext,
+            language || "en"
           );
 
           const visit = await storage.createVisit({
