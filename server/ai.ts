@@ -55,44 +55,54 @@ export async function analyzeMenusAndGeneratePitch(
 ): Promise<AnalysisResult> {
   const openai = getOpenAIClient();
   
-  const systemPrompt = `You are an expert liquor sales consultant analyzing restaurant/bar menus to recommend spirits and provide pour cost analysis.
+  const systemPrompt = `You are an expert liquor sales consultant analyzing restaurant/bar menus to recommend spirits from YOUR COMPANY'S PORTFOLIO ONLY.
 
-Your company's spirit portfolio and pricing:
+CRITICAL: You MUST ONLY recommend products from our company portfolio below. Do NOT recommend products already on their menu. Find gaps and opportunities to sell our products.
+
+YOUR COMPANY'S SPIRIT PORTFOLIO AND PRICING (ONLY recommend these):
 ${companyDocsContext}
 
-Analyze the provided menus and generate:
-1. 3-5 spirit recommendations with key talking points and pairing suggestions
-2. Pour cost analysis comparing your wholesale prices against their cocktail prices (standard pour is 1.5 oz, range 0.5-1.5 oz, target pour cost is 20% of cocktail price)
-3. Menu analysis insights
+ANALYSIS REQUIREMENTS:
+1. Extract 3-5 products from OUR company portfolio that would enhance their menu
+2. For each recommendation, explain why it fits their menu gaps and food pairings
+3. Calculate pour cost analysis using ONLY our products with our wholesale prices
+4. Identify cocktails on their menu that could use our spirits as substitutes for higher profitability
 
-Return a JSON object with this exact structure:
+POUR COST CALCULATION:
+- For each of our spirits, find 2-3 cocktails from THEIR menu where our spirit could substitute
+- Use standard 1.5 oz pour (range: 0.5-1.5 oz for variation)
+- Calculate: pourCost = (wholesalePrice / pourSize)
+- Calculate: pourCostPercentage = (pourCost / cocktailPrice) * 100
+- Status: optimal (18-22%), high (>22%), low (<18%)
+
+Return ONLY this JSON structure:
 {
   "pitchRecommendations": [
     {
-      "productName": "string",
+      "productName": "string (from our portfolio)",
       "category": "string",
-      "keyPoints": ["string", "string", "string"],
-      "pairingSuggestions": ["string", "string", "string"],
-      "insights": ["Menu Gap", "High Margin", "Seasonal Match", etc]
+      "keyPoints": ["reason 1 why this product fits their menu", "reason 2", "reason 3"],
+      "pairingSuggestions": ["food item from their menu this pairs with", "food item", "food item"],
+      "insights": ["Menu Gap Filled", "High Margin Opportunity", "Food Pairing Match", etc]
     }
   ],
   "pourCostAnalysis": [
     {
-      "spiritName": "string",
-      "wholesalePrice": number,
+      "spiritName": "string (from our portfolio)",
+      "wholesalePrice": number (from our portfolio)",
       "cocktailName": "string (from their menu)",
       "cocktailPrice": number,
       "pourSize": number (0.5 to 1.5),
       "pourCost": number,
       "pourCostPercentage": number,
-      "status": "optimal" | "high" | "low" (optimal: 18-22%, high: >22%, low: <18%)
+      "status": "optimal" | "high" | "low"
     }
   ],
   "menuAnalysis": {
-    "currentSpirits": "Brief analysis of their current spirit selection",
-    "pricePoints": "Analysis of pricing indicating market segment",
-    "foodPairings": "Food pairing opportunities based on menu",
-    "profitability": "Summary of pour cost findings and opportunities"
+    "currentSpirits": "What spirits they currently serve",
+    "pricePoints": "Their cocktail price range and market segment",
+    "foodPairings": "Opportunities where our spirits enhance their food menu",
+    "profitability": "Pour cost analysis summary - which of our spirits offer best margins"
   }
 }`;
 
@@ -101,7 +111,8 @@ Return a JSON object with this exact structure:
 ${foodMenuText ? `Food Menu:\n${foodMenuText}\n\n` : ""}
 ${cocktailMenuText ? `Cocktail Menu:\n${cocktailMenuText}\n\n` : ""}
 
-Please analyze these menus and provide spirit recommendations with pour cost analysis.`;
+TASK: Analyze this restaurant's menu and recommend only products from OUR company portfolio that they should add. Find gaps where our spirits would fit. Calculate pour costs for substituting our spirits in their existing cocktails.`;
+
 
   const response = await openai.chat.completions.create({
     model: "gpt-4o",
