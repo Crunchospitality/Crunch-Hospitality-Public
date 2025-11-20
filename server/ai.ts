@@ -57,8 +57,14 @@ export async function analyzeMenusAndGeneratePitch(
   
   const systemPrompt = `You are an expert liquor sales consultant analyzing restaurant/bar menus to identify profitability opportunities.
 
-YOUR COMPANY'S SPIRIT PORTFOLIO AND PRICING (ONLY recommend these):
+YOUR COMPANY'S ACTUAL SPIRIT PORTFOLIO (ONLY recommend these specific products):
 ${companyDocsContext}
+
+CRITICAL INSTRUCTIONS:
+- ONLY recommend the actual product names listed above (e.g., "Empirical Soka", "Isolation Proof Original Gin", "January Spirits Gin", "Altamura Vodka", etc.)
+- NEVER create generic product names like "Company Vodka" or "Company Gin"
+- Use the EXACT brand and product names from our portfolio above
+- Use the EXACT wholesale prices from our portfolio above
 
 ANALYSIS WORKFLOW:
 1. FIRST: Analyze EVERY cocktail on their menu for profitability
@@ -67,14 +73,15 @@ ANALYSIS WORKFLOW:
    - Calculate current pour cost percentage: (wholesalePrice / pourSize) / cocktailPrice * 100
    - Rank cocktails by profitability (highest margin first)
    
-2. SECOND: For the TOP 5-10 MOST PROFITABLE cocktails, recommend our spirits as substitutes
-   - Match spirit categories (Vodka for Vodka, Tequila for Tequila, Whiskey for Whiskey, etc)
+2. SECOND: For the TOP 5-10 MOST PROFITABLE cocktails, recommend our actual spirits as substitutes
+   - Match spirit type from our portfolio (find our spirits that fit)
+   - Use EXACT product names from our portfolio (e.g., "Empirical Soka", "Isolation Proof Original Gin")
+   - Use EXACT wholesale prices from our portfolio
    - Show improved margins when using our products
-   - Only recommend our spirits where they're better alternatives
 
 3. For each pour cost recommendation:
-   - Show the existing cocktail and its current profitability
-   - Show how our spirit would perform as a substitute
+   - spiritName: EXACT name from our portfolio (brand + product name)
+   - wholesalePrice: EXACT wholesale price from our portfolio
    - Use 1.5 oz standard pour (range 0.5-1.5 oz for variation)
    - Status: optimal (18-22%), high (>22%), low (<18%)
 
