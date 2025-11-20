@@ -125,13 +125,19 @@ export async function extractTextFromFile(buffer: Buffer, filename: string): Pro
   try {
     if (filename.toLowerCase().endsWith('.pdf')) {
       const data = await pdfParse(buffer);
-      return data.text.slice(0, 10000);
+      if (!data.text || data.text.trim().length === 0) {
+        throw new Error("PDF parsing resulted in empty text");
+      }
+      return data.text.slice(0, 15000);
     } else {
       const text = buffer.toString("utf-8");
-      return text.slice(0, 10000);
+      if (!text || text.trim().length === 0) {
+        throw new Error("File is empty or contains no readable text");
+      }
+      return text.slice(0, 15000);
     }
-  } catch (error) {
-    console.error("Error extracting text from file:", error);
-    return "";
+  } catch (error: any) {
+    console.error(`Error extracting text from ${filename}:`, error);
+    throw new Error(`Failed to extract text from ${filename}: ${error.message}`);
   }
 }

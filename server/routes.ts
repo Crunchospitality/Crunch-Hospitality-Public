@@ -170,18 +170,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         let foodMenuText = null;
         let cocktailMenuText = null;
 
-        if (foodMenuFile) {
-          const buffer = fs.readFileSync(
-            path.join(uploadsDir, foodMenuFile.filename)
-          );
-          foodMenuText = await extractTextFromFile(buffer, foodMenuFile.filename);
+        try {
+          if (foodMenuFile) {
+            const buffer = fs.readFileSync(
+              path.join(uploadsDir, foodMenuFile.filename)
+            );
+            foodMenuText = await extractTextFromFile(buffer, foodMenuFile.filename);
+          }
+
+          if (cocktailMenuFile) {
+            const buffer = fs.readFileSync(
+              path.join(uploadsDir, cocktailMenuFile.filename)
+            );
+            cocktailMenuText = await extractTextFromFile(buffer, cocktailMenuFile.filename);
+          }
+        } catch (fileError: any) {
+          console.error("File extraction error:", fileError);
+          return res.status(400).json({ 
+            error: `Error processing menu files: ${fileError.message}` 
+          });
         }
 
-        if (cocktailMenuFile) {
-          const buffer = fs.readFileSync(
-            path.join(uploadsDir, cocktailMenuFile.filename)
-          );
-          cocktailMenuText = await extractTextFromFile(buffer, cocktailMenuFile.filename);
+        if (!foodMenuText && !cocktailMenuText) {
+          return res.status(400).json({ 
+            error: "At least one menu (food or cocktail) is required for analysis" 
+          });
         }
 
         const companyDocs = await storage.getCompanyDocuments();
@@ -191,63 +204,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         const fullContext = `${companyDocsContext}\n\nExample spirits from our portfolio:\n- Highland Reserve Single Malt Whisky ($45 wholesale)\n- Artisan Craft Gin ($32 wholesale)\n- Premium Añejo Tequila ($58 wholesale)\n- Classic Vodka ($22 wholesale)\n- Spiced Rum ($28 wholesale)`;
 
-        const analysis = await analyzeMenusAndGeneratePitch(
-          accountName,
-          foodMenuText,
-          cocktailMenuText,
-          fullContext
-        );
+        try {
+          const analysis = await analyzeMenusAndGeneratePitch(
+            accountName,
+            foodMenuText,
+            cocktailMenuText,
+            fullContext
+          );
 
-        const visit = await storage.createVisit({
-          accountId: accountId || "",
-          accountName,
-          foodMenuFilename: foodMenuFile?.filename || null,
-          cocktailMenuFilename: cocktailMenuFile?.filename || null,
-          additionalDocsFilename: additionalDocsFile?.filename || null,
-          pitchSummary: JSON.stringify(analysis.menuAnalysis),
-        });
+          const visit = await storage.createVisit({
+            accountId: accountId || "",
+            accountName,
+            foodMenuFilename: foodMenuFile?.filename || null,
+            cocktailMenuFilename: cocktailMenuFile?.filename || null,
+            additionalDocsFilename: additionalDocsFile?.filename || null,
+            pitchSummary: JSON.stringify(analysis.menuAnalysis),
+          });
 
-        for (const rec of analysis.pitchRecommendations) {
-          await storage.createPitchRecommendation({
-            visitId: visit.id,
-            ...rec,
+          for (const rec of analysis.pitchRecommendations) {
+            await storage.createPitchRecommendation({
+              visitId: visit.id,
+              ...rec,
+            });
+          }
+
+          for (const pourCost of analysis.pourCostAnalysis) {
+            await storage.createPourCostAnalysis({
+              visitId: visit.id,
+              spiritName: pourCost.spiritName,
+              wholesalePrice: pourCost.wholesalePrice.toString(),
+              cocktailName: pourCost.cocktailName,
+              cocktailPrice: pourCost.cocktailPrice.toString(),
+              pourSize: pourCost.pourSize.toString(),
+              pourCost: pourCost.pourCost.toString(),
+              pourCostPercentage: pourCost.pourCostPercentage.toString(),
+              status: pourCost.status,
+            });
+          }
+
+          if (accountId) {
+            await storage.updateAccountLastVisit(accountId);
+          }
+
+          const recommendations = await storage.getPitchRecommendationsByVisit(
+            visit.id
+          );
+          const pourCostAnalysis = await storage.getPourCostAnalysisByVisit(visit.id);
+
+          res.json({ visit, recommendations, pourCostAnalysis });
+        } catch (analysisError: any) {
+          console.error("AI analysis error:", analysisError);
+          
+          if (analysisError.message && analysisError.message.includes("OPENAI_API_KEY")) {
+            return res.status(503).json({ 
+              error: "AI analysis is not available. Please configure the OpenAI API key to enable menu analysis and pitch generation." 
+            });
+          }
+          
+          return res.status(500).json({ 
+            error: `Analysis failed: ${analysisError.message || "Unknown error"}` 
           });
         }
-
-        for (const pourCost of analysis.pourCostAnalysis) {
-          await storage.createPourCostAnalysis({
-            visitId: visit.id,
-            spiritName: pourCost.spiritName,
-            wholesalePrice: pourCost.wholesalePrice.toString(),
-            cocktailName: pourCost.cocktailName,
-            cocktailPrice: pourCost.cocktailPrice.toString(),
-            pourSize: pourCost.pourSize.toString(),
-            pourCost: pourCost.pourCost.toString(),
-            pourCostPercentage: pourCost.pourCostPercentage.toString(),
-            status: pourCost.status,
-          });
-        }
-
-        if (accountId) {
-          await storage.updateAccountLastVisit(accountId);
-        }
-
-        const recommendations = await storage.getPitchRecommendationsByVisit(
-          visit.id
-        );
-        const pourCostAnalysis = await storage.getPourCostAnalysisByVisit(visit.id);
-
-        res.json({ visit, recommendations, pourCostAnalysis });
       } catch (error: any) {
-        console.error("Analysis error:", error);
-        
-        if (error.message && error.message.includes("OPENAI_API_KEY")) {
-          return res.status(503).json({ 
-            error: "AI analysis is not available. Please configure the OpenAI API key to enable menu analysis and pitch generation." 
-          });
-        }
-        
-        res.status(500).json({ error: "Failed to analyze menus" });
+        console.error("Menu analysis endpoint error:", error);
+        res.status(500).json({ error: error.message || "Failed to process menu analysis" });
       }
     }
   );
