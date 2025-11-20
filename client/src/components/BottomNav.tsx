@@ -1,11 +1,10 @@
-import { Building2, Upload, FileText, User } from "lucide-react";
+import { Building2, Upload, FileText } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
 const navItems = [
   { icon: Building2, label: "Accounts", path: "/" },
   { icon: Upload, label: "Upload", path: "/upload" },
   { icon: FileText, label: "Documents", path: "/documents" },
-  { icon: User, label: "Profile", path: "/profile" },
 ];
 
 export default function BottomNav() {

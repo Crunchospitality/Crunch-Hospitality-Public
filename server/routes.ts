@@ -78,6 +78,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/company-documents/:id", async (req, res) => {
+    try {
+      const document = await storage.getCompanyDocument(req.params.id);
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      const filePath = path.join(uploadsDir, document.filename);
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+
+      await storage.deleteCompanyDocument(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete document" });
+    }
+  });
+
   app.get("/api/visits", async (req, res) => {
     try {
       const { accountId } = req.query;
@@ -193,8 +212,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const pourCostAnalysis = await storage.getPourCostAnalysisByVisit(visit.id);
 
         res.json({ visit, recommendations, pourCostAnalysis });
-      } catch (error) {
+      } catch (error: any) {
         console.error("Analysis error:", error);
+        
+        if (error.message && error.message.includes("OPENAI_API_KEY")) {
+          return res.status(503).json({ 
+            error: "AI analysis is not available. Please configure the OpenAI API key to enable menu analysis and pitch generation." 
+          });
+        }
+        
         res.status(500).json({ error: "Failed to analyze menus" });
       }
     }

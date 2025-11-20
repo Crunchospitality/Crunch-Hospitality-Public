@@ -21,8 +21,10 @@ export interface IStorage {
 
   // Company Documents
   getCompanyDocuments(): Promise<CompanyDocument[]>;
+  getCompanyDocument(id: string): Promise<CompanyDocument | undefined>;
   getCompanyDocumentsByCategory(category: string): Promise<CompanyDocument[]>;
   createCompanyDocument(doc: InsertCompanyDocument): Promise<CompanyDocument>;
+  deleteCompanyDocument(id: string): Promise<void>;
 
   // Visits
   getVisits(): Promise<Visit[]>;
@@ -87,6 +89,10 @@ export class MemStorage implements IStorage {
     );
   }
 
+  async getCompanyDocument(id: string): Promise<CompanyDocument | undefined> {
+    return this.companyDocuments.get(id);
+  }
+
   async getCompanyDocumentsByCategory(category: string): Promise<CompanyDocument[]> {
     return Array.from(this.companyDocuments.values())
       .filter((doc) => doc.category === category)
@@ -98,6 +104,10 @@ export class MemStorage implements IStorage {
     const doc: CompanyDocument = { ...insertDoc, id, uploadedAt: new Date() };
     this.companyDocuments.set(id, doc);
     return doc;
+  }
+
+  async deleteCompanyDocument(id: string): Promise<void> {
+    this.companyDocuments.delete(id);
   }
 
   async getVisits(): Promise<Visit[]> {

@@ -1,8 +1,20 @@
 import OpenAI from "openai";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+let openaiClient: OpenAI | null = null;
+
+function getOpenAIClient(): OpenAI {
+  if (!process.env.OPENAI_API_KEY) {
+    throw new Error("OPENAI_API_KEY is not configured. Please add your OpenAI API key to enable AI-powered analysis.");
+  }
+  
+  if (!openaiClient) {
+    openaiClient = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY,
+    });
+  }
+  
+  return openaiClient;
+}
 
 interface PitchRecommendation {
   productName: string;
@@ -40,6 +52,8 @@ export async function analyzeMenusAndGeneratePitch(
   cocktailMenuText: string | null,
   companyDocsContext: string
 ): Promise<AnalysisResult> {
+  const openai = getOpenAIClient();
+  
   const systemPrompt = `You are an expert liquor sales consultant analyzing restaurant/bar menus to recommend spirits and provide pour cost analysis.
 
 Your company's spirit portfolio and pricing:

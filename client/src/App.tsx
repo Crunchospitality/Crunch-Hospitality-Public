@@ -8,7 +8,6 @@ import Home from "@/pages/Home";
 import Upload from "@/pages/Upload";
 import Summary from "@/pages/Summary";
 import Documents from "@/pages/Documents";
-import Profile from "@/pages/Profile";
 import BottomNav from "@/components/BottomNav";
 
 function Router() {
@@ -19,7 +18,6 @@ function Router() {
         <Route path="/upload" component={Upload} />
         <Route path="/summary" component={Summary} />
         <Route path="/documents" component={Documents} />
-        <Route path="/profile" component={Profile} />
         <Route component={NotFound} />
       </Switch>
       <BottomNav />
