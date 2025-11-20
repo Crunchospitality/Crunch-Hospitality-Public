@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft, Download, Share2 } from "lucide-react";
 import { Link } from "wouter";
 import PitchCard from "@/components/PitchCard";
+import PourCostTable from "@/components/PourCostTable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 //todo: remove mock functionality
@@ -51,6 +52,60 @@ const mockPitches = [
       "Complements their dessert menu"
     ],
     insights: ["Menu Gap"]
+  }
+];
+
+//todo: remove mock functionality
+const mockPourCostItems = [
+  {
+    spiritName: "Highland Reserve Single Malt",
+    wholesalePrice: 45.00,
+    cocktailName: "Old Fashioned",
+    cocktailPrice: 16.00,
+    pourSize: 1.5,
+    pourCost: 3.38,
+    pourCostPercentage: 21.1,
+    status: "optimal" as const
+  },
+  {
+    spiritName: "Artisan Craft Gin",
+    wholesalePrice: 32.00,
+    cocktailName: "Gin & Tonic",
+    cocktailPrice: 12.00,
+    pourSize: 1.5,
+    pourCost: 1.90,
+    pourCostPercentage: 15.8,
+    status: "low" as const
+  },
+  {
+    spiritName: "Premium Añejo Tequila",
+    wholesalePrice: 58.00,
+    cocktailName: "Margarita",
+    cocktailPrice: 14.00,
+    pourSize: 1.5,
+    pourCost: 3.45,
+    pourCostPercentage: 24.6,
+    status: "high" as const
+  },
+  {
+    spiritName: "Classic Vodka",
+    wholesalePrice: 22.00,
+    cocktailName: "Moscow Mule",
+    cocktailPrice: 13.00,
+    pourSize: 1.0,
+    pourCost: 1.65,
+    pourCostPercentage: 12.7,
+    status: "low" as const
+  },
+  {
+    spiritName: "Spiced Rum",
+    wholesalePrice: 28.00,
+    cocktailName: "Dark & Stormy",
+    cocktailPrice: 14.00,
+    pourSize: 1.5,
+    pourCost: 2.65,
+    pourCostPercentage: 18.9,
+    status: "optimal" as const
   }
 ];
 
@@ -123,6 +178,10 @@ export default function Summary() {
                   <span className="text-primary">•</span>
                   <span>Farm-to-table philosophy aligns with artisan spirits</span>
                 </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-primary">•</span>
+                  <span>Several opportunities for margin optimization on cocktails</span>
+                </li>
               </ul>
             </div>
 
@@ -143,29 +202,55 @@ export default function Summary() {
           </TabsContent>
 
           <TabsContent value="analysis" className="p-4 mt-0">
-            <div className="prose prose-sm max-w-none">
-              <h3 className="font-semibold mb-3">Menu Analysis</h3>
-              <div className="space-y-4 text-sm">
-                <div>
-                  <h4 className="font-medium mb-2">Current Spirit Selection</h4>
+            <div className="space-y-6">
+              <div>
+                <h3 className="font-semibold mb-3">Pour Cost Analysis</h3>
+                <div className="bg-muted/50 rounded-md p-4 mb-4 text-sm">
+                  <p className="mb-2">
+                    <strong>Industry Standard:</strong> Spirit cost should be approximately 20% of cocktail price
+                  </p>
                   <p className="text-muted-foreground">
-                    The cocktail menu features 8 signature cocktails with a focus on gin and vodka bases. 
-                    Limited whisky options present an opportunity for expansion.
+                    Typical pour sizes range from 0.5 oz (half pour) to 1.5 oz (standard pour). 
+                    The analysis below compares your wholesale prices against their menu prices.
                   </p>
                 </div>
-                <div>
-                  <h4 className="font-medium mb-2">Price Point Analysis</h4>
-                  <p className="text-muted-foreground">
-                    Cocktails range from $14-$18, indicating clientele comfortable with premium pricing. 
-                    This supports introducing higher-end spirits.
-                  </p>
-                </div>
-                <div>
-                  <h4 className="font-medium mb-2">Food Pairing Opportunities</h4>
-                  <p className="text-muted-foreground">
-                    Menu includes robust flavors (aged steaks, rich sauces) that pair excellently with 
-                    aged spirits. Seafood selection creates opportunities for lighter spirits and cocktails.
-                  </p>
+                <PourCostTable items={mockPourCostItems} />
+              </div>
+
+              <div>
+                <h3 className="font-semibold mb-3">Menu Analysis</h3>
+                <div className="space-y-4 text-sm">
+                  <div>
+                    <h4 className="font-medium mb-2">Current Spirit Selection</h4>
+                    <p className="text-muted-foreground">
+                      The cocktail menu features 8 signature cocktails with a focus on gin and vodka bases. 
+                      Limited whisky options present an opportunity for expansion.
+                    </p>
+                  </div>
+                  <div>
+                    <h4 className="font-medium mb-2">Price Point Analysis</h4>
+                    <p className="text-muted-foreground">
+                      Cocktails range from $12-$18, indicating clientele comfortable with premium pricing. 
+                      This supports introducing higher-end spirits. Several cocktails show opportunity for 
+                      price optimization or spirit upgrades.
+                    </p>
+                  </div>
+                  <div>
+                    <h4 className="font-medium mb-2">Food Pairing Opportunities</h4>
+                    <p className="text-muted-foreground">
+                      Menu includes robust flavors (aged steaks, rich sauces) that pair excellently with 
+                      aged spirits. Seafood selection creates opportunities for lighter spirits and cocktails.
+                    </p>
+                  </div>
+                  <div>
+                    <h4 className="font-medium mb-2">Profitability Insights</h4>
+                    <p className="text-muted-foreground">
+                      2 of 5 analyzed cocktails show optimal pour cost ratios. 2 cocktails are underpriced 
+                      relative to spirit cost (opportunity for menu price increases or upselling premium options). 
+                      1 cocktail exceeds recommended pour cost percentage (consider suggesting alternative spirits 
+                      or adjusting cocktail pricing).
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
