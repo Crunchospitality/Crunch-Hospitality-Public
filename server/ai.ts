@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import * as pdfParse from "pdf-parse";
+import { PDFParse } from "pdf-parse";
 
 let openaiClient: OpenAI | null = null;
 
@@ -124,11 +124,16 @@ Please analyze these menus and provide spirit recommendations with pour cost ana
 export async function extractTextFromFile(buffer: Buffer, filename: string): Promise<string> {
   try {
     if (filename.toLowerCase().endsWith('.pdf')) {
-      const data = await pdfParse(buffer);
-      if (!data.text || data.text.trim().length === 0) {
+      const uint8Array = new Uint8Array(buffer);
+      const parser = new PDFParse(uint8Array);
+      const result = await parser.getText();
+      
+      if (!result.text || result.text.trim().length === 0) {
         throw new Error("PDF parsing resulted in empty text");
       }
-      return data.text.slice(0, 15000);
+      
+      console.log(`Extracted ${result.text.length} characters from PDF: ${filename}`);
+      return result.text.slice(0, 15000);
     } else {
       const text = buffer.toString("utf-8");
       if (!text || text.trim().length === 0) {
