@@ -8,6 +8,7 @@ interface LocationContextType {
   location: LocationType | null;
   language: LanguageType;
   setLocation: (location: LocationType) => void;
+  clearLocation: () => void;
   t: (key: TranslationKey) => string;
 }
 
@@ -26,6 +27,11 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("costa-spirits-location", newLocation);
   };
 
+  const clearLocation = () => {
+    setLocationState(null);
+    localStorage.removeItem("costa-spirits-location");
+  };
+
   const t = (key: TranslationKey): string => {
     return translations[language][key] || key;
   };
@@ -37,7 +43,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   }, [location]);
 
   return (
-    <LocationContext.Provider value={{ location, language, setLocation, t }}>
+    <LocationContext.Provider value={{ location, language, setLocation, clearLocation, t }}>
       {children}
     </LocationContext.Provider>
   );

@@ -2,18 +2,32 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Search, Plus, FileText, TrendingUp } from "lucide-react";
+import { Search, Plus, FileText, TrendingUp, MapPin } from "lucide-react";
 import AccountCard from "@/components/AccountCard";
 import EmptyState from "@/components/EmptyState";
-import { Link } from "wouter";
+import { Link, useLocation as useWouterLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useTranslation } from "@/lib/locationContext";
 import type { Account } from "@shared/schema";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
-  const { location } = useLocation();
+  const [, setWouterLocation] = useWouterLocation();
+  const { location, clearLocation } = useLocation();
   const { t } = useTranslation();
+
+  const handleChangeLocation = () => {
+    clearLocation();
+    setWouterLocation("/select-location");
+  };
 
   const { data: accounts = [], isLoading } = useQuery<Account[]>({
     queryKey: ["/api/accounts", location],
@@ -22,6 +36,7 @@ export default function Home() {
       if (!response.ok) throw new Error("Failed to fetch accounts");
       return response.json();
     },
+    enabled: !!location, // Only run query if location is set
   });
 
   const filteredAccounts = accounts.filter((account) =>
@@ -61,6 +76,22 @@ export default function Home() {
             <p className="text-sm text-muted-foreground">{t("myAccounts")}</p>
           </div>
           <div className="flex gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" variant="ghost" data-testid="button-location-menu">
+                  <MapPin className="h-5 w-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>
+                  {location === "costa-rica" ? "Costa Rica" : "Florida"}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleChangeLocation} data-testid="menu-change-location">
+                  Change Location
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Link href="/upload">
               <Button size="icon" data-testid="button-new-visit">
                 <Plus className="h-5 w-5" />

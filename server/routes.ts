@@ -151,25 +151,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      const { title, category } = req.body;
+      // Normalize FormData fields (handle array values from some browsers)
+      const title = Array.isArray(req.body.title) ? req.body.title[0] : req.body.title;
+      const category = Array.isArray(req.body.category) ? req.body.category[0] : req.body.category;
+      const location = Array.isArray(req.body.location) ? req.body.location[0] : req.body.location;
       
-      if (!title) {
+      // Sanitize filename to prevent path traversal
+      const sanitizedFilename = path.basename(req.file.filename);
+      
+      // Validate required fields before Zod
+      if (!title || typeof title !== "string" || title.trim() === "") {
         return res.status(400).json({ error: "Document title is required" });
       }
       
-      if (!category) {
+      if (!category || typeof category !== "string" || category.trim() === "") {
         return res.status(400).json({ error: "Document category is required" });
       }
 
-      const document = await storage.createCompanyDocument({
-        title,
-        category,
-        filename: req.file.filename,
+      if (!location || typeof location !== "string") {
+        return res.status(400).json({ error: "Location is required" });
+      }
+
+      if (location !== "costa-rica" && location !== "florida") {
+        return res.status(400).json({ error: "Invalid location. Must be 'costa-rica' or 'florida'" });
+      }
+
+      const validatedData = insertCompanyDocumentSchema.parse({
+        title: title.trim(),
+        category: category.trim(),
+        location,
+        filename: sanitizedFilename,
       });
+
+      const document = await storage.createCompanyDocument(validatedData);
 
       res.json(document);
     } catch (error: any) {
       console.error("Document upload error:", error);
+      if (error.name === "ZodError") {
+        return res.status(400).json({ error: "Invalid document data", details: error.errors });
+      }
       res.status(500).json({ error: error.message || "Failed to upload document" });
     }
   });
@@ -231,7 +252,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     ]),
     async (req, res) => {
       try {
-        const { accountName, accountId, location, language } = req.body;
+        let { accountName, accountId, location, language } = req.body;
+        
+        // Normalize FormData fields
+        accountName = Array.isArray(accountName) ? accountName[0] : accountName;
+        accountId = Array.isArray(accountId) ? accountId[0] : accountId;
+        location = Array.isArray(location) ? location[0] : location;
+        language = Array.isArray(language) ? language[0] : language;
+
+        // Validate required fields early
+        if (!accountName || typeof accountName !== "string" || accountName.trim() === "") {
+          return res.status(400).json({ error: "Account name is required" });
+        }
+
+        if (!location || typeof location !== "string") {
+          return res.status(400).json({ error: "Location is required" });
+        }
+
+        if (location !== "costa-rica" && location !== "florida") {
+          return res.status(400).json({ error: "Invalid location. Must be 'costa-rica' or 'florida'" });
+        }
+
         const files = req.files as { [fieldname: string]: Express.Multer.File[] };
 
         const foodMenuFile = files?.foodMenu?.[0];
@@ -288,6 +329,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const productList = extractProductsFromText(fullCompanyText);
         const fullContext = `COMPANY PORTFOLIO:\n${productList}\n\nDETAILED INFORMATION:\n${fullCompanyText || "No detailed documents"}`;
 
+        // Ensure we have a valid account
+        let validAccountId = accountId;
+        if (!validAccountId) {
+          // Find or create account for this visit
+          const existingAccounts = await storage.getAccounts(location);
+          const existingAccount = existingAccounts.find(
+            (acc) => acc.name.toLowerCase() === accountName.toLowerCase()
+          );
+          
+          if (existingAccount) {
+            validAccountId = existingAccount.id;
+          } else {
+            // Create new account with validated data
+            const validatedAccountData = insertAccountSchema.parse({
+              name: accountName,
+              type: "Restaurant",
+              location,
+            });
+            const newAccount = await storage.createAccount(validatedAccountData);
+            validAccountId = newAccount.id;
+          }
+        }
+
         try {
           const analysis = await analyzeMenusAndGeneratePitch(
             accountName,
@@ -298,7 +362,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           );
 
           const visit = await storage.createVisit({
-            accountId: accountId || "",
+            accountId: validAccountId,
             accountName,
             foodMenuFilename: foodMenuFile?.filename || null,
             cocktailMenuFilename: cocktailMenuFile?.filename || null,
@@ -327,9 +391,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             });
           }
 
-          if (accountId) {
-            await storage.updateAccountLastVisit(accountId);
-          }
+          await storage.updateAccountLastVisit(validAccountId);
 
           const recommendations = await storage.getPitchRecommendationsByVisit(
             visit.id

@@ -44,6 +44,7 @@ export default function Documents() {
       if (!response.ok) throw new Error("Failed to fetch documents");
       return response.json();
     },
+    enabled: !!location, // Only run query if location is set
   });
 
   const uploadMutation = useMutation({

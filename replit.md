@@ -121,3 +121,48 @@ Preferred communication style: Simple, everyday language.
 - Multer handles file uploads before AI processing
 - Session storage bridges upload → summary pages (temporary data)
 - Query client manages cache invalidation after mutations
+
+## Multi-Region Support
+
+**Location System:**
+- Two regions: Costa Rica (Spanish UI) and Florida (English UI)
+- Each region has its own spirit portfolio (company documents)
+- Location stored in localStorage and React Context
+- Route guard redirects to location selection if not set
+
+**Database Location Scoping:**
+- `accounts` table has `location` field (costa-rica/florida)
+- `company_documents` table has `location` field
+- All GET endpoints filter by location query parameter
+- All POST endpoints require and validate location field
+
+**Translation System:**
+- `LocationContext` provides `t()` function for translations
+- Translations defined in `client/src/lib/translations.ts`
+- Language auto-selected based on location (es for Costa Rica, en for Florida)
+- UI components use `useTranslation()` hook
+
+**Location Switcher:**
+- MapPin dropdown button in Home page header
+- `clearLocation()` function clears state and redirects to selection screen
+- Prevents cross-region data leakage
+
+**AI Localization:**
+- `analyzeMenusAndGeneratePitch()` accepts `language` parameter
+- Spanish mode generates all AI responses in Spanish
+- Analysis uses location-specific company documents only
+
+## Recent Changes (November 20, 2025)
+
+**Multi-Region Implementation:**
+- Complete location-scoped architecture for Costa Rica and Florida
+- Database migrations adding location fields
+- FormData normalization for browser compatibility
+- Comprehensive location validation in all POST endpoints
+- Visit creation automatically finds/creates location-scoped accounts
+- Location switcher UI with proper state management
+
+**Earlier Fixes:**
+- Fixed company document text extraction (was only reading titles)
+- AI prompts now strictly use company products from catalogs
+- Pour cost analysis approach: analyze all cocktails first, then recommend substitutes
