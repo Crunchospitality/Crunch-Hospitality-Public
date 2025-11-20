@@ -112,8 +112,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertAccountSchema.parse(req.body);
       const account = await storage.createAccount(validatedData);
       res.json(account);
-    } catch (error) {
-      res.status(400).json({ error: "Invalid account data" });
+    } catch (error: any) {
+      console.error("Account creation error:", error);
+      res.status(400).json({ error: error.message || "Invalid account data" });
     }
   });
 

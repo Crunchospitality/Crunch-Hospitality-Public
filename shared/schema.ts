@@ -54,8 +54,12 @@ export const pourCostAnalysis = pgTable("pour_cost_analysis", {
   status: text("status").notNull(),
 });
 
-export const insertAccountSchema = createInsertSchema(accounts).omit({ id: true, lastVisit: true });
-export const insertCompanyDocumentSchema = createInsertSchema(companyDocuments).omit({ id: true, uploadedAt: true });
+export const insertAccountSchema = createInsertSchema(accounts).omit({ id: true, lastVisit: true }).extend({
+  location: z.enum(["costa-rica", "florida"]),
+});
+export const insertCompanyDocumentSchema = createInsertSchema(companyDocuments).omit({ id: true, uploadedAt: true }).extend({
+  location: z.enum(["costa-rica", "florida"]),
+});
 export const insertVisitSchema = createInsertSchema(visits).omit({ id: true, createdAt: true });
 export const insertPitchRecommendationSchema = createInsertSchema(pitchRecommendations).omit({ id: true });
 export const insertPourCostAnalysisSchema = createInsertSchema(pourCostAnalysis).omit({ id: true });

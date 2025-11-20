@@ -77,8 +77,7 @@ export class MemStorage implements IStorage {
     const account: Account = { 
       ...insertAccount, 
       id, 
-      lastVisit: null,
-      location: insertAccount.location || "florida"
+      lastVisit: null
     };
     this.accounts.set(id, account);
     return account;
@@ -120,8 +119,7 @@ export class MemStorage implements IStorage {
     const doc: CompanyDocument = { 
       ...insertDoc, 
       id, 
-      uploadedAt: new Date(),
-      location: insertDoc.location || "florida"
+      uploadedAt: new Date()
     };
     this.companyDocuments.set(id, doc);
     return doc;
