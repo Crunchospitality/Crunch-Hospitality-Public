@@ -361,44 +361,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
             language || "en"
           );
 
+          // Store complete BARSCAN analysis as JSON
           const visit = await storage.createVisit({
             accountId: validAccountId,
             accountName,
             foodMenuFilename: foodMenuFile?.filename || null,
             cocktailMenuFilename: cocktailMenuFile?.filename || null,
             additionalDocsFilename: additionalDocsFile?.filename || null,
-            pitchSummary: JSON.stringify(analysis.menuAnalysis),
+            pitchSummary: analysis.accountSnapshot,
+            barscanAnalysis: JSON.stringify(analysis),
           });
-
-          for (const rec of analysis.pitchRecommendations) {
-            await storage.createPitchRecommendation({
-              visitId: visit.id,
-              ...rec,
-            });
-          }
-
-          for (const pourCost of analysis.pourCostAnalysis) {
-            await storage.createPourCostAnalysis({
-              visitId: visit.id,
-              spiritName: pourCost.spiritName,
-              wholesalePrice: pourCost.wholesalePrice.toString(),
-              cocktailName: pourCost.cocktailName,
-              cocktailPrice: pourCost.cocktailPrice.toString(),
-              pourSize: pourCost.pourSize.toString(),
-              pourCost: pourCost.pourCost.toString(),
-              pourCostPercentage: pourCost.pourCostPercentage.toString(),
-              status: pourCost.status,
-            });
-          }
 
           await storage.updateAccountLastVisit(validAccountId);
 
-          const recommendations = await storage.getPitchRecommendationsByVisit(
-            visit.id
-          );
-          const pourCostAnalysis = await storage.getPourCostAnalysisByVisit(visit.id);
-
-          res.json({ visit, recommendations, pourCostAnalysis });
+          res.json({ visit, analysis });
         } catch (analysisError: any) {
           console.error("AI analysis error:", analysisError);
           

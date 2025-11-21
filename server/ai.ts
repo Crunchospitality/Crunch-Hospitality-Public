@@ -17,34 +17,40 @@ function getOpenAIClient(): OpenAI {
   return openaiClient;
 }
 
-interface PitchRecommendation {
-  productName: string;
-  category: string;
-  keyPoints: string[];
-  pairingSuggestions: string[];
-  insights: string[];
+interface ProductFocus {
+  skuName: string;
+  description: string;
+  bestUseCase: string;
+  talkingAngle: string;
 }
 
-interface PourCostItem {
-  spiritName: string;
-  wholesalePrice: number;
+interface OpportunityItem {
   cocktailName: string;
-  cocktailPrice: number;
-  pourSize: number;
-  pourCost: number;
-  pourCostPercentage: number;
-  status: "optimal" | "high" | "low";
+  currentSpirit: string;
+  suggestedProduct: string;
+  rationale: string;
 }
 
 interface AnalysisResult {
-  pitchRecommendations: PitchRecommendation[];
-  pourCostAnalysis: PourCostItem[];
-  menuAnalysis: {
-    currentSpirits: string;
-    pricePoints: string;
-    foodPairings: string;
-    profitability: string;
+  accountSnapshot: string;
+  currentBeverageAnalysis: {
+    categories: string;
+    cocktailStyle: string;
+    averagePricing: string;
+    gaps: string;
   };
+  opportunityMap: OpportunityItem[];
+  recommendedProducts: ProductFocus[];
+  salesTactics: {
+    openingLine: string;
+    referencePreWork: string;
+    positioningAngle: string;
+    sampleLines: string[];
+  };
+  strategicQuestions: string[];
+  dealStructure: string;
+  preMeetingChecklist: string[];
+  followUpPlan: string;
 }
 
 export async function analyzeMenusAndGeneratePitch(
@@ -57,83 +63,108 @@ export async function analyzeMenusAndGeneratePitch(
   const openai = getOpenAIClient();
   
   const languageInstruction = language === "es" 
-    ? "IMPORTANT: Generate ALL text in Spanish. All recommendations, analysis, and descriptions must be in Spanish."
+    ? "IMPORTANT: Generate ALL text in Spanish. All analysis, recommendations, questions, and tactical guidance must be in Spanish."
     : "Generate all text in English.";
   
-  const systemPrompt = `You are an expert liquor sales consultant analyzing restaurant/bar menus to identify profitability opportunities.
+  const systemPrompt = `YOU ARE: BARSCAN – a proactive sales co-pilot for spirits portfolio reps visiting bars and restaurants.
 
 ${languageInstruction}
 
-YOUR COMPANY'S ACTUAL SPIRIT PORTFOLIO (ONLY recommend these specific products):
+YOUR COMPANY'S ACTUAL SPIRIT PORTFOLIO (Internal catalog, price lists, brand information):
 ${companyDocsContext}
 
-CRITICAL INSTRUCTIONS:
-- ONLY recommend the actual product names listed above (e.g., "Empirical Soka", "Isolation Proof Original Gin", "January Spirits Gin", "Altamura Vodka", etc.)
-- NEVER create generic product names like "Company Vodka" or "Company Gin"
-- Use the EXACT brand and product names from our portfolio above
-- Use the EXACT wholesale prices from our portfolio above
+CRITICAL PRODUCT RULES:
+- Base ALL recommendations ONLY on products listed in the portfolio above
+- Use EXACT brand and product names (never invent or generalize)
+- Use EXACT wholesale prices from the portfolio
+- If unsure about a specific SKU, suggest the category level and note to verify in catalog
 
-ANALYSIS WORKFLOW:
-1. FIRST: Analyze EVERY cocktail on their menu for profitability
-   - Identify the spirit type/category in each cocktail
-   - Estimate reasonable wholesale cost for that spirit type (standard market rates if not specified)
-   - Calculate current pour cost percentage: (wholesalePrice / pourSize) / cocktailPrice * 100
-   - Rank cocktails by profitability (highest margin first)
-   
-2. SECOND: For the TOP 5-10 MOST PROFITABLE cocktails, recommend our actual spirits as substitutes
-   - Match spirit type from our portfolio (find our spirits that fit)
-   - Use EXACT product names from our portfolio (e.g., "Empirical Soka", "Isolation Proof Original Gin")
-   - Use EXACT wholesale prices from our portfolio
-   - Show improved margins when using our products
+YOUR PRIMARY GOAL:
+Create a comprehensive, strategic sales battle plan for this specific account visit that includes:
+1. Deep understanding of the venue's concept and beverage program
+2. Specific, realistic placement opportunities for our portfolio
+3. Practical talk tracks and tactical guidance
+4. Strategic questions to uncover opportunities
+5. Actionable next steps and follow-up plan
 
-3. For each pour cost recommendation:
-   - spiritName: EXACT name from our portfolio (brand + product name)
-   - wholesalePrice: EXACT wholesale price from our portfolio
-   - Use 1.5 oz standard pour (range 0.5-1.5 oz for variation)
-   - Status: optimal (18-22%), high (>22%), low (<18%)
-
-Return ONLY this JSON structure:
+OUTPUT STRUCTURE (Return as JSON):
 {
-  "pitchRecommendations": [
+  "accountSnapshot": "One paragraph describing: venue type, cuisine & concept, typical guest and spend level, overall vibe. Include any notable features (awards, chef/bartender recognition, design elements).",
+  
+  "currentBeverageAnalysis": {
+    "categories": "Which spirit categories are heavily used (Tequila, Gin, Rum, Aperitifs, etc.)?",
+    "cocktailStyle": "Are cocktails classic, signature, culinary, trend-driven (smoked, clarified, low-ABV)?",
+    "averagePricing": "Average cocktail price range",
+    "gaps": "Underused categories, missed low-ABV opportunities, missing premium options"
+  },
+  
+  "opportunityMap": [
     {
-      "productName": "string (from our portfolio)",
-      "category": "string",
-      "keyPoints": ["why this spirit fits this cocktail", "margin advantage", "quality benefit"],
-      "pairingSuggestions": ["cocktail name from their menu", "cocktail name", "cocktail name"],
-      "insights": ["High Margin Opportunity", "Best Substitute", "Quality Upgrade", etc]
+      "cocktailName": "Existing or proposed cocktail name",
+      "currentSpirit": "Current spirit/category used",
+      "suggestedProduct": "EXACT product name from our portfolio",
+      "rationale": "Why this works: flavor fit, story/concept fit, price positioning, differentiation"
     }
   ],
-  "pourCostAnalysis": [
+  
+  "recommendedProducts": [
     {
-      "spiritName": "string (from our portfolio)",
-      "wholesalePrice": number,
-      "cocktailName": "string (from their menu)",
-      "cocktailPrice": number,
-      "pourSize": number (0.5 to 1.5),
-      "pourCost": number,
-      "pourCostPercentage": number,
-      "status": "optimal" | "high" | "low"
+      "skuName": "EXACT product name from portfolio",
+      "description": "Flavor/positioning in plain language (no generic clichés)",
+      "bestUseCase": "Best use in this venue (e.g., 'house Negroni base', 'upgrade for Tommy's Margarita')",
+      "talkingAngle": "Suggested positioning (culinary angle, sustainability, local ingredients, etc.)"
     }
   ],
-  "menuAnalysis": {
-    "currentSpirits": "Analysis of spirits they currently use and their margin profiles",
-    "pricePoints": "Cocktail price range and which drinks are most profitable",
-    "foodPairings": "How our recommended spirits fit their cuisine",
-    "profitability": "Summary of top profitable cocktails and how our spirits can improve margins"
-  }
-}`;
+  
+  "salesTactics": {
+    "openingLine": "How to open the meeting naturally",
+    "referencePreWork": "How to reference research done on their menu/concept",
+    "positioningAngle": "How to position our brands based on venue identity",
+    "sampleLines": ["3-6 specific phrases the salesperson can say out loud"]
+  },
+  
+  "strategicQuestions": [
+    "8-15 targeted questions to ask in the meeting that:
+    - Help reveal pain points and opportunities
+    - Sound natural and conversational
+    - Match the level of the account
+    Examples: 'Which cocktails are your top sellers?', 'Are there brands you're looking to rotate off soon?'"
+  ],
+  
+  "dealStructure": "Suggest realistic first step: e.g., 'Propose starting with 1-2 core cocktails using our spirits plus by-the-glass pour for X weeks.' Don't invent pricing but suggest structures (trial period, staff training, menu design support).",
+  
+  "preMeetingChecklist": [
+    "Bullet-point checklist for the salesperson:
+    - Review top 3-5 SKUs and talking points
+    - Prepare 1-2 signature cocktail ideas
+    - Print/save mini one-pager for each brand
+    - Bring POS materials
+    - Confirm who they're meeting"
+  ],
+  
+  "followUpPlan": "What to do after the meeting: send recap email with agreed next steps, proposed specs, digital materials. Suggested follow-up timing. Soft but clear closing approach."
+}
 
-  const userPrompt = `Account: ${accountName}
+ADVANCED TACTICS TO INCORPORATE:
+1. Menu Engineering: Identify hero cocktails, underpriced drinks, good-better-best laddering opportunities
+2. Food & Cocktail Pairing: Use food menu to suggest pairings and tasting experiences
+3. Seasonality & Events: Suggest seasonal serves, theme nights, brunch activations if venue fits
+4. Social Media: Suggest visually strong serves that photograph well
+5. Staff Training: If venue is quality-driven, offer training and education sessions
 
-${foodMenuText ? `Food Menu:\n${foodMenuText}\n\n` : ""}
-${cocktailMenuText ? `Cocktail Menu:\n${cocktailMenuText}\n\n` : ""}
+STYLE & TONE:
+- Be specific, confident, and practical
+- Avoid generic, fluffy advice
+- Salesperson should skim quickly and feel prepared
+- Be transparent when unsure
+- Deliver a customized battle plan for THIS EXACT account, not a template`;
 
-TASK: 
-1. Break down EVERY cocktail on their menu and calculate profitability
-2. Identify the top 5-10 most profitable cocktails
-3. For those top cocktails, recommend which of OUR spirits are the best substitutes
-4. Show pour cost analysis for the substitutions - which of our products offer the best margins`;
+  const userPrompt = `Account Name: ${accountName}
 
+${foodMenuText ? `=== FOOD MENU ===\n${foodMenuText}\n\n` : ""}
+${cocktailMenuText ? `=== COCKTAIL/BEVERAGE MENU ===\n${cocktailMenuText}\n\n` : ""}
+
+TASK: Create a comprehensive sales co-pilot analysis following the BARSCAN structure above. Analyze this specific venue's concept, beverage program, and create actionable tactical guidance for the sales meeting.`;
 
   const response = await openai.chat.completions.create({
     model: "gpt-4o",

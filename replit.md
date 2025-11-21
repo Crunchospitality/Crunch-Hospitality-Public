@@ -152,17 +152,31 @@ Preferred communication style: Simple, everyday language.
 - Spanish mode generates all AI responses in Spanish
 - Analysis uses location-specific company documents only
 
-## Recent Changes (November 20, 2025)
+## Recent Changes (November 21, 2025)
 
-**Multi-Region Implementation:**
+**BARSCAN Implementation - Strategic Sales Co-Pilot:**
+- Completely transformed AI analysis to follow comprehensive BARSCAN methodology
+- AI now generates 9-section strategic sales battle plan:
+  1. Account Snapshot - Venue concept and positioning analysis
+  2. Current Beverage Program Analysis - Categories, style, pricing, gaps
+  3. Opportunity Map - Specific cocktail placement opportunities
+  4. Recommended Product Focus - Priority SKUs with talk tracks
+  5. Sales Tactics & Talk Tracks - Opening lines, positioning angles, sample phrases
+  6. Strategic Questions - Targeted questions to uncover opportunities
+  7. Deal Structure - Realistic first-step suggestions
+  8. Pre-Meeting Checklist - Actionable preparation items
+  9. Follow-Up Plan - Post-meeting action steps
+- Updated database schema with `barscanAnalysis` field to store complete analysis
+- Redesigned Summary page with 3-tab interface (Overview, Tactics, Prep)
+- Mobile-first UI displaying all strategic guidance sections
+- Analysis stored as JSON for flexibility and comprehensive data access
+
+**Multi-Region Implementation (November 20, 2025):**
 - Complete location-scoped architecture for Costa Rica and Florida
 - Database migrations adding location fields
 - FormData normalization for browser compatibility
-- Comprehensive location validation in all POST endpoints
-- Visit creation automatically finds/creates location-scoped accounts
 - Location switcher UI with proper state management
 
 **Earlier Fixes:**
-- Fixed company document text extraction (was only reading titles)
-- AI prompts now strictly use company products from catalogs
-- Pour cost analysis approach: analyze all cocktails first, then recommend substitutes
+- Fixed company document text extraction
+- AI prompts strictly use company products from catalogs

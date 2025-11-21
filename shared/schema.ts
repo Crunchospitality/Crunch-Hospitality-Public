@@ -28,6 +28,7 @@ export const visits = pgTable("visits", {
   cocktailMenuFilename: text("cocktail_menu_filename"),
   additionalDocsFilename: text("additional_docs_filename"),
   pitchSummary: text("pitch_summary"),
+  barscanAnalysis: text("barscan_analysis"), // Stores complete BARSCAN JSON analysis
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

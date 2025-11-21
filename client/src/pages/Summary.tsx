@@ -1,87 +1,91 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, Download, Share2 } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChevronLeft, Download, Share2, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar } from "lucide-react";
 import { Link } from "wouter";
-import PitchCard from "@/components/PitchCard";
-import PourCostTable from "@/components/PourCostTable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+
+interface BarScanAnalysis {
+  accountSnapshot: string;
+  currentBeverageAnalysis: {
+    categories: string;
+    cocktailStyle: string;
+    averagePricing: string;
+    gaps: string;
+  };
+  opportunityMap: Array<{
+    cocktailName: string;
+    currentSpirit: string;
+    suggestedProduct: string;
+    rationale: string;
+  }>;
+  recommendedProducts: Array<{
+    skuName: string;
+    description: string;
+    bestUseCase: string;
+    talkingAngle: string;
+  }>;
+  salesTactics: {
+    openingLine: string;
+    referencePreWork: string;
+    positioningAngle: string;
+    sampleLines: string[];
+  };
+  strategicQuestions: string[];
+  dealStructure: string;
+  preMeetingChecklist: string[];
+  followUpPlan: string;
+}
 
 interface VisitData {
   visit: {
     id: string;
     accountName: string;
-    pitchSummary: string | null;
+    barscanAnalysis: string | null;
   };
-  recommendations: Array<{
-    productName: string;
-    category: string;
-    keyPoints: string[];
-    pairingSuggestions: string[];
-    insights: string[] | null;
-  }>;
-  pourCostAnalysis: Array<{
-    spiritName: string;
-    wholesalePrice: string;
-    cocktailName: string;
-    cocktailPrice: string;
-    pourSize: string;
-    pourCost: string;
-    pourCostPercentage: string;
-    status: string;
-  }>;
+  analysis?: BarScanAnalysis;
 }
 
 export default function Summary() {
   const [activeTab, setActiveTab] = useState("overview");
   const [visitData, setVisitData] = useState<VisitData | null>(null);
+  const [analysis, setAnalysis] = useState<BarScanAnalysis | null>(null);
 
   useEffect(() => {
     const storedData = sessionStorage.getItem("latestVisit");
     if (storedData) {
-      setVisitData(JSON.parse(storedData));
+      const data = JSON.parse(storedData) as VisitData;
+      setVisitData(data);
+      
+      // Parse BARSCAN analysis from visit or direct analysis
+      if (data.analysis) {
+        setAnalysis(data.analysis);
+      } else if (data.visit.barscanAnalysis) {
+        try {
+          setAnalysis(JSON.parse(data.visit.barscanAnalysis));
+        } catch (e) {
+          console.error("Failed to parse BARSCAN analysis:", e);
+        }
+      }
     }
   }, []);
 
   const handleShare = () => {
-    console.log("Sharing pitch summary...");
+    console.log("Sharing BARSCAN analysis...");
   };
 
   const handleDownload = () => {
-    console.log("Downloading pitch summary as PDF...");
+    console.log("Downloading BARSCAN analysis as PDF...");
   };
 
-  if (!visitData) {
+  if (!visitData || !analysis) {
     return (
       <div className="flex items-center justify-center h-screen pb-16">
-        <p className="text-muted-foreground">Loading visit data...</p>
+        <p className="text-muted-foreground">Loading analysis...</p>
       </div>
     );
   }
-
-  const menuAnalysis = visitData.visit.pitchSummary
-    ? JSON.parse(visitData.visit.pitchSummary)
-    : {
-        currentSpirits: "Analysis not available",
-        pricePoints: "Analysis not available",
-        foodPairings: "Analysis not available",
-        profitability: "Analysis not available",
-      };
-
-  const pourCostItems = visitData.pourCostAnalysis.map((item) => ({
-    spiritName: item.spiritName,
-    wholesalePrice: parseFloat(item.wholesalePrice),
-    cocktailName: item.cocktailName,
-    cocktailPrice: parseFloat(item.cocktailPrice),
-    pourSize: parseFloat(item.pourSize),
-    pourCost: parseFloat(item.pourCost),
-    pourCostPercentage: parseFloat(item.pourCostPercentage),
-    status: item.status as "optimal" | "high" | "low",
-  }));
-
-  const pitches = visitData.recommendations.map((rec) => ({
-    ...rec,
-    insights: rec.insights || [],
-  }));
 
   return (
     <div className="flex flex-col h-screen pb-16">
@@ -95,7 +99,7 @@ export default function Summary() {
             </Link>
             <div>
               <h1 className="text-xl font-bold" data-testid="text-page-title">
-                Pitch Summary
+                Sales Battle Plan
               </h1>
               <p className="text-sm text-muted-foreground">
                 {visitData.visit.accountName}
@@ -135,91 +139,223 @@ export default function Summary() {
                 Overview
               </TabsTrigger>
               <TabsTrigger
-                value="products"
+                value="tactics"
                 className="flex-1"
-                data-testid="tab-products"
+                data-testid="tab-tactics"
               >
-                Products
+                Tactics
               </TabsTrigger>
               <TabsTrigger
-                value="analysis"
+                value="prep"
                 className="flex-1"
-                data-testid="tab-analysis"
+                data-testid="tab-prep"
               >
-                Analysis
+                Prep
               </TabsTrigger>
             </TabsList>
           </div>
 
-          <TabsContent value="overview" className="p-4 mt-0">
-            <h3 className="font-semibold mb-3">Top Recommendations</h3>
-            <div className="space-y-4">
-              {pitches.map((pitch, idx) => (
-                <PitchCard key={idx} {...pitch} />
-              ))}
-            </div>
-          </TabsContent>
+          {/* OVERVIEW TAB */}
+          <TabsContent value="overview" className="p-4 mt-0 space-y-4">
+            {/* Account Snapshot */}
+            <Card data-testid="card-account-snapshot">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Target className="h-5 w-5" />
+                  Account Snapshot
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {analysis.accountSnapshot}
+                </p>
+              </CardContent>
+            </Card>
 
-          <TabsContent value="products" className="p-4 mt-0">
-            <div className="space-y-4">
-              {pitches.map((pitch, idx) => (
-                <PitchCard key={idx} {...pitch} />
-              ))}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="analysis" className="p-4 mt-0">
-            <div className="space-y-6">
-              {pourCostItems.length > 0 && (
+            {/* Current Beverage Analysis */}
+            <Card data-testid="card-beverage-analysis">
+              <CardHeader>
+                <CardTitle className="text-lg">Current Beverage Program</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
                 <div>
-                  <h3 className="font-semibold mb-3">Pour Cost Analysis</h3>
-                  <div className="bg-muted/50 rounded-md p-4 mb-4 text-sm">
-                    <p className="mb-2">
-                      <strong>Industry Standard:</strong> Spirit cost should be
-                      approximately 20% of cocktail price
-                    </p>
-                    <p className="text-muted-foreground">
-                      Typical pour sizes range from 0.5 oz (half pour) to 1.5 oz
-                      (standard pour). The analysis below compares your wholesale
-                      prices against their menu prices.
-                    </p>
-                  </div>
-                  <PourCostTable items={pourCostItems} />
+                  <h4 className="font-medium text-sm mb-1">Categories</h4>
+                  <p className="text-sm text-muted-foreground">{analysis.currentBeverageAnalysis.categories}</p>
                 </div>
-              )}
+                <div>
+                  <h4 className="font-medium text-sm mb-1">Cocktail Style</h4>
+                  <p className="text-sm text-muted-foreground">{analysis.currentBeverageAnalysis.cocktailStyle}</p>
+                </div>
+                <div>
+                  <h4 className="font-medium text-sm mb-1">Pricing</h4>
+                  <p className="text-sm text-muted-foreground">{analysis.currentBeverageAnalysis.averagePricing}</p>
+                </div>
+                <div>
+                  <h4 className="font-medium text-sm mb-1">Gaps & Opportunities</h4>
+                  <p className="text-sm text-muted-foreground">{analysis.currentBeverageAnalysis.gaps}</p>
+                </div>
+              </CardContent>
+            </Card>
 
-              <div>
-                <h3 className="font-semibold mb-3">Menu Analysis</h3>
-                <div className="space-y-4 text-sm">
-                  <div>
-                    <h4 className="font-medium mb-2">Current Spirit Selection</h4>
-                    <p className="text-muted-foreground">
-                      {menuAnalysis.currentSpirits}
-                    </p>
+            {/* Opportunity Map */}
+            <Card data-testid="card-opportunity-map">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Lightbulb className="h-5 w-5" />
+                  Opportunity Map
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {analysis.opportunityMap.map((opp, idx) => (
+                  <div key={idx} className="border-l-2 border-primary pl-3 py-2" data-testid={`opportunity-${idx}`}>
+                    <h4 className="font-medium text-sm">{opp.cocktailName}</h4>
+                    <div className="mt-1 text-xs text-muted-foreground space-y-1">
+                      <p><span className="font-medium">Currently:</span> {opp.currentSpirit}</p>
+                      <p><span className="font-medium">Suggested:</span> {opp.suggestedProduct}</p>
+                      <p className="italic">{opp.rationale}</p>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="font-medium mb-2">Price Point Analysis</h4>
-                    <p className="text-muted-foreground">
-                      {menuAnalysis.pricePoints}
-                    </p>
+                ))}
+              </CardContent>
+            </Card>
+
+            {/* Recommended Products */}
+            <Card data-testid="card-recommended-products">
+              <CardHeader>
+                <CardTitle className="text-lg">Priority Product Focus</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {analysis.recommendedProducts.map((product, idx) => (
+                  <div key={idx} className="bg-muted/30 rounded-lg p-3" data-testid={`product-${idx}`}>
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <h4 className="font-semibold text-sm">{product.skuName}</h4>
+                      <Badge variant="secondary" className="text-xs">
+                        #{idx + 1}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground mb-2">{product.description}</p>
+                    <div className="space-y-1 text-xs">
+                      <p><span className="font-medium">Use Case:</span> {product.bestUseCase}</p>
+                      <p><span className="font-medium">Talking Point:</span> {product.talkingAngle}</p>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="font-medium mb-2">
-                      Food Pairing Opportunities
-                    </h4>
-                    <p className="text-muted-foreground">
-                      {menuAnalysis.foodPairings}
-                    </p>
-                  </div>
-                  <div>
-                    <h4 className="font-medium mb-2">Profitability Insights</h4>
-                    <p className="text-muted-foreground">
-                      {menuAnalysis.profitability}
-                    </p>
-                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* TACTICS TAB */}
+          <TabsContent value="tactics" className="p-4 mt-0 space-y-4">
+            {/* Sales Tactics */}
+            <Card data-testid="card-sales-tactics">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5" />
+                  Talk Tracks & Positioning
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <h4 className="font-medium text-sm mb-2">Opening Line</h4>
+                  <p className="text-sm bg-muted/30 p-3 rounded-lg italic">
+                    "{analysis.salesTactics.openingLine}"
+                  </p>
                 </div>
-              </div>
-            </div>
+                <div>
+                  <h4 className="font-medium text-sm mb-2">Reference Your Pre-Work</h4>
+                  <p className="text-sm bg-muted/30 p-3 rounded-lg italic">
+                    "{analysis.salesTactics.referencePreWork}"
+                  </p>
+                </div>
+                <div>
+                  <h4 className="font-medium text-sm mb-2">Positioning Angle</h4>
+                  <p className="text-sm bg-muted/30 p-3 rounded-lg italic">
+                    "{analysis.salesTactics.positioningAngle}"
+                  </p>
+                </div>
+                <div>
+                  <h4 className="font-medium text-sm mb-2">Sample Lines to Use</h4>
+                  <ul className="space-y-2">
+                    {analysis.salesTactics.sampleLines.map((line, idx) => (
+                      <li key={idx} className="text-sm bg-muted/30 p-3 rounded-lg italic flex gap-2">
+                        <span className="text-primary font-bold">{idx + 1}.</span>
+                        <span>"{line}"</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Strategic Questions */}
+            <Card data-testid="card-strategic-questions">
+              <CardHeader>
+                <CardTitle className="text-lg">Strategic Questions to Ask</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-2">
+                  {analysis.strategicQuestions.map((question, idx) => (
+                    <li key={idx} className="text-sm flex gap-2 items-start" data-testid={`question-${idx}`}>
+                      <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                      <span>{question}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+
+            {/* Deal Structure */}
+            <Card data-testid="card-deal-structure">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  Suggested Deal Structure
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {analysis.dealStructure}
+                </p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* PREP TAB */}
+          <TabsContent value="prep" className="p-4 mt-0 space-y-4">
+            {/* Pre-Meeting Checklist */}
+            <Card data-testid="card-pre-meeting-checklist">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5" />
+                  Pre-Meeting Checklist
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-2">
+                  {analysis.preMeetingChecklist.map((item, idx) => (
+                    <li key={idx} className="text-sm flex gap-2 items-start" data-testid={`checklist-${idx}`}>
+                      <div className="h-4 w-4 border-2 border-primary rounded shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+
+            {/* Follow-Up Plan */}
+            <Card data-testid="card-follow-up-plan">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  Follow-Up Plan
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
+                  {analysis.followUpPlan}
+                </p>
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
 

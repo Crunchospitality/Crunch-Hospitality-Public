@@ -155,6 +155,7 @@ export class MemStorage implements IStorage {
       cocktailMenuFilename: insertVisit.cocktailMenuFilename ?? null,
       additionalDocsFilename: insertVisit.additionalDocsFilename ?? null,
       pitchSummary: insertVisit.pitchSummary ?? null,
+      barscanAnalysis: insertVisit.barscanAnalysis ?? null,
     };
     this.visits.set(id, visit);
     return visit;
