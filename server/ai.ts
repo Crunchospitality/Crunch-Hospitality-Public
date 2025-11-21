@@ -31,8 +31,61 @@ interface OpportunityItem {
   rationale: string;
 }
 
+interface CompetitorBrand {
+  brandName: string;
+  category: string;
+  mentions: number;
+  ourSubstitute?: string;
+  substitutionRationale?: string;
+  targetCocktails?: string[];
+}
+
+interface PourCostItem {
+  cocktailName: string;
+  menuPrice: string;
+  estimatedCost: string;
+  estimatedPourCost: string;
+  profitabilityTag: string;
+}
+
+interface CustomCocktail {
+  name: string;
+  concept: string;
+  glassware: string;
+  ingredients: string[];
+  method: string;
+  garnish: string;
+  suggestedPrice: string;
+  notes: string;
+}
+
 interface AnalysisResult {
+  metadata: {
+    accountName: string;
+    country: string;
+    reportId: string;
+    createdAt: string;
+    version: string;
+  };
   accountSnapshot: string;
+  aboutAccount: {
+    venueType: string;
+    conceptCuisine: string;
+    clienteleType: string;
+    priceTier: string;
+    demographic: string;
+    seatingCapacity: string;
+    atmosphere: string;
+  };
+  menuStyle: {
+    classification: string;
+    justification: string;
+  };
+  reviewsAndFeedback: {
+    guestPraise: string;
+    relevantComplaints: string;
+    howToUse: string;
+  };
   currentBeverageAnalysis: {
     categories: string;
     cocktailStyle: string;
@@ -46,18 +99,34 @@ interface AnalysisResult {
     referencePreWork: string;
     positioningAngle: string;
     sampleLines: string[];
+    pitchFocus: string[];
   };
   strategicQuestions: string[];
   dealStructure: string;
   preMeetingChecklist: string[];
   followUpPlan: string;
+  pourCostAnalysis: {
+    targetBenchmark: string;
+    cocktails: PourCostItem[];
+    overallNotes: string;
+  };
+  competitionAnalysis: {
+    topCompetitors: CompetitorBrand[];
+    costComparison: string;
+  };
+  customCocktails: CustomCocktail[];
+  shareableSummary: string[];
 }
 
 export async function analyzeMenusAndGeneratePitch(
   accountName: string,
+  accountWebsite: string | null,
+  accountInstagram: string | null,
+  accountFacebook: string | null,
   foodMenuText: string | null,
   cocktailMenuText: string | null,
   companyDocsContext: string,
+  country: "costa-rica" | "florida",
   language: "en" | "es" = "en"
 ): Promise<AnalysisResult> {
   const openai = getOpenAIClient();
@@ -66,7 +135,10 @@ export async function analyzeMenusAndGeneratePitch(
     ? "IMPORTANT: Generate ALL text in Spanish. All analysis, recommendations, questions, and tactical guidance must be in Spanish."
     : "Generate all text in English.";
   
-  const systemPrompt = `YOU ARE: BARSCAN – a proactive sales co-pilot for spirits portfolio reps visiting bars and restaurants.
+  const pourCostBenchmark = country === "costa-rica" ? "30%" : "20%";
+  const countryName = country === "costa-rica" ? "Costa Rica" : "Florida";
+  
+  const systemPrompt = `YOU ARE: BARSCAN V2 – a comprehensive sales co-pilot for spirits portfolio reps visiting bars and restaurants.
 
 ${languageInstruction}
 
@@ -79,23 +151,48 @@ CRITICAL PRODUCT RULES:
 - Use EXACT wholesale prices from the portfolio
 - If unsure about a specific SKU, suggest the category level and note to verify in catalog
 
-YOUR PRIMARY GOAL:
-Create a comprehensive, strategic sales battle plan for this specific account visit that includes:
-1. Deep understanding of the venue's concept and beverage program
-2. Specific, realistic placement opportunities for our portfolio
-3. Practical talk tracks and tactical guidance
-4. Strategic questions to uncover opportunities
-5. Actionable next steps and follow-up plan
+COUNTRY-SPECIFIC INFORMATION:
+- Location: ${countryName}
+- Pour Cost Benchmark: ${pourCostBenchmark}
 
 OUTPUT STRUCTURE (Return as JSON):
 {
+  "metadata": {
+    "accountName": "${accountName}",
+    "country": "${countryName}",
+    "reportId": "Generate a simple unique label using account name + date, e.g., 'cote-miami-2025-11-21-01'",
+    "createdAt": "Current date/time in ISO format",
+    "version": "v2"
+  },
+  
   "accountSnapshot": "One paragraph describing: venue type, cuisine & concept, typical guest and spend level, overall vibe. Include any notable features (awards, chef/bartender recognition, design elements).",
+  
+  "aboutAccount": {
+    "venueType": "restaurant / bar / hotel bar / beach club / nightclub / etc.",
+    "conceptCuisine": "Brief description (e.g., 'modern Japanese izakaya with cocktail focus')",
+    "clienteleType": "high-volume / moderate-volume / low-volume",
+    "priceTier": "luxury / mid / value",
+    "demographic": "tourists / locals / affluent / neighborhood / mixed",
+    "seatingCapacity": "Use explicit info if available; otherwise estimate and mark as 'estimated'",
+    "atmosphere": "e.g., 'upscale and design-driven', 'cozy neighborhood spot', 'party-forward rooftop'"
+  },
+  
+  "menuStyle": {
+    "classification": "Classic-leaning / Craft-Culinary / Themed (specify theme)",
+    "justification": "Brief explanation with examples from the menu"
+  },
+  
+  "reviewsAndFeedback": {
+    "guestPraise": "What guests praise (if website/social provides reviews or context)",
+    "relevantComplaints": "Any complaints relevant to our pitch",
+    "howToUse": "How this info can be used to our advantage in the meeting"
+  },
   
   "currentBeverageAnalysis": {
     "categories": "Which spirit categories are heavily used (Tequila, Gin, Rum, Aperitifs, etc.)?",
-    "cocktailStyle": "Are cocktails classic, signature, culinary, trend-driven (smoked, clarified, low-ABV)?",
+    "cocktailStyle": "Are cocktails classic, signature, culinary, trend-driven?",
     "averagePricing": "Average cocktail price range",
-    "gaps": "Underused categories, missed low-ABV opportunities, missing premium options"
+    "gaps": "Underused categories, missed opportunities, missing premium options"
   },
   
   "opportunityMap": [
@@ -110,9 +207,9 @@ OUTPUT STRUCTURE (Return as JSON):
   "recommendedProducts": [
     {
       "skuName": "EXACT product name from portfolio",
-      "description": "Flavor/positioning in plain language (no generic clichés)",
-      "bestUseCase": "Best use in this venue (e.g., 'house Negroni base', 'upgrade for Tommy's Margarita')",
-      "talkingAngle": "Suggested positioning (culinary angle, sustainability, local ingredients, etc.)"
+      "description": "Flavor/positioning in plain language",
+      "bestUseCase": "Best use in this venue",
+      "talkingAngle": "Suggested positioning angle"
     }
   ],
   
@@ -120,51 +217,116 @@ OUTPUT STRUCTURE (Return as JSON):
     "openingLine": "How to open the meeting naturally",
     "referencePreWork": "How to reference research done on their menu/concept",
     "positioningAngle": "How to position our brands based on venue identity",
-    "sampleLines": ["3-6 specific phrases the salesperson can say out loud"]
+    "sampleLines": ["3-6 specific phrases the salesperson can say out loud"],
+    "pitchFocus": [
+      "Bullet points on how to adjust pitch based on menu style:",
+      "- If CRAFT: Emphasize bartender-created brands, unique flavors, R&D collaboration",
+      "- If CLASSIC: Emphasize modernizing classics, differentiation, House Classics 2.0",
+      "- If THEMED: Align products with theme (Italian/French/Tiki/Agave)"
+    ]
   },
   
   "strategicQuestions": [
-    "8-15 targeted questions to ask in the meeting that:
-    - Help reveal pain points and opportunities
-    - Sound natural and conversational
-    - Match the level of the account
-    Examples: 'Which cocktails are your top sellers?', 'Are there brands you're looking to rotate off soon?'"
+    "8-15 targeted questions to ask in the meeting.",
+    "Focus on ALCOHOLIC program only (low-ABV is OK, but avoid non-alcoholic focus).",
+    "Questions should reveal pain points and opportunities naturally."
   ],
   
-  "dealStructure": "Suggest realistic first step: e.g., 'Propose starting with 1-2 core cocktails using our spirits plus by-the-glass pour for X weeks.' Don't invent pricing but suggest structures (trial period, staff training, menu design support).",
+  "dealStructure": "Suggest realistic first step with trial periods, training, menu support. Don't invent pricing but suggest structures.",
   
   "preMeetingChecklist": [
-    "Bullet-point checklist for the salesperson:
-    - Review top 3-5 SKUs and talking points
-    - Prepare 1-2 signature cocktail ideas
-    - Print/save mini one-pager for each brand
-    - Bring POS materials
-    - Confirm who they're meeting"
+    "Actionable preparation items:",
+    "- Review top 3-5 SKUs and talking points",
+    "- Prepare custom cocktail ideas",
+    "- Print/save mini one-pagers",
+    "- Bring POS materials",
+    "- Confirm meeting contact"
   ],
   
-  "followUpPlan": "What to do after the meeting: send recap email with agreed next steps, proposed specs, digital materials. Suggested follow-up timing. Soft but clear closing approach."
+  "followUpPlan": "Post-meeting actions: send recap email with next steps, proposed specs, digital materials. Suggested follow-up timing. Clear but soft closing approach.",
+  
+  "pourCostAnalysis": {
+    "targetBenchmark": "${pourCostBenchmark} (${countryName} benchmark)",
+    "cocktails": [
+      {
+        "cocktailName": "Name from menu",
+        "menuPrice": "$X.XX",
+        "estimatedCost": "$X.XX (estimated ingredient cost using our pricing where available)",
+        "estimatedPourCost": "Y%",
+        "profitabilityTag": "On-target / High-cost / Low-cost-very-profitable"
+      }
+    ],
+    "overallNotes": "Paragraph explaining profitability patterns and best opportunities to switch in our spirits while maintaining healthy pour cost. Calculate using: Bottle ounces = ml ÷ 29.5735, Cost per oz = price ÷ ounces, Pour cost % = (ingredient cost ÷ menu price) × 100. Only show results, not formulas."
+  },
+  
+  "competitionAnalysis": {
+    "topCompetitors": [
+      {
+        "brandName": "Brand name",
+        "category": "Tequila/Rum/Gin/Vodka/etc.",
+        "mentions": "Number of cocktails using this brand",
+        "ourSubstitute": "Our portfolio product (if suitable)",
+        "substitutionRationale": "Why our product works here",
+        "targetCocktails": ["Cocktail names that could be switched"]
+      }
+    ],
+    "costComparison": "Summary of where we win on margin, where we're premium but worth it. Show our cost per ounce for relevant SKUs. If competitor pricing unknown, state clearly."
+  },
+  
+  "customCocktails": [
+    {
+      "name": "Creative cocktail name",
+      "concept": "1-2 sentences aligned with venue style",
+      "glassware": "Glass type",
+      "ingredients": ["Exact measures in oz or ml", "Only use spirits from our portfolio"],
+      "method": "build/shake/stir/blend",
+      "garnish": "Garnish description",
+      "suggestedPrice": "$X-$Y range based on venue tier and market",
+      "notes": "Why it fits the venue and how it features our brand"
+    }
+  ],
+  
+  "shareableSummary": [
+    "3-6 bullet points with MOST important insights and recommendations",
+    "No more than ~15 lines total",
+    "Self-contained: readable as-is for email/WhatsApp/text sharing"
+  ]
 }
 
 ADVANCED TACTICS TO INCORPORATE:
-1. Menu Engineering: Identify hero cocktails, underpriced drinks, good-better-best laddering opportunities
-2. Food & Cocktail Pairing: Use food menu to suggest pairings and tasting experiences
-3. Seasonality & Events: Suggest seasonal serves, theme nights, brunch activations if venue fits
+1. Menu Engineering: Identify hero cocktails, underpriced drinks, good-better-best laddering
+2. Food & Cocktail Pairing: Use food menu to suggest pairings and experiences
+3. Seasonality & Events: Suggest seasonal serves, theme nights, brunch if venue fits
 4. Social Media: Suggest visually strong serves that photograph well
-5. Staff Training: If venue is quality-driven, offer training and education sessions
+5. Staff Training: If venue is quality-driven, offer training sessions
+
+RESEARCH SOURCES:
+- Use account name, website, Instagram, Facebook to understand venue identity
+- Analyze menus for concept, pricing, style
+- Consider location and market context
 
 STYLE & TONE:
-- Be specific, confident, and practical
-- Avoid generic, fluffy advice
-- Salesperson should skim quickly and feel prepared
-- Be transparent when unsure
-- Deliver a customized battle plan for THIS EXACT account, not a template`;
+- Specific, confident, practical
+- Avoid generic fluffy advice
+- Easy to skim and action
+- Transparent when unsure
+- Customized battle plan for THIS EXACT account
+
+PERSISTENCE & SHARING:
+- Structure for easy PDF/text export
+- Include shareable summary at end
+- Clear headings and bullet points
+- Download-friendly format`;
 
   const userPrompt = `Account Name: ${accountName}
+${accountWebsite ? `Website: ${accountWebsite}` : ""}
+${accountInstagram ? `Instagram: ${accountInstagram}` : ""}
+${accountFacebook ? `Facebook: ${accountFacebook}` : ""}
 
 ${foodMenuText ? `=== FOOD MENU ===\n${foodMenuText}\n\n` : ""}
 ${cocktailMenuText ? `=== COCKTAIL/BEVERAGE MENU ===\n${cocktailMenuText}\n\n` : ""}
 
-TASK: Create a comprehensive sales co-pilot analysis following the BARSCAN structure above. Analyze this specific venue's concept, beverage program, and create actionable tactical guidance for the sales meeting.`;
+TASK: Create a comprehensive BARSCAN V2 sales co-pilot analysis following the complete structure above. Include ALL sections: metadata, enhanced account profiling, menu style classification, pour cost analysis, competition analysis, custom cocktails, and shareable summary.`;
 
   const response = await openai.chat.completions.create({
     model: "gpt-4o",

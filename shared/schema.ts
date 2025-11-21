@@ -8,6 +8,9 @@ export const accounts = pgTable("accounts", {
   name: text("name").notNull(),
   type: text("type").notNull(),
   location: text("location").notNull().default("florida"),
+  website: text("website"),
+  instagram: text("instagram"),
+  facebook: text("facebook"),
   lastVisit: timestamp("last_visit"),
 });
 

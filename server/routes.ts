@@ -331,6 +331,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         // Ensure we have a valid account
         let validAccountId = accountId;
+        let accountDetails = null;
+        
         if (!validAccountId) {
           // Find or create account for this visit
           const existingAccounts = await storage.getAccounts(location);
@@ -340,6 +342,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           if (existingAccount) {
             validAccountId = existingAccount.id;
+            accountDetails = existingAccount;
           } else {
             // Create new account with validated data
             const validatedAccountData = insertAccountSchema.parse({
@@ -349,15 +352,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
             });
             const newAccount = await storage.createAccount(validatedAccountData);
             validAccountId = newAccount.id;
+            accountDetails = newAccount;
           }
+        } else {
+          // Fetch account details if we have an ID
+          accountDetails = await storage.getAccount(validAccountId);
         }
 
         try {
           const analysis = await analyzeMenusAndGeneratePitch(
             accountName,
+            accountDetails?.website || null,
+            accountDetails?.instagram || null,
+            accountDetails?.facebook || null,
             foodMenuText,
             cocktailMenuText,
             fullContext,
+            location as "costa-rica" | "florida",
             language || "en"
           );
 
