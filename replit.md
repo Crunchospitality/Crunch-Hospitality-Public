@@ -154,22 +154,49 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (November 21, 2025)
 
-**BARSCAN Implementation - Strategic Sales Co-Pilot:**
-- Completely transformed AI analysis to follow comprehensive BARSCAN methodology
-- AI now generates 9-section strategic sales battle plan:
-  1. Account Snapshot - Venue concept and positioning analysis
-  2. Current Beverage Program Analysis - Categories, style, pricing, gaps
-  3. Opportunity Map - Specific cocktail placement opportunities
-  4. Recommended Product Focus - Priority SKUs with talk tracks
-  5. Sales Tactics & Talk Tracks - Opening lines, positioning angles, sample phrases
-  6. Strategic Questions - Targeted questions to uncover opportunities
-  7. Deal Structure - Realistic first-step suggestions
-  8. Pre-Meeting Checklist - Actionable preparation items
-  9. Follow-Up Plan - Post-meeting action steps
-- Updated database schema with `barscanAnalysis` field to store complete analysis
-- Redesigned Summary page with 3-tab interface (Overview, Tactics, Prep)
-- Mobile-first UI displaying all strategic guidance sections
-- Analysis stored as JSON for flexibility and comprehensive data access
+**BARSCAN V2 Implementation - Comprehensive Sales Intelligence Platform:**
+- Completely overhauled AI analysis to follow comprehensive BARSCAN V2 methodology
+- **Enhanced Account Profiling:**
+  - Added website, Instagram, Facebook fields to accounts table
+  - AI analyzes social media and online presence for deeper venue understanding
+  - Venue details: type, concept, clientele, price tier, demographic, seating, atmosphere
+  - Menu style classification (Classic/Craft-Culinary/Themed)
+  - Guest reviews and feedback integration
+- **Complete BARSCAN V2 Analysis Sections (14 total):**
+  1. Report Metadata - Account name, country, report ID, created date, version
+  2. Account Snapshot - Comprehensive venue overview
+  3. About Account - Detailed venue profiling (7 data points)
+  4. Menu Style - Classification and justification
+  5. Reviews & Feedback - Guest insights and how to use them
+  6. Current Beverage Program - Categories, style, pricing, gaps
+  7. Opportunity Map - Specific cocktail-level placement opportunities
+  8. Recommended Products - Priority SKUs with complete talk tracks
+  9. Sales Tactics - Opening lines, positioning, sample phrases, pitch focus
+  10. Strategic Questions - Targeted discovery questions (focus on alcoholic program)
+  11. Deal Structure - Realistic first-step proposals
+  12. Pre-Meeting Checklist - Actionable preparation items
+  13. Pour Cost Analysis - Country-specific benchmarks (FL: 20%, CR: 30%), per-cocktail profitability
+  14. Competition Analysis - Top competitor brands, substitution opportunities, cost comparisons
+  15. Custom Cocktails - 2 signature cocktail recipes tailored to venue
+  16. Follow-Up Plan - Post-meeting action steps
+  17. Shareable Summary - Ready-to-send recap (3-6 bullets)
+- **Frontend Updates:**
+  - Summary page redesigned with 4-tab interface (Overview, Tactics, Analysis, Prep)
+  - Professional card-based layout for all sections
+  - Pour cost analysis with profitability tags
+  - Competition analysis with substitution strategies
+  - Custom cocktail recipes with complete specs
+  - Share functionality for quick summary
+  - Upload form includes website/Instagram/Facebook fields
+- **Backend Updates:**
+  - AI prompt comprehensively rewritten to follow all BARSCAN V2 instructions
+  - Account creation/update handles social media fields
+  - Country parameter drives pour cost benchmarks
+  - Analysis returns complete structured data with all sections
+- **Data Model:**
+  - Database schema updated with website, instagram, facebook fields
+  - Analysis stored as comprehensive JSON structure
+  - Metadata tracking (report ID, version, timestamp)
 
 **Multi-Region Implementation (November 20, 2025):**
 - Complete location-scoped architecture for Costa Rica and Florida

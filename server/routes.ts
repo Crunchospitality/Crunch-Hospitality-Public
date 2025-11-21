@@ -252,13 +252,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     ]),
     async (req, res) => {
       try {
-        let { accountName, accountId, location, language } = req.body;
+        let { accountName, accountId, location, language, website, instagram, facebook } = req.body;
         
         // Normalize FormData fields
         accountName = Array.isArray(accountName) ? accountName[0] : accountName;
         accountId = Array.isArray(accountId) ? accountId[0] : accountId;
         location = Array.isArray(location) ? location[0] : location;
         language = Array.isArray(language) ? language[0] : language;
+        website = Array.isArray(website) ? website[0] : website;
+        instagram = Array.isArray(instagram) ? instagram[0] : instagram;
+        facebook = Array.isArray(facebook) ? facebook[0] : facebook;
 
         // Validate required fields early
         if (!accountName || typeof accountName !== "string" || accountName.trim() === "") {
@@ -343,12 +346,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (existingAccount) {
             validAccountId = existingAccount.id;
             accountDetails = existingAccount;
+            
+            // Update account with new social media fields if provided
+            if (website || instagram || facebook) {
+              await storage.updateAccount(validAccountId, {
+                website: website || existingAccount.website,
+                instagram: instagram || existingAccount.instagram,
+                facebook: facebook || existingAccount.facebook,
+              });
+            }
           } else {
             // Create new account with validated data
             const validatedAccountData = insertAccountSchema.parse({
               name: accountName,
               type: "Restaurant",
               location,
+              website: website || undefined,
+              instagram: instagram || undefined,
+              facebook: facebook || undefined,
             });
             const newAccount = await storage.createAccount(validatedAccountData);
             validAccountId = newAccount.id;

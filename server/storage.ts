@@ -17,6 +17,7 @@ export interface IStorage {
   getAccounts(location?: string): Promise<Account[]>;
   getAccount(id: string): Promise<Account | undefined>;
   createAccount(account: InsertAccount): Promise<Account>;
+  updateAccount(id: string, updates: Partial<Omit<Account, 'id'>>): Promise<void>;
   updateAccountLastVisit(id: string): Promise<void>;
 
   // Company Documents
@@ -77,10 +78,21 @@ export class MemStorage implements IStorage {
     const account: Account = { 
       ...insertAccount, 
       id, 
-      lastVisit: null
+      lastVisit: null,
+      website: insertAccount.website || null,
+      instagram: insertAccount.instagram || null,
+      facebook: insertAccount.facebook || null,
     };
     this.accounts.set(id, account);
     return account;
+  }
+
+  async updateAccount(id: string, updates: Partial<Omit<Account, 'id'>>): Promise<void> {
+    const account = this.accounts.get(id);
+    if (account) {
+      const updatedAccount = { ...account, ...updates };
+      this.accounts.set(id, updatedAccount);
+    }
   }
 
   async updateAccountLastVisit(id: string): Promise<void> {

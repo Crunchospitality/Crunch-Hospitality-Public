@@ -16,6 +16,9 @@ export default function Upload() {
   const { t } = useTranslation();
   const { toast } = useToast();
   const [accountName, setAccountName] = useState("");
+  const [website, setWebsite] = useState("");
+  const [instagram, setInstagram] = useState("");
+  const [facebook, setFacebook] = useState("");
   const [step, setStep] = useState(1);
   const [foodMenu, setFoodMenu] = useState<FileList | null>(null);
   const [cocktailMenu, setCocktailMenu] = useState<FileList | null>(null);
@@ -27,6 +30,17 @@ export default function Upload() {
       formData.append("accountName", accountName);
       formData.append("location", location || "florida");
       formData.append("language", language);
+      
+      // Optional fields for enhanced BARSCAN V2 analysis
+      if (website.trim()) {
+        formData.append("website", website.trim());
+      }
+      if (instagram.trim()) {
+        formData.append("instagram", instagram.trim());
+      }
+      if (facebook.trim()) {
+        formData.append("facebook", facebook.trim());
+      }
 
       if (foodMenu?.[0]) {
         formData.append("foodMenu", foodMenu[0]);
@@ -95,18 +109,59 @@ export default function Upload() {
       <main className="flex-1 overflow-auto">
         <div className="p-4 space-y-4">
           {step === 1 && (
-            <Card className="p-6">
-              <label className="block mb-2 text-sm font-medium">
-                {t("accountName")}
-              </label>
-              <Input
-                type="text"
-                placeholder={t("enterAccountName")}
-                value={accountName}
-                onChange={(e) => setAccountName(e.target.value)}
-                className="mb-4"
-                data-testid="input-account-name"
-              />
+            <Card className="p-6 space-y-4">
+              <div>
+                <label className="block mb-2 text-sm font-medium">
+                  {t("accountName")} <span className="text-destructive">*</span>
+                </label>
+                <Input
+                  type="text"
+                  placeholder={t("enterAccountName")}
+                  value={accountName}
+                  onChange={(e) => setAccountName(e.target.value)}
+                  data-testid="input-account-name"
+                />
+              </div>
+
+              <div>
+                <label className="block mb-2 text-sm font-medium text-muted-foreground">
+                  Website <span className="text-xs">(Optional)</span>
+                </label>
+                <Input
+                  type="url"
+                  placeholder="https://example.com"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  data-testid="input-website"
+                />
+              </div>
+
+              <div>
+                <label className="block mb-2 text-sm font-medium text-muted-foreground">
+                  Instagram <span className="text-xs">(Optional)</span>
+                </label>
+                <Input
+                  type="text"
+                  placeholder="@username or URL"
+                  value={instagram}
+                  onChange={(e) => setInstagram(e.target.value)}
+                  data-testid="input-instagram"
+                />
+              </div>
+
+              <div>
+                <label className="block mb-2 text-sm font-medium text-muted-foreground">
+                  Facebook <span className="text-xs">(Optional)</span>
+                </label>
+                <Input
+                  type="text"
+                  placeholder="Page name or URL"
+                  value={facebook}
+                  onChange={(e) => setFacebook(e.target.value)}
+                  data-testid="input-facebook"
+                />
+              </div>
+
               <Button
                 className="w-full"
                 disabled={!accountName.trim()}
