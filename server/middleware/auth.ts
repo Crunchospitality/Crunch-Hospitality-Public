@@ -5,7 +5,6 @@ const publicPaths = [
   '/api/auth/logout',
   '/api/auth/me',
   '/api/auth/setup',
-  '/api/auth/pending-setup',
   '/api/health',
 ];
 

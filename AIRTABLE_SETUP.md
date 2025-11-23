@@ -9,7 +9,8 @@ This app integrates with your Airtable base to store accounts, visit reports, an
 
 **Required Fields:**
 - ✅ `Email` (Email) - User's email address (must be unique)
-- ✅ `Password Hash` (Single line text) - Bcrypt-hashed password (do not edit manually)
+- ✅ `Password Hash` (Single line text) - Bcrypt-hashed password (auto-generated on first login)
+- ✅ `Setup Code` (Single line text) - One-time code for password setup (admin-generated)
 - ✅ `Name` (Single line text) - User's full name
 - ✅ `Role` (Single select) - User role (Sales Rep, Manager, Admin)
 - ✅ `Active` (Checkbox) - Whether the user can log in (checked = active)
@@ -19,14 +20,26 @@ This app integrates with your Airtable base to store accounts, visit reports, an
 
 **Important Notes:**
 - **Do NOT manually edit the Password Hash field** - passwords are automatically hashed using bcrypt
-- To create a new user, you must set up the password hash externally or implement a signup function
+- **Setup Code workflow**: Admin generates a one-time code → User enters code to set password → Code is automatically cleared after use
 - Inactive users (Active unchecked) cannot log in
 - Email addresses must be unique across all users
 
-**Example User Record:**
+**Example User Record (Before Password Setup):**
 ```
 Email: john@distributor.com
-Password Hash: $2b$10$... (auto-generated, never edit manually)
+Password Hash: (empty - user hasn't set password yet)
+Setup Code: A3F9C27B5E81 (admin-generated 12-character code)
+Name: John Smith
+Role: Sales Rep
+Active: ✓ (checked)
+Company: [Link to company record]
+```
+
+**Example User Record (After Password Setup):**
+```
+Email: john@distributor.com
+Password Hash: $2b$10$... (auto-generated after user sets password)
+Setup Code: (empty - cleared after password was set)
 Name: John Smith
 Role: Sales Rep
 Active: ✓ (checked)
@@ -71,7 +84,33 @@ Company: [Link to company record]
 
 ## Authentication Flow
 
-### How It Works
+### First-Time User Setup (Recommended)
+This is the secure, recommended approach for setting up new users:
+
+1. **Admin creates user record in Airtable**:
+   - Add record to Users table
+   - Fill in: Email, Name, Role
+   - Check the Active checkbox
+   - Leave Password Hash and Setup Code empty
+
+2. **Admin generates setup code**:
+   - Log in to the app as an Admin user
+   - Go to Admin Tools (bottom navigation)
+   - Enter the new user's email
+   - Click "Generate Setup Code"
+   - A 12-character code (e.g., "A3F9C27B5E81") is generated and saved to Airtable
+   - **Share this code securely** with the user via your preferred method (email, Slack, etc.)
+   - **Security Note**: Codes should be used promptly and kept confidential
+
+3. **User sets their password**:
+   - User tries to login with their email (any password will work at this stage)
+   - App detects no password is set and shows message to contact admin
+   - User goes to `/set-password` page
+   - Enters their email, the setup code, and chooses a password
+   - Password is hashed and saved, setup code is cleared
+   - User is automatically logged in
+
+### How Login Works (After Setup)
 1. Sales reps open the mobile app
 2. They log in with their email and password (stored in Users table)
 3. The app checks:
@@ -80,19 +119,21 @@ Company: [Link to company record]
    - User's Active checkbox is checked
 4. If all checks pass, user is logged in with a session
 
-### Creating User Accounts
-
-**Option 1: Manual Setup (for initial users)**
+### Alternative: Manual Password Hash Setup (Not Recommended)
+If you prefer to skip the setup code workflow:
 1. Add a record to the Users table
 2. Set Name, Email, Role, and check Active
-3. For Password Hash, you'll need to generate a bcrypt hash externally:
+3. Generate a bcrypt hash externally:
    - Use an online bcrypt generator (search "bcrypt generator")
    - Hash the desired password with cost factor 10
    - Paste the hash into the Password Hash field
+4. User can now login with that password
 
-**Option 2: Programmatic Setup (recommended for production)**
-- Implement a user registration endpoint in the application
-- This ensures passwords are properly hashed automatically
+**Note**: The setup code workflow is more secure because:
+- Admins never see user passwords
+- Codes are one-time use only
+- Codes are automatically cleared after use
+- Users choose their own passwords
 
 ## Multi-Tenant Architecture
 
@@ -128,8 +169,11 @@ These documents are:
 
 ## Current Limitations
 
-- **No Password Reset**: Users cannot reset passwords through the app yet
+- **No Password Reset**: Users cannot reset passwords through the app yet (must contact admin for new setup code)
 - **No User Self-Registration**: New users must be added manually to Airtable
+- **Admin Access Required**: Only users with Role="Admin" can generate setup codes
+- **⚠️ Rate Limiting**: No rate limiting on password setup endpoint - for production, add request throttling to prevent brute-force attacks
+- **Setup Code Security**: Codes should be used promptly and kept confidential. For maximum security in production, implement code expiry (24-48 hours)
 - **⚠️ Session Storage (CRITICAL for Production)**: Currently using MemoryStore which is **UNSAFE** for production
   - **Sessions will be lost** on server restart
   - **Cannot scale** across multiple server instances
@@ -143,8 +187,25 @@ These documents are:
 ### Users Cannot Log In
 - Check that Active checkbox is checked in Users table
 - Verify email is correct (case-sensitive)
-- Ensure Password Hash field contains a valid bcrypt hash
+- If new user:
+  - Check that Setup Code field has a valid code (6 characters)
+  - User should use `/set-password` page to set their password
+- If existing user:
+  - Ensure Password Hash field contains a valid bcrypt hash
+  - Check that Setup Code field is empty (cleared after password setup)
 - Check that Role is set to a valid option
+
+### Setup Code Issues
+- **Invalid setup code error**: Code may have been used already or typed incorrectly
+  - Admin needs to generate a new code
+  - Codes are case-insensitive
+  - Codes are 12 characters long
+- **Password already set error**: User already has a password, should use login page instead
+- **Security Best Practices**:
+  - Setup codes should be used within 24-48 hours of generation
+  - Share codes through secure channels only
+  - If a code is compromised, admin should generate a new one
+  - For production deployments, implement rate limiting on the setup endpoint
 
 ### Reports Not Appearing
 - Verify Reports table has "Report Data" field (Long text type)

@@ -11,6 +11,7 @@ import Summary from "@/pages/Summary";
 import Documents from "@/pages/Documents";
 import Login from "@/pages/Login";
 import SetPassword from "@/pages/SetPassword";
+import AdminTools from "@/pages/AdminTools";
 import BottomNav from "@/components/BottomNav";
 
 function ProtectedRoute({ component: Component, ...rest }: any) {
@@ -50,6 +51,9 @@ function Router() {
         </Route>
         <Route path="/documents">
           {() => <ProtectedRoute component={Documents} />}
+        </Route>
+        <Route path="/admin">
+          {() => <ProtectedRoute component={AdminTools} />}
         </Route>
         <Route component={NotFound} />
       </Switch>

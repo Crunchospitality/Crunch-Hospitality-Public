@@ -1,14 +1,21 @@
-import { Building2, Upload, FileText } from "lucide-react";
+import { Building2, Upload, FileText, Settings } from "lucide-react";
 import { Link, useLocation as useWouterLocation } from "wouter";
+import { useAuth } from "@/lib/auth-context";
 
 export default function BottomNav() {
   const [location] = useWouterLocation();
+  const { user } = useAuth();
 
-  const navItems = [
+  const baseNavItems = [
     { icon: Building2, label: "Accounts", path: "/" },
     { icon: Upload, label: "Upload", path: "/upload" },
     { icon: FileText, label: "Documents", path: "/documents" },
   ];
+
+  // Add admin tools for admin users
+  const navItems = user?.role === 'Admin' 
+    ? [...baseNavItems, { icon: Settings, label: "Admin", path: "/admin" }]
+    : baseNavItems;
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border z-50 safe-area-bottom">

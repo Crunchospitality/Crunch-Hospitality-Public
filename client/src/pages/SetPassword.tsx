@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,41 +10,12 @@ import { queryClient } from "@/lib/queryClient";
 
 export default function SetPassword() {
   const [email, setEmail] = useState("");
+  const [setupCode, setSetupCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isLoadingEmail, setIsLoadingEmail] = useState(true);
   const { toast } = useToast();
   const [, setLocation] = useLocation();
-
-  // Fetch pending setup email on mount
-  useEffect(() => {
-    fetch('/api/auth/pending-setup')
-      .then(res => res.json())
-      .then(data => {
-        if (data.email) {
-          setEmail(data.email);
-        } else {
-          // No pending setup, redirect to login
-          toast({
-            variant: "destructive",
-            title: "Invalid access",
-            description: "Please try logging in first.",
-          });
-          setLocation('/login');
-        }
-      })
-      .catch(() => {
-        // No pending setup, redirect to login
-        toast({
-          variant: "destructive",
-          title: "Invalid access",
-          description: "Please try logging in first.",
-        });
-        setLocation('/login');
-      })
-      .finally(() => setIsLoadingEmail(false));
-  }, [setLocation, toast]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,7 +44,7 @@ export default function SetPassword() {
       const response = await fetch('/api/auth/setup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, setupCode }),
       });
 
       if (!response.ok) {
@@ -102,14 +73,6 @@ export default function SetPassword() {
     }
   };
 
-  if (isLoadingEmail) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-background to-muted">
       <Card className="w-full max-w-md">
@@ -119,7 +82,7 @@ export default function SetPassword() {
           </div>
           <CardTitle className="text-3xl">Set Your Password</CardTitle>
           <CardDescription className="text-base mt-2">
-            Create a password to access the mobile sales app
+            Enter your setup code from your administrator
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -129,12 +92,30 @@ export default function SetPassword() {
               <Input
                 id="email"
                 type="email"
+                placeholder="you@company.com"
                 value={email}
-                readOnly
-                disabled
-                className="bg-muted"
+                onChange={(e) => setEmail(e.target.value)}
+                required
                 data-testid="input-email"
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="setupCode" data-testid="label-setup-code">Setup Code</Label>
+              <Input
+                id="setupCode"
+                type="text"
+                placeholder="Enter 12-character code"
+                value={setupCode}
+                onChange={(e) => setSetupCode(e.target.value.toUpperCase())}
+                required
+                minLength={12}
+                maxLength={12}
+                className="font-mono text-base tracking-wide"
+                data-testid="input-setup-code"
+              />
+              <p className="text-xs text-muted-foreground">
+                Ask your administrator for a setup code
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="password" data-testid="label-password">New Password</Label>
