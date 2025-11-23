@@ -3,11 +3,19 @@ import { pgTable, text, varchar, timestamp, integer, decimal } from "drizzle-orm
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  role: text("role").notNull(),
+  companyId: text("company_id"), // Airtable linked record ID to Companies table
+  active: integer("active").notNull().default(1),
+});
+
 export const accounts = pgTable("accounts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   type: text("type").notNull(),
-  location: text("location").notNull().default("florida"),
   website: text("website"),
   instagram: text("instagram"),
   facebook: text("facebook"),
@@ -20,7 +28,6 @@ export const companyDocuments = pgTable("company_documents", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
   category: text("category").notNull(),
-  location: text("location").notNull().default("florida"),
   filename: text("filename").notNull(),
   uploadedAt: timestamp("uploaded_at").notNull().defaultNow(),
 });
@@ -60,15 +67,15 @@ export const pourCostAnalysis = pgTable("pour_cost_analysis", {
   status: text("status").notNull(),
 });
 
-export const insertAccountSchema = createInsertSchema(accounts).omit({ id: true, lastVisit: true }).extend({
-  location: z.enum(["costa-rica", "florida"]),
-});
-export const insertCompanyDocumentSchema = createInsertSchema(companyDocuments).omit({ id: true, uploadedAt: true }).extend({
-  location: z.enum(["costa-rica", "florida"]),
-});
+export const insertUserSchema = createInsertSchema(users).omit({ id: true });
+export const insertAccountSchema = createInsertSchema(accounts).omit({ id: true, lastVisit: true });
+export const insertCompanyDocumentSchema = createInsertSchema(companyDocuments).omit({ id: true, uploadedAt: true });
 export const insertVisitSchema = createInsertSchema(visits).omit({ id: true, createdAt: true });
 export const insertPitchRecommendationSchema = createInsertSchema(pitchRecommendations).omit({ id: true });
 export const insertPourCostAnalysisSchema = createInsertSchema(pourCostAnalysis).omit({ id: true });
+
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;
 
 export type InsertAccount = z.infer<typeof insertAccountSchema>;
 export type Account = typeof accounts.$inferSelect;

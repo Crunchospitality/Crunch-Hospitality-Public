@@ -1,8 +1,30 @@
 import express, { type Request, Response, NextFunction } from "express";
+import session from "express-session";
+import memorystore from "memorystore";
 import { registerRoutes } from "./routes";
+import { registerAuthRoutes } from "./routes-auth";
+import { authenticate } from "./middleware/auth";
 import { setupVite, serveStatic, log } from "./vite";
+import Airtable from 'airtable';
 
 const app = express();
+
+// Configure session
+const MemoryStore = memorystore(session);
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'dev-secret-please-change-in-production',
+  resave: false,
+  saveUninitialized: false,
+  store: new MemoryStore({
+    checkPeriod: 86400000 // prune expired entries every 24h
+  }),
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+  }
+}));
 
 declare module 'http' {
   interface IncomingMessage {
@@ -47,6 +69,19 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Initialize Airtable
+  const airtable = new Airtable({
+    apiKey: process.env.AIRTABLE_PAT,
+  });
+  const airtableBase = airtable.base(process.env.AIRTABLE_BASE_ID!);
+
+  // Register auth routes (before auth middleware)
+  registerAuthRoutes(app, airtableBase);
+
+  // Apply authentication middleware to all /api routes except auth routes
+  app.use('/api', authenticate);
+
+  // Register other routes
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
