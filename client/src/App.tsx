@@ -10,6 +10,7 @@ import Upload from "@/pages/Upload";
 import Summary from "@/pages/Summary";
 import Documents from "@/pages/Documents";
 import Login from "@/pages/Login";
+import SetPassword from "@/pages/SetPassword";
 import BottomNav from "@/components/BottomNav";
 
 function ProtectedRoute({ component: Component, ...rest }: any) {
@@ -37,6 +38,7 @@ function Router() {
     <>
       <Switch>
         <Route path="/login" component={Login} />
+        <Route path="/set-password" component={SetPassword} />
         <Route path="/">
           {() => <ProtectedRoute component={Home} />}
         </Route>

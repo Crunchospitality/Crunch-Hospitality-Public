@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +14,7 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuth();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,6 +23,17 @@ export default function Login() {
     try {
       await login(email, password);
     } catch (error: any) {
+      // Check if error is due to missing password hash
+      if (error.message?.includes('Password not set') || error.message?.includes('PASSWORD_NOT_SET')) {
+        toast({
+          title: "Password not set",
+          description: "Please set your password to continue.",
+        });
+        // Redirect to set password page
+        setLocation('/set-password');
+        return;
+      }
+      
       toast({
         variant: "destructive",
         title: "Login failed",
