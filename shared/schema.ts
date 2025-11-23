@@ -12,6 +12,8 @@ export const accounts = pgTable("accounts", {
   instagram: text("instagram"),
   facebook: text("facebook"),
   lastVisit: timestamp("last_visit"),
+  companyId: text("company_id"), // Airtable linked record ID to Companies table
+  userId: text("user_id"), // Airtable linked record ID to Users table (sales rep)
 });
 
 export const companyDocuments = pgTable("company_documents", {

@@ -38,29 +38,27 @@ export class AirtableStorage implements IStorage {
 
   private async validateAirtableSetup(): Promise<void> {
     try {
-      // Try to fetch one account to verify connection and basic schema
-      const accounts = await this.base('Accounts')
-        .select({ maxRecords: 1 })
-        .firstPage();
-      
+      // Verify connection and table accessibility
+      await this.base('Accounts').select({ maxRecords: 1 }).firstPage();
       console.log('✓ Airtable connection successful - Accounts table accessible');
       
-      // Try to fetch one report to verify Reports table exists
-      await this.base('Reports')
-        .select({ maxRecords: 1 })
-        .firstPage();
-      
+      await this.base('Reports').select({ maxRecords: 1 }).firstPage();
       console.log('✓ Reports table accessible');
-      console.log('\nIMPORTANT: Ensure your Airtable Reports table has a "Report Data" long text field.');
-      console.log('See AIRTABLE_SETUP.md for complete setup instructions.\n');
+      
+      console.log('\nIMPORTANT: Before creating visits, ensure your Airtable Reports table has:');
+      console.log('  • "Account" field (Link to Accounts table)');
+      console.log('  • "Report Data" field (Long text)');
+      console.log('  • "Company" field (Link to Companies table) - if required');
+      console.log('  • "Sales Rep" field (Link to Users table) - if required');
+      console.log('\nSee AIRTABLE_SETUP.md for complete setup guide.\n');
       
     } catch (error: any) {
-      console.error('\n⚠️  Airtable Setup Issue:');
+      console.error('\n⚠️  Airtable Connection Error:');
       console.error(error.message);
       console.error('\nPlease check:');
       console.error('1. AIRTABLE_PAT has access to the base');
       console.error('2. Accounts and Reports tables exist');
-      console.error('3. See AIRTABLE_SETUP.md for full setup guide\n');
+      console.error('3. See AIRTABLE_SETUP.md for complete setup guide\n');
     }
   }
 
@@ -166,18 +164,21 @@ export class AirtableStorage implements IStorage {
 
   // Visits (mapped to Reports table)
   async getVisits(): Promise<Visit[]> {
-    const visits: Visit[] = [];
+    const visitRecords: any[] = [];
 
     await this.base('Reports')
       .select({
         view: 'Grid view',
       })
       .eachPage((records, fetchNextPage) => {
-        records.forEach((record) => {
-          visits.push(this.mapAirtableRecordToVisit(record));
-        });
+        visitRecords.push(...records);
         fetchNextPage();
       });
+
+    // Map all records to visits (async)
+    const visits = await Promise.all(
+      visitRecords.map(record => this.mapAirtableRecordToVisit(record))
+    );
 
     return visits.sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -185,14 +186,14 @@ export class AirtableStorage implements IStorage {
   }
 
   async getVisitsByAccount(accountId: string): Promise<Visit[]> {
-    const visits: Visit[] = [];
-
     // If no accountId provided, return empty array
     if (!accountId) {
-      return visits;
+      return [];
     }
 
     try {
+      const visitRecords: any[] = [];
+      
       // Fetch all reports and filter client-side to avoid formula complexity
       // This is more reliable than Airtable formulas which can have edge cases
       await this.base('Reports')
@@ -204,24 +205,30 @@ export class AirtableStorage implements IStorage {
             const accountIds = record.fields['Account'];
             // Check if this report is linked to the requested account
             if (Array.isArray(accountIds) && accountIds.includes(accountId)) {
-              visits.push(this.mapAirtableRecordToVisit(record));
+              visitRecords.push(record);
             }
           });
           fetchNextPage();
         });
+      
+      // Map all records to visits (async)
+      const visits = await Promise.all(
+        visitRecords.map(record => this.mapAirtableRecordToVisit(record))
+      );
+
+      return visits.sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
     } catch (error) {
       console.error('Error fetching visits by account:', error);
+      return [];
     }
-
-    return visits.sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
   }
 
   async getVisit(id: string): Promise<Visit | undefined> {
     try {
       const record = await this.base('Reports').find(id);
-      return this.mapAirtableRecordToVisit(record);
+      return await this.mapAirtableRecordToVisit(record);
     } catch (error) {
       return undefined;
     }
@@ -229,26 +236,38 @@ export class AirtableStorage implements IStorage {
 
   async createVisit(visit: InsertVisit): Promise<Visit> {
     // Verify the account exists in Airtable before creating the visit
-    if (visit.accountId) {
-      const accountExists = await this.getAccount(visit.accountId);
-      if (!accountExists) {
-        throw new Error(
-          `Cannot create visit: Account with ID "${visit.accountId}" not found in Airtable. Please ensure the account exists first.`
-        );
-      }
-    } else {
+    if (!visit.accountId) {
       throw new Error('Cannot create visit: accountId is required');
     }
+    
+    const account = await this.getAccount(visit.accountId);
+    if (!account) {
+      throw new Error(
+        `Cannot create visit: Account with ID "${visit.accountId}" not found in Airtable. Please ensure the account exists first.`
+      );
+    }
+
+    // Use canonical account name from Airtable, not client-provided value
+    const canonicalAccountName = account.name;
 
     // Create the report in Airtable
     const fields: any = {
-      'Name': `Visit - ${visit.accountName} - ${new Date().toISOString().split('T')[0]}`,
+      'Name': `Visit - ${canonicalAccountName} - ${new Date().toISOString().split('T')[0]}`,
       'Account': [visit.accountId], // Linked record to Accounts table
     };
 
-    // Try to store all the data in a Report Data field
+    // Include Company and Sales Rep (User) from the account if available
+    if (account.companyId) {
+      fields['Company'] = [account.companyId];
+    }
+    if (account.userId) {
+      fields['Sales Rep'] = [account.userId];
+    }
+
+    // Try to store all the data in a Report Data field with canonical account name
     try {
       fields['Report Data'] = JSON.stringify({
+        accountName: canonicalAccountName, // Store canonical account name from Airtable
         foodMenuFilename: visit.foodMenuFilename,
         cocktailMenuFilename: visit.cocktailMenuFilename,
         additionalDocsFilename: visit.additionalDocsFilename,
@@ -261,7 +280,7 @@ export class AirtableStorage implements IStorage {
 
     try {
       const record = await this.base('Reports').create(fields);
-      return this.mapAirtableRecordToVisit(record);
+      return await this.mapAirtableRecordToVisit(record);
     } catch (error: any) {
       console.error('Airtable create visit error:', error);
       
@@ -393,6 +412,13 @@ export class AirtableStorage implements IStorage {
       }
     }
 
+    // Extract Company and User (sales rep) linked record IDs
+    const companyIds = record.fields['Company'];
+    const companyId = (Array.isArray(companyIds) && companyIds.length > 0) ? companyIds[0] : null;
+    
+    const userIds = record.fields['User'];
+    const userId = (Array.isArray(userIds) && userIds.length > 0) ? userIds[0] : null;
+
     return {
       id: record.id,
       name: record.fields['Name'] || '',
@@ -402,10 +428,12 @@ export class AirtableStorage implements IStorage {
       instagram: record.fields['Instagram'] || null,
       facebook: record.fields['Facebook'] || null,
       lastVisit: lastVisit,
+      companyId: companyId,
+      userId: userId,
     };
   }
 
-  private mapAirtableRecordToVisit(record: any): Visit {
+  private async mapAirtableRecordToVisit(record: any): Promise<Visit> {
     let reportData: any = {};
     
     // Safely parse Report Data JSON field
@@ -423,11 +451,24 @@ export class AirtableStorage implements IStorage {
     // Get the account ID from the linked Account field
     const accountIds = record.fields['Account'];
     const accountId = (Array.isArray(accountIds) && accountIds.length > 0) ? accountIds[0] : '';
+    
+    // Get account name from Report Data, or fetch from linked Account as fallback
+    let accountName = reportData.accountName || '';
+    if (!accountName && accountId) {
+      try {
+        const account = await this.getAccount(accountId);
+        if (account) {
+          accountName = account.name;
+        }
+      } catch (e) {
+        console.warn(`Could not fetch account name for visit ${record.id}:`, e);
+      }
+    }
 
     return {
       id: record.id,
       accountId: accountId,
-      accountName: record.fields['Name'] || '',
+      accountName: accountName,
       foodMenuFilename: reportData.foodMenuFilename || null,
       cocktailMenuFilename: reportData.cocktailMenuFilename || null,
       additionalDocsFilename: reportData.additionalDocsFilename || null,
