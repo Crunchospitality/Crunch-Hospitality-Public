@@ -97,7 +97,7 @@ export class AirtableStorage implements IStorage {
   async createAccount(account: InsertAccount): Promise<Account> {
     const record = await this.base('Accounts').create({
       'Name': account.name,
-      'Select': account.type,
+      'Type of Est': account.type,
       'Website': account.website || '',
       'Instagram': account.instagram || '',
       'Facebook': account.facebook || '',
@@ -111,7 +111,7 @@ export class AirtableStorage implements IStorage {
     const fields: any = {};
     
     if (updates.name !== undefined) fields['Name'] = updates.name;
-    if (updates.type !== undefined) fields['Select'] = updates.type;
+    if (updates.type !== undefined) fields['Type of Est'] = updates.type;
     if (updates.website !== undefined) fields['Website'] = updates.website || '';
     if (updates.instagram !== undefined) fields['Instagram'] = updates.instagram || '';
     if (updates.facebook !== undefined) fields['Facebook'] = updates.facebook || '';
@@ -402,7 +402,7 @@ export class AirtableStorage implements IStorage {
     return {
       id: record.id,
       name: record.fields['Name'] || '',
-      type: record.fields['Select'] || 'Restaurant',
+      type: record.fields['Type of Est'] || 'Restaurant',
       website: record.fields['Website'] || null,
       instagram: record.fields['Instagram'] || null,
       facebook: record.fields['Facebook'] || null,
