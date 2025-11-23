@@ -21,9 +21,9 @@ if (process.env.NODE_ENV === "production") {
   console.warn("   For production, use Redis (connect-redis) or PostgreSQL (connect-pg-simple).");
 }
 
-// Determine if running on published Replit app
-const isProduction = process.env.NODE_ENV === 'production';
-const isReplitApp = process.env.REPL_SLUG !== undefined;
+// Replit apps always use HTTPS (both development webview and published apps)
+// Default to secure cookies, but allow override via FORCE_INSECURE_COOKIES for local HTTP testing
+const useSecureCookies = process.env.FORCE_INSECURE_COOKIES !== 'true';
 
 app.use(session({
   secret: process.env.SESSION_SECRET || 'dev-secret-please-change-in-production',
@@ -34,11 +34,8 @@ app.use(session({
   }),
   cookie: {
     httpOnly: true,
-    // Use 'none' for published Replit apps to allow cookies in iframe/cross-origin contexts
-    // Use 'lax' for local development
-    sameSite: (isProduction || isReplitApp) ? 'none' : 'lax',
-    // Always secure in production or on Replit (which uses HTTPS)
-    secure: isProduction || isReplitApp,
+    sameSite: useSecureCookies ? 'none' : 'lax', // 'none' for HTTPS, 'lax' for local HTTP
+    secure: useSecureCookies,                     // true for HTTPS (Replit default)
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   }
 }));
