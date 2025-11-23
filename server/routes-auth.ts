@@ -86,11 +86,13 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
   // SECURITY: Requires valid setup code from Airtable
   app.post("/api/auth/setup", async (req, res) => {
     try {
+      console.log('Setup request received for email:', req.body.email);
       const { email, password, setupCode } = setupSchema.parse(req.body);
 
       const result = await auth.setPasswordForUser(email, password, setupCode);
 
       if (!result.success) {
+        console.log('Setup failed:', result.error);
         return res.status(400).json({ error: result.error });
       }
 
@@ -103,6 +105,7 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
         companyId: result.user!.companyId || undefined,
       };
 
+      console.log('Setup successful for user:', result.user!.email);
       res.json({
         success: true,
         user: {
@@ -115,6 +118,7 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
       });
     } catch (error: any) {
       if (error.issues) {
+        console.log('Validation error:', error.issues[0].message);
         return res.status(400).json({ error: error.issues[0].message });
       }
       console.error('Setup error:', error);

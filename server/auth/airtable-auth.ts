@@ -95,21 +95,27 @@ export class AirtableAuth {
       .firstPage();
 
     if (records.length === 0) {
+      console.log('setPasswordForUser: User not found for email:', email);
       return { success: false, error: 'User not found' };
     }
 
     const record = records[0];
     const fields = record.fields;
 
+    console.log('setPasswordForUser: Found user, checking Active/Suspended field:', fields['Active/Suspended']);
+
     // Check if user is active (Single select field with "Active" or "Suspended")
     const isActive = fields['Active/Suspended'] === 'Active';
     if (!isActive) {
+      console.log('setPasswordForUser: User not active, status:', fields['Active/Suspended']);
       return { success: false, error: 'User account is not active. Please contact your administrator.' };
     }
 
     // Validate setup code
     const storedCode = fields['Setup Code'] as string;
+    console.log('setPasswordForUser: Comparing codes - stored:', storedCode, 'provided:', setupCode);
     if (!storedCode || storedCode.toUpperCase() !== setupCode.toUpperCase()) {
+      console.log('setPasswordForUser: Setup code mismatch');
       return { success: false, error: 'Invalid setup code. Please check the code and try again.' };
     }
 
