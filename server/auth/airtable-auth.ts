@@ -16,6 +16,8 @@ export class AirtableAuth {
   }
 
   async loginByEmail(email: string, password: string): Promise<User | null> {
+    console.log('loginByEmail: Attempting login for email:', email);
+    
     // Query Users table by email (case-insensitive)
     const records = await this.base('Users')
       .select({
@@ -25,34 +27,47 @@ export class AirtableAuth {
       .firstPage();
 
     if (records.length === 0) {
+      console.log('loginByEmail: User not found for email:', email);
       return null; // User not found - expected auth failure
     }
 
     const record = records[0];
     const fields = record.fields;
+    console.log('loginByEmail: User found, record ID:', record.id);
+    console.log('loginByEmail: Available fields:', Object.keys(fields));
 
     // Check if user is active (Single select field with "Active" or "Suspended")
-    const isActive = fields['Active/Suspended'] === 'Active';
+    const activeSuspendedValue = fields['Active/Suspended'];
+    console.log('loginByEmail: Active/Suspended field value:', activeSuspendedValue);
+    const isActive = activeSuspendedValue === 'Active';
     if (!isActive) {
+      console.log('loginByEmail: User is not active, status:', activeSuspendedValue);
       throw new Error('User account is not active'); // Expected auth failure, will be caught in routes
     }
 
     // Verify password
     const passwordHash = fields['Password Hash'] as string;
+    console.log('loginByEmail: Password Hash exists:', !!passwordHash, 'Length:', passwordHash?.length);
     if (!passwordHash) {
+      console.log('loginByEmail: No password hash found');
       throw new Error('User account is not properly configured'); // Configuration error
     }
 
+    console.log('loginByEmail: Comparing password with bcrypt...');
     const passwordMatches = await bcrypt.compare(password, passwordHash);
+    console.log('loginByEmail: Password match result:', passwordMatches);
     if (!passwordMatches) {
+      console.log('loginByEmail: Password does not match');
       return null; // Invalid password - expected auth failure
     }
 
-    // Extract Company ID from linked record
-    const companyLinks = fields['Company'] as string[] | undefined;
+    // Extract Company ID from linked record - try both "Company" and "Companies"
+    const companyLinks = (fields['Company'] || fields['Companies']) as string[] | undefined;
     const companyId = companyLinks && companyLinks.length > 0 ? companyLinks[0] : null;
+    console.log('loginByEmail: Company ID:', companyId);
 
     // Return user data
+    console.log('loginByEmail: Login successful for user:', fields['Email']);
     return {
       id: record.id,
       name: fields['Name'] as string,
