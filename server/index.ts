@@ -25,6 +25,11 @@ if (process.env.NODE_ENV === "production") {
 // Default to secure cookies, but allow override via FORCE_INSECURE_COOKIES for local HTTP testing
 const useSecureCookies = process.env.FORCE_INSECURE_COOKIES !== 'true';
 
+// Trust first proxy (Google Frontend for published Replit apps)
+// This allows Express to correctly detect HTTPS from X-Forwarded-Proto header
+// Required for secure cookies to work behind HTTPS proxy
+app.set('trust proxy', 1);
+
 app.use(session({
   secret: process.env.SESSION_SECRET || 'dev-secret-please-change-in-production',
   resave: false,
