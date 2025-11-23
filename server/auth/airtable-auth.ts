@@ -32,7 +32,7 @@ export class AirtableAuth {
     const fields = record.fields;
 
     // Check if user is active (Single select field with "Active" or "Suspended")
-    const isActive = fields['Active'] === 'Active';
+    const isActive = fields['Active/Suspended'] === 'Active';
     if (!isActive) {
       throw new Error('User account is not active'); // Expected auth failure, will be caught in routes
     }
@@ -68,7 +68,7 @@ export class AirtableAuth {
       const record = await this.base('Users').find(userId);
       const fields = record.fields;
 
-      const isActive = fields['Active'] === 'Active';
+      const isActive = fields['Active/Suspended'] === 'Active';
       const companyLinks = fields['Company'] as string[] | undefined;
       const companyId = companyLinks && companyLinks.length > 0 ? companyLinks[0] : null;
 
@@ -102,7 +102,7 @@ export class AirtableAuth {
     const fields = record.fields;
 
     // Check if user is active (Single select field with "Active" or "Suspended")
-    const isActive = fields['Active'] === 'Active';
+    const isActive = fields['Active/Suspended'] === 'Active';
     if (!isActive) {
       return { success: false, error: 'User account is not active. Please contact your administrator.' };
     }
@@ -161,7 +161,7 @@ export class AirtableAuth {
     const fields = record.fields;
 
     // Check if user is active (Single select field with "Active" or "Suspended")
-    const isActive = fields['Active'] === 'Active';
+    const isActive = fields['Active/Suspended'] === 'Active';
     if (!isActive) {
       return { success: false, error: 'User account is not active' };
     }
