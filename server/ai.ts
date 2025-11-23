@@ -126,17 +126,14 @@ export async function analyzeMenusAndGeneratePitch(
   foodMenuText: string | null,
   cocktailMenuText: string | null,
   companyDocsContext: string,
-  country: "costa-rica" | "florida",
-  language: "en" | "es" = "en"
+  language: "en" = "en"
 ): Promise<AnalysisResult> {
   const openai = getOpenAIClient();
   
-  const languageInstruction = language === "es" 
-    ? "IMPORTANT: Generate ALL text in Spanish. All analysis, recommendations, questions, and tactical guidance must be in Spanish."
-    : "Generate all text in English.";
+  const languageInstruction = "Generate all text in English.";
   
-  const pourCostBenchmark = country === "costa-rica" ? "30%" : "20%";
-  const countryName = country === "costa-rica" ? "Costa Rica" : "Florida";
+  const pourCostBenchmark = "20%";
+  const countryName = "United States";
   
   const systemPrompt = `YOU ARE: BARSCAN V2 – a comprehensive sales co-pilot for spirits portfolio reps visiting bars and restaurants.
 

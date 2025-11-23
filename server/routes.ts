@@ -99,8 +99,7 @@ const upload = multer({
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/accounts", async (req, res) => {
     try {
-      const { location } = req.query;
-      const accounts = await storage.getAccounts(location as string);
+      const accounts = await storage.getAccounts();
       res.json(accounts);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch accounts" });
@@ -120,10 +119,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/company-documents", async (req, res) => {
     try {
-      const { category, location } = req.query;
+      const { category } = req.query;
       const documents = category
-        ? await storage.getCompanyDocumentsByCategory(category as string, location as string)
-        : await storage.getCompanyDocuments(location as string);
+        ? await storage.getCompanyDocumentsByCategory(category as string)
+        : await storage.getCompanyDocuments();
       res.json(documents);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch documents" });
@@ -154,7 +153,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Normalize FormData fields (handle array values from some browsers)
       const title = Array.isArray(req.body.title) ? req.body.title[0] : req.body.title;
       const category = Array.isArray(req.body.category) ? req.body.category[0] : req.body.category;
-      const location = Array.isArray(req.body.location) ? req.body.location[0] : req.body.location;
       
       // Sanitize filename to prevent path traversal
       const sanitizedFilename = path.basename(req.file.filename);
@@ -168,18 +166,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Document category is required" });
       }
 
-      if (!location || typeof location !== "string") {
-        return res.status(400).json({ error: "Location is required" });
-      }
-
-      if (location !== "costa-rica" && location !== "florida") {
-        return res.status(400).json({ error: "Invalid location. Must be 'costa-rica' or 'florida'" });
-      }
-
       const validatedData = insertCompanyDocumentSchema.parse({
         title: title.trim(),
         category: category.trim(),
-        location,
         filename: sanitizedFilename,
       });
 
@@ -252,13 +241,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     ]),
     async (req, res) => {
       try {
-        let { accountName, accountId, location, language, website, instagram, facebook } = req.body;
+        let { accountName, accountId, website, instagram, facebook } = req.body;
         
         // Normalize FormData fields
         accountName = Array.isArray(accountName) ? accountName[0] : accountName;
         accountId = Array.isArray(accountId) ? accountId[0] : accountId;
-        location = Array.isArray(location) ? location[0] : location;
-        language = Array.isArray(language) ? language[0] : language;
         website = Array.isArray(website) ? website[0] : website;
         instagram = Array.isArray(instagram) ? instagram[0] : instagram;
         facebook = Array.isArray(facebook) ? facebook[0] : facebook;
@@ -266,14 +253,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Validate required fields early
         if (!accountName || typeof accountName !== "string" || accountName.trim() === "") {
           return res.status(400).json({ error: "Account name is required" });
-        }
-
-        if (!location || typeof location !== "string") {
-          return res.status(400).json({ error: "Location is required" });
-        }
-
-        if (location !== "costa-rica" && location !== "florida") {
-          return res.status(400).json({ error: "Invalid location. Must be 'costa-rica' or 'florida'" });
         }
 
         const files = req.files as { [fieldname: string]: Express.Multer.File[] };
@@ -312,7 +291,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
 
-        const companyDocs = await storage.getCompanyDocuments(location);
+        const companyDocs = await storage.getCompanyDocuments();
         let fullCompanyText = "";
         
         for (const doc of companyDocs) {
@@ -338,7 +317,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         if (!validAccountId) {
           // Find or create account for this visit
-          const existingAccounts = await storage.getAccounts(location);
+          const existingAccounts = await storage.getAccounts();
           const existingAccount = existingAccounts.find(
             (acc) => acc.name.toLowerCase() === accountName.toLowerCase()
           );
@@ -360,7 +339,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const validatedAccountData = insertAccountSchema.parse({
               name: accountName,
               type: "Restaurant",
-              location,
               website: website || undefined,
               instagram: instagram || undefined,
               facebook: facebook || undefined,
@@ -383,8 +361,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             foodMenuText,
             cocktailMenuText,
             fullContext,
-            location as "costa-rica" | "florida",
-            language || "en"
+            "en"
           );
 
           // Store complete BARSCAN analysis as JSON
