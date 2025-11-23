@@ -10,7 +10,17 @@ import Airtable from 'airtable';
 const app = express();
 
 // Configure session
+// WARNING: MemoryStore is for DEVELOPMENT ONLY
+// For production, replace with a persistent store like Redis or connect-pg-simple  
+// MemoryStore will lose all sessions on server restart and cannot scale across multiple instances
 const MemoryStore = memorystore(session);
+
+if (process.env.NODE_ENV === "production") {
+  console.warn("⚠️  WARNING: Using MemoryStore for sessions in production is UNSAFE!");
+  console.warn("   Sessions will be lost on server restart and cannot scale.");
+  console.warn("   For production, use Redis (connect-redis) or PostgreSQL (connect-pg-simple).");
+}
+
 app.use(session({
   secret: process.env.SESSION_SECRET || 'dev-secret-please-change-in-production',
   resave: false,

@@ -2,12 +2,12 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Search, Plus, FileText, TrendingUp, MapPin } from "lucide-react";
+import { Search, Plus, FileText, TrendingUp, LogOut } from "lucide-react";
 import AccountCard from "@/components/AccountCard";
 import EmptyState from "@/components/EmptyState";
-import { Link, useLocation as useWouterLocation } from "wouter";
+import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation, useTranslation } from "@/lib/locationContext";
+import { useAuth } from "@/lib/auth-context";
 import type { Account } from "@shared/schema";
 import {
   DropdownMenu,
@@ -17,26 +17,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [, setWouterLocation] = useWouterLocation();
-  const { location, clearLocation } = useLocation();
-  const { t } = useTranslation();
-
-  const handleChangeLocation = () => {
-    clearLocation();
-    setWouterLocation("/select-location");
-  };
+  const { user, logout } = useAuth();
 
   const { data: accounts = [], isLoading } = useQuery<Account[]>({
-    queryKey: ["/api/accounts", location],
+    queryKey: ["/api/accounts"],
     queryFn: async () => {
-      const response = await fetch(`/api/accounts?location=${location}`);
+      const response = await fetch("/api/accounts");
       if (!response.ok) throw new Error("Failed to fetch accounts");
       return response.json();
     },
-    enabled: !!location, // Only run query if location is set
   });
 
   const filteredAccounts = accounts.filter((account) =>
@@ -44,7 +37,7 @@ export default function Home() {
   );
 
   const formatLastVisit = (date: Date | null) => {
-    if (!date) return t("never");
+    if (!date) return "Never";
     const now = new Date();
     const visitDate = new Date(date);
     const diffMs = now.getTime() - visitDate.getTime();
@@ -73,22 +66,25 @@ export default function Home() {
             <h1 className="text-xl font-bold" data-testid="text-app-title">
               Spirit Sales
             </h1>
-            <p className="text-sm text-muted-foreground">{t("myAccounts")}</p>
+            <p className="text-sm text-muted-foreground">My Accounts</p>
           </div>
           <div className="flex gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="ghost" data-testid="button-location-menu">
-                  <MapPin className="h-5 w-5" />
+                <Button size="icon" variant="ghost" data-testid="button-user-menu">
+                  <Avatar className="h-8 w-8">
+                    <AvatarFallback>
+                      {user?.name?.charAt(0).toUpperCase() || "U"}
+                    </AvatarFallback>
+                  </Avatar>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel>
-                  {location === "costa-rica" ? "Costa Rica" : "Florida"}
-                </DropdownMenuLabel>
+                <DropdownMenuLabel>{user?.name || "User"}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleChangeLocation} data-testid="menu-change-location">
-                  Change Location
+                <DropdownMenuItem onClick={() => logout()} data-testid="menu-logout">
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Logout
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -104,7 +100,7 @@ export default function Home() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder={`${t("accounts")}...`}
+            placeholder="Search accounts..."
             className="pl-9"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -124,7 +120,7 @@ export default function Home() {
               <p className="text-2xl font-bold" data-testid="text-accounts-count">
                 {accounts.length}
               </p>
-              <p className="text-xs text-muted-foreground">{t("accounts")}</p>
+              <p className="text-xs text-muted-foreground">Accounts</p>
             </Card>
             <Card className="p-4">
               <div className="flex items-center gap-2 mb-1">
@@ -138,7 +134,7 @@ export default function Home() {
             </Card>
           </div>
 
-          <h2 className="font-semibold text-base mb-3">{t("myAccounts")}</h2>
+          <h2 className="font-semibold text-base mb-3">My Accounts</h2>
 
           {filteredAccounts.length > 0 ? (
             <div className="space-y-3">
@@ -155,9 +151,9 @@ export default function Home() {
           ) : accounts.length === 0 ? (
             <EmptyState
               icon={Plus}
-              title={t("noAccounts")}
-              description={t("noAccountsDesc")}
-              actionLabel={t("newVisit")}
+              title="No accounts yet"
+              description="Start by uploading menus for your first account visit"
+              actionLabel="New Visit"
               onAction={() => (window.location.href = "/upload")}
             />
           ) : (

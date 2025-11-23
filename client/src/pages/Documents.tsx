@@ -7,7 +7,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import EmptyState from "@/components/EmptyState";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
-import { useLocation, useTranslation } from "@/lib/locationContext";
 import type { CompanyDocument } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -34,17 +33,14 @@ export default function Documents() {
   const [uploadCategory, setUploadCategory] = useState("Product Catalog");
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const { toast } = useToast();
-  const { location } = useLocation();
-  const { t } = useTranslation();
 
   const { data: documents = [], isLoading } = useQuery<CompanyDocument[]>({
-    queryKey: ["/api/company-documents", location],
+    queryKey: ["/api/company-documents"],
     queryFn: async () => {
-      const response = await fetch(`/api/company-documents?location=${location}`);
+      const response = await fetch("/api/company-documents");
       if (!response.ok) throw new Error("Failed to fetch documents");
       return response.json();
     },
-    enabled: !!location, // Only run query if location is set
   });
 
   const uploadMutation = useMutation({
@@ -57,7 +53,6 @@ export default function Documents() {
       formData.append("file", uploadFile);
       formData.append("title", uploadTitle);
       formData.append("category", uploadCategory);
-      formData.append("location", location || "florida");
 
       const response = await fetch("/api/company-documents", {
         method: "POST",
@@ -72,7 +67,7 @@ export default function Documents() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/company-documents", location] });
+      queryClient.invalidateQueries({ queryKey: ["/api/company-documents"] });
       setUploadDialogOpen(false);
       setUploadTitle("");
       setUploadFile(null);
@@ -102,7 +97,7 @@ export default function Documents() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/company-documents", location] });
+      queryClient.invalidateQueries({ queryKey: ["/api/company-documents"] });
       toast({
         title: "Document Deleted",
         description: "The document has been removed successfully.",

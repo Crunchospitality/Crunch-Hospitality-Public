@@ -4,7 +4,6 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { ChevronLeft, Sparkles, Loader2 } from "lucide-react";
 import { Link, useLocation as useWouterLocation } from "wouter";
-import { useLocation, useTranslation } from "@/lib/locationContext";
 import DocumentUploadZone from "@/components/DocumentUploadZone";
 import StepIndicator from "@/components/StepIndicator";
 import { useMutation } from "@tanstack/react-query";
@@ -12,8 +11,6 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function Upload() {
   const [, setWouterLocation] = useWouterLocation();
-  const { location, language } = useLocation();
-  const { t } = useTranslation();
   const { toast } = useToast();
   const [accountName, setAccountName] = useState("");
   const [website, setWebsite] = useState("");
@@ -28,8 +25,6 @@ export default function Upload() {
     mutationFn: async () => {
       const formData = new FormData();
       formData.append("accountName", accountName);
-      formData.append("location", location || "florida");
-      formData.append("language", language);
       
       // Optional fields for enhanced BARSCAN V2 analysis
       if (website.trim()) {
@@ -93,16 +88,16 @@ export default function Upload() {
           </Link>
           <div>
             <h1 className="text-xl font-bold" data-testid="text-page-title">
-              {t("newVisit")}
+              New Visit
             </h1>
-            <p className="text-sm text-muted-foreground">{t("uploadMenus")}</p>
+            <p className="text-sm text-muted-foreground">Upload Menus</p>
           </div>
         </div>
 
         <StepIndicator
           currentStep={step}
           totalSteps={3}
-          steps={[t("accountInfo"), t("uploadMenusStep"), t("generate")]}
+          steps={["Account Info", "Upload Menus", "Generate"]}
         />
       </header>
 
@@ -112,11 +107,11 @@ export default function Upload() {
             <Card className="p-6 space-y-4">
               <div>
                 <label className="block mb-2 text-sm font-medium">
-                  {t("accountName")} <span className="text-destructive">*</span>
+                  Account Name <span className="text-destructive">*</span>
                 </label>
                 <Input
                   type="text"
-                  placeholder={t("enterAccountName")}
+                  placeholder="Enter account name"
                   value={accountName}
                   onChange={(e) => setAccountName(e.target.value)}
                   data-testid="input-account-name"
@@ -168,7 +163,7 @@ export default function Upload() {
                 onClick={() => setStep(2)}
                 data-testid="button-continue-step1"
               >
-                {t("continue")}
+                Continue
               </Button>
             </Card>
           )}
