@@ -13,7 +13,7 @@ This app integrates with your Airtable base to store accounts, visit reports, an
 - ✅ `Setup Code` (Single line text) - One-time code for password setup (admin-generated)
 - ✅ `Name` (Single line text) - User's full name
 - ✅ `Role` (Single select) - User role (Sales Rep, Manager, Admin)
-- ✅ `Active` (Checkbox) - Whether the user can log in (checked = active)
+- ✅ `Active` (Single select) - User status with options "Active" and "Suspended" (users must be set to "Active" to log in)
 
 **Optional Fields:**
 - 📋 `Company` (Link to Companies table) - Link to company record
@@ -21,7 +21,7 @@ This app integrates with your Airtable base to store accounts, visit reports, an
 **Important Notes:**
 - **Do NOT manually edit the Password Hash field** - passwords are automatically hashed using bcrypt
 - **Setup Code workflow**: Admin generates a one-time code → User enters code to set password → Code is automatically cleared after use
-- Inactive users (Active unchecked) cannot log in
+- **Active field**: Must be a Single select field with options "Active" and "Suspended" - only users set to "Active" can log in
 - Email addresses must be unique across all users
 
 **Example User Record (Before Password Setup):**
@@ -31,7 +31,7 @@ Password Hash: (empty - user hasn't set password yet)
 Setup Code: A3F9C27B5E81 (admin-generated 12-character code)
 Name: John Smith
 Role: Sales Rep
-Active: ✓ (checked)
+Active: Active (set to "Active" to allow login)
 Company: [Link to company record]
 ```
 
@@ -42,7 +42,7 @@ Password Hash: $2b$10$... (auto-generated after user sets password)
 Setup Code: (empty - cleared after password was set)
 Name: John Smith
 Role: Sales Rep
-Active: ✓ (checked)
+Active: Active (set to "Active" to allow login)
 Company: [Link to company record]
 ```
 
@@ -185,10 +185,10 @@ These documents are:
 ## Troubleshooting
 
 ### Users Cannot Log In
-- Check that Active checkbox is checked in Users table
+- **Check that Active field is set to "Active"** (not "Suspended") in Users table
 - Verify email is correct (case-sensitive)
 - If new user:
-  - Check that Setup Code field has a valid code (6 characters)
+  - Check that Setup Code field has a valid code (12 characters)
   - User should use `/set-password` page to set their password
 - If existing user:
   - Ensure Password Hash field contains a valid bcrypt hash
