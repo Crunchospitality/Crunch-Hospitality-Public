@@ -42,14 +42,23 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
         companyId: user.companyId || undefined,
       };
 
-      res.json({
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          companyId: user.companyId,
-        },
+      // Explicitly save session to ensure Set-Cookie header is sent
+      // This is critical for environments with proxies (like Replit's Google Frontend)
+      req.session.save((err) => {
+        if (err) {
+          console.error('Session save error:', err);
+          return res.status(500).json({ error: 'Login failed' });
+        }
+
+        res.json({
+          user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            companyId: user.companyId,
+          },
+        });
       });
     } catch (error: any) {
       if (error.message?.includes('not active')) {
@@ -105,16 +114,24 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
         companyId: result.user!.companyId || undefined,
       };
 
-      console.log('Setup successful for user:', result.user!.email);
-      res.json({
-        success: true,
-        user: {
-          id: result.user!.id,
-          name: result.user!.name,
-          email: result.user!.email,
-          role: result.user!.role,
-          companyId: result.user!.companyId,
-        },
+      // Explicitly save session to ensure Set-Cookie header is sent
+      req.session.save((err) => {
+        if (err) {
+          console.error('Session save error:', err);
+          return res.status(500).json({ error: 'Setup failed' });
+        }
+
+        console.log('Setup successful for user:', result.user!.email);
+        res.json({
+          success: true,
+          user: {
+            id: result.user!.id,
+            name: result.user!.name,
+            email: result.user!.email,
+            role: result.user!.role,
+            companyId: result.user!.companyId,
+          },
+        });
       });
     } catch (error: any) {
       if (error.issues) {
