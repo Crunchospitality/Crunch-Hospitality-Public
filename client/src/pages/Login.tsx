@@ -22,6 +22,8 @@ export default function Login() {
 
     try {
       await login(email, password);
+      // Redirect to home page after successful login
+      setLocation('/');
     } catch (error: any) {
       // Check if error is due to missing password hash
       if (error.message?.includes('Password not set') || error.message?.includes('PASSWORD_NOT_SET')) {
