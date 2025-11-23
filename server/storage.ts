@@ -14,16 +14,16 @@ import { randomUUID } from "crypto";
 
 export interface IStorage {
   // Accounts
-  getAccounts(location?: string): Promise<Account[]>;
+  getAccounts(): Promise<Account[]>;
   getAccount(id: string): Promise<Account | undefined>;
   createAccount(account: InsertAccount): Promise<Account>;
   updateAccount(id: string, updates: Partial<Omit<Account, 'id'>>): Promise<void>;
   updateAccountLastVisit(id: string): Promise<void>;
 
   // Company Documents
-  getCompanyDocuments(location?: string): Promise<CompanyDocument[]>;
+  getCompanyDocuments(): Promise<CompanyDocument[]>;
   getCompanyDocument(id: string): Promise<CompanyDocument | undefined>;
-  getCompanyDocumentsByCategory(category: string, location?: string): Promise<CompanyDocument[]>;
+  getCompanyDocumentsByCategory(category: string): Promise<CompanyDocument[]>;
   createCompanyDocument(doc: InsertCompanyDocument): Promise<CompanyDocument>;
   deleteCompanyDocument(id: string): Promise<void>;
 
@@ -57,11 +57,8 @@ export class MemStorage implements IStorage {
     this.pourCostAnalyses = new Map();
   }
 
-  async getAccounts(location?: string): Promise<Account[]> {
-    let accounts = Array.from(this.accounts.values());
-    if (location) {
-      accounts = accounts.filter((acc) => acc.location === location);
-    }
+  async getAccounts(): Promise<Account[]> {
+    const accounts = Array.from(this.accounts.values());
     return accounts.sort((a, b) => {
       if (!a.lastVisit) return 1;
       if (!b.lastVisit) return -1;
@@ -82,6 +79,8 @@ export class MemStorage implements IStorage {
       website: insertAccount.website || null,
       instagram: insertAccount.instagram || null,
       facebook: insertAccount.facebook || null,
+      companyId: insertAccount.companyId || null,
+      userId: insertAccount.userId || null,
     };
     this.accounts.set(id, account);
     return account;
@@ -103,11 +102,8 @@ export class MemStorage implements IStorage {
     }
   }
 
-  async getCompanyDocuments(location?: string): Promise<CompanyDocument[]> {
-    let docs = Array.from(this.companyDocuments.values());
-    if (location) {
-      docs = docs.filter((doc) => doc.location === location);
-    }
+  async getCompanyDocuments(): Promise<CompanyDocument[]> {
+    const docs = Array.from(this.companyDocuments.values());
     return docs.sort(
       (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
     );
@@ -117,12 +113,9 @@ export class MemStorage implements IStorage {
     return this.companyDocuments.get(id);
   }
 
-  async getCompanyDocumentsByCategory(category: string, location?: string): Promise<CompanyDocument[]> {
-    let docs = Array.from(this.companyDocuments.values())
+  async getCompanyDocumentsByCategory(category: string): Promise<CompanyDocument[]> {
+    const docs = Array.from(this.companyDocuments.values())
       .filter((doc) => doc.category === category);
-    if (location) {
-      docs = docs.filter((doc) => doc.location === location);
-    }
     return docs.sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
   }
 

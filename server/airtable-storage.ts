@@ -63,14 +63,8 @@ export class AirtableStorage implements IStorage {
   }
 
   // Accounts
-  async getAccounts(location?: string): Promise<Account[]> {
+  async getAccounts(): Promise<Account[]> {
     const accounts: Account[] = [];
-    
-    let filterFormula = '';
-    if (location) {
-      // Map location to company filter if needed
-      // For now, fetch all and filter client-side
-    }
 
     await this.base('Accounts')
       .select({
@@ -79,9 +73,7 @@ export class AirtableStorage implements IStorage {
       .eachPage((records, fetchNextPage) => {
         records.forEach((record) => {
           const account = this.mapAirtableRecordToAccount(record);
-          if (!location || account.location === location) {
-            accounts.push(account);
-          }
+          accounts.push(account);
         });
         fetchNextPage();
       });
@@ -142,16 +134,16 @@ export class AirtableStorage implements IStorage {
   }
 
   // Company Documents - Delegate to MemStorage (local file storage)
-  async getCompanyDocuments(location?: string): Promise<CompanyDocument[]> {
-    return this.memStorage.getCompanyDocuments(location);
+  async getCompanyDocuments(): Promise<CompanyDocument[]> {
+    return this.memStorage.getCompanyDocuments();
   }
 
   async getCompanyDocument(id: string): Promise<CompanyDocument | undefined> {
     return this.memStorage.getCompanyDocument(id);
   }
 
-  async getCompanyDocumentsByCategory(category: string, location?: string): Promise<CompanyDocument[]> {
-    return this.memStorage.getCompanyDocumentsByCategory(category, location);
+  async getCompanyDocumentsByCategory(category: string): Promise<CompanyDocument[]> {
+    return this.memStorage.getCompanyDocumentsByCategory(category);
   }
 
   async createCompanyDocument(doc: InsertCompanyDocument): Promise<CompanyDocument> {
@@ -390,18 +382,6 @@ export class AirtableStorage implements IStorage {
 
   // Helper methods to map Airtable records to our types
   private mapAirtableRecordToAccount(record: any): Account {
-    // Try to get location from Airtable, default to florida if not present
-    let location = record.fields['Location'] || 'florida';
-    
-    // Normalize location format to match app's enum
-    if (location && typeof location === 'string') {
-      location = location.toLowerCase().replace(/\s+/g, '-');
-      // Ensure it matches one of the valid values
-      if (location !== 'costa-rica' && location !== 'florida') {
-        location = 'florida'; // Default fallback
-      }
-    }
-
     // Parse Last Visit if present
     let lastVisit = null;
     if (record.fields['Last Visit']) {
@@ -423,7 +403,6 @@ export class AirtableStorage implements IStorage {
       id: record.id,
       name: record.fields['Name'] || '',
       type: record.fields['Select'] || 'Restaurant',
-      location: location,
       website: record.fields['Website'] || null,
       instagram: record.fields['Instagram'] || null,
       facebook: record.fields['Facebook'] || null,
