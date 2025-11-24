@@ -9,6 +9,7 @@ import {
   type InsertPitchRecommendation,
   type PourCostAnalysis,
   type InsertPourCostAnalysis,
+  type Brand,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -40,6 +41,9 @@ export interface IStorage {
   // Pour Cost Analysis
   getPourCostAnalysisByVisit(visitId: string): Promise<PourCostAnalysis[]>;
   createPourCostAnalysis(analysis: InsertPourCostAnalysis): Promise<PourCostAnalysis>;
+
+  // Brands
+  getBrandsByCompany(companyId: string): Promise<Brand[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -195,6 +199,11 @@ export class MemStorage implements IStorage {
     const analysis: PourCostAnalysis = { ...insertAnalysis, id };
     this.pourCostAnalyses.set(id, analysis);
     return analysis;
+  }
+
+  async getBrandsByCompany(companyId: string): Promise<Brand[]> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return [];
   }
 }
 
