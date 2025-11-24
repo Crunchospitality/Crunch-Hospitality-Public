@@ -1,0 +1,50 @@
+Nice, even cleaner. Here’s the updated version you can paste into Replit (with **Zone** as a multi-select field, not linked):
+
+---
+
+I want to integrate “Brands” into the app now.
+
+Context: In my Airtable base I’ve created a new table called **Brands**. The idea is that when the app generates a **report for a sales rep**, the report will include an additional tab/section called **“Brand Specials”**. This section will show incentives and brand promotions that apply to that rep’s company and zone.
+
+Important business rules:
+
+* Brands are **exclusive to companies**.
+* Sales reps are **exclusive to a single company**.
+* Brand–company agreements and incentives are **exclusive to specific zones**.
+
+In the **Brands** Airtable table I have the following fields:
+
+* `Name`
+* `Active?` (checkbox)
+* `Category` (Spirits, Wine, RTD, etc.)
+* `Brand Training Docs` (attachments)
+* `Zone` (**multi-select field**, e.g. South FL, Central FL, Statewide, etc.)
+* `Zone Promotions` (**attachments**)
+* `Companies` (LINKED to Companies table)
+* `Users` (LINKED to Users table)
+* `Reports` (LINKED to Reports table)
+* `Website` (URL)
+* `Instagram` (URL)
+
+What I need you to implement:
+
+1. When generating a report for a sales rep, look up all **Brands** that meet these conditions:
+
+   * `Active?` is true
+   * The Brand’s `Companies` field includes the rep’s Company
+   * The Brand’s `Zone` multi-select includes the relevant zone for that report (or the rep/account zone, depending on how we’re storing it)
+
+2. Create a **“Brand Specials”** section/tab in the generated report that:
+
+   * Lists all matching Brands
+   * Shows their **Zone Promotions** (expose the attachment links or previews so the rep can open them)
+   * Includes links to their `Brand Training Docs`, `Website`, and `Instagram` where available
+
+3. When generating the AI pitch/sales script for the account, incorporate:
+
+   * The content from the Brand’s **Zone Promotions** attachments (summarized)
+   * Key info from `Brand Training Docs` (also summarized if needed)
+
+The goal is that Brands pay me to influence sales reps in a certain **zone** who work for a certain **distributor/company**, and their Zone Promotions + Training Docs should be dynamically used in the pitch and visible in the Brand Specials section of the report.
+
+Please implement the Airtable queries and report changes needed to support this.

@@ -92,3 +92,19 @@ export type PitchRecommendation = typeof pitchRecommendations.$inferSelect;
 
 export type InsertPourCostAnalysis = z.infer<typeof insertPourCostAnalysisSchema>;
 export type PourCostAnalysis = typeof pourCostAnalysis.$inferSelect;
+
+// Brand type - sourced from Airtable Brands table
+export type Brand = {
+  id: string;
+  name: string;
+  active: boolean;
+  category: string | null;
+  zone: string[]; // Multi-select field (e.g., ["South FL", "Central FL", "Statewide"])
+  brandTrainingDocs: Array<{ url: string; filename: string }> | null;
+  zonePromotions: Array<{ url: string; filename: string }> | null;
+  companies: string[]; // Linked record IDs to Companies table
+  users: string[] | null; // Linked record IDs to Users table
+  reports: string[] | null; // Linked record IDs to Reports table
+  website: string | null;
+  instagram: string | null;
+};
