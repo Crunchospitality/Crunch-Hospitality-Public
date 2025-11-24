@@ -31,7 +31,7 @@ export interface IStorage {
   getVisits(): Promise<Visit[]>;
   getVisitsByAccount(accountId: string): Promise<Visit[]>;
   getVisit(id: string): Promise<Visit | undefined>;
-  createVisit(visit: InsertVisit): Promise<Visit>;
+  createVisit(visit: InsertVisit, userId?: string, companyId?: string): Promise<Visit>;
 
   // Pitch Recommendations
   getPitchRecommendationsByVisit(visitId: string): Promise<PitchRecommendation[]>;
@@ -150,7 +150,8 @@ export class MemStorage implements IStorage {
     return this.visits.get(id);
   }
 
-  async createVisit(insertVisit: InsertVisit): Promise<Visit> {
+  async createVisit(insertVisit: InsertVisit, userId?: string, companyId?: string): Promise<Visit> {
+    // Note: userId and companyId are ignored in MemStorage but accepted for interface compatibility
     const id = randomUUID();
     const visit: Visit = { 
       ...insertVisit, 

@@ -95,14 +95,25 @@ export class AirtableStorage implements IStorage {
   }
 
   async createAccount(account: InsertAccount): Promise<Account> {
-    const record = await this.base('Accounts').create({
+    const fields: any = {
       'Name': account.name,
       'Type of Est': account.type,
       'Website': account.website || '',
       'Instagram': account.instagram || '',
       'Facebook': account.facebook || '',
-      // Note: Company and User fields are linked records - will need to be set separately
-    });
+    };
+    
+    // Link to Company if provided (linked record field expects array of IDs)
+    if (account.companyId) {
+      fields['Company'] = [account.companyId];
+    }
+    
+    // Link to User (sales rep) if provided (linked record field expects array of IDs)
+    if (account.userId) {
+      fields['User'] = [account.userId];
+    }
+    
+    const record = await this.base('Accounts').create(fields);
 
     return this.mapAirtableRecordToAccount(record);
   }
@@ -226,7 +237,7 @@ export class AirtableStorage implements IStorage {
     }
   }
 
-  async createVisit(visit: InsertVisit): Promise<Visit> {
+  async createVisit(visit: InsertVisit, userId?: string, companyId?: string): Promise<Visit> {
     // Verify the account exists in Airtable before creating the visit
     if (!visit.accountId) {
       throw new Error('Cannot create visit: accountId is required');
@@ -248,12 +259,15 @@ export class AirtableStorage implements IStorage {
       'Account': [visit.accountId], // Linked record to Accounts table
     };
 
-    // Include Company and Sales Rep (User) from the account if available
-    if (account.companyId) {
-      fields['Company'] = [account.companyId];
+    // Prioritize Company and Sales Rep from session parameters, fallback to account
+    const finalCompanyId = companyId || account.companyId;
+    const finalUserId = userId || account.userId;
+    
+    if (finalCompanyId) {
+      fields['Company'] = [finalCompanyId];
     }
-    if (account.userId) {
-      fields['Sales Rep'] = [account.userId];
+    if (finalUserId) {
+      fields['Sales Rep'] = [finalUserId];
     }
 
     // Try to store all the data in a Report Data field with canonical account name

@@ -109,7 +109,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/accounts", async (req, res) => {
     try {
       const validatedData = insertAccountSchema.parse(req.body);
-      const account = await storage.createAccount(validatedData);
+      
+      // Extract userId and companyId from session to link account to logged-in user
+      const userId = req.session.user?.userId;
+      const companyId = req.session.user?.companyId;
+      
+      // Only include userId/companyId if they are defined to avoid clearing existing links
+      const accountData: any = { ...validatedData };
+      if (userId) accountData.userId = userId;
+      if (companyId) accountData.companyId = companyId;
+      
+      const account = await storage.createAccount(accountData);
       res.json(account);
     } catch (error: any) {
       console.error("Account creation error:", error);
@@ -311,6 +321,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const productList = extractProductsFromText(fullCompanyText);
         const fullContext = `COMPANY PORTFOLIO:\n${productList}\n\nDETAILED INFORMATION:\n${fullCompanyText || "No detailed documents"}`;
 
+        // Extract userId and companyId from session to link visit to logged-in user
+        const userId = req.session.user?.userId;
+        const companyId = req.session.user?.companyId;
+
         // Ensure we have a valid account
         let validAccountId = accountId;
         let accountDetails = null;
@@ -335,7 +349,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               });
             }
           } else {
-            // Create new account with validated data
+            // Create new account with validated data, linked to logged-in user
             const validatedAccountData = insertAccountSchema.parse({
               name: accountName,
               type: "Restaurant",
@@ -343,13 +357,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
               instagram: instagram || undefined,
               facebook: facebook || undefined,
             });
-            const newAccount = await storage.createAccount(validatedAccountData);
+            const newAccount = await storage.createAccount({
+              ...validatedAccountData,
+              userId,
+              companyId,
+            });
             validAccountId = newAccount.id;
             accountDetails = newAccount;
           }
         } else {
           // Fetch account details if we have an ID
           accountDetails = await storage.getAccount(validAccountId);
+          
+          // Authorization: Verify the account belongs to the user's company
+          if (accountDetails && companyId && accountDetails.companyId !== companyId) {
+            return res.status(403).json({ 
+              error: "You do not have permission to create visits for this account" 
+            });
+          }
         }
 
         try {
@@ -364,7 +389,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             "en"
           );
 
-          // Store complete BARSCAN analysis as JSON
+          // Store complete BARSCAN analysis as JSON, linked to logged-in user
           const visit = await storage.createVisit({
             accountId: validAccountId,
             accountName,
@@ -373,7 +398,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             additionalDocsFilename: additionalDocsFile?.filename || null,
             pitchSummary: analysis.accountSnapshot,
             barscanAnalysis: JSON.stringify(analysis),
-          });
+          }, userId, companyId);
 
           await storage.updateAccountLastVisit(validAccountId);
 
