@@ -2,13 +2,13 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Search, Plus, FileText, TrendingUp, LogOut } from "lucide-react";
+import { Search, Plus, FileText, TrendingUp, LogOut, Eye, Calendar as CalendarIcon } from "lucide-react";
 import AccountCard from "@/components/AccountCard";
 import EmptyState from "@/components/EmptyState";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
-import type { Account } from "@shared/schema";
+import type { Account, Visit } from "@shared/schema";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,11 +17,22 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { format } from "date-fns";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
+  const [isVisitsDialogOpen, setIsVisitsDialogOpen] = useState(false);
   const { user, logout } = useAuth();
+  const [, setLocation] = useLocation();
 
   const { data: accounts = [], isLoading } = useQuery<Account[]>({
     queryKey: ["/api/accounts"],
@@ -30,6 +41,19 @@ export default function Home() {
       if (!response.ok) throw new Error("Failed to fetch accounts");
       return response.json();
     },
+  });
+
+  // Fetch visits for selected account
+  const { data: accountVisits = [], isLoading: isLoadingVisits, isError: isVisitsError } = useQuery<Visit[]>({
+    queryKey: ["/api/visits", { accountId: selectedAccount?.id }],
+    queryFn: async () => {
+      const response = await fetch(`/api/visits?accountId=${selectedAccount?.id}`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Failed to fetch visits");
+      return response.json();
+    },
+    enabled: !!selectedAccount?.id,
   });
 
   const filteredAccounts = accounts.filter((account) =>
@@ -48,6 +72,16 @@ export default function Home() {
     if (diffDays < 7) return `${diffDays} days ago`;
     if (diffDays < 30) return `${Math.floor(diffDays / 7)} week${Math.floor(diffDays / 7) > 1 ? 's' : ''} ago`;
     return `${Math.floor(diffDays / 30)} month${Math.floor(diffDays / 30) > 1 ? 's' : ''} ago`;
+  };
+
+  const handleAccountClick = (account: Account) => {
+    setSelectedAccount(account);
+    setIsVisitsDialogOpen(true);
+  };
+
+  const handleViewVisit = (visitId: string) => {
+    setIsVisitsDialogOpen(false);
+    setLocation(`/visit/${visitId}`);
   };
 
   if (isLoading) {
@@ -144,7 +178,7 @@ export default function Home() {
                   accountName={account.name}
                   accountType={account.type}
                   lastVisit={formatLastVisit(account.lastVisit)}
-                  onClick={() => console.log(`Clicked account: ${account.name}`)}
+                  onClick={() => handleAccountClick(account)}
                 />
               ))}
             </div>
@@ -165,6 +199,73 @@ export default function Home() {
           )}
         </div>
       </main>
+
+      {/* Visits Dialog */}
+      <Dialog open={isVisitsDialogOpen} onOpenChange={setIsVisitsDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Past Visits</DialogTitle>
+            <DialogDescription>
+              {selectedAccount?.name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[400px] overflow-y-auto">
+            {isLoadingVisits ? (
+              <div className="flex items-center justify-center py-8">
+                <p className="text-muted-foreground text-sm">Loading visits...</p>
+              </div>
+            ) : isVisitsError ? (
+              <div className="py-8 text-center">
+                <p className="text-destructive text-sm mb-2">Failed to load visits</p>
+                <p className="text-xs text-muted-foreground">
+                  Please try again later
+                </p>
+              </div>
+            ) : accountVisits.length > 0 ? (
+              <div className="space-y-2">
+                {accountVisits.map((visit) => (
+                  <Card
+                    key={visit.id}
+                    className="p-3 hover-elevate active-elevate-2 cursor-pointer"
+                    onClick={() => handleViewVisit(visit.id)}
+                    data-testid={`card-visit-${visit.id}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 flex-shrink-0">
+                          <FileText className="h-4 w-4 text-primary" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium truncate">
+                            Visit Report
+                          </p>
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <CalendarIcon className="h-3 w-3" />
+                            <span>
+                              {visit.createdAt ? format(new Date(visit.createdAt), "MMM d, yyyy") : "N/A"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <Button size="sm" variant="ghost" data-testid="button-view-visit">
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <div className="py-8 text-center">
+                <FileText className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
+                <p className="text-sm text-muted-foreground mb-1">No visits yet</p>
+                <p className="text-xs text-muted-foreground">
+                  Create your first visit for this account
+                </p>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

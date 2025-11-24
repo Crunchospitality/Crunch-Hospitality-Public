@@ -5,6 +5,7 @@ import { ChevronLeft, Download, Share2, CheckCircle2, Target, Lightbulb, Message
 import { Link } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
 
 interface ProductFocus {
   skuName: string;
@@ -114,31 +115,73 @@ interface VisitData {
     barscanAnalysis: string | null;
   };
   analysis?: BarScanAnalysisV2;
+  recommendations?: any[];
+  pourCostAnalysis?: any[];
 }
 
-export default function Summary() {
+interface SummaryProps {
+  visitId?: string;
+}
+
+export default function Summary({ visitId }: SummaryProps) {
   const [activeTab, setActiveTab] = useState("overview");
   const [visitData, setVisitData] = useState<VisitData | null>(null);
   const [analysis, setAnalysis] = useState<BarScanAnalysisV2 | null>(null);
 
+  // Fetch visit from API if visitId is provided
+  const { data: fetchedVisit, isLoading: isFetchingVisit, isError } = useQuery<any>({
+    queryKey: ['/api/visits', visitId],
+    queryFn: async () => {
+      const response = await fetch(`/api/visits/${visitId}`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Failed to fetch visit");
+      return response.json();
+    },
+    enabled: !!visitId,
+  });
+
   useEffect(() => {
-    const storedData = sessionStorage.getItem("latestVisit");
-    if (storedData) {
-      const data = JSON.parse(storedData) as VisitData;
+    // If visitId is provided, load from API
+    if (visitId && fetchedVisit) {
+      const visit = fetchedVisit.visit;
+      const data: VisitData = {
+        visit: visit,
+        recommendations: fetchedVisit.recommendations || [],
+        pourCostAnalysis: fetchedVisit.pourCostAnalysis || [],
+      };
       setVisitData(data);
       
-      // Parse BARSCAN analysis from visit or direct analysis
-      if (data.analysis) {
-        setAnalysis(data.analysis);
-      } else if (data.visit.barscanAnalysis) {
+      // Parse BARSCAN analysis if present
+      if (visit.barscanAnalysis) {
         try {
-          setAnalysis(JSON.parse(data.visit.barscanAnalysis));
+          const parsedAnalysis = JSON.parse(visit.barscanAnalysis);
+          setAnalysis(parsedAnalysis);
         } catch (e) {
           console.error("Failed to parse BARSCAN analysis:", e);
+          // Leave analysis as null but still show other data if available
+        }
+      }
+    } else if (!visitId) {
+      // Load from sessionStorage for new visits
+      const storedData = sessionStorage.getItem("latestVisit");
+      if (storedData) {
+        const data = JSON.parse(storedData) as VisitData;
+        setVisitData(data);
+        
+        // Parse BARSCAN analysis from visit or direct analysis
+        if (data.analysis) {
+          setAnalysis(data.analysis);
+        } else if (data.visit.barscanAnalysis) {
+          try {
+            setAnalysis(JSON.parse(data.visit.barscanAnalysis));
+          } catch (e) {
+            console.error("Failed to parse BARSCAN analysis:", e);
+          }
         }
       }
     }
-  }, []);
+  }, [visitId, fetchedVisit]);
 
   const handleShare = () => {
     if (!analysis) return;
@@ -165,6 +208,54 @@ export default function Summary() {
     console.log("Downloading BARSCAN analysis as PDF...");
   };
 
+  if (isError && visitId) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen pb-16 px-4">
+        <p className="text-destructive mb-2">Failed to load visit</p>
+        <p className="text-sm text-muted-foreground mb-4">Please try again later</p>
+        <Link href="/">
+          <Button variant="outline">Back to Home</Button>
+        </Link>
+      </div>
+    );
+  }
+
+  // Show loading state while fetching
+  if (isFetchingVisit && visitId) {
+    return (
+      <div className="flex items-center justify-center h-screen pb-16">
+        <p className="text-muted-foreground">Loading analysis...</p>
+      </div>
+    );
+  }
+
+  // Check if visit has no data at all (legacy visit with no extracted data)
+  const hasRecommendations = visitData?.recommendations && visitData.recommendations.length > 0;
+  const hasPourCost = visitData?.pourCostAnalysis && visitData.pourCostAnalysis.length > 0;
+  const hasAnyData = analysis || hasRecommendations || hasPourCost;
+
+  // Show legacy message only if no data at all is available
+  if (visitId && visitData && !hasAnyData) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen pb-16 px-4">
+        <FileText className="h-12 w-12 text-muted-foreground/50 mb-4" />
+        <h2 className="text-lg font-semibold mb-2">Visit Record Found</h2>
+        <p className="text-sm text-muted-foreground mb-2 text-center">
+          {visitData.visit.accountName}
+        </p>
+        <div className="bg-muted/50 rounded-md p-4 mb-4 max-w-sm">
+          <p className="text-sm text-muted-foreground text-center">
+            This visit was created before the BARSCAN V2 system. Analysis data is not available for legacy visits.
+          </p>
+        </div>
+        <Link href="/">
+          <Button data-testid="button-back-home">Back to Home</Button>
+        </Link>
+      </div>
+    );
+  }
+
+  // Show loading for new visits from sessionStorage or if no analysis is loaded yet
   if (!visitData || !analysis) {
     return (
       <div className="flex items-center justify-center h-screen pb-16">
