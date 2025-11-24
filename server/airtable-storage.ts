@@ -144,25 +144,63 @@ export class AirtableStorage implements IStorage {
     }
   }
 
-  // Company Documents - Delegate to MemStorage (local file storage)
-  async getCompanyDocuments(): Promise<CompanyDocument[]> {
-    return this.memStorage.getCompanyDocuments();
+  // Company Documents - Persist to Airtable
+  async getCompanyDocuments(companyId?: string): Promise<CompanyDocument[]> {
+    const documents: CompanyDocument[] = [];
+
+    await this.base('Company Documents')
+      .select({
+        view: 'Grid view',
+      })
+      .eachPage((records, fetchNextPage) => {
+        records.forEach((record) => {
+          const doc = this.mapAirtableRecordToCompanyDocument(record);
+          // Filter by company if provided
+          if (!companyId || doc.companyId === companyId) {
+            documents.push(doc);
+          }
+        });
+        fetchNextPage();
+      });
+
+    return documents.sort((a, b) => 
+      new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
+    );
   }
 
   async getCompanyDocument(id: string): Promise<CompanyDocument | undefined> {
-    return this.memStorage.getCompanyDocument(id);
+    try {
+      const record = await this.base('Company Documents').find(id);
+      return this.mapAirtableRecordToCompanyDocument(record);
+    } catch (error) {
+      return undefined;
+    }
   }
 
-  async getCompanyDocumentsByCategory(category: string): Promise<CompanyDocument[]> {
-    return this.memStorage.getCompanyDocumentsByCategory(category);
+  async getCompanyDocumentsByCategory(category: string, companyId?: string): Promise<CompanyDocument[]> {
+    const allDocs = await this.getCompanyDocuments(companyId);
+    return allDocs.filter(doc => doc.category === category);
   }
 
   async createCompanyDocument(doc: InsertCompanyDocument): Promise<CompanyDocument> {
-    return this.memStorage.createCompanyDocument(doc);
+    const fields: any = {
+      'Title': doc.title,
+      'Category': doc.category,
+      'Filename': doc.filename,
+      'Uploaded At': new Date().toISOString(),
+    };
+
+    // Link to Company if provided (linked record field expects array of IDs)
+    if (doc.companyId) {
+      fields['Company'] = [doc.companyId];
+    }
+
+    const record = await this.base('Company Documents').create(fields);
+    return this.mapAirtableRecordToCompanyDocument(record);
   }
 
   async deleteCompanyDocument(id: string): Promise<void> {
-    return this.memStorage.deleteCompanyDocument(id);
+    await this.base('Company Documents').destroy(id);
   }
 
   // Visits (mapped to Reports table)
@@ -423,6 +461,31 @@ export class AirtableStorage implements IStorage {
       lastVisit: lastVisit,
       companyId: companyId,
       userId: userId,
+    };
+  }
+
+  private mapAirtableRecordToCompanyDocument(record: any): CompanyDocument {
+    // Parse Uploaded At timestamp
+    let uploadedAt = new Date();
+    if (record.fields['Uploaded At']) {
+      try {
+        uploadedAt = new Date(record.fields['Uploaded At']);
+      } catch (e) {
+        console.warn(`Invalid Uploaded At date for document ${record.id}`);
+      }
+    }
+
+    // Extract Company linked record ID
+    const companyIds = record.fields['Company'];
+    const companyId = (Array.isArray(companyIds) && companyIds.length > 0) ? companyIds[0] : null;
+
+    return {
+      id: record.id,
+      title: record.fields['Title'] || '',
+      category: record.fields['Category'] || '',
+      filename: record.fields['Filename'] || '',
+      companyId: companyId,
+      uploadedAt: uploadedAt,
     };
   }
 

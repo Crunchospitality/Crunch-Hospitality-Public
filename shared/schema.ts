@@ -29,6 +29,7 @@ export const companyDocuments = pgTable("company_documents", {
   title: text("title").notNull(),
   category: text("category").notNull(),
   filename: text("filename").notNull(),
+  companyId: text("company_id"), // Airtable linked record ID to Companies table
   uploadedAt: timestamp("uploaded_at").notNull().defaultNow(),
 });
 

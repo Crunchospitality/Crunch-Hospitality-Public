@@ -130,9 +130,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/company-documents", async (req, res) => {
     try {
       const { category } = req.query;
+      // Filter documents by logged-in user's company
+      const companyId = req.session.user?.companyId;
+      
+      // Enforce that user must have a companyId to access documents (tenant isolation)
+      if (!companyId) {
+        return res.status(403).json({ 
+          error: "Access denied: No company affiliation found" 
+        });
+      }
+      
       const documents = category
-        ? await storage.getCompanyDocumentsByCategory(category as string)
-        : await storage.getCompanyDocuments();
+        ? await storage.getCompanyDocumentsByCategory(category as string, companyId)
+        : await storage.getCompanyDocuments(companyId);
       res.json(documents);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch documents" });
@@ -176,10 +186,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Document category is required" });
       }
 
+      // Extract companyId from session to link document to logged-in user's company
+      const companyId = req.session.user?.companyId;
+
+      // Enforce that user must have a companyId to upload documents (tenant isolation)
+      if (!companyId) {
+        return res.status(403).json({ 
+          error: "Access denied: No company affiliation found" 
+        });
+      }
+
       const validatedData = insertCompanyDocumentSchema.parse({
         title: title.trim(),
         category: category.trim(),
         filename: sanitizedFilename,
+        companyId: companyId,
       });
 
       const document = await storage.createCompanyDocument(validatedData);
@@ -199,6 +220,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const document = await storage.getCompanyDocument(req.params.id);
       if (!document) {
         return res.status(404).json({ error: "Document not found" });
+      }
+
+      // Verify the document belongs to the logged-in user's company (authorization check)
+      const userCompanyId = req.session.user?.companyId;
+      
+      // Enforce that user must have a companyId (tenant isolation)
+      if (!userCompanyId) {
+        return res.status(403).json({ 
+          error: "Access denied: No company affiliation found" 
+        });
+      }
+      
+      if (document.companyId !== userCompanyId) {
+        return res.status(403).json({ 
+          error: "You do not have permission to delete this document" 
+        });
       }
 
       const filePath = path.join(uploadsDir, document.filename);
@@ -301,7 +338,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
 
-        const companyDocs = await storage.getCompanyDocuments();
+        // Extract userId and companyId from session to link visit to logged-in user
+        const userId = req.session.user?.userId;
+        const companyId = req.session.user?.companyId;
+
+        // Enforce that user must have a companyId to run analysis (tenant isolation)
+        if (!companyId) {
+          return res.status(403).json({ 
+            error: "Access denied: No company affiliation found" 
+          });
+        }
+
+        // Fetch company documents filtered by logged-in user's company
+        const companyDocs = await storage.getCompanyDocuments(companyId);
         let fullCompanyText = "";
         
         for (const doc of companyDocs) {
@@ -311,6 +360,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               const docBuffer = fs.readFileSync(docFilePath);
               const docText = await extractTextFromFile(docBuffer, doc.filename);
               fullCompanyText += `\n\n[${doc.title}]\n${docText}`;
+            } else {
+              console.warn(`Company document file not found: ${doc.filename}`);
             }
           } catch (docError) {
             console.warn(`Failed to extract text from company document ${doc.filename}:`, docError);
@@ -320,10 +371,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Extract structured product information from company documents
         const productList = extractProductsFromText(fullCompanyText);
         const fullContext = `COMPANY PORTFOLIO:\n${productList}\n\nDETAILED INFORMATION:\n${fullCompanyText || "No detailed documents"}`;
-
-        // Extract userId and companyId from session to link visit to logged-in user
-        const userId = req.session.user?.userId;
-        const companyId = req.session.user?.companyId;
 
         // Ensure we have a valid account
         let validAccountId = accountId;
