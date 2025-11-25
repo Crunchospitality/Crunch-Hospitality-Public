@@ -1,11 +1,11 @@
 import express, { Request, Response } from 'express';
 import Stripe from 'stripe';
-import { getStripeClient, getStripeSecretKey } from './stripe-client';
+import { getStripeClient } from './stripe-client';
 import { getBillingRecord, updateBillingRecord } from './airtable-billing';
 
 const webhookRouter = express.Router();
 
-webhookRouter.post('/webhook', async (req: Request, res: Response) => {
+webhookRouter.post('/', async (req: Request, res: Response) => {
   const sig = req.headers['stripe-signature'] as string;
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
@@ -38,9 +38,10 @@ webhookRouter.post('/webhook', async (req: Request, res: Response) => {
         if (!companyId) break;
 
         if (type === 'base' && session.mode === 'subscription') {
-          const subscription = await stripe.subscriptions.retrieve(
+          const subscriptionResponse = await stripe.subscriptions.retrieve(
             session.subscription as string
           );
+          const subscription = subscriptionResponse as unknown as Stripe.Subscription;
 
           const item = subscription.items.data[0];
           const price = item.price;
@@ -50,6 +51,9 @@ webhookRouter.post('/webhook', async (req: Request, res: Response) => {
           const includedCredits = Number(md.included_credits || 5000);
 
           const interval = price.recurring?.interval === 'year' ? 'Annual' : 'Monthly';
+          
+          const periodStart = (subscription as any).current_period_start;
+          const periodEnd = (subscription as any).current_period_end;
 
           await updateBillingRecord(companyId, {
             'Stripe Customer ID': subscription.customer as string,
@@ -57,8 +61,8 @@ webhookRouter.post('/webhook', async (req: Request, res: Response) => {
             'Stripe Price ID': price.id,
             'Plan': md.plan_key || 'Standard',
             'Billing Interval': interval,
-            'License Start': new Date(subscription.current_period_start * 1000).toISOString(),
-            'License End': new Date(subscription.current_period_end * 1000).toISOString(),
+            'License Start': new Date(periodStart * 1000).toISOString(),
+            'License End': new Date(periodEnd * 1000).toISOString(),
             'Seats Allowed': includedSeats,
             'Usage Credit Allowed': includedCredits,
             'Credits Remaining': includedCredits,
@@ -87,31 +91,36 @@ webhookRouter.post('/webhook', async (req: Request, res: Response) => {
 
       case 'invoice.paid': {
         const invoice = event.data.object as Stripe.Invoice;
-        const subscriptionId = invoice.subscription as string | null;
+        const subscriptionId = (invoice as any).subscription as string | null;
         if (!subscriptionId) break;
 
-        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+        const subscriptionResponse = await stripe.subscriptions.retrieve(subscriptionId);
+        const subscription = subscriptionResponse as unknown as Stripe.Subscription;
         const companyId = subscription.metadata.airtable_company_id as string | undefined;
 
         if (!companyId) {
-          console.log('No airtable_company_id in subscription metadata, trying to find by customer ID');
+          console.log('No airtable_company_id in subscription metadata');
           break;
         }
 
+        const periodEnd = (subscription as any).current_period_end;
+
         await updateBillingRecord(companyId, {
-          'License End': new Date(subscription.current_period_end * 1000).toISOString(),
+          'License End': new Date(periodEnd * 1000).toISOString(),
           'Billing Status': 'Active',
         });
 
         let extraCredits = 0;
         for (const line of invoice.lines.data) {
-          if (!line.price?.product) continue;
+          const lineItem = line as any;
+          if (!lineItem.price?.product) continue;
 
-          const product = await stripe.products.retrieve(line.price.product as string);
-          const type = product.metadata?.type;
-          if (type === 'credit_pack') {
-            const perPack = Number(product.metadata.credits || 0);
-            extraCredits += perPack * (line.quantity || 1);
+          const product = await stripe.products.retrieve(lineItem.price.product as string);
+          const productData = product as unknown as Stripe.Product;
+          const itemType = productData.metadata?.type;
+          if (itemType === 'credit_pack') {
+            const perPack = Number(productData.metadata.credits || 0);
+            extraCredits += perPack * (lineItem.quantity || 1);
           }
         }
 
@@ -130,10 +139,11 @@ webhookRouter.post('/webhook', async (req: Request, res: Response) => {
 
       case 'invoice.payment_failed': {
         const invoice = event.data.object as Stripe.Invoice;
-        const subscriptionId = invoice.subscription as string | null;
+        const subscriptionId = (invoice as any).subscription as string | null;
         if (!subscriptionId) break;
 
-        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+        const subscriptionResponse = await stripe.subscriptions.retrieve(subscriptionId);
+        const subscription = subscriptionResponse as unknown as Stripe.Subscription;
         const companyId = subscription.metadata.airtable_company_id as string | undefined;
         if (!companyId) break;
 
@@ -172,8 +182,10 @@ webhookRouter.post('/webhook', async (req: Request, res: Response) => {
         else if (status === 'unpaid') billingStatus = 'Unpaid';
         else if (status === 'trialing') billingStatus = 'Trial';
 
+        const periodEnd = (subscription as any).current_period_end;
+
         await updateBillingRecord(companyId, {
-          'License End': new Date(subscription.current_period_end * 1000).toISOString(),
+          'License End': new Date(periodEnd * 1000).toISOString(),
           'Billing Status': billingStatus,
           'Active?': status === 'active' || status === 'trialing',
         });

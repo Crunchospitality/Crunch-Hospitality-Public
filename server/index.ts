@@ -6,6 +6,8 @@ import { registerAuthRoutes } from "./routes-auth";
 import { authenticate } from "./middleware/auth";
 import { setupVite, serveStatic, log } from "./vite";
 import Airtable from 'airtable';
+import stripeRouter from './stripe-routes';
+import stripeWebhookRouter from './stripe-webhook';
 
 const app = express();
 
@@ -50,12 +52,24 @@ declare module 'http' {
     rawBody: unknown
   }
 }
+
+// Stripe webhook route MUST be registered BEFORE express.json()
+// The webhook needs the raw body buffer for signature verification
+app.post(
+  '/api/stripe/webhook',
+  express.raw({ type: 'application/json' }),
+  stripeWebhookRouter as any
+);
+
 app.use(express.json({
   verify: (req, _res, buf) => {
     req.rawBody = buf;
   }
 }));
 app.use(express.urlencoded({ extended: false }));
+
+// Stripe API routes (checkout, portal, billing status) - after JSON middleware
+app.use('/api/stripe', stripeRouter);
 
 app.use((req, res, next) => {
   const start = Date.now();
