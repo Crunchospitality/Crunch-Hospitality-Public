@@ -19,6 +19,7 @@ export const accounts = pgTable("accounts", {
   website: text("website"),
   instagram: text("instagram"),
   facebook: text("facebook"),
+  zone: text("zone"), // Geographic zone (e.g., "South FL", "Central FL")
   lastVisit: timestamp("last_visit"),
   companyId: text("company_id"), // Airtable linked record ID to Companies table
   userId: text("user_id"), // Airtable linked record ID to Users table (sales rep)
@@ -100,6 +101,7 @@ export type Brand = {
   active: boolean;
   category: string | null;
   zone: string[]; // Multi-select field (e.g., ["South FL", "Central FL", "Statewide"])
+  paidIntensity: number; // Percent/number for brand priority (0-100)
   brandTrainingDocs: Array<{ url: string; filename: string }> | null;
   zonePromotions: Array<{ url: string; filename: string }> | null;
   companies: string[]; // Linked record IDs to Companies table
@@ -107,4 +109,17 @@ export type Brand = {
   reports: string[] | null; // Linked record IDs to Reports table
   website: string | null;
   instagram: string | null;
+};
+
+// Brand Feedback Bank type - analytics tracking for brand performance
+export type BrandFeedbackRecord = {
+  id: string;
+  brandId: string; // Link to Brands table (single record)
+  paidIntensity: number; // Copied from Brand at time of report creation
+  reportId: string; // Link to Reports table (single record)
+  accountId: string; // Link to Accounts table (single record)
+  zone: string; // Zone used for the report
+  country: string; // Country (from account or report)
+  wasShownInReport: boolean; // Always true for records we create
+  positionInReport: number; // 1-5, position in sorted brand list
 };

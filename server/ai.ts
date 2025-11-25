@@ -123,6 +123,8 @@ interface AnalysisResult {
       name: string;
       category: string | null;
       zones: string[];
+      paidIntensity: number;
+      position: number;
       trainingDocs: Array<{ url: string; filename: string }>;
       promotions: Array<{ url: string; filename: string }>;
       website: string | null;
@@ -158,7 +160,7 @@ ${languageInstruction}
 YOUR COMPANY'S ACTUAL SPIRIT PORTFOLIO (Internal catalog, price lists, brand information):
 ${companyDocsContext}
 
-${brandInformation ? `BRAND PARTNERSHIPS & PROMOTIONS:\n${brandInformation}\n\nBRAND SPECIAL RULES:\n- Incorporate brand promotions and training information into your recommendations\n- Reference specific brand incentives when relevant\n- Highlight zone-specific promotions that apply to this account\n` : ''}
+${brandInformation ? `BRAND PARTNERSHIPS & PROMOTIONS:\n${brandInformation}\n\nBRAND SPECIAL RULES:\n- Brands are listed with their "Paid Intensity" score (0-100) indicating priority level\n- Higher Paid Intensity = More emphasis, detail, and earlier mention in recommendations\n- Lower Paid Intensity = Brief mention, less prominent placement\n- Incorporate brand promotions and training information into your recommendations\n- Reference specific brand incentives when relevant\n- Highlight zone-specific promotions that apply to this account\n- Maximum 5 brands should appear in Brand Specials section (already filtered and sorted)\n` : ''}
 
 CRITICAL PRODUCT RULES:
 - Base ALL recommendations ONLY on products listed in the portfolio above
@@ -363,16 +365,18 @@ TASK: Create a comprehensive BARSCAN V2 sales co-pilot analysis following the co
   // Construct brandSpecials section from the brands data
   if (brands.length > 0) {
     analysis.brandSpecials = {
-      brands: brands.map(brand => ({
+      brands: brands.map((brand, index) => ({
         id: brand.id,
         name: brand.name,
         category: brand.category,
         zones: brand.zone,
+        paidIntensity: brand.paidIntensity,
+        position: index + 1, // Position in sorted list (1-5)
         trainingDocs: brand.brandTrainingDocs || [],
         promotions: brand.zonePromotions || [],
         website: brand.website,
         instagram: brand.instagram,
-        howToLeverage: `This brand has active promotions in the following zones: ${brand.zone.join(', ')}. Review the zone promotions and training documents for specific incentives and selling points to incorporate into your pitch.`
+        howToLeverage: `Priority: ${brand.paidIntensity > 70 ? 'HIGH' : brand.paidIntensity > 40 ? 'MEDIUM' : 'LOW'}. This brand has active promotions in the following zones: ${brand.zone.join(', ')}. Review the zone promotions and training documents for specific incentives and selling points to incorporate into your pitch.`
       }))
     };
   }

@@ -10,6 +10,7 @@ import {
   type PourCostAnalysis,
   type InsertPourCostAnalysis,
   type Brand,
+  type BrandFeedbackRecord,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -43,7 +44,10 @@ export interface IStorage {
   createPourCostAnalysis(analysis: InsertPourCostAnalysis): Promise<PourCostAnalysis>;
 
   // Brands
-  getBrandsByCompany(companyId: string): Promise<Brand[]>;
+  getBrandsByCompany(companyId: string, zone?: string): Promise<Brand[]>;
+  
+  // Brand Feedback Bank
+  createBrandFeedbackRecord(record: Omit<BrandFeedbackRecord, 'id'>): Promise<BrandFeedbackRecord>;
 }
 
 export class MemStorage implements IStorage {
@@ -83,6 +87,7 @@ export class MemStorage implements IStorage {
       website: insertAccount.website || null,
       instagram: insertAccount.instagram || null,
       facebook: insertAccount.facebook || null,
+      zone: insertAccount.zone || null,
       companyId: insertAccount.companyId || null,
       userId: insertAccount.userId || null,
     };
@@ -202,9 +207,15 @@ export class MemStorage implements IStorage {
     return analysis;
   }
 
-  async getBrandsByCompany(companyId: string): Promise<Brand[]> {
+  async getBrandsByCompany(companyId: string, zone?: string): Promise<Brand[]> {
     // MemStorage stub - real implementation in AirtableStorage
     return [];
+  }
+  
+  async createBrandFeedbackRecord(record: Omit<BrandFeedbackRecord, 'id'>): Promise<BrandFeedbackRecord> {
+    // MemStorage stub - real implementation in AirtableStorage
+    const id = randomUUID();
+    return { ...record, id };
   }
 }
 

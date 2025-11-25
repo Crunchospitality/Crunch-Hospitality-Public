@@ -1,0 +1,92 @@
+Here’s the exact prompt you can paste into Replit:
+
+---
+
+Here are the next changes I want you to implement related to Brands and analytics.
+
+**1. Brand Feedback Bank table (already created in Airtable)**
+I’ve added a new table called **“Brand Feedback Bank”** with the following fields:
+
+* `Name` (autoname or text)
+* `Brands` (link to Brands – single record)
+* `Paid Intensity` (percent/number)
+* `Reports` (link to Reports – single record)
+* `Accounts` (link to Accounts – single record)
+* `Zone` (single line text or single select)
+* `Country` (single line text or single select)
+* `Was Shown in Report` (checkbox)
+* `Position in Report` (number, 1–5)
+
+Each row in this table should represent **one brand in one report for one account**.
+
+---
+
+**2. Limit brand promotions to max 5 per report**
+
+When generating a report for a sales rep:
+
+* Fetch Brands that:
+
+  * Are `Active? = true`
+  * Have the rep’s Company in their `Companies` field
+  * Include the report/account zone in their `Zone` (multi-select)
+
+* Sort the eligible brands by `Paid Intensity` (highest to lowest).
+
+* Enforce a hard limit of **maximum 5 brands per report**. For example:
+
+```js
+const eligibleBrands = /* fetch from Airtable with the filters above */;
+
+const sortedBrands = eligibleBrands.sort(
+  (a, b) => (b.fields['Paid Intensity'] || 0) - (a.fields['Paid Intensity'] || 0)
+);
+
+const topBrands = sortedBrands.slice(0, 5); // max 5 brand promotions per report
+```
+
+These `topBrands` are the only ones that should appear in the **Brand Specials** section of the report.
+
+---
+
+**3. Use Paid Intensity in the AI prompt**
+
+When building the prompt for the AI that generates the sales pitch and Brand Specials copy, include each selected brand with its `Paid Intensity` value and instruct the model to weight them accordingly. For example, pass a structure like:
+
+```js
+const brandPayload = topBrands.map((b, index) => ({
+  name: b.fields['Name'],
+  paidIntensity: b.fields['Paid Intensity'], // percent
+  category: b.fields['Category'],
+  zonePromotions: b.fields['Zone Promotions'],
+  trainingDocs: b.fields['Brand Training Docs'],
+  website: b.fields['Website'],
+  instagram: b.fields['Instagram'],
+  position: index + 1
+}));
+```
+
+In the system/instruction text to the model, please add logic like:
+
+* Brands with higher `Paid Intensity` should be emphasized more in the copy, described in more detail, and appear earlier.
+* Brands with lower `Paid Intensity` can be mentioned more briefly.
+* Never exceed 5 brands in the Brand Specials section.
+
+---
+
+**4. Write to Brand Feedback Bank after each report is generated**
+
+After a report is successfully generated and the final list of `topBrands` is known, create a record in **Brand Feedback Bank** for each brand used in that report.
+
+For each brand in `topBrands`, create a new row with:
+
+* `Brands` = the Brand record ID
+* `Paid Intensity` = the value from the Brand record
+* `Reports` = the current report ID
+* `Accounts` = the account for which the report was generated
+* `Zone` = the zone used for the report
+* `Country` = the country (from the account or report)
+* `Was Shown in Report` = true
+* `Position in Report` = index of the brand in the sorted list (1–5)
+
+This Brand Feedback Bank table is **for the admin/dashboard only** and should not be exposed in the rep-facing UI. It will be used later to build analytics and performance reports for brands.

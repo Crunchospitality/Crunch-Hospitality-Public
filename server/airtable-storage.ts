@@ -11,6 +11,7 @@ import {
   type PourCostAnalysis,
   type InsertPourCostAnalysis,
   type Brand,
+  type BrandFeedbackRecord,
 } from "@shared/schema";
 import { IStorage, MemStorage } from "./storage";
 
@@ -102,6 +103,7 @@ export class AirtableStorage implements IStorage {
       'Website': account.website || '',
       'Instagram': account.instagram || '',
       'Facebook': account.facebook || '',
+      'Zone': account.zone || '',
     };
     
     // Link to Company if provided (linked record field expects array of IDs)
@@ -127,6 +129,7 @@ export class AirtableStorage implements IStorage {
     if (updates.website !== undefined) fields['Website'] = updates.website || '';
     if (updates.instagram !== undefined) fields['Instagram'] = updates.instagram || '';
     if (updates.facebook !== undefined) fields['Facebook'] = updates.facebook || '';
+    if (updates.zone !== undefined) fields['Zone'] = updates.zone || '';
 
     await this.base('Accounts').update(id, fields);
   }
@@ -434,13 +437,24 @@ export class AirtableStorage implements IStorage {
   }
 
   // Brands
-  async getBrandsByCompany(companyId: string): Promise<Brand[]> {
+  async getBrandsByCompany(companyId: string, zone?: string): Promise<Brand[]> {
     const brands: Brand[] = [];
+
+    // Sanitize zone string to prevent formula injection (remove quotes and special chars)
+    const sanitizedZone = zone ? zone.replace(/["'\\]/g, '') : undefined;
+
+    // Build filter formula: active + company match + optional zone filter
+    let filterFormula = `AND({Active?} = TRUE(), FIND("${companyId}", ARRAYJOIN({Companies})))`;
+    
+    if (sanitizedZone) {
+      // Filter brands that include this zone in their Zone multi-select field
+      filterFormula = `AND({Active?} = TRUE(), FIND("${companyId}", ARRAYJOIN({Companies})), FIND("${sanitizedZone}", ARRAYJOIN({Zone})))`;
+    }
 
     await this.base('Brands')
       .select({
         view: 'Grid view',
-        filterByFormula: `AND({Active?} = TRUE(), FIND("${companyId}", ARRAYJOIN({Companies})))`,
+        filterByFormula: filterFormula,
       })
       .eachPage((records, fetchNextPage) => {
         records.forEach((record) => {
@@ -450,7 +464,30 @@ export class AirtableStorage implements IStorage {
         fetchNextPage();
       });
 
-    return brands;
+    // Sort by Paid Intensity (highest to lowest) and take top 5
+    const sortedBrands = brands.sort((a, b) => b.paidIntensity - a.paidIntensity);
+    return sortedBrands.slice(0, 5);
+  }
+  
+  // Brand Feedback Bank
+  async createBrandFeedbackRecord(record: Omit<BrandFeedbackRecord, 'id'>): Promise<BrandFeedbackRecord> {
+    const fields: any = {
+      'Brands': [record.brandId], // Link to Brands table
+      'Paid Intensity': record.paidIntensity,
+      'Reports': [record.reportId], // Link to Reports table
+      'Accounts': [record.accountId], // Link to Accounts table
+      'Zone': record.zone,
+      'Country': record.country,
+      'Was Shown in Report': record.wasShownInReport,
+      'Position in Report': record.positionInReport,
+    };
+
+    const airtableRecord = await this.base('Brand Feedback Bank').create(fields);
+
+    return {
+      id: (airtableRecord as any).id,
+      ...record,
+    };
   }
 
   // Helper methods to map Airtable records to our types
@@ -479,6 +516,7 @@ export class AirtableStorage implements IStorage {
       website: record.fields['Website'] || null,
       instagram: record.fields['Instagram'] || null,
       facebook: record.fields['Facebook'] || null,
+      zone: record.fields['Zone'] || null,
       lastVisit: lastVisit,
       companyId: companyId,
       userId: userId,
@@ -574,6 +612,7 @@ export class AirtableStorage implements IStorage {
       active: record.fields['Active?'] === true,
       category: record.fields['Category'] || null,
       zone: Array.isArray(zone) ? zone : [],
+      paidIntensity: record.fields['Paid Intensity'] || 0,
       brandTrainingDocs: Array.isArray(brandTrainingDocs) ? 
         brandTrainingDocs.map((att: any) => ({ url: att.url, filename: att.filename })) : null,
       zonePromotions: Array.isArray(zonePromotions) ? 

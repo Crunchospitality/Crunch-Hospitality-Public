@@ -288,7 +288,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     ]),
     async (req, res) => {
       try {
-        let { accountName, accountId, website, instagram, facebook } = req.body;
+        let { accountName, accountId, website, instagram, facebook, zone } = req.body;
         
         // Normalize FormData fields
         accountName = Array.isArray(accountName) ? accountName[0] : accountName;
@@ -296,6 +296,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         website = Array.isArray(website) ? website[0] : website;
         instagram = Array.isArray(instagram) ? instagram[0] : instagram;
         facebook = Array.isArray(facebook) ? facebook[0] : facebook;
+        zone = Array.isArray(zone) ? zone[0] : zone;
 
         // Validate required fields early
         if (!accountName || typeof accountName !== "string" || accountName.trim() === "") {
@@ -372,14 +373,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const productList = extractProductsFromText(fullCompanyText);
         const fullContext = `COMPANY PORTFOLIO:\n${productList}\n\nDETAILED INFORMATION:\n${fullCompanyText || "No detailed documents"}`;
 
-        // Fetch brands for this company (active brands only)
-        const brands = await storage.getBrandsByCompany(companyId);
-        console.log(`Found ${brands.length} active brands for company ${companyId}`);
+        // Determine which zone to use for brand filtering
+        let accountZone = zone; // Zone from form submission (new or updated)
+        
+        // If no zone provided in form, try to get it from the account if it exists
+        if (!accountZone && accountId) {
+          const existingAccount = await storage.getAccount(accountId);
+          accountZone = existingAccount?.zone || null;
+        }
+        
+        // Fetch brands for this company (filtered by zone and sorted by Paid Intensity, top 5)
+        const brands = await storage.getBrandsByCompany(companyId, accountZone || undefined);
+        console.log(`Found ${brands.length} active brands for company ${companyId}` + (accountZone ? ` in zone "${accountZone}"` : ''));
         
         // Extract text from brand attachments
         let brandInformation = "";
         for (const brand of brands) {
           brandInformation += `\n\n=== BRAND: ${brand.name} ===\n`;
+          brandInformation += `Paid Intensity: ${brand.paidIntensity} (Priority level: ${brand.paidIntensity > 70 ? 'HIGH' : brand.paidIntensity > 40 ? 'MEDIUM' : 'LOW'})\n`;
           brandInformation += `Category: ${brand.category || 'N/A'}\n`;
           brandInformation += `Zones: ${brand.zone.join(', ')}\n`;
           
@@ -419,12 +430,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
             validAccountId = existingAccount.id;
             accountDetails = existingAccount;
             
-            // Update account with new social media fields if provided
-            if (website || instagram || facebook) {
+            // Update account with new social media fields or zone if provided
+            if (website || instagram || facebook || zone) {
               await storage.updateAccount(validAccountId, {
                 website: website || existingAccount.website,
                 instagram: instagram || existingAccount.instagram,
                 facebook: facebook || existingAccount.facebook,
+                zone: zone || existingAccount.zone,
               });
             }
           } else {
@@ -435,6 +447,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               website: website || undefined,
               instagram: instagram || undefined,
               facebook: facebook || undefined,
+              zone: zone || undefined,
             });
             const newAccount = await storage.createAccount({
               ...validatedAccountData,
@@ -480,6 +493,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
             pitchSummary: analysis.accountSnapshot,
             barscanAnalysis: JSON.stringify(analysis),
           }, userId, companyId);
+
+          // Track brand performance in Brand Feedback Bank for each brand shown in the report
+          if (analysis.brandSpecials && analysis.brandSpecials.brands.length > 0) {
+            for (const brand of analysis.brandSpecials.brands) {
+              try {
+                await storage.createBrandFeedbackRecord({
+                  brandId: brand.id,
+                  paidIntensity: brand.paidIntensity,
+                  reportId: visit.id,
+                  accountId: validAccountId,
+                  zone: accountZone || 'Unspecified',
+                  country: 'United States',
+                  wasShownInReport: true,
+                  positionInReport: brand.position,
+                });
+              } catch (feedbackError) {
+                // Log error but don't fail the entire request
+                console.error(`Failed to create Brand Feedback record for brand ${brand.id}:`, feedbackError);
+              }
+            }
+            console.log(`Created ${analysis.brandSpecials.brands.length} Brand Feedback records for visit ${visit.id}`);
+          }
 
           await storage.updateAccountLastVisit(validAccountId);
 

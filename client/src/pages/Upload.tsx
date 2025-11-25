@@ -16,6 +16,7 @@ export default function Upload() {
   const [website, setWebsite] = useState("");
   const [instagram, setInstagram] = useState("");
   const [facebook, setFacebook] = useState("");
+  const [zone, setZone] = useState("");
   const [step, setStep] = useState(1);
   const [foodMenu, setFoodMenu] = useState<FileList | null>(null);
   const [cocktailMenu, setCocktailMenu] = useState<FileList | null>(null);
@@ -35,6 +36,9 @@ export default function Upload() {
       }
       if (facebook.trim()) {
         formData.append("facebook", facebook.trim());
+      }
+      if (zone.trim()) {
+        formData.append("zone", zone.trim());
       }
 
       if (foodMenu?.[0]) {
@@ -154,6 +158,19 @@ export default function Upload() {
                   value={facebook}
                   onChange={(e) => setFacebook(e.target.value)}
                   data-testid="input-facebook"
+                />
+              </div>
+
+              <div>
+                <label className="block mb-2 text-sm font-medium text-muted-foreground">
+                  Zone <span className="text-xs">(Optional)</span>
+                </label>
+                <Input
+                  type="text"
+                  placeholder="e.g., South FL, Central FL"
+                  value={zone}
+                  onChange={(e) => setZone(e.target.value)}
+                  data-testid="input-zone"
                 />
               </div>
 
