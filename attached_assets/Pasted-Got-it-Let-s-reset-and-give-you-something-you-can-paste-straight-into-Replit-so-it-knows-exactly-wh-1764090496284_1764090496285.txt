@@ -1,0 +1,127 @@
+Got it. Let’s reset and give you something you can paste straight into Replit so it knows exactly what to do, including how to treat the Stripe code you sent earlier.
+
+Here is a clean instruction block, written **to Replit**, with no emojis:
+
+---
+
+I’m integrating Stripe billing with Airtable. Please ignore any earlier Stripe-related code that might have been added by mistake and instead follow these steps exactly.
+
+### 1. Clean up any previous Stripe code
+
+1. Search the project for any files or code blocks that were previously added for Stripe (for example: `stripe-routes`, `stripe-webhook`, etc.).
+2. Remove or delete any old Stripe-related files and route registrations so we start from a clean state.
+3. We will use the latest Stripe code that I have just provided in this chat (the code for:
+
+   * `server/airtable-billing.ts`
+   * `server/stripe-routes.ts`
+   * `server/stripe-webhook.ts`).
+
+### 2. Create the Stripe/Airtable helper files
+
+1. Create a new file: `server/airtable-billing.ts`
+
+   * Use the Airtable helper code that I provided (with `getBillingRecord` and `updateBillingRecord`).
+   * If you already created this file from my last message, open it and ensure it matches the latest version of the code I provided.
+
+2. Create a new file: `server/stripe-routes.ts`
+
+   * Use the code I provided for:
+
+     * `POST /api/stripe/create-checkout-session`
+     * `POST /api/stripe/create-portal-session`
+   * Ensure the imports, types, and endpoints match the latest code I sent.
+
+3. Create a new file: `server/stripe-webhook.ts`
+
+   * Use the code I provided for:
+
+     * `POST /api/stripe/webhook`
+   * This file should import `getBillingRecord` and `updateBillingRecord` from `airtable-billing.ts` and handle:
+
+     * `checkout.session.completed`
+     * `invoice.paid`
+     * `invoice.payment_failed`
+
+If any of these three files already exist but contain older or different Stripe logic, replace their contents with the latest code from ChatGPT.
+
+### 3. Install required dependencies
+
+Run these commands in the project:
+
+```bash
+npm install stripe node-fetch
+npm install --save-dev @types/node-fetch @types/express
+```
+
+If any of these are already installed, that is fine; just ensure they are present and there are no dependency errors.
+
+### 4. Wire the routes into the main Express app
+
+1. Open the main server file where the Express app is created (for example `server/index.ts` or `server/routes.ts`).
+2. At the top of that file, add:
+
+```ts
+import stripeRouter from './stripe-routes';
+import stripeWebhookRouter from './stripe-webhook';
+```
+
+3. Configure middleware in this order:
+
+   a) First, register the Stripe webhook route using `express.raw`:
+
+   ```ts
+   app.post(
+     '/api/stripe/webhook',
+     express.raw({ type: 'application/json' }),
+     stripeWebhookRouter as any
+   );
+   ```
+
+   b) After that, enable JSON parsing for all other routes:
+
+   ```ts
+   app.use(express.json());
+   ```
+
+   c) Then mount the Stripe API router for checkout and portal:
+
+   ```ts
+   app.use('/api/stripe', stripeRouter);
+   ```
+
+   It is important that the webhook route using `express.raw` is registered **before** `app.use(express.json())`, or Stripe webhook signature verification will fail.
+
+4. Confirm there are no duplicate or conflicting registrations for `/api/stripe` or `/api/stripe/webhook`.
+
+### 5. Configure environment variables
+
+Add the following environment variables in Replit’s Secrets (or `.env`), using placeholder values where necessary. I will fill in the real values from Stripe and Airtable:
+
+* `STRIPE_SECRET_KEY`
+* `STRIPE_WEBHOOK_SECRET`
+* `FRONTEND_SUCCESS_URL`
+* `FRONTEND_CANCEL_URL`
+* `STRIPE_PRICE_STANDARD_MONTHLY`
+* `STRIPE_PRICE_STANDARD_ANNUAL`
+* `STRIPE_PRICE_CREDIT_PACK_1000`
+* `AIRTABLE_API_KEY`
+* `AIRTABLE_BASE_ID`
+* `AIRTABLE_BILLING_TABLE` (value: `Billing & Licenses`)
+
+Do not change the table name string; it should be exactly `Billing & Licenses`.
+
+### 6. Confirm the server URL and routes
+
+1. Start or restart the server.
+2. Tell me the public URL where this Express server is reachable (for example `https://<project-name>.<user>.repl.co`).
+3. Confirm that these routes exist and do not throw runtime or TypeScript errors:
+
+   * `POST /api/stripe/create-checkout-session`
+   * `POST /api/stripe/create-portal-session`
+   * `POST /api/stripe/webhook`
+
+The webhook route must accept raw request bodies (as configured above) and not be parsed by `express.json()`.
+
+---
+
+Paste the instructions above into Replit. Once Replit says it has done those steps and the server is running with those routes, we’ll move to the next phase: setting the actual env values, configuring the Stripe webhook in the Stripe Dashboard, and doing a first test payment to confirm Airtable updates.
