@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { PDFParse } from "pdf-parse";
+import type { Brand } from "@shared/schema";
 
 let openaiClient: OpenAI | null = null;
 
@@ -116,6 +117,19 @@ interface AnalysisResult {
   };
   customCocktails: CustomCocktail[];
   shareableSummary: string[];
+  brandSpecials?: {
+    brands: Array<{
+      id: string;
+      name: string;
+      category: string | null;
+      zones: string[];
+      trainingDocs: Array<{ url: string; filename: string }>;
+      promotions: Array<{ url: string; filename: string }>;
+      website: string | null;
+      instagram: string | null;
+      howToLeverage: string;
+    }>;
+  };
 }
 
 export async function analyzeMenusAndGeneratePitch(
@@ -126,7 +140,9 @@ export async function analyzeMenusAndGeneratePitch(
   foodMenuText: string | null,
   cocktailMenuText: string | null,
   companyDocsContext: string,
-  language: "en" = "en"
+  language: "en" = "en",
+  brands: Brand[] = [],
+  brandInformation: string = ""
 ): Promise<AnalysisResult> {
   const openai = getOpenAIClient();
   
@@ -141,6 +157,8 @@ ${languageInstruction}
 
 YOUR COMPANY'S ACTUAL SPIRIT PORTFOLIO (Internal catalog, price lists, brand information):
 ${companyDocsContext}
+
+${brandInformation ? `BRAND PARTNERSHIPS & PROMOTIONS:\n${brandInformation}\n\nBRAND SPECIAL RULES:\n- Incorporate brand promotions and training information into your recommendations\n- Reference specific brand incentives when relevant\n- Highlight zone-specific promotions that apply to this account\n` : ''}
 
 CRITICAL PRODUCT RULES:
 - Base ALL recommendations ONLY on products listed in the portfolio above
@@ -340,7 +358,26 @@ TASK: Create a comprehensive BARSCAN V2 sales co-pilot analysis following the co
     throw new Error("No response from OpenAI");
   }
 
-  return JSON.parse(content) as AnalysisResult;
+  const analysis = JSON.parse(content) as AnalysisResult;
+
+  // Construct brandSpecials section from the brands data
+  if (brands.length > 0) {
+    analysis.brandSpecials = {
+      brands: brands.map(brand => ({
+        id: brand.id,
+        name: brand.name,
+        category: brand.category,
+        zones: brand.zone,
+        trainingDocs: brand.brandTrainingDocs || [],
+        promotions: brand.zonePromotions || [],
+        website: brand.website,
+        instagram: brand.instagram,
+        howToLeverage: `This brand has active promotions in the following zones: ${brand.zone.join(', ')}. Review the zone promotions and training documents for specific incentives and selling points to incorporate into your pitch.`
+      }))
+    };
+  }
+
+  return analysis;
 }
 
 export async function extractTextFromFile(buffer: Buffer, filename: string): Promise<string> {

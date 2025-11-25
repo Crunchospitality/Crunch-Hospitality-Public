@@ -4,7 +4,7 @@ import { storage } from "./airtable-storage";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { analyzeMenusAndGeneratePitch, extractTextFromFile } from "./ai";
+import { analyzeMenusAndGeneratePitch, extractTextFromFile, extractTextFromAttachmentURL } from "./ai";
 import {
   insertAccountSchema,
   insertCompanyDocumentSchema,
@@ -372,6 +372,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const productList = extractProductsFromText(fullCompanyText);
         const fullContext = `COMPANY PORTFOLIO:\n${productList}\n\nDETAILED INFORMATION:\n${fullCompanyText || "No detailed documents"}`;
 
+        // Fetch brands for this company (active brands only)
+        const brands = await storage.getBrandsByCompany(companyId);
+        console.log(`Found ${brands.length} active brands for company ${companyId}`);
+        
+        // Extract text from brand attachments
+        let brandInformation = "";
+        for (const brand of brands) {
+          brandInformation += `\n\n=== BRAND: ${brand.name} ===\n`;
+          brandInformation += `Category: ${brand.category || 'N/A'}\n`;
+          brandInformation += `Zones: ${brand.zone.join(', ')}\n`;
+          
+          // Extract training docs
+          if (brand.brandTrainingDocs && brand.brandTrainingDocs.length > 0) {
+            for (const doc of brand.brandTrainingDocs) {
+              const docText = await extractTextFromAttachmentURL(doc.url, doc.filename);
+              if (docText) {
+                brandInformation += `\n[Training Doc: ${doc.filename}]\n${docText}\n`;
+              }
+            }
+          }
+          
+          // Extract zone promotions
+          if (brand.zonePromotions && brand.zonePromotions.length > 0) {
+            for (const promo of brand.zonePromotions) {
+              const promoText = await extractTextFromAttachmentURL(promo.url, promo.filename);
+              if (promoText) {
+                brandInformation += `\n[Zone Promotion: ${promo.filename}]\n${promoText}\n`;
+              }
+            }
+          }
+        }
+
         // Ensure we have a valid account
         let validAccountId = accountId;
         let accountDetails = null;
@@ -433,7 +465,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             foodMenuText,
             cocktailMenuText,
             fullContext,
-            "en"
+            "en",
+            brands,
+            brandInformation
           );
 
           // Store complete BARSCAN analysis as JSON, linked to logged-in user
