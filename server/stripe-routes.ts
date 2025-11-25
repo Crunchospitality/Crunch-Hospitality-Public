@@ -4,6 +4,12 @@ import { getBillingRecord, getBillingRecordByCompanyId } from './airtable-billin
 
 const router = express.Router();
 
+// Simple test endpoint to verify routing
+router.get('/test', (req, res) => {
+  console.log('[STRIPE] Test endpoint hit');
+  res.json({ success: true, message: 'Stripe routes are working' });
+});
+
 interface CheckoutBody {
   mode: 'base' | 'credits';
   planInterval?: 'monthly' | 'annual';
