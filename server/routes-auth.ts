@@ -194,6 +194,35 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
     }
   });
 
+  // Public endpoint for users to request password reset (triggers Airtable automation)
+  app.post("/api/auth/request-reset", async (req, res) => {
+    try {
+      const { email } = req.body;
+
+      // Validate email is present and properly formatted
+      if (!email || typeof email !== 'string') {
+        return res.status(400).json({ error: 'Email is required' });
+      }
+
+      const trimmedEmail = email.trim().toLowerCase();
+      
+      // Basic email format validation
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!trimmedEmail || !emailRegex.test(trimmedEmail)) {
+        return res.status(400).json({ error: 'Please enter a valid email address' });
+      }
+
+      const result = await auth.requestPasswordReset(trimmedEmail);
+
+      // Always return success to not reveal if email exists
+      res.json({ success: true, message: 'If an account exists with this email, a reset code has been sent.' });
+    } catch (error: any) {
+      console.error('Request reset error:', error);
+      // Still return success to not reveal errors
+      res.json({ success: true, message: 'If an account exists with this email, a reset code has been sent.' });
+    }
+  });
+
   // Password reset endpoint (for existing users who forgot their password)
   app.post("/api/auth/reset", async (req, res) => {
     try {

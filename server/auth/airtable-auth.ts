@@ -238,6 +238,43 @@ export class AirtableAuth {
     return { success: true, code: setupCode };
   }
 
+  async requestPasswordReset(email: string): Promise<{ success: boolean; error?: string }> {
+    // Find user by email
+    const records = await this.base('Users')
+      .select({
+        filterByFormula: `LOWER({Email}) = "${email.toLowerCase()}"`,
+        maxRecords: 1,
+      })
+      .firstPage();
+
+    if (records.length === 0) {
+      // Don't reveal if user exists or not for security
+      return { success: true };
+    }
+
+    const record = records[0];
+    const fields = record.fields;
+
+    // Check if user is active
+    const isActive = fields['Active/Suspended'] === 'Active';
+    if (!isActive) {
+      // Don't reveal if user is inactive for security
+      return { success: true };
+    }
+
+    // Generate new setup code
+    const setupCode = this.generateSetupCode();
+
+    // Clear password hash and set new setup code
+    // This triggers the Airtable automation to send the email
+    await this.base('Users').update(record.id, {
+      'Password Hash': '',
+      'Setup Code': setupCode,
+    });
+
+    return { success: true };
+  }
+
   async setPasswordWithResetCode(email: string, password: string, setupCode: string): Promise<{ success: boolean; error?: string; user?: User }> {
     // Find user by email
     const records = await this.base('Users')
