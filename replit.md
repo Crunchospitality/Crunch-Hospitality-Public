@@ -74,3 +74,15 @@ Preferred communication style: Simple, everyday language.
 - **TypeScript:** Type safety.
 - **ESBuild:** Production server bundling.
 - **tsx:** TypeScript execution for development.
+
+## iOS App Store Deployment
+
+**Native Wrapper:** Capacitor wraps the live web app for App Store distribution.
+**Configuration:** `capacitor.config.ts` with bundle ID `com.crunchospitality.spiritsales`.
+**Approach:** The iOS app loads the production site at `https://app.crunchospitality.com` in a native shell.
+**Build Guide:** See `IOS_BUILD_GUIDE.md` for complete Mac/Xcode instructions.
+
+**Key Commands:**
+- `npm run build` - Build production web assets
+- `npx cap sync ios` - Sync web assets to iOS project
+- `npx cap open ios` - Open in Xcode (Mac only)
