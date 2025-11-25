@@ -124,6 +124,105 @@ router.post('/create-portal-session', async (req: Request, res: Response) => {
   }
 });
 
+router.get('/checkout', async (req: Request, res: Response) => {
+  try {
+    const { companyId, mode = 'base', plan = 'monthly', quantity = '1' } = req.query as {
+      companyId?: string;
+      mode?: 'base' | 'credits';
+      plan?: 'monthly' | 'annual';
+      quantity?: string;
+    };
+
+    if (!companyId) {
+      return res.status(400).send('Missing companyId parameter');
+    }
+
+    const stripe = await getStripeClient();
+
+    if (mode === 'base') {
+      const priceId =
+        plan === 'annual'
+          ? process.env.STRIPE_PRICE_STANDARD_ANNUAL
+          : process.env.STRIPE_PRICE_STANDARD_MONTHLY;
+
+      if (!priceId) {
+        return res.status(500).send('Stripe price not configured');
+      }
+
+      const session = await stripe.checkout.sessions.create({
+        mode: 'subscription',
+        line_items: [{ price: priceId, quantity: 1 }],
+        success_url: `${process.env.FRONTEND_SUCCESS_URL || 'https://www.crunchospitality.com/dashboard'}?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: process.env.FRONTEND_CANCEL_URL || 'https://www.crunchospitality.com/billing',
+        metadata: {
+          airtable_company_id: companyId,
+          type: 'base',
+          plan_interval: plan,
+        },
+      });
+
+      return res.redirect(session.url!);
+    } else {
+      const record = await getBillingRecord(companyId);
+      const stripeCustomerId = record.fields['Stripe Customer ID'] as string | undefined;
+
+      if (!stripeCustomerId) {
+        return res.status(400).send('No active subscription found. Please subscribe first.');
+      }
+
+      const priceId = process.env.STRIPE_PRICE_CREDIT_PACK_1000;
+      if (!priceId) {
+        return res.status(500).send('Credit pack price not configured');
+      }
+
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        customer: stripeCustomerId,
+        line_items: [{ price: priceId, quantity: parseInt(quantity) || 1 }],
+        success_url: `${process.env.FRONTEND_SUCCESS_URL || 'https://www.crunchospitality.com/dashboard'}?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: process.env.FRONTEND_CANCEL_URL || 'https://www.crunchospitality.com/billing',
+        metadata: {
+          airtable_company_id: companyId,
+          type: 'credit_pack',
+        },
+      });
+
+      return res.redirect(session.url!);
+    }
+  } catch (err: any) {
+    console.error('Error in checkout redirect', err);
+    return res.status(500).send('Error creating checkout session');
+  }
+});
+
+router.get('/portal', async (req: Request, res: Response) => {
+  try {
+    const { companyId } = req.query as { companyId?: string };
+
+    if (!companyId) {
+      return res.status(400).send('Missing companyId parameter');
+    }
+
+    const record = await getBillingRecord(companyId);
+    const stripeCustomerId = record.fields['Stripe Customer ID'] as string | undefined;
+
+    if (!stripeCustomerId) {
+      return res.status(400).send('No Stripe customer found. Please subscribe first.');
+    }
+
+    const stripe = await getStripeClient();
+    const session = await stripe.billingPortal.sessions.create({
+      customer: stripeCustomerId,
+      return_url: process.env.FRONTEND_SUCCESS_URL || 'https://www.crunchospitality.com/dashboard',
+    });
+
+    return res.redirect(session.url);
+  } catch (err: any) {
+    console.error('Error in portal redirect', err);
+    return res.status(500).send('Error creating portal session');
+  }
+});
+
 router.get('/billing-status', async (req: Request, res: Response) => {
   try {
     const { companyId } = req.query as { companyId?: string };
