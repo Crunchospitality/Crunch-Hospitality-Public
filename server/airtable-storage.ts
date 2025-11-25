@@ -10,6 +10,7 @@ import {
   type InsertPitchRecommendation,
   type PourCostAnalysis,
   type InsertPourCostAnalysis,
+  type Brand,
 } from "@shared/schema";
 import { IStorage, MemStorage } from "./storage";
 
@@ -432,6 +433,26 @@ export class AirtableStorage implements IStorage {
     };
   }
 
+  // Brands
+  async getBrandsByCompany(companyId: string): Promise<Brand[]> {
+    const brands: Brand[] = [];
+
+    await this.base('Brands')
+      .select({
+        view: 'Grid view',
+        filterByFormula: `AND({Active?} = TRUE(), FIND("${companyId}", ARRAYJOIN({Companies})))`,
+      })
+      .eachPage((records, fetchNextPage) => {
+        records.forEach((record) => {
+          const brand = this.mapAirtableRecordToBrand(record);
+          brands.push(brand);
+        });
+        fetchNextPage();
+      });
+
+    return brands;
+  }
+
   // Helper methods to map Airtable records to our types
   private mapAirtableRecordToAccount(record: any): Account {
     // Parse Last Visit if present
@@ -531,6 +552,37 @@ export class AirtableStorage implements IStorage {
       pitchSummary: reportData.pitchSummary || null,
       barscanAnalysis: reportData.barscanAnalysis || null,
       createdAt: record.fields['Created At'] ? new Date(record.fields['Created At']) : new Date(),
+    };
+  }
+
+  private mapAirtableRecordToBrand(record: any): Brand {
+    // Extract attachment fields (Airtable attachments are arrays with url and filename)
+    const brandTrainingDocs = record.fields['Brand Training Docs'];
+    const zonePromotions = record.fields['Zone Promotions'];
+
+    // Extract linked record IDs
+    const companies = record.fields['Companies'] || [];
+    const users = record.fields['Users'] || [];
+    const reports = record.fields['Reports'] || [];
+
+    // Extract multi-select zone field
+    const zone = record.fields['Zone'] || [];
+
+    return {
+      id: record.id,
+      name: record.fields['Name'] || '',
+      active: record.fields['Active?'] === true,
+      category: record.fields['Category'] || null,
+      zone: Array.isArray(zone) ? zone : [],
+      brandTrainingDocs: Array.isArray(brandTrainingDocs) ? 
+        brandTrainingDocs.map((att: any) => ({ url: att.url, filename: att.filename })) : null,
+      zonePromotions: Array.isArray(zonePromotions) ? 
+        zonePromotions.map((att: any) => ({ url: att.url, filename: att.filename })) : null,
+      companies: Array.isArray(companies) ? companies : [],
+      users: Array.isArray(users) ? users : [],
+      reports: Array.isArray(reports) ? reports : [],
+      website: record.fields['Website'] || null,
+      instagram: record.fields['Instagram'] || null,
     };
   }
 }
