@@ -2,6 +2,16 @@
 
 This guide explains how to build and submit Spirit Sales Companion to the Apple App Store.
 
+## How It Works
+
+This app is a **native iOS wrapper** around your live web app at `https://app.crunchospitality.com`. The iOS app loads your production website inside a native container, giving users an App Store experience while you maintain a single codebase.
+
+**Benefits:**
+- Single codebase for web and mobile
+- Real-time updates without App Store approval
+- Native app icon on home screen
+- Full-screen experience without Safari UI
+
 ## Prerequisites
 
 1. **Mac computer** with macOS Monterey or later
@@ -13,7 +23,8 @@ This guide explains how to build and submit Spirit Sales Companion to the Apple 
 
 - **App Name:** Spirit Sales Companion
 - **Bundle ID:** com.crunchospitality.spiritsales
-- **Server URL:** https://app.crunchospitality.com
+- **Server URL:** https://app.crunchospitality.com (live site)
+- **URL Scheme:** spiritsales://
 
 ## Build Steps
 
