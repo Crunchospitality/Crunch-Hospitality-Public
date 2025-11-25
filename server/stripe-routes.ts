@@ -169,11 +169,18 @@ router.get('/checkout', async (req: Request, res: Response) => {
 
       return res.redirect(session.url!);
     } else if (mode === 'credits') {
-      const record = await getBillingRecord(companyId);
+      let record;
+      try {
+        record = await getBillingRecord(companyId);
+      } catch (err: any) {
+        console.error('Failed to find company:', companyId, err.message);
+        return res.status(400).send(`Company not found. Make sure the companyId is correct. Received: ${companyId}`);
+      }
+      
       const stripeCustomerId = record.fields['Stripe Customer ID'] as string | undefined;
 
       if (!stripeCustomerId) {
-        return res.status(400).send('No active subscription found. Please subscribe first.');
+        return res.status(400).send('No active subscription found. Please subscribe first, then you can buy credits.');
       }
 
       const priceId = process.env.STRIPE_PRICE_CREDIT_PACK_1000;
@@ -195,11 +202,18 @@ router.get('/checkout', async (req: Request, res: Response) => {
 
       return res.redirect(session.url!);
     } else if (mode === 'seat') {
-      const record = await getBillingRecord(companyId);
+      let record;
+      try {
+        record = await getBillingRecord(companyId);
+      } catch (err: any) {
+        console.error('Failed to find company:', companyId, err.message);
+        return res.status(400).send(`Company not found. Make sure the companyId is correct. Received: ${companyId}`);
+      }
+      
       const stripeCustomerId = record.fields['Stripe Customer ID'] as string | undefined;
 
       if (!stripeCustomerId) {
-        return res.status(400).send('No active subscription found. Please subscribe first.');
+        return res.status(400).send('No active subscription found. Please subscribe first, then you can buy seats.');
       }
 
       const priceId = process.env.STRIPE_PRICE_ADDITIONAL_SEAT;
@@ -238,7 +252,14 @@ router.get('/portal', async (req: Request, res: Response) => {
       return res.status(400).send('Missing companyId parameter');
     }
 
-    const record = await getBillingRecord(companyId);
+    let record;
+    try {
+      record = await getBillingRecord(companyId);
+    } catch (err: any) {
+      console.error('Failed to find company:', companyId, err.message);
+      return res.status(400).send(`Company not found. Make sure the companyId is correct. Received: ${companyId}`);
+    }
+    
     const stripeCustomerId = record.fields['Stripe Customer ID'] as string | undefined;
 
     if (!stripeCustomerId) {
