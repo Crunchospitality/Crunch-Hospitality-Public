@@ -28,7 +28,7 @@ export default function Profile() {
                 <h2 className="text-xl font-semibold text-white" data-testid="text-user-name">
                   {user?.name || "User"}
                 </h2>
-                <p className="text-[#9CA3AF] text-sm">Crunch Hospitality</p>
+                <p className="text-[#9CA3AF] text-sm">{user?.companyName || "—"}</p>
               </div>
             </div>
 
@@ -53,7 +53,7 @@ export default function Profile() {
                 <Building2 className="h-5 w-5 text-[#22C55E]" />
                 <div className="flex-1">
                   <p className="text-xs text-[#6B7280]">Organization</p>
-                  <p className="text-white text-sm">Crunch Hospitality</p>
+                  <p className="text-white text-sm" data-testid="text-user-company">{user?.companyName || "—"}</p>
                 </div>
               </div>
             </div>
