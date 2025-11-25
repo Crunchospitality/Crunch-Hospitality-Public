@@ -8,6 +8,7 @@ declare module 'express-session' {
       email: string;
       role: string;
       companyId?: string;
+      companyName?: string;
     };
   }
 }

@@ -9,6 +9,7 @@ import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import type { Account, Visit } from "@shared/schema";
+import cityBackground from "@assets/stock_images/night_aerial_city_vi_96a286e5.jpg";
 import {
   Dialog,
   DialogContent,
@@ -85,10 +86,17 @@ export default function Home() {
 
   return (
     <div className="flex flex-col h-screen pb-16 bg-black">
-      {/* AA-Style Header */}
-      <header className="bg-black p-4 sticky top-0 z-10">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-bold text-white" data-testid="text-app-title">
+      {/* Welcome Hero with City Background */}
+      <div 
+        className="relative h-48 bg-cover bg-center"
+        style={{ backgroundImage: `url(${cityBackground})` }}
+      >
+        {/* Dark overlay for readability */}
+        <div className="absolute inset-0 bg-black/60" />
+        
+        {/* Header icons on top */}
+        <header className="relative z-10 p-4 flex items-center justify-between">
+          <h1 className="text-xl font-bold text-white" data-testid="text-app-title">
             Crunch
           </h1>
           <div className="flex items-center gap-1">
@@ -99,51 +107,53 @@ export default function Home() {
               <Bell className="h-5 w-5" />
             </Button>
           </div>
+        </header>
+        
+        {/* Welcome Message */}
+        <div className="relative z-10 px-4 pt-4">
+          <p className="text-[#9CA3AF] text-sm mb-1">Welcome,</p>
+          <h2 className="text-white text-2xl font-bold" data-testid="text-welcome-name">
+            {user?.name || "User"}
+          </h2>
+          <p className="text-[#0EA5E9] text-base mt-1" data-testid="text-company-name">
+            {user?.companyName || "Crunch Hospitality"}
+          </p>
         </div>
+      </div>
 
-        {/* Search Bar - AA Style */}
+      {/* Search Bar */}
+      <div className="px-4 -mt-6 relative z-20">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280]" />
           <Input
             type="search"
             placeholder="Search accounts..."
-            className="pl-10 h-12 bg-[#1a1a1a] border-[#2a2a2a] rounded-full text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
+            className="pl-10 h-12 bg-[#1a1a1a] border-[#2a2a2a] rounded-full text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9] shadow-lg"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             data-testid="input-search-accounts"
           />
         </div>
-      </header>
+      </div>
 
       <main className="flex-1 overflow-auto">
-        {/* User Profile Card - AA Style */}
-        <div className="px-4 pt-2 pb-4">
+        {/* Stats Card */}
+        <div className="px-4 pt-6 pb-4">
           <Card className="bg-[#1a1a1a] border-[#2a2a2a] p-4 rounded-xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-full bg-[#0EA5E9] flex items-center justify-center">
-                  <span className="text-white text-lg font-bold">
-                    {user?.name?.charAt(0).toUpperCase() || "U"}
-                  </span>
+            <div className="flex items-center justify-around">
+              <div className="flex flex-col items-center gap-1">
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-[#0EA5E9]" />
+                  <span className="text-white text-2xl font-bold" data-testid="text-accounts-count">{accounts.length}</span>
                 </div>
-                <div>
-                  <p className="text-white font-semibold text-lg">{user?.name || "User"}</p>
-                  <p className="text-[#9CA3AF] text-sm">Crunch Hospitality</p>
-                </div>
-              </div>
-              <ChevronRight className="h-5 w-5 text-[#6B7280]" />
-            </div>
-            
-            {/* Stats Row */}
-            <div className="flex items-center gap-6 mt-4 pt-4 border-t border-[#2a2a2a]">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-[#0EA5E9]" />
-                <span className="text-white font-semibold" data-testid="text-accounts-count">{accounts.length}</span>
                 <span className="text-[#9CA3AF] text-sm">Accounts</span>
               </div>
-              <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-[#F59E0B]" />
-                <span className="text-white font-semibold" data-testid="text-visits-count">{accounts.filter((a) => a.lastVisit).length}</span>
+              <div className="w-px h-12 bg-[#2a2a2a]" />
+              <div className="flex flex-col items-center gap-1">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-5 w-5 text-[#F59E0B]" />
+                  <span className="text-white text-2xl font-bold" data-testid="text-visits-count">{accounts.filter((a) => a.lastVisit).length}</span>
+                </div>
                 <span className="text-[#9CA3AF] text-sm">Visited</span>
               </div>
             </div>

@@ -149,7 +149,8 @@ export class AirtableStorage implements IStorage {
   }
 
   // Company Documents - Persist to Airtable
-  async getCompanyDocuments(companyId?: string): Promise<CompanyDocument[]> {
+  // includeSecret: if false (default), filters out secret documents; if true, includes all
+  async getCompanyDocuments(companyId?: string, includeSecret: boolean = false): Promise<CompanyDocument[]> {
     const documents: CompanyDocument[] = [];
 
     await this.base('Company Documents')
@@ -161,7 +162,10 @@ export class AirtableStorage implements IStorage {
           const doc = this.mapAirtableRecordToCompanyDocument(record);
           // Filter by company if provided
           if (!companyId || doc.companyId === companyId) {
-            documents.push(doc);
+            // Filter out secret documents unless includeSecret is true
+            if (includeSecret || doc.isSecret !== 1) {
+              documents.push(doc);
+            }
           }
         });
         fetchNextPage();
@@ -181,8 +185,8 @@ export class AirtableStorage implements IStorage {
     }
   }
 
-  async getCompanyDocumentsByCategory(category: string, companyId?: string): Promise<CompanyDocument[]> {
-    const allDocs = await this.getCompanyDocuments(companyId);
+  async getCompanyDocumentsByCategory(category: string, companyId?: string, includeSecret: boolean = false): Promise<CompanyDocument[]> {
+    const allDocs = await this.getCompanyDocuments(companyId, includeSecret);
     return allDocs.filter(doc => doc.category === category);
   }
 
@@ -523,28 +527,40 @@ export class AirtableStorage implements IStorage {
     };
   }
 
-  private mapAirtableRecordToCompanyDocument(record: any): CompanyDocument {
-    // Parse Uploaded At timestamp
+  private mapAirtableRecordToCompanyDocument(record: any): CompanyDocument & { isSecret: number } {
+    // Parse Uploaded Date timestamp (Airtable field name)
     let uploadedAt = new Date();
-    if (record.fields['Uploaded At']) {
+    if (record.fields['Uploaded Date']) {
       try {
-        uploadedAt = new Date(record.fields['Uploaded At']);
+        uploadedAt = new Date(record.fields['Uploaded Date']);
       } catch (e) {
-        console.warn(`Invalid Uploaded At date for document ${record.id}`);
+        console.warn(`Invalid Uploaded Date for document ${record.id}`);
       }
     }
 
-    // Extract Company linked record ID
-    const companyIds = record.fields['Company'];
+    // Extract Companies linked record ID (plural in Airtable)
+    const companyIds = record.fields['Companies'];
     const companyId = (Array.isArray(companyIds) && companyIds.length > 0) ? companyIds[0] : null;
+
+    // Extract Document attachment URL
+    const documentAttachments = record.fields['Document'];
+    let documentUrl: string | null = null;
+    if (Array.isArray(documentAttachments) && documentAttachments.length > 0) {
+      documentUrl = documentAttachments[0].url || null;
+    }
+
+    // Check if document is secret (checkbox field)
+    const isSecret = record.fields['Secret?'] === true ? 1 : 0;
 
     return {
       id: record.id,
       title: record.fields['Title'] || '',
-      category: record.fields['Category'] || '',
+      category: record.fields['Type'] || '', // Airtable uses "Type" field
       filename: record.fields['Filename'] || '',
       companyId: companyId,
       uploadedAt: uploadedAt,
+      isSecret: isSecret,
+      documentUrl: documentUrl,
     };
   }
 

@@ -33,6 +33,12 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
         return res.status(401).json({ error: 'Invalid email or password' });
       }
 
+      // Fetch company name if user has a company
+      let companyName: string | null = null;
+      if (user.companyId) {
+        companyName = await auth.getCompanyName(user.companyId);
+      }
+
       // Create session
       req.session.user = {
         userId: user.id,
@@ -40,6 +46,7 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
         email: user.email,
         role: user.role,
         companyId: user.companyId || undefined,
+        companyName: companyName || undefined,
       };
 
       // Explicitly save session to ensure Set-Cookie header is sent
@@ -57,6 +64,7 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
             email: user.email,
             role: user.role,
             companyId: user.companyId,
+            companyName: companyName,
           },
         });
       });
@@ -105,6 +113,12 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
         return res.status(400).json({ error: result.error });
       }
 
+      // Fetch company name if user has a company
+      let companyName: string | null = null;
+      if (result.user!.companyId) {
+        companyName = await auth.getCompanyName(result.user!.companyId);
+      }
+
       // Auto-login after setup
       req.session.user = {
         userId: result.user!.id,
@@ -112,6 +126,7 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
         email: result.user!.email,
         role: result.user!.role,
         companyId: result.user!.companyId || undefined,
+        companyName: companyName || undefined,
       };
 
       // Explicitly save session to ensure Set-Cookie header is sent
@@ -130,6 +145,7 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
             email: result.user!.email,
             role: result.user!.role,
             companyId: result.user!.companyId,
+            companyName: companyName,
           },
         });
       });

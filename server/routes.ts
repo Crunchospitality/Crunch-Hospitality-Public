@@ -539,6 +539,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
+  // News RSS Feed endpoint - fetches industry news from F&B sources
+  app.get("/api/news", async (req, res) => {
+    try {
+      // F&B industry RSS feeds to aggregate
+      const rssFeeds = [
+        { url: "https://www.beveragedaily.com/rss/News", source: "Beverage Daily" },
+        { url: "https://www.thedrinksbusiness.com/feed/", source: "The Drinks Business" },
+        { url: "https://www.barmagazine.co.uk/feed/", source: "Bar Magazine" },
+      ];
+      
+      const allNews: Array<{
+        id: string;
+        title: string;
+        description: string;
+        link: string;
+        pubDate: string;
+        source: string;
+      }> = [];
+      
+      // Fetch and parse RSS feeds (with timeout and error handling)
+      for (const feed of rssFeeds) {
+        try {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 5000);
+          
+          const response = await fetch(feed.url, { 
+            signal: controller.signal,
+            headers: { 
+              "User-Agent": "Spirit Sales Companion/1.0",
+              "Accept": "application/rss+xml, application/xml, text/xml"
+            }
+          });
+          clearTimeout(timeout);
+          
+          if (!response.ok) continue;
+          
+          const text = await response.text();
+          
+          // Simple XML parsing for RSS items
+          const items = text.match(/<item[\s\S]*?<\/item>/g) || [];
+          
+          for (const item of items.slice(0, 5)) {
+            const titleMatch = item.match(/<title><!\[CDATA\[(.*?)\]\]><\/title>|<title>(.*?)<\/title>/);
+            const descMatch = item.match(/<description><!\[CDATA\[(.*?)\]\]><\/description>|<description>(.*?)<\/description>/);
+            const linkMatch = item.match(/<link>(.*?)<\/link>/);
+            const pubDateMatch = item.match(/<pubDate>(.*?)<\/pubDate>/);
+            
+            const title = (titleMatch?.[1] || titleMatch?.[2] || "").trim();
+            const description = (descMatch?.[1] || descMatch?.[2] || "").trim().replace(/<[^>]*>/g, "").slice(0, 200);
+            const link = (linkMatch?.[1] || "").trim();
+            const pubDate = pubDateMatch?.[1] || new Date().toISOString();
+            
+            if (title && link) {
+              allNews.push({
+                id: Buffer.from(link).toString("base64").slice(0, 16),
+                title,
+                description,
+                link,
+                pubDate,
+                source: feed.source
+              });
+            }
+          }
+        } catch (feedError) {
+          console.warn(`Failed to fetch RSS feed from ${feed.source}:`, feedError);
+          // Continue with other feeds
+        }
+      }
+      
+      // Sort by date (newest first) and limit results
+      allNews.sort((a, b) => new Date(b.pubDate).getTime() - new Date(a.pubDate).getTime());
+      
+      res.json(allNews.slice(0, 20));
+    } catch (error: any) {
+      console.error("News feed error:", error);
+      res.status(500).json({ error: "Failed to fetch news" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

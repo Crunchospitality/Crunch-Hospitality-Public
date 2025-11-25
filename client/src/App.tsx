@@ -6,9 +6,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
+import Accounts from "@/pages/Accounts";
 import Upload from "@/pages/Upload";
 import Summary from "@/pages/Summary";
 import Documents from "@/pages/Documents";
+import Brands from "@/pages/Brands";
+import News from "@/pages/News";
 import Login from "@/pages/Login";
 import SetPassword from "@/pages/SetPassword";
 import ForgotPassword from "@/pages/ForgotPassword";
@@ -46,6 +49,9 @@ function Router() {
         <Route path="/">
           {() => <ProtectedRoute component={Home} />}
         </Route>
+        <Route path="/accounts">
+          {() => <ProtectedRoute component={Accounts} />}
+        </Route>
         <Route path="/upload">
           {() => <ProtectedRoute component={Upload} />}
         </Route>
@@ -57,6 +63,12 @@ function Router() {
         </Route>
         <Route path="/documents">
           {() => <ProtectedRoute component={Documents} />}
+        </Route>
+        <Route path="/brands">
+          {() => <ProtectedRoute component={Brands} />}
+        </Route>
+        <Route path="/news">
+          {() => <ProtectedRoute component={News} />}
         </Route>
         <Route path="/admin">
           {() => <ProtectedRoute component={AdminTools} />}

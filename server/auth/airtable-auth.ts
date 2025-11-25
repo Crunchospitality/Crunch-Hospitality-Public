@@ -100,6 +100,16 @@ export class AirtableAuth {
     }
   }
 
+  async getCompanyName(companyId: string): Promise<string | null> {
+    try {
+      const record = await this.base('Companies').find(companyId);
+      return (record.fields['Name'] as string) || null;
+    } catch (error) {
+      console.log('getCompanyName: Company not found for ID:', companyId);
+      return null;
+    }
+  }
+
   async setPasswordForUser(email: string, password: string, setupCode: string): Promise<{ success: boolean; error?: string; user?: User }> {
     // Find user by email
     const records = await this.base('Users')

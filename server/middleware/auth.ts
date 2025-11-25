@@ -5,7 +5,9 @@ const publicPaths = [
   '/api/auth/logout',
   '/api/auth/me',
   '/api/auth/setup',
+  '/api/auth/reset-password',
   '/api/health',
+  '/api/news',  // Public RSS feed aggregation
 ];
 
 const publicPrefixes = [

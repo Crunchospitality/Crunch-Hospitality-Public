@@ -1,4 +1,4 @@
-import { Building2, Upload, Lightbulb, BookOpen, User, Settings } from "lucide-react";
+import { Home, Building2, BookOpen, Tag, Newspaper, User, Settings } from "lucide-react";
 import { Link, useLocation as useWouterLocation } from "wouter";
 import { useAuth } from "@/lib/auth-context";
 
@@ -7,16 +7,17 @@ export default function BottomNav() {
   const { user } = useAuth();
 
   const navItems = [
-    { icon: Building2, label: "Accounts", path: "/" },
-    { icon: Upload, label: "Upload", path: "/upload" },
-    { icon: Lightbulb, label: "Pitch", path: "/summary" },
+    { icon: Home, label: "Home", path: "/" },
+    { icon: Building2, label: "Accounts", path: "/accounts" },
     { icon: BookOpen, label: "Library", path: "/documents" },
+    { icon: Tag, label: "Brands", path: "/brands" },
+    { icon: Newspaper, label: "News", path: "/news" },
     { icon: User, label: "Profile", path: "/profile" },
   ];
 
   // Add admin tools for admin users (replaces Profile)
   if (user?.role === 'Admin') {
-    navItems[4] = { icon: Settings, label: "Admin", path: "/admin" };
+    navItems[5] = { icon: Settings, label: "Admin", path: "/admin" };
   }
 
   return (
@@ -25,7 +26,8 @@ export default function BottomNav() {
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = location === item.path || 
-            (item.path === "/summary" && location.startsWith("/visit"));
+            (item.path === "/" && location === "/") ||
+            (item.path === "/accounts" && location.startsWith("/account"));
           
           return (
             <Link
@@ -38,8 +40,8 @@ export default function BottomNav() {
               }`}
               data-testid={`nav-${item.label.toLowerCase()}`}
             >
-              <Icon className="h-6 w-6" strokeWidth={isActive ? 2.5 : 2} />
-              <span className="text-[10px] mt-0.5 font-medium">{item.label}</span>
+              <Icon className="h-5 w-5" strokeWidth={isActive ? 2.5 : 2} />
+              <span className="text-[9px] mt-0.5 font-medium">{item.label}</span>
             </Link>
           );
         })}

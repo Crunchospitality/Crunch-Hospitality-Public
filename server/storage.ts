@@ -23,9 +23,9 @@ export interface IStorage {
   updateAccountLastVisit(id: string): Promise<void>;
 
   // Company Documents
-  getCompanyDocuments(): Promise<CompanyDocument[]>;
+  getCompanyDocuments(companyId?: string, includeSecret?: boolean): Promise<CompanyDocument[]>;
   getCompanyDocument(id: string): Promise<CompanyDocument | undefined>;
-  getCompanyDocumentsByCategory(category: string): Promise<CompanyDocument[]>;
+  getCompanyDocumentsByCategory(category: string, companyId?: string, includeSecret?: boolean): Promise<CompanyDocument[]>;
   createCompanyDocument(doc: InsertCompanyDocument): Promise<CompanyDocument>;
   deleteCompanyDocument(id: string): Promise<void>;
 
@@ -111,8 +111,14 @@ export class MemStorage implements IStorage {
     }
   }
 
-  async getCompanyDocuments(): Promise<CompanyDocument[]> {
-    const docs = Array.from(this.companyDocuments.values());
+  async getCompanyDocuments(companyId?: string, includeSecret: boolean = false): Promise<CompanyDocument[]> {
+    let docs = Array.from(this.companyDocuments.values());
+    if (companyId) {
+      docs = docs.filter(doc => doc.companyId === companyId);
+    }
+    if (!includeSecret) {
+      docs = docs.filter(doc => doc.isSecret !== 1);
+    }
     return docs.sort(
       (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
     );
@@ -122,10 +128,9 @@ export class MemStorage implements IStorage {
     return this.companyDocuments.get(id);
   }
 
-  async getCompanyDocumentsByCategory(category: string): Promise<CompanyDocument[]> {
-    const docs = Array.from(this.companyDocuments.values())
-      .filter((doc) => doc.category === category);
-    return docs.sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
+  async getCompanyDocumentsByCategory(category: string, companyId?: string, includeSecret: boolean = false): Promise<CompanyDocument[]> {
+    const allDocs = await this.getCompanyDocuments(companyId, includeSecret);
+    return allDocs.filter((doc) => doc.category === category);
   }
 
   async createCompanyDocument(insertDoc: InsertCompanyDocument): Promise<CompanyDocument> {
@@ -134,7 +139,9 @@ export class MemStorage implements IStorage {
       ...insertDoc,
       companyId: insertDoc.companyId ?? null,
       id, 
-      uploadedAt: new Date()
+      uploadedAt: new Date(),
+      isSecret: 0,
+      documentUrl: null,
     };
     this.companyDocuments.set(id, doc);
     return doc;
