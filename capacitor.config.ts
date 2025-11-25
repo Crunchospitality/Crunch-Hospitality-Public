@@ -6,14 +6,22 @@ const config: CapacitorConfig = {
   webDir: 'dist/public',
   server: {
     androidScheme: 'https',
-    iosScheme: 'https',
-    url: 'https://app.crunchospitality.com',
-    cleartext: false
+    iosScheme: 'https'
   },
   ios: {
     contentInset: 'automatic',
     preferredContentMode: 'mobile',
-    scheme: 'Spirit Sales Companion'
+    scheme: 'Spirit Sales Companion',
+    backgroundColor: '#000000'
+  },
+  plugins: {
+    SplashScreen: {
+      launchShowDuration: 2000,
+      backgroundColor: '#000000',
+      showSpinner: false,
+      splashFullScreen: true,
+      splashImmersive: true
+    }
   }
 };
 
