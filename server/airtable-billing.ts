@@ -2,7 +2,7 @@ import Airtable from 'airtable';
 
 const AIRTABLE_PAT = process.env.AIRTABLE_PAT as string;
 const AIRTABLE_BASE_ID = process.env.AIRTABLE_BASE_ID as string;
-const AIRTABLE_BILLING_TABLE = 'Billing & Licenses';
+const AIRTABLE_BILLING_TABLE = 'Companies';
 
 if (!AIRTABLE_PAT || !AIRTABLE_BASE_ID) {
   console.warn('⚠️ Missing Airtable env vars (AIRTABLE_PAT / AIRTABLE_BASE_ID)');
@@ -34,22 +34,17 @@ export async function getBillingRecord(recordId: string): Promise<BillingRecord>
 
 export async function getBillingRecordByCompanyId(companyId: string): Promise<BillingRecord | null> {
   try {
-    const records = await base(AIRTABLE_BILLING_TABLE)
-      .select({
-        filterByFormula: `FIND("${companyId}", ARRAYJOIN({Company}))`,
-        maxRecords: 1,
-      })
-      .firstPage();
-
-    if (records.length === 0) {
-      return null;
-    }
-
+    // Since billing is now on Companies table, companyId IS the record ID
+    const record = await base(AIRTABLE_BILLING_TABLE).find(companyId);
     return {
-      id: records[0].id,
-      fields: records[0].fields as BillingFields,
+      id: record.id,
+      fields: record.fields as BillingFields,
     };
   } catch (error: any) {
+    // Return null if record not found
+    if (error.statusCode === 404 || error.message?.includes('not found')) {
+      return null;
+    }
     throw new Error(`Airtable getBillingRecordByCompanyId failed: ${error.message}`);
   }
 }
