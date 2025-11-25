@@ -1,174 +1,226 @@
-# Design Guidelines: Liquor Sales Companion App
+# Design Guidelines: Crunch Hospitality Sales Companion App
 
 ## Design Approach
 
-**Selected Approach**: Design System + Productivity References
-- **Primary System**: Material Design principles for mobile-first productivity
-- **References**: Linear (clean efficiency), Notion (document handling), Asana (workflow clarity)
-- **Rationale**: Field sales tool requires reliability, speed, and clear information hierarchy over visual novelty
+**Selected Approach**: Premium Utility with Dark Theme
+- **Primary Reference**: American Airlines app (dark premium aesthetic)
+- **Supporting References**: Linear (clean efficiency), Notion (document handling)
+- **Rationale**: Field sales tool requiring professional credibility with luxury brand associations. Dark theme reduces eye strain during extended field use while conveying premium positioning.
 
 ## Core Design Principles
 
-1. **Mobile-First Field Productivity**: Optimized for one-handed use, thumb-friendly tap targets
-2. **Scannable Information**: Sales people need to quickly digest pitch recommendations
-3. **Clear Action Hierarchy**: Primary actions (upload, generate summary) prominently accessible
-4. **Professional Restraint**: Clean, trustworthy interface appropriate for B2B sales context
+1. **Premium Mobile Utility**: Sophisticated dark interface that signals quality while maintaining field productivity
+2. **High Contrast Hierarchy**: White/blue/gold on black creates instant scannable information layers
+3. **Elevated Card System**: Dark gray cards floating on pure black convey depth and organization
+4. **Gold Status Indicators**: Premium accounts, top recommendations, and achievements use amber/gold accents
 
 ## Typography System
 
-**Font Family**: Inter or Work Sans via Google Fonts CDN
-- **Headlines (Account Names, Section Titles)**: 700 weight, 1.5rem - 2rem
-- **Subheadings (Product Names, Categories)**: 600 weight, 1.125rem - 1.25rem  
-- **Body Text (Pitch Content, Descriptions)**: 400 weight, 1rem, 1.6 line-height for readability
-- **Labels & Metadata**: 500 weight, 0.875rem, uppercase tracking for form labels
-- **Action Text (Buttons, CTAs)**: 600 weight, 1rem
+**Font Family**: Inter via Google Fonts CDN
+- **Headlines**: 700 weight, 1.75rem - 2rem, white (#FFFFFF)
+- **Subheadings**: 600 weight, 1.125rem - 1.25rem, white (#FFFFFF)
+- **Body Text**: 400 weight, 1rem, 1.6 line-height, light gray (#E5E5E5)
+- **Secondary Text**: 400 weight, 0.875rem, medium gray (#9CA3AF)
+- **Labels**: 600 weight, 0.75rem, uppercase, gray (#6B7280)
+- **Action Text**: 600 weight, 1rem, bright blue (#0EA5E9) or white on blue background
+
+## Color System
+
+**Foundation**:
+- Pure Black: `#000000` (main background)
+- Elevated Cards: `#1A1A1A` (dark gray cards)
+- Card Borders: `#2A2A2A` (subtle separation)
+
+**Accent Colors**:
+- Primary Blue: `#0EA5E9` (buttons, links, active states, icons)
+- Premium Gold: `#F59E0B` (VIP accounts, featured recommendations, achievements)
+- Success Green: `#10B981` (confirmations, completed actions)
+- Alert Red: `#EF4444` (errors, urgent items)
+
+**Text Hierarchy**:
+- Primary: `#FFFFFF` (headlines, key info)
+- Secondary: `#E5E5E5` (body text)
+- Tertiary: `#9CA3AF` (metadata, timestamps)
+- Disabled: `#4B5563` (inactive states)
 
 ## Layout System
 
-**Spacing Primitives**: Tailwind units of 2, 4, 6, 8, 12, 16
-- Container padding: `p-4` mobile, `p-6` tablet, `p-8` desktop
+**Spacing Primitives**: Tailwind units of 3, 4, 6, 8, 12, 16
+- Card padding: `p-4` mobile, `p-6` tablet
 - Section spacing: `space-y-6` for vertical rhythm
-- Card/component gaps: `gap-4` for grids, `space-y-3` for stacked content
-- Generous tap targets: minimum `h-12` for mobile buttons
-
-**Responsive Strategy**:
-- Mobile: Single column, full-width cards, fixed bottom action bar
-- Tablet/Desktop: Two-column layout for document viewing + summary display
+- Card gaps: `gap-4` for grids
+- Safe area padding: `pb-20` for bottom nav clearance
 
 ## Component Library
 
-### Navigation
-**Mobile Bottom Tab Bar** (Fixed position):
-- 4 tabs: Accounts, Upload, Documents, Profile
-- Icons from Heroicons (outline style)
-- Active state with filled icon variant
-- Safe area padding for notched devices
+### Bottom Navigation (5 Tabs)
+Fixed position navigation with icons and labels:
+- **Accounts**: Building/users icon - account management
+- **Upload**: Cloud upload icon - document capture
+- **Pitch**: Lightbulb icon - AI recommendations
+- **Library**: Book icon - reference materials  
+- **Profile**: User icon - settings and stats
+- Active state: Bright blue icon + label, inactive: medium gray
+- Tab height: `h-16`, icon size: 24px, label: 0.75rem
 
-**Top App Bar**:
-- Account name/context display
-- Back navigation (when in detail views)
-- Action overflow menu (⋮) for secondary functions
+### Card Components
 
-### Upload Workflow Components
+**Elevated Account Cards**:
+- Dark gray background `#1A1A1A`
+- Subtle border `#2A2A2A`
+- Corner radius: `rounded-xl` (12px)
+- Inner padding: `p-5`
+- Gold star/crown icon for premium accounts (top-right)
+- Account name: white, bold, 1.125rem
+- Last visit: gray, 0.875rem, with calendar icon
+- Trailing blue chevron for navigation
 
 **Document Upload Cards**:
-- Dashed border container (`border-2 border-dashed`)
-- Large upload icon (64px) centered
-- "Tap to upload" or drag-drop text
-- File type indicators (PDF, JPG accepted)
-- Upload progress indicators with percentage
-
-**Menu Preview Tiles**:
-- Thumbnail image (left, 80x80px)
-- File name truncated with ellipsis
-- File size and type metadata
-- Remove/replace icon button (right-aligned)
-
-### Summary Display Components
+- Dashed border `border-2 border-dashed` in dark gray
+- Large blue upload icon (48px) centered
+- "Tap to upload" text in light gray
+- Accepted formats badge in corner
+- Upload progress: blue progress bar with percentage
 
 **Pitch Recommendation Cards**:
-- Product header with spirit name and type
-- Key talking points as bulleted list (`list-disc pl-5`)
-- Pairing suggestions in separate subsection
-- "Copy pitch" icon button for quick clipboard access
-- Expandable/collapsible sections for detailed specs
+- Dark gray elevated card
+- Product name header: white, bold
+- Spirit type badge: blue background, white text, pill shape
+- Key talking points: bulleted list, light gray text
+- Gold "Top Pick" badge for premium recommendations
+- Blue "Copy Pitch" button with clipboard icon
 
-**Insight Badges**:
-- Pill-shaped tags for quick wins ("Menu gap opportunity", "Seasonal match")
-- Small, inline within recommendation cards
-- Icon + text combination
-
-### Account Management
+### List Components
 
 **Account List Items**:
-- Two-line layout: Account name (bold) + last visit date
-- Trailing chevron for navigation
-- Dividers between items (`divide-y`)
-- Quick actions on swipe (mobile pattern)
+- Two-line layout on dark background
+- Account name: white, 1rem, bold
+- Metadata row: gray icons + text (location, last visit, status)
+- Gold VIP badge inline for premium accounts
+- Blue chevron trailing
+- Separator: thin dark gray line `#2A2A2A`
 
 **Visit History Timeline**:
-- Vertical timeline with date markers
-- Summary preview cards attached to timeline nodes
-- "View full summary" expansion
+- Vertical blue line connector
+- Date markers: white text on blue circles
+- Summary preview cards: dark gray, attached to timeline
+- Timestamp: gray, small caps
+
+### Action Components
+
+**Primary Buttons**:
+- Bright blue background `#0EA5E9`
+- White text, 600 weight
+- Full-width mobile `w-full`, height `h-12`
+- Corner radius: `rounded-lg`
+- Icon + text combinations
+- Blurred background when over images
+
+**Secondary Buttons**:
+- Dark gray background with blue border
+- Blue text
+- Same dimensions as primary
+
+**Icon Grids** (Quick Actions):
+- 3 columns on mobile, 4 on tablet
+- Square tiles `aspect-square`
+- Dark gray background
+- Blue icon (32px) centered above
+- White label below, 0.875rem
+- Rounded corners `rounded-lg`
 
 ### Document Viewer
 
-**Reference Document Grid**:
-- Card-based layout: 2 columns mobile, 3-4 desktop
-- Document thumbnail or icon
-- Title and category label
-- Last updated timestamp
-- Quick view/download actions
+**Reference Library Grid**:
+- 2 columns mobile, 3 tablet
+- Dark gray cards
+- Document thumbnail or icon (blue tint)
+- Title: white, truncated
+- Category badge: blue pill
+- Updated timestamp: gray
+- Download icon: blue
 
-**PDF/Document Viewer Modal**:
-- Full-screen overlay
-- Pinch-to-zoom support
-- Page navigation controls (mobile-friendly)
-- Share and download actions in header
+**PDF Viewer Modal**:
+- Full-screen pure black overlay
+- Top bar: white close button, share/download in blue
+- Pinch-to-zoom enabled
+- Page controls: blue
 
-### Forms & Inputs
+### Input Components
 
-**Text Inputs**:
-- Floating label pattern (Material Design style)
-- Clear affordance with underline or subtle border
-- Helper text below for context
-- Error states with inline validation messages
+**Search Bars**:
+- Dark gray background `#1A1A1A`
+- Rounded `rounded-full`
+- Blue search icon prefix
+- White placeholder text
+- Blue focus border
 
-**Action Buttons**:
-- Primary CTA: Full-width on mobile (`w-full`), auto-width desktop
-- Height: `h-12` minimum for touch targets
-- Rounded corners: `rounded-lg`
-- Icon + text combinations where appropriate
-- Loading states with spinner
-
-## Animations
-
-**Use Sparingly**:
-- Subtle fade-in for content loading (200ms)
-- Slide transitions for modal/sheet entry (300ms ease-out)
-- Progress indicators during AI analysis (indeterminate spinner)
-- Success state micro-animations (checkmark bounce, 400ms)
-- NO scroll-triggered or decorative animations
+**Form Inputs**:
+- Dark gray background
+- Bottom border: gray default, blue focus
+- Floating labels: gray to blue on focus
+- White input text
+- Error states: red border with message
 
 ## Page Structures
 
-### Landing/Home Screen
-- Account search bar at top
-- Recent accounts list (last 5 visits)
-- Quick action cards: "New Visit", "View Documents", "Upload Materials"
-- Summary statistics: visits this week, active accounts
+### Home/Accounts Screen
+- Top bar: "Accounts" title white, filter icon blue
+- Search bar below header
+- Stats cards: 3-column grid with blue icons (visits, revenue, active accounts)
+- Recent accounts list: grouped sections "Today", "This Week", "Earlier"
+- Premium accounts with gold badges appear first
 
 ### Upload Flow Screen
-- Step indicator (1/3, 2/3, 3/3)
-- Large upload areas for Food Menu, Cocktail Menu, Other Docs
-- Preview thumbnails after upload
-- "Generate Summary" primary button (fixed bottom on mobile)
+- Progress steps: blue dots for current, gray for future, white checkmarks for complete
+- Large upload zones: dashed dark gray cards
+- Preview thumbnails: dark gray with blue border when selected
+- "Generate Summary" button: bright blue, fixed bottom, full-width
 
 ### Pitch Summary Screen
-- Account header with logo/name
-- Generated timestamp
-- Tabbed sections: Overview, Product Matches, Talking Points, Full Analysis
-- Share/export actions (PDF download, email)
-- Save to account history button
+- Account header: logo + name white on pure black
+- Gold "Premium Recommendation" banner if applicable
+- Tabbed interface: blue underline for active, gray for inactive
+- Product cards: dark gray elevated with blue accent elements
+- Share button: blue, top-right
+- "Save to History" footer button
 
-### Documents Library Screen
-- Search/filter bar
-- Category tabs: Spirits Catalog, Sales Materials, Training, Spec Sheets
-- Grid of document cards with quick preview
-- Offline availability indicators
+### Library Screen
+- Category pills: blue active, dark gray inactive, horizontal scroll
+- Grid view toggle: icons in top-right, blue
+- Document cards with blue icons
+- Offline indicator: gold download icon for cached items
 
-## Image Strategy
+## Images
 
-**Minimal Visual Imagery**:
-- Product bottle thumbnails (square, 120x120px) in recommendations
-- Account logos (if available, 48x48px circles)
-- Document preview thumbnails
-- NO hero images - this is a utility app focused on efficiency
-- Icons carry visual weight instead of photography
+**Minimal Strategic Use**:
+- Product bottle images: 120x120px squares in recommendation cards (light background behind bottle)
+- Account logos: 56x56px circles with dark gray background fallback
+- Document thumbnails: 80x120px previews
+- NO hero images - utility app focused on efficiency
+- Empty states: simple blue-tinted illustrations on dark background
 
 ## Special Considerations
 
-**Offline Functionality**: Clear visual indicators when content is cached vs. requires connection
-**Loading States**: Skeleton screens for content loading, not blank white screens
-**Empty States**: Helpful illustrations with clear CTAs ("Upload your first menu to get started")
-**Error Handling**: Friendly but professional error messages with recovery actions
+**Status Indicators**:
+- Offline mode: gold airplane icon in top bar
+- Sync status: blue spinning icon
+- Premium accounts: gold crown or star icon
+- Cached documents: gold download checkmark
+
+**Loading States**: 
+- Skeleton screens: dark gray shimmer on black
+- Progress: blue indeterminate spinners
+- AI analysis: pulsing blue dots
+
+**Empty States**:
+- Simple blue icon illustration
+- White heading, gray description
+- Blue CTA button
+- Dark background maintained
+
+**Accessibility**:
+- Minimum contrast ratio 7:1 for white on black
+- Blue accent meets AA standards
+- Touch targets: 44x44px minimum
+- Focus indicators: blue outline
