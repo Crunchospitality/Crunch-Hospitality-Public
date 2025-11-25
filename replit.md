@@ -154,27 +154,33 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-**Brand Specials Integration (November 25, 2025):**
-- Integrated Airtable "Brands" table to display brand promotions in sales reports
-- **Brand Type & Schema:**
-  - Brand type added to `shared/schema.ts` with fields: name, active, category, zone (multi-select), companies (linked), users, reports, website, Instagram, brand training docs (attachments), zone promotions (attachments)
-  - Brands are company-exclusive and zone-specific
-- **Backend Implementation:**
-  - `getBrandsByCompany(companyId)` method in storage layer queries Airtable for active brands linked to company
-  - `extractTextFromAttachmentURL()` helper downloads and extracts text from Airtable attachment URLs
-  - Visit analysis endpoint fetches company brands and extracts text from training docs and zone promotions
-  - Brand information incorporated into AI pitch generation via updated prompt
-  - `brandSpecials` section added to BARSCAN analysis JSON with full brand metadata and attachment URLs
-- **Frontend Display:**
-  - New "Brand Specials" tab in Summary page (conditionally shown if brands exist)
-  - Displays each brand with: category badge, zone tags, website/Instagram links, clickable zone promotion attachments, clickable training document attachments
-  - All attachments link directly to Airtable URLs for download/viewing
+**Brand Analytics Upgrade (November 25, 2025):**
+- Enhanced Airtable brand integration with zone-based filtering, Paid Intensity weighting, and analytics tracking
+- **Zone-Based Filtering:**
+  - Added `zone` field to accounts table for geographic filtering (optional)
+  - Upload form includes zone input in Step 1
+  - `getBrandsByCompany(companyId, zone?)` filters brands by account zone
+  - Zone string sanitized to prevent Airtable formula injection
+- **Paid Intensity Weighting:**
+  - Added `paidIntensity` field to Brand type (0-100 priority score)
+  - Brands sorted by Paid Intensity (descending), top 5 brands shown per report
+  - AI prompt includes Paid Intensity weighting: HIGH (>70), MEDIUM (>40), LOW (≤40)
+  - Higher Paid Intensity = more emphasis, detail, and earlier mention in recommendations
+- **Brand Feedback Bank Analytics:**
+  - Created `BrandFeedbackRecord` type tracking: brandId, paidIntensity, reportId, accountId, zone, country, wasShownInReport, positionInReport
+  - `createBrandFeedbackRecord()` method writes analytics to Airtable "Brand Feedback Bank" table
+  - Records created asynchronously after each successful report (errors logged, don't fail request)
+  - Enables performance tracking: which brands appear in which reports, position, intensity metadata
+- **Updated AnalysisResult:**
+  - `brandSpecials.brands` now includes `paidIntensity` and `position` fields
+  - Position tracking (1-5) for analytics on brand placement
 - **Tenant Isolation:**
   - All brand queries filtered by companyId from user session
   - Cross-tenant brand access prevented
-- **Zone Filtering:**
-  - Currently shows all company brands (sales rep reviews zone badges to identify relevant promotions)
-  - Future enhancement: Filter by account zone when zone field added to Accounts table
+- **Architecture:**
+  - Zone filtering optional (shows all company brands if no zone specified)
+  - Top 5 brand limit enforced at storage layer
+  - Brand information with Paid Intensity → AI prompt → weighted recommendations → feedback tracking
 
 **Earlier Changes (November 21, 2025)
 
