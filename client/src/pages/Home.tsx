@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Search, Plus, FileText, TrendingUp, LogOut, Eye, Calendar as CalendarIcon } from "lucide-react";
+import { Search, Plus, FileText, TrendingUp, LogOut, Eye, Calendar as CalendarIcon, Bell, MessageSquare, ChevronRight } from "lucide-react";
 import AccountCard from "@/components/AccountCard";
 import EmptyState from "@/components/EmptyState";
 import { Link, useLocation } from "wouter";
@@ -93,49 +93,30 @@ export default function Home() {
   }
 
   return (
-    <div className="flex flex-col h-screen pb-16">
-      <header className="bg-card border-b border-border p-4 sticky top-0 z-10">
+    <div className="flex flex-col h-screen pb-16 bg-black">
+      {/* AA-Style Header */}
+      <header className="bg-black p-4 sticky top-0 z-10">
         <div className="flex items-center justify-between mb-4">
-          <div>
-            <h1 className="text-xl font-bold" data-testid="text-app-title">
-              Spirit Sales
-            </h1>
-            <p className="text-sm text-muted-foreground">My Accounts</p>
-          </div>
-          <div className="flex gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="ghost" data-testid="button-user-menu">
-                  <Avatar className="h-8 w-8">
-                    <AvatarFallback>
-                      {user?.name?.charAt(0).toUpperCase() || "U"}
-                    </AvatarFallback>
-                  </Avatar>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>{user?.name || "User"}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => logout()} data-testid="menu-logout">
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Logout
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Link href="/upload">
-              <Button size="icon" data-testid="button-new-visit">
-                <Plus className="h-5 w-5" />
-              </Button>
-            </Link>
+          <h1 className="text-2xl font-bold text-white" data-testid="text-app-title">
+            Crunch
+          </h1>
+          <div className="flex items-center gap-1">
+            <Button size="icon" variant="ghost" className="text-white hover:bg-white/10" data-testid="button-messages">
+              <MessageSquare className="h-5 w-5" />
+            </Button>
+            <Button size="icon" variant="ghost" className="text-white hover:bg-white/10" data-testid="button-notifications">
+              <Bell className="h-5 w-5" />
+            </Button>
           </div>
         </div>
 
+        {/* Search Bar - AA Style */}
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280]" />
           <Input
             type="search"
             placeholder="Search accounts..."
-            className="pl-9"
+            className="pl-10 h-12 bg-[#1a1a1a] border-[#2a2a2a] rounded-full text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             data-testid="input-search-accounts"
@@ -144,31 +125,42 @@ export default function Home() {
       </header>
 
       <main className="flex-1 overflow-auto">
-        <div className="p-4">
-          <div className="grid grid-cols-2 gap-3 mb-6">
-            <Card className="p-4">
-              <div className="flex items-center gap-2 mb-1">
-                <TrendingUp className="h-4 w-4 text-primary" />
-                <span className="text-xs text-muted-foreground">Active</span>
+        {/* User Profile Card - AA Style */}
+        <div className="px-4 pt-2 pb-4">
+          <Card className="bg-[#1a1a1a] border-[#2a2a2a] p-4 rounded-xl">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="h-12 w-12 rounded-full bg-[#0EA5E9] flex items-center justify-center">
+                  <span className="text-white text-lg font-bold">
+                    {user?.name?.charAt(0).toUpperCase() || "U"}
+                  </span>
+                </div>
+                <div>
+                  <p className="text-white font-semibold text-lg">{user?.name || "User"}</p>
+                  <p className="text-[#9CA3AF] text-sm">Crunch Hospitality</p>
+                </div>
               </div>
-              <p className="text-2xl font-bold" data-testid="text-accounts-count">
-                {accounts.length}
-              </p>
-              <p className="text-xs text-muted-foreground">Accounts</p>
-            </Card>
-            <Card className="p-4">
-              <div className="flex items-center gap-2 mb-1">
-                <FileText className="h-4 w-4 text-primary" />
-                <span className="text-xs text-muted-foreground">Recent</span>
+              <ChevronRight className="h-5 w-5 text-[#6B7280]" />
+            </div>
+            
+            {/* Stats Row */}
+            <div className="flex items-center gap-6 mt-4 pt-4 border-t border-[#2a2a2a]">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-[#0EA5E9]" />
+                <span className="text-white font-semibold" data-testid="text-accounts-count">{accounts.length}</span>
+                <span className="text-[#9CA3AF] text-sm">Accounts</span>
               </div>
-              <p className="text-2xl font-bold" data-testid="text-visits-count">
-                {accounts.filter((a) => a.lastVisit).length}
-              </p>
-              <p className="text-xs text-muted-foreground">Visited</p>
-            </Card>
-          </div>
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-[#F59E0B]" />
+                <span className="text-white font-semibold" data-testid="text-visits-count">{accounts.filter((a) => a.lastVisit).length}</span>
+                <span className="text-[#9CA3AF] text-sm">Visited</span>
+              </div>
+            </div>
+          </Card>
+        </div>
 
-          <h2 className="font-semibold text-base mb-3">My Accounts</h2>
+        <div className="px-4">
+          <h2 className="font-semibold text-white text-lg mb-3">My Accounts</h2>
 
           {filteredAccounts.length > 0 ? (
             <div className="space-y-3">

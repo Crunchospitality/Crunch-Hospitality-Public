@@ -12,31 +12,31 @@ interface AccountCardProps {
 export default function AccountCard({ accountName, accountType, lastVisit, onClick }: AccountCardProps) {
   return (
     <Card 
-      className="p-4 hover-elevate active-elevate-2 cursor-pointer" 
+      className="p-4 bg-[#1a1a1a] border-[#2a2a2a] hover:bg-[#222222] cursor-pointer rounded-xl transition-colors" 
       onClick={onClick}
       data-testid={`card-account-${accountName.toLowerCase().replace(/\s+/g, '-')}`}
     >
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10">
-            <Building2 className="h-5 w-5 text-primary" />
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#0EA5E9]/10">
+            <Building2 className="h-5 w-5 text-[#0EA5E9]" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="font-semibold text-base truncate" data-testid="text-account-name">
+            <h3 className="font-semibold text-white text-base truncate" data-testid="text-account-name">
               {accountName}
             </h3>
             <div className="flex items-center gap-2 mt-1">
-              <Badge variant="secondary" className="text-xs" data-testid="badge-account-type">
+              <Badge className="bg-[#0EA5E9]/20 text-[#0EA5E9] text-xs border-0 hover:bg-[#0EA5E9]/30" data-testid="badge-account-type">
                 {accountType}
               </Badge>
-              <span className="text-xs text-muted-foreground flex items-center gap-1">
+              <span className="text-xs text-[#9CA3AF] flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
                 {lastVisit}
               </span>
             </div>
           </div>
         </div>
-        <ChevronRight className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+        <ChevronRight className="h-5 w-5 text-[#0EA5E9] flex-shrink-0" />
       </div>
     </Card>
   );

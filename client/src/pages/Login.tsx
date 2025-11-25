@@ -47,21 +47,27 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-background to-muted">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-            <Lock className="w-8 h-8 text-primary" />
+    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-black">
+      {/* Logo/Brand */}
+      <div className="mb-8 text-center">
+        <h1 className="text-4xl font-bold text-white mb-2">Crunch</h1>
+        <p className="text-[#9CA3AF]">Hospitality Sales Companion</p>
+      </div>
+
+      <Card className="w-full max-w-md bg-[#1a1a1a] border-[#2a2a2a]">
+        <CardHeader className="text-center pb-4">
+          <div className="mx-auto w-16 h-16 rounded-full bg-[#0EA5E9]/10 flex items-center justify-center mb-4">
+            <Lock className="w-8 h-8 text-[#0EA5E9]" />
           </div>
-          <CardTitle className="text-3xl">Welcome Back</CardTitle>
-          <CardDescription className="text-base mt-2">
+          <CardTitle className="text-2xl text-white">Welcome Back</CardTitle>
+          <CardDescription className="text-[#9CA3AF] text-base mt-2">
             Sign in to access your sales dashboard
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email" data-testid="label-email">Email</Label>
+              <Label htmlFor="email" className="text-[#E5E5E5]" data-testid="label-email">Email</Label>
               <Input
                 id="email"
                 type="email"
@@ -69,11 +75,12 @@ export default function Login() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
                 data-testid="input-email"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password" data-testid="label-password">Password</Label>
+              <Label htmlFor="password" className="text-[#E5E5E5]" data-testid="label-password">Password</Label>
               <Input
                 id="password"
                 type="password"
@@ -81,12 +88,13 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
                 data-testid="input-password"
               />
             </div>
             <Button
               type="submit"
-              className="w-full"
+              className="w-full h-12 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold"
               disabled={isLoading}
               data-testid="button-login"
             >
