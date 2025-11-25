@@ -1,0 +1,196 @@
+import express, { Request, Response } from 'express';
+import Stripe from 'stripe';
+import { getStripeClient, getStripeSecretKey } from './stripe-client';
+import { getBillingRecord, updateBillingRecord } from './airtable-billing';
+
+const webhookRouter = express.Router();
+
+webhookRouter.post('/webhook', async (req: Request, res: Response) => {
+  const sig = req.headers['stripe-signature'] as string;
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+  if (!webhookSecret) {
+    console.error('❌ STRIPE_WEBHOOK_SECRET not configured');
+    return res.status(500).send('Webhook secret not configured');
+  }
+
+  let event: Stripe.Event;
+  const stripe = await getStripeClient();
+
+  try {
+    event = stripe.webhooks.constructEvent(
+      req.body as Buffer,
+      sig,
+      webhookSecret
+    );
+  } catch (err: any) {
+    console.error('❌ Webhook signature verification failed.', err.message);
+    return res.status(400).send(`Webhook Error: ${err.message}`);
+  }
+
+  try {
+    switch (event.type) {
+      case 'checkout.session.completed': {
+        const session = event.data.object as Stripe.Checkout.Session;
+        const companyId = session.metadata?.airtable_company_id;
+        const type = session.metadata?.type;
+
+        if (!companyId) break;
+
+        if (type === 'base' && session.mode === 'subscription') {
+          const subscription = await stripe.subscriptions.retrieve(
+            session.subscription as string
+          );
+
+          const item = subscription.items.data[0];
+          const price = item.price;
+          const md = price.metadata || {};
+
+          const includedSeats = Number(md.included_seats || 3);
+          const includedCredits = Number(md.included_credits || 5000);
+
+          const interval = price.recurring?.interval === 'year' ? 'Annual' : 'Monthly';
+
+          await updateBillingRecord(companyId, {
+            'Stripe Customer ID': subscription.customer as string,
+            'Stripe Subscription ID': subscription.id,
+            'Stripe Price ID': price.id,
+            'Plan': md.plan_key || 'Standard',
+            'Billing Interval': interval,
+            'License Start': new Date(subscription.current_period_start * 1000).toISOString(),
+            'License End': new Date(subscription.current_period_end * 1000).toISOString(),
+            'Seats Allowed': includedSeats,
+            'Usage Credit Allowed': includedCredits,
+            'Credits Remaining': includedCredits,
+            'Active?': true,
+            'Billing Status': 'Active',
+          });
+
+          console.log(`✅ Subscription created for company ${companyId}`);
+        }
+
+        if (type === 'credit_pack') {
+          const record = await getBillingRecord(companyId);
+          const currentRemaining = Number(record.fields['Credits Remaining'] || 0);
+          const creditsPerPack = 1000;
+          const quantity = session.metadata?.quantity ? Number(session.metadata.quantity) : 1;
+          
+          await updateBillingRecord(companyId, {
+            'Credits Remaining': currentRemaining + (creditsPerPack * quantity),
+          });
+
+          console.log(`✅ Credit pack purchased for company ${companyId}: +${creditsPerPack * quantity} credits`);
+        }
+
+        break;
+      }
+
+      case 'invoice.paid': {
+        const invoice = event.data.object as Stripe.Invoice;
+        const subscriptionId = invoice.subscription as string | null;
+        if (!subscriptionId) break;
+
+        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+        const companyId = subscription.metadata.airtable_company_id as string | undefined;
+
+        if (!companyId) {
+          console.log('No airtable_company_id in subscription metadata, trying to find by customer ID');
+          break;
+        }
+
+        await updateBillingRecord(companyId, {
+          'License End': new Date(subscription.current_period_end * 1000).toISOString(),
+          'Billing Status': 'Active',
+        });
+
+        let extraCredits = 0;
+        for (const line of invoice.lines.data) {
+          if (!line.price?.product) continue;
+
+          const product = await stripe.products.retrieve(line.price.product as string);
+          const type = product.metadata?.type;
+          if (type === 'credit_pack') {
+            const perPack = Number(product.metadata.credits || 0);
+            extraCredits += perPack * (line.quantity || 1);
+          }
+        }
+
+        if (extraCredits > 0) {
+          const record = await getBillingRecord(companyId);
+          const currentRemaining = Number(record.fields['Credits Remaining'] || 0);
+          await updateBillingRecord(companyId, {
+            'Credits Remaining': currentRemaining + extraCredits,
+          });
+          console.log(`✅ Added ${extraCredits} credits for company ${companyId}`);
+        }
+
+        console.log(`✅ Invoice paid for company ${companyId}`);
+        break;
+      }
+
+      case 'invoice.payment_failed': {
+        const invoice = event.data.object as Stripe.Invoice;
+        const subscriptionId = invoice.subscription as string | null;
+        if (!subscriptionId) break;
+
+        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+        const companyId = subscription.metadata.airtable_company_id as string | undefined;
+        if (!companyId) break;
+
+        await updateBillingRecord(companyId, {
+          'Billing Status': 'Past Due',
+        });
+        
+        console.log(`⚠️ Payment failed for company ${companyId}`);
+        break;
+      }
+
+      case 'customer.subscription.deleted': {
+        const subscription = event.data.object as Stripe.Subscription;
+        const companyId = subscription.metadata.airtable_company_id as string | undefined;
+        if (!companyId) break;
+
+        await updateBillingRecord(companyId, {
+          'Active?': false,
+          'Billing Status': 'Cancelled',
+        });
+
+        console.log(`❌ Subscription cancelled for company ${companyId}`);
+        break;
+      }
+
+      case 'customer.subscription.updated': {
+        const subscription = event.data.object as Stripe.Subscription;
+        const companyId = subscription.metadata.airtable_company_id as string | undefined;
+        if (!companyId) break;
+
+        const status = subscription.status;
+        let billingStatus = 'Active';
+        
+        if (status === 'past_due') billingStatus = 'Past Due';
+        else if (status === 'canceled') billingStatus = 'Cancelled';
+        else if (status === 'unpaid') billingStatus = 'Unpaid';
+        else if (status === 'trialing') billingStatus = 'Trial';
+
+        await updateBillingRecord(companyId, {
+          'License End': new Date(subscription.current_period_end * 1000).toISOString(),
+          'Billing Status': billingStatus,
+          'Active?': status === 'active' || status === 'trialing',
+        });
+
+        console.log(`📝 Subscription updated for company ${companyId}: ${billingStatus}`);
+        break;
+      }
+
+      default:
+        break;
+    }
+
+    res.json({ received: true });
+  } catch (err: any) {
+    console.error('❌ Error handling webhook', err);
+    res.status(500).send('Webhook handler failed');
+  }
+});
+
+export default webhookRouter;

@@ -1,0 +1,153 @@
+import express, { Request, Response } from 'express';
+import { getStripeClient } from './stripe-client';
+import { getBillingRecord, getBillingRecordByCompanyId } from './airtable-billing';
+
+const router = express.Router();
+
+interface CheckoutBody {
+  mode: 'base' | 'credits';
+  planInterval?: 'monthly' | 'annual';
+  companyId: string;
+  quantity?: number;
+}
+
+router.post('/create-checkout-session', async (req: Request, res: Response) => {
+  try {
+    const {
+      mode,
+      planInterval = 'monthly',
+      companyId,
+      quantity = 1,
+    } = req.body as CheckoutBody;
+
+    if (!companyId) {
+      return res.status(400).json({ error: 'companyId (Airtable record id) is required' });
+    }
+
+    const stripe = await getStripeClient();
+
+    if (mode === 'base') {
+      const priceId =
+        planInterval === 'annual'
+          ? process.env.STRIPE_PRICE_STANDARD_ANNUAL
+          : process.env.STRIPE_PRICE_STANDARD_MONTHLY;
+
+      if (!priceId) {
+        throw new Error('Missing STRIPE_PRICE_STANDARD_* env vars');
+      }
+
+      const session = await stripe.checkout.sessions.create({
+        mode: 'subscription',
+        line_items: [
+          {
+            price: priceId,
+            quantity: 1,
+          },
+        ],
+        success_url: `${process.env.FRONTEND_SUCCESS_URL}?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: process.env.FRONTEND_CANCEL_URL,
+        metadata: {
+          airtable_company_id: companyId,
+          type: 'base',
+          plan_interval: planInterval,
+        },
+      });
+
+      return res.json({ url: session.url });
+    } else {
+      const record = await getBillingRecord(companyId);
+      const stripeCustomerId = record.fields['Stripe Customer ID'] as string | undefined;
+
+      if (!stripeCustomerId) {
+        return res.status(400).json({
+          error: 'No Stripe Customer ID stored for this company. They must have an active subscription first.',
+        });
+      }
+
+      const priceId = process.env.STRIPE_PRICE_CREDIT_PACK_1000;
+      if (!priceId) {
+        throw new Error('Missing STRIPE_PRICE_CREDIT_PACK_1000 env var');
+      }
+
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        customer: stripeCustomerId,
+        line_items: [
+          {
+            price: priceId,
+            quantity,
+          },
+        ],
+        success_url: `${process.env.FRONTEND_SUCCESS_URL}?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: process.env.FRONTEND_CANCEL_URL,
+        metadata: {
+          airtable_company_id: companyId,
+          type: 'credit_pack',
+        },
+      });
+
+      return res.json({ url: session.url });
+    }
+  } catch (err: any) {
+    console.error('Error creating checkout session', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/create-portal-session', async (req: Request, res: Response) => {
+  try {
+    const { companyId } = req.body as { companyId?: string };
+
+    if (!companyId) {
+      return res.status(400).json({ error: 'companyId is required' });
+    }
+
+    const record = await getBillingRecord(companyId);
+    const stripeCustomerId = record.fields['Stripe Customer ID'] as string | undefined;
+
+    if (!stripeCustomerId) {
+      return res
+        .status(400)
+        .json({ error: 'No Stripe Customer ID for this company. Start a subscription first.' });
+    }
+
+    const stripe = await getStripeClient();
+    const session = await stripe.billingPortal.sessions.create({
+      customer: stripeCustomerId,
+      return_url: process.env.FRONTEND_SUCCESS_URL,
+    });
+
+    return res.json({ url: session.url });
+  } catch (err: any) {
+    console.error('Error creating portal session', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/billing-status', async (req: Request, res: Response) => {
+  try {
+    const { companyId } = req.query as { companyId?: string };
+
+    if (!companyId) {
+      return res.status(400).json({ error: 'companyId is required' });
+    }
+
+    const record = await getBillingRecord(companyId);
+    
+    return res.json({
+      billingStatus: record.fields['Billing Status'],
+      plan: record.fields['Plan'],
+      billingInterval: record.fields['Billing Interval'],
+      licenseStart: record.fields['License Start'],
+      licenseEnd: record.fields['License End'],
+      seatsAllowed: record.fields['Seats Allowed'],
+      creditsRemaining: record.fields['Credits Remaining'],
+      active: record.fields['Active?'],
+    });
+  } catch (err: any) {
+    console.error('Error fetching billing status', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+export default router;
