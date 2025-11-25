@@ -72,3 +72,29 @@ export async function createBillingRecord(fields: BillingFields): Promise<Billin
     throw new Error(`Airtable createBillingRecord failed: ${error.message}`);
   }
 }
+
+export async function getCompanyIdByEmail(email: string): Promise<string> {
+  try {
+    const records = await base('Users')
+      .select({
+        filterByFormula: `{Email} = '${email.replace(/'/g, "\\'")}'`,
+        maxRecords: 1,
+      })
+      .firstPage();
+
+    if (records.length === 0) {
+      throw new Error(`No user found with email: ${email}`);
+    }
+
+    const user = records[0];
+    const companyLink = user.fields['Company'] as string[] | undefined;
+
+    if (!companyLink || companyLink.length === 0) {
+      throw new Error(`User ${email} is not linked to any company`);
+    }
+
+    return companyLink[0];
+  } catch (error: any) {
+    throw new Error(`getCompanyIdByEmail failed: ${error.message}`);
+  }
+}

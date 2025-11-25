@@ -1,6 +1,6 @@
 import express, { Request, Response } from 'express';
 import { getStripeClient } from './stripe-client';
-import { getBillingRecord, getBillingRecordByCompanyId } from './airtable-billing';
+import { getBillingRecord, getBillingRecordByCompanyId, getCompanyIdByEmail } from './airtable-billing';
 
 const router = express.Router();
 
@@ -132,15 +132,27 @@ router.post('/create-portal-session', async (req: Request, res: Response) => {
 
 router.get('/checkout', async (req: Request, res: Response) => {
   try {
-    const { companyId, mode = 'base', plan = 'monthly', quantity = '1' } = req.query as {
+    const { companyId: rawCompanyId, email, mode = 'base', plan = 'monthly', quantity = '1' } = req.query as {
       companyId?: string;
+      email?: string;
       mode?: 'base' | 'credits' | 'seat';
       plan?: 'monthly' | 'annual';
       quantity?: string;
     };
 
+    // Resolve companyId from email if provided
+    let companyId = rawCompanyId;
+    if (!companyId && email) {
+      try {
+        companyId = await getCompanyIdByEmail(email);
+      } catch (err: any) {
+        console.error('Failed to find company by email:', email, err.message);
+        return res.status(400).send(`User not found or not linked to a company. Email: ${email}`);
+      }
+    }
+
     if (!companyId) {
-      return res.status(400).send('Missing companyId parameter');
+      return res.status(400).send('Missing companyId or email parameter');
     }
 
     const stripe = await getStripeClient();
@@ -174,7 +186,7 @@ router.get('/checkout', async (req: Request, res: Response) => {
         record = await getBillingRecord(companyId);
       } catch (err: any) {
         console.error('Failed to find company:', companyId, err.message);
-        return res.status(400).send(`Company not found. Make sure the companyId is correct. Received: ${companyId}`);
+        return res.status(400).send(`Company not found. CompanyId: ${companyId}`);
       }
       
       const stripeCustomerId = record.fields['Stripe Customer ID'] as string | undefined;
@@ -246,10 +258,21 @@ router.get('/checkout', async (req: Request, res: Response) => {
 
 router.get('/portal', async (req: Request, res: Response) => {
   try {
-    const { companyId } = req.query as { companyId?: string };
+    const { companyId: rawCompanyId, email } = req.query as { companyId?: string; email?: string };
+
+    // Resolve companyId from email if provided
+    let companyId = rawCompanyId;
+    if (!companyId && email) {
+      try {
+        companyId = await getCompanyIdByEmail(email);
+      } catch (err: any) {
+        console.error('Failed to find company by email:', email, err.message);
+        return res.status(400).send(`User not found or not linked to a company. Email: ${email}`);
+      }
+    }
 
     if (!companyId) {
-      return res.status(400).send('Missing companyId parameter');
+      return res.status(400).send('Missing companyId or email parameter');
     }
 
     let record;
@@ -257,7 +280,7 @@ router.get('/portal', async (req: Request, res: Response) => {
       record = await getBillingRecord(companyId);
     } catch (err: any) {
       console.error('Failed to find company:', companyId, err.message);
-      return res.status(400).send(`Company not found. Make sure the companyId is correct. Received: ${companyId}`);
+      return res.status(400).send(`Company not found. CompanyId: ${companyId}`);
     }
     
     const stripeCustomerId = record.fields['Stripe Customer ID'] as string | undefined;
