@@ -368,3 +368,23 @@ export async function extractTextFromFile(buffer: Buffer, filename: string): Pro
     throw new Error(`Failed to extract text from ${filename}: ${error.message}`);
   }
 }
+
+export async function extractTextFromAttachmentURL(url: string, filename: string): Promise<string> {
+  try {
+    console.log(`Downloading brand attachment: ${filename}`);
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      throw new Error(`Failed to download attachment: ${response.statusText}`);
+    }
+    
+    const arrayBuffer = await response.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    
+    return await extractTextFromFile(buffer, filename);
+  } catch (error: any) {
+    console.error(`Error extracting text from attachment URL ${filename}:`, error);
+    // Return empty string on error rather than failing the entire analysis
+    return '';
+  }
+}
