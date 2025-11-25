@@ -107,6 +107,17 @@ export default function Login() {
                 "Sign In"
               )}
             </Button>
+
+            <div className="text-center pt-2">
+              <button
+                type="button"
+                onClick={() => setLocation('/forgot-password')}
+                className="text-sm text-[#0EA5E9] hover:text-[#0EA5E9]/80 transition-colors"
+                data-testid="link-forgot-password"
+              >
+                Forgot your password?
+              </button>
+            </div>
           </form>
         </CardContent>
       </Card>

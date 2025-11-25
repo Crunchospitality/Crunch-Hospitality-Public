@@ -203,4 +203,91 @@ export class AirtableAuth {
 
     return { success: true, code: setupCode };
   }
+
+  async resetPasswordForUser(email: string): Promise<{ success: boolean; error?: string; code?: string }> {
+    // Find user by email
+    const records = await this.base('Users')
+      .select({
+        filterByFormula: `LOWER({Email}) = "${email.toLowerCase()}"`,
+        maxRecords: 1,
+      })
+      .firstPage();
+
+    if (records.length === 0) {
+      return { success: false, error: 'User not found' };
+    }
+
+    const record = records[0];
+    const fields = record.fields;
+
+    // Check if user is active
+    const isActive = fields['Active/Suspended'] === 'Active';
+    if (!isActive) {
+      return { success: false, error: 'User account is not active' };
+    }
+
+    // Generate new setup code
+    const setupCode = this.generateSetupCode();
+
+    // Clear password hash and set new setup code
+    await this.base('Users').update(record.id, {
+      'Password Hash': '',
+      'Setup Code': setupCode,
+    });
+
+    return { success: true, code: setupCode };
+  }
+
+  async setPasswordWithResetCode(email: string, password: string, setupCode: string): Promise<{ success: boolean; error?: string; user?: User }> {
+    // Find user by email
+    const records = await this.base('Users')
+      .select({
+        filterByFormula: `LOWER({Email}) = "${email.toLowerCase()}"`,
+        maxRecords: 1,
+      })
+      .firstPage();
+
+    if (records.length === 0) {
+      return { success: false, error: 'User not found' };
+    }
+
+    const record = records[0];
+    const fields = record.fields;
+
+    // Check if user is active
+    const isActive = fields['Active/Suspended'] === 'Active';
+    if (!isActive) {
+      return { success: false, error: 'User account is not active. Please contact your administrator.' };
+    }
+
+    // Validate setup code
+    const storedCode = fields['Setup Code'] as string;
+    if (!storedCode || storedCode.toUpperCase() !== setupCode.toUpperCase()) {
+      return { success: false, error: 'Invalid reset code. Please check the code and try again.' };
+    }
+
+    // Generate password hash
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    // Update Airtable record - set password and clear setup code
+    await this.base('Users').update(record.id, {
+      'Password Hash': passwordHash,
+      'Setup Code': '',
+    });
+
+    // Return user data
+    const companyLinks = fields['Company'] as string[] | undefined;
+    const companyId = companyLinks && companyLinks.length > 0 ? companyLinks[0] : null;
+
+    const user: User = {
+      id: record.id,
+      name: fields['Name'] as string,
+      email: fields['Email'] as string,
+      role: fields['Role'] as string,
+      companyId,
+      active: isActive ? 1 : 0,
+    };
+
+    return { success: true, user };
+  }
 }

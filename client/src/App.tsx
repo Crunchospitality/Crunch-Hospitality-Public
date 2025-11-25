@@ -11,6 +11,7 @@ import Summary from "@/pages/Summary";
 import Documents from "@/pages/Documents";
 import Login from "@/pages/Login";
 import SetPassword from "@/pages/SetPassword";
+import ForgotPassword from "@/pages/ForgotPassword";
 import AdminTools from "@/pages/AdminTools";
 import Profile from "@/pages/Profile";
 import BottomNav from "@/components/BottomNav";
@@ -41,6 +42,7 @@ function Router() {
       <Switch>
         <Route path="/login" component={Login} />
         <Route path="/set-password" component={SetPassword} />
+        <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/">
           {() => <ProtectedRoute component={Home} />}
         </Route>

@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { KeyRound, Loader2 } from "lucide-react";
+import { KeyRound, Loader2, ArrowLeft } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 
 export default function SetPassword() {
@@ -41,15 +41,31 @@ export default function SetPassword() {
     setIsLoading(true);
 
     try {
-      const response = await fetch('/api/auth/setup', {
+      // Try the setup endpoint first (for new users)
+      let response = await fetch('/api/auth/setup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password, setupCode }),
       });
 
+      // If setup fails with "Password already set", try the reset endpoint
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Setup failed');
+        if (error.error?.includes('already set') || error.error?.includes('already configured')) {
+          // Try the reset endpoint instead
+          response = await fetch('/api/auth/reset', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password, setupCode }),
+          });
+          
+          if (!response.ok) {
+            const resetError = await response.json();
+            throw new Error(resetError.error || 'Password reset failed');
+          }
+        } else {
+          throw new Error(error.error || 'Setup failed');
+        }
       }
 
       // Invalidate auth query to trigger re-fetch
@@ -74,21 +90,26 @@ export default function SetPassword() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-background to-muted">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-            <KeyRound className="w-8 h-8 text-primary" />
+    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-black">
+      <div className="mb-8 text-center">
+        <h1 className="text-4xl font-bold text-white mb-2">Crunch</h1>
+        <p className="text-[#9CA3AF]">Hospitality Sales Companion</p>
+      </div>
+
+      <Card className="w-full max-w-md bg-[#1a1a1a] border-[#2a2a2a]">
+        <CardHeader className="text-center pb-4">
+          <div className="mx-auto w-16 h-16 rounded-full bg-[#0EA5E9]/10 flex items-center justify-center mb-4">
+            <KeyRound className="w-8 h-8 text-[#0EA5E9]" />
           </div>
-          <CardTitle className="text-3xl">Set Your Password</CardTitle>
-          <CardDescription className="text-base mt-2">
-            Enter your setup code from your administrator
+          <CardTitle className="text-2xl text-white">Set Your Password</CardTitle>
+          <CardDescription className="text-[#9CA3AF] text-base mt-2">
+            Enter your setup or reset code from your administrator
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email" data-testid="label-email">Email</Label>
+              <Label htmlFor="email" className="text-[#E5E5E5]" data-testid="label-email">Email</Label>
               <Input
                 id="email"
                 type="email"
@@ -96,11 +117,12 @@ export default function SetPassword() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
                 data-testid="input-email"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="setupCode" data-testid="label-setup-code">Setup Code</Label>
+              <Label htmlFor="setupCode" className="text-[#E5E5E5]" data-testid="label-setup-code">Setup / Reset Code</Label>
               <Input
                 id="setupCode"
                 type="text"
@@ -110,15 +132,15 @@ export default function SetPassword() {
                 required
                 minLength={12}
                 maxLength={12}
-                className="font-mono text-base tracking-wide"
+                className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9] font-mono text-base tracking-wide"
                 data-testid="input-setup-code"
               />
-              <p className="text-xs text-muted-foreground">
-                Ask your administrator for a setup code
+              <p className="text-xs text-[#9CA3AF]">
+                Ask your administrator for a setup or reset code
               </p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password" data-testid="label-password">New Password</Label>
+              <Label htmlFor="password" className="text-[#E5E5E5]" data-testid="label-password">New Password</Label>
               <Input
                 id="password"
                 type="password"
@@ -127,11 +149,12 @@ export default function SetPassword() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={8}
+                className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
                 data-testid="input-password"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="confirm-password" data-testid="label-confirm-password">Confirm Password</Label>
+              <Label htmlFor="confirm-password" className="text-[#E5E5E5]" data-testid="label-confirm-password">Confirm Password</Label>
               <Input
                 id="confirm-password"
                 type="password"
@@ -140,12 +163,13 @@ export default function SetPassword() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
                 minLength={8}
+                className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
                 data-testid="input-confirm-password"
               />
             </div>
             <Button
               type="submit"
-              className="w-full"
+              className="w-full h-12 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold"
               disabled={isLoading}
               data-testid="button-setup"
             >
@@ -158,6 +182,18 @@ export default function SetPassword() {
                 "Set Password & Sign In"
               )}
             </Button>
+
+            <Link href="/login">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-12 border-[#2a2a2a] text-white hover:bg-white/10 mt-2"
+                data-testid="button-back-login"
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back to Login
+              </Button>
+            </Link>
           </form>
         </CardContent>
       </Card>

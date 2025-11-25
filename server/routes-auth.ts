@@ -168,4 +168,75 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
       res.status(500).json({ error: 'Failed to generate setup code' });
     }
   });
+
+  // Admin endpoint to reset password for a user (clears password and generates new setup code)
+  app.post("/api/admin/reset-password", async (req, res) => {
+    try {
+      if (!req.session.user || req.session.user.role !== 'Admin') {
+        return res.status(403).json({ error: 'Admin access required' });
+      }
+
+      const { email } = generateCodeSchema.parse(req.body);
+
+      const result = await auth.resetPasswordForUser(email);
+
+      if (!result.success) {
+        return res.status(400).json({ error: result.error });
+      }
+
+      res.json({ success: true, code: result.code });
+    } catch (error: any) {
+      if (error.issues) {
+        return res.status(400).json({ error: error.issues[0].message });
+      }
+      console.error('Reset password error:', error);
+      res.status(500).json({ error: 'Failed to reset password' });
+    }
+  });
+
+  // Password reset endpoint (for existing users who forgot their password)
+  app.post("/api/auth/reset", async (req, res) => {
+    try {
+      const { email, password, setupCode } = setupSchema.parse(req.body);
+
+      const result = await auth.setPasswordWithResetCode(email, password, setupCode);
+
+      if (!result.success) {
+        return res.status(400).json({ error: result.error });
+      }
+
+      // Auto-login after reset
+      req.session.user = {
+        userId: result.user!.id,
+        name: result.user!.name,
+        email: result.user!.email,
+        role: result.user!.role,
+        companyId: result.user!.companyId || undefined,
+      };
+
+      req.session.save((err) => {
+        if (err) {
+          console.error('Session save error:', err);
+          return res.status(500).json({ error: 'Password reset failed' });
+        }
+
+        res.json({
+          success: true,
+          user: {
+            id: result.user!.id,
+            name: result.user!.name,
+            email: result.user!.email,
+            role: result.user!.role,
+            companyId: result.user!.companyId,
+          },
+        });
+      });
+    } catch (error: any) {
+      if (error.issues) {
+        return res.status(400).json({ error: error.issues[0].message });
+      }
+      console.error('Reset error:', error);
+      res.status(500).json({ error: 'Password reset failed' });
+    }
+  });
 }
