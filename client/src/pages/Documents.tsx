@@ -146,19 +146,20 @@ export default function Documents() {
 
   return (
     <>
-      <div className="flex flex-col h-screen pb-16">
-        <header className="bg-card border-b border-border p-4 sticky top-0 z-10">
+      <div className="flex flex-col h-screen pb-16 bg-black">
+        <header className="bg-black p-4 sticky top-0 z-10">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h1 className="text-xl font-bold" data-testid="text-page-title">
-                Documents
+              <h1 className="text-xl font-bold text-white" data-testid="text-page-title">
+                Library
               </h1>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-[#9CA3AF]">
                 Company reference materials
               </p>
             </div>
             <Button
               size="icon"
+              className="bg-[#0EA5E9] hover:bg-[#0EA5E9]/90"
               onClick={() => setUploadDialogOpen(true)}
               data-testid="button-upload-doc"
             >
@@ -167,11 +168,11 @@ export default function Documents() {
           </div>
 
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280]" />
             <Input
               type="search"
               placeholder="Search documents..."
-              className="pl-9"
+              className="pl-10 h-12 bg-[#1a1a1a] border-[#2a2a2a] rounded-full text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               data-testid="input-search-documents"
@@ -185,18 +186,18 @@ export default function Documents() {
             onValueChange={setActiveTab}
             className="w-full"
           >
-            <div className="sticky top-0 bg-background z-10 border-b">
+            <div className="sticky top-0 bg-black z-10 border-b border-[#1a1a1a]">
               <TabsList className="w-full justify-start rounded-none h-12 bg-transparent px-4">
-                <TabsTrigger value="all" data-testid="tab-all">
+                <TabsTrigger value="all" className="text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none" data-testid="tab-all">
                   All
                 </TabsTrigger>
-                <TabsTrigger value="catalog" data-testid="tab-catalog">
+                <TabsTrigger value="catalog" className="text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none" data-testid="tab-catalog">
                   Catalogs
                 </TabsTrigger>
-                <TabsTrigger value="sales" data-testid="tab-sales">
+                <TabsTrigger value="sales" className="text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none" data-testid="tab-sales">
                   Sales
                 </TabsTrigger>
-                <TabsTrigger value="training" data-testid="tab-training">
+                <TabsTrigger value="training" className="text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none" data-testid="tab-training">
                   Training
                 </TabsTrigger>
               </TabsList>
@@ -206,27 +207,28 @@ export default function Documents() {
               {filteredDocuments.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {filteredDocuments.map((doc) => (
-                    <Card key={doc.id} className="p-4">
+                    <Card key={doc.id} className="p-4 bg-[#1a1a1a] border-[#2a2a2a] rounded-xl">
                       <div className="flex items-start justify-between gap-3 mb-3">
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-medium text-sm truncate" data-testid="text-document-title">
+                          <h3 className="font-medium text-sm text-white truncate" data-testid="text-document-title">
                             {doc.title}
                           </h3>
-                          <p className="text-xs text-muted-foreground mt-0.5">
+                          <p className="text-xs text-[#0EA5E9] mt-0.5">
                             {doc.category}
                           </p>
-                          <p className="text-xs text-muted-foreground mt-1">
+                          <p className="text-xs text-[#6B7280] mt-1">
                             Updated {formatDate(doc.uploadedAt)}
                           </p>
                         </div>
                         <Button
                           size="icon"
                           variant="ghost"
+                          className="hover:bg-red-500/10"
                           onClick={() => deleteMutation.mutate(doc.id)}
                           disabled={deleteMutation.isPending}
                           data-testid={`button-delete-${doc.id}`}
                         >
-                          <Trash2 className="h-4 w-4 text-destructive" />
+                          <Trash2 className="h-4 w-4 text-red-500" />
                         </Button>
                       </div>
                     </Card>

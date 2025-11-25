@@ -82,19 +82,19 @@ export default function Upload() {
   const canProceed = accountName.trim() !== "" && (foodMenu || cocktailMenu);
 
   return (
-    <div className="flex flex-col h-screen pb-16">
-      <header className="bg-card border-b border-border p-4 sticky top-0 z-10">
+    <div className="flex flex-col h-screen pb-16 bg-black">
+      <header className="bg-black p-4 sticky top-0 z-10">
         <div className="flex items-center gap-3 mb-4">
           <Link href="/">
-            <Button variant="ghost" size="icon" data-testid="button-back">
+            <Button variant="ghost" size="icon" className="text-white hover:bg-white/10" data-testid="button-back">
               <ChevronLeft className="h-5 w-5" />
             </Button>
           </Link>
           <div>
-            <h1 className="text-xl font-bold" data-testid="text-page-title">
+            <h1 className="text-xl font-bold text-white" data-testid="text-page-title">
               New Visit
             </h1>
-            <p className="text-sm text-muted-foreground">Upload Menus</p>
+            <p className="text-sm text-[#9CA3AF]">Upload Menus</p>
           </div>
         </div>
 
@@ -108,22 +108,23 @@ export default function Upload() {
       <main className="flex-1 overflow-auto">
         <div className="p-4 space-y-4">
           {step === 1 && (
-            <Card className="p-6 space-y-4">
+            <Card className="p-6 space-y-4 bg-[#1a1a1a] border-[#2a2a2a] rounded-xl">
               <div>
-                <label className="block mb-2 text-sm font-medium">
-                  Account Name <span className="text-destructive">*</span>
+                <label className="block mb-2 text-sm font-medium text-white">
+                  Account Name <span className="text-[#F59E0B]">*</span>
                 </label>
                 <Input
                   type="text"
                   placeholder="Enter account name"
                   value={accountName}
                   onChange={(e) => setAccountName(e.target.value)}
+                  className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
                   data-testid="input-account-name"
                 />
               </div>
 
               <div>
-                <label className="block mb-2 text-sm font-medium text-muted-foreground">
+                <label className="block mb-2 text-sm font-medium text-[#9CA3AF]">
                   Website <span className="text-xs">(Optional)</span>
                 </label>
                 <Input
@@ -131,12 +132,13 @@ export default function Upload() {
                   placeholder="https://example.com"
                   value={website}
                   onChange={(e) => setWebsite(e.target.value)}
+                  className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
                   data-testid="input-website"
                 />
               </div>
 
               <div>
-                <label className="block mb-2 text-sm font-medium text-muted-foreground">
+                <label className="block mb-2 text-sm font-medium text-[#9CA3AF]">
                   Instagram <span className="text-xs">(Optional)</span>
                 </label>
                 <Input
@@ -144,12 +146,13 @@ export default function Upload() {
                   placeholder="@username or URL"
                   value={instagram}
                   onChange={(e) => setInstagram(e.target.value)}
+                  className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
                   data-testid="input-instagram"
                 />
               </div>
 
               <div>
-                <label className="block mb-2 text-sm font-medium text-muted-foreground">
+                <label className="block mb-2 text-sm font-medium text-[#9CA3AF]">
                   Facebook <span className="text-xs">(Optional)</span>
                 </label>
                 <Input
@@ -157,12 +160,13 @@ export default function Upload() {
                   placeholder="Page name or URL"
                   value={facebook}
                   onChange={(e) => setFacebook(e.target.value)}
+                  className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
                   data-testid="input-facebook"
                 />
               </div>
 
               <div>
-                <label className="block mb-2 text-sm font-medium text-muted-foreground">
+                <label className="block mb-2 text-sm font-medium text-[#9CA3AF]">
                   Zone <span className="text-xs">(Optional)</span>
                 </label>
                 <Input
@@ -170,12 +174,13 @@ export default function Upload() {
                   placeholder="e.g., South FL, Central FL"
                   value={zone}
                   onChange={(e) => setZone(e.target.value)}
+                  className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
                   data-testid="input-zone"
                 />
               </div>
 
               <Button
-                className="w-full"
+                className="w-full h-12 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold"
                 disabled={!accountName.trim()}
                 onClick={() => setStep(2)}
                 data-testid="button-continue-step1"
@@ -227,37 +232,37 @@ export default function Upload() {
           )}
 
           {step === 3 && (
-            <Card className="p-6">
+            <Card className="p-6 bg-[#1a1a1a] border-[#2a2a2a] rounded-xl">
               <div className="text-center mb-6">
-                <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                  <Sparkles className="h-8 w-8 text-primary" />
+                <div className="h-16 w-16 rounded-full bg-[#0EA5E9]/10 flex items-center justify-center mx-auto mb-4">
+                  <Sparkles className="h-8 w-8 text-[#0EA5E9]" />
                 </div>
-                <h2 className="text-lg font-semibold mb-2">Ready to Generate</h2>
-                <p className="text-sm text-muted-foreground">
+                <h2 className="text-lg font-semibold text-white mb-2">Ready to Generate</h2>
+                <p className="text-sm text-[#9CA3AF]">
                   We'll analyze the uploaded menus against your spirit catalog to
                   create personalized pitch recommendations
                 </p>
               </div>
 
-              <div className="bg-muted rounded-md p-4 mb-6 space-y-2 text-sm">
+              <div className="bg-[#0a0a0a] rounded-xl p-4 mb-6 space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Account:</span>
-                  <span className="font-medium" data-testid="text-review-account">
+                  <span className="text-[#9CA3AF]">Account:</span>
+                  <span className="font-medium text-white" data-testid="text-review-account">
                     {accountName}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Food Menu:</span>
-                  <span className="font-medium">{foodMenu ? "✓" : "—"}</span>
+                  <span className="text-[#9CA3AF]">Food Menu:</span>
+                  <span className="font-medium text-[#22C55E]">{foodMenu ? "Uploaded" : "—"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Cocktail Menu:</span>
-                  <span className="font-medium">{cocktailMenu ? "✓" : "—"}</span>
+                  <span className="text-[#9CA3AF]">Cocktail Menu:</span>
+                  <span className="font-medium text-[#22C55E]">{cocktailMenu ? "Uploaded" : "—"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Additional Docs:</span>
-                  <span className="font-medium">
-                    {additionalDocs ? "✓" : "—"}
+                  <span className="text-[#9CA3AF]">Additional Docs:</span>
+                  <span className="font-medium text-[#22C55E]">
+                    {additionalDocs ? "Uploaded" : "—"}
                   </span>
                 </div>
               </div>
@@ -265,7 +270,7 @@ export default function Upload() {
               <div className="flex gap-3">
                 <Button
                   variant="outline"
-                  className="flex-1"
+                  className="flex-1 h-12 border-[#2a2a2a] text-white hover:bg-white/10"
                   onClick={() => setStep(2)}
                   disabled={analyzeMutation.isPending}
                   data-testid="button-back-step3"
@@ -273,7 +278,7 @@ export default function Upload() {
                   Back
                 </Button>
                 <Button
-                  className="flex-1"
+                  className="flex-1 h-12 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold"
                   onClick={handleGenerate}
                   disabled={analyzeMutation.isPending}
                   data-testid="button-generate-summary"
