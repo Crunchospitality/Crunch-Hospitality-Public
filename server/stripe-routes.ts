@@ -134,7 +134,7 @@ router.get('/checkout', async (req: Request, res: Response) => {
   try {
     const { companyId, mode = 'base', plan = 'monthly', quantity = '1' } = req.query as {
       companyId?: string;
-      mode?: 'base' | 'credits';
+      mode?: 'base' | 'credits' | 'seat';
       plan?: 'monthly' | 'annual';
       quantity?: string;
     };
@@ -168,7 +168,7 @@ router.get('/checkout', async (req: Request, res: Response) => {
       });
 
       return res.redirect(session.url!);
-    } else {
+    } else if (mode === 'credits') {
       const record = await getBillingRecord(companyId);
       const stripeCustomerId = record.fields['Stripe Customer ID'] as string | undefined;
 
@@ -194,6 +194,35 @@ router.get('/checkout', async (req: Request, res: Response) => {
       });
 
       return res.redirect(session.url!);
+    } else if (mode === 'seat') {
+      const record = await getBillingRecord(companyId);
+      const stripeCustomerId = record.fields['Stripe Customer ID'] as string | undefined;
+
+      if (!stripeCustomerId) {
+        return res.status(400).send('No active subscription found. Please subscribe first.');
+      }
+
+      const priceId = process.env.STRIPE_PRICE_ADDITIONAL_SEAT;
+      if (!priceId) {
+        return res.status(500).send('Seat price not configured');
+      }
+
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        customer: stripeCustomerId,
+        line_items: [{ price: priceId, quantity: parseInt(quantity) || 1 }],
+        success_url: `${process.env.FRONTEND_SUCCESS_URL || 'https://www.crunchospitality.com/dashboard'}?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: process.env.FRONTEND_CANCEL_URL || 'https://www.crunchospitality.com/billing',
+        metadata: {
+          airtable_company_id: companyId,
+          type: 'additional_seat',
+          seats_purchased: quantity,
+        },
+      });
+
+      return res.redirect(session.url!);
+    } else {
+      return res.status(400).send('Invalid mode. Use: base, credits, or seat');
     }
   } catch (err: any) {
     console.error('Error in checkout redirect', err);
