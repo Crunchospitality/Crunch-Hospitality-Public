@@ -552,11 +552,16 @@ export class AirtableStorage implements IStorage {
     // Check if document is secret (checkbox field)
     const isSecret = record.fields['Secret?'] === true ? 1 : 0;
 
+    // Use Filename as the document title (display name)
+    // Fall back to Title field if Filename is empty
+    const filename = record.fields['Filename'] || '';
+    const title = filename || record.fields['Title'] || 'Untitled Document';
+
     return {
       id: record.id,
-      title: record.fields['Title'] || '',
-      category: record.fields['Type'] || '', // Airtable uses "Type" field
-      filename: record.fields['Filename'] || '',
+      title: title,
+      category: record.fields['Type'] || '', // Airtable uses "Type" field for category
+      filename: filename,
       companyId: companyId,
       uploadedAt: uploadedAt,
       isSecret: isSecret,
