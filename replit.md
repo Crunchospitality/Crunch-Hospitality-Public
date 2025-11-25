@@ -234,6 +234,37 @@ Preferred communication style: Simple, everyday language.
 - FormData normalization for browser compatibility
 - Location switcher UI with proper state management
 
+**Stripe Billing Integration (November 25, 2025):**
+- Integrated Stripe for subscription billing and credit pack purchases
+- **Backend Files:**
+  - `server/stripe-client.ts` - Stripe client using Replit connector for secure credential management
+  - `server/stripe-routes.ts` - Checkout session creation, billing portal, billing status endpoints
+  - `server/stripe-webhook.ts` - Webhook handler for subscription lifecycle events
+  - `server/airtable-billing.ts` - Syncs billing status to Airtable "Billing & Licenses" table
+  - `server/middleware/auth.ts` - Updated to allow public access to `/api/stripe/*` routes
+- **Endpoints (all under /api/stripe/):**
+  - `POST /create-checkout-session` - Creates Stripe checkout for subscriptions or credit packs
+  - `POST /create-portal-session` - Creates Stripe customer portal for subscription management
+  - `GET /billing-status` - Returns billing status from Airtable
+  - `POST /webhook` - Handles Stripe webhook events
+- **Environment Variables Required:**
+  - `STRIPE_PRICE_STANDARD_MONTHLY` - Price ID for monthly subscription
+  - `STRIPE_PRICE_STANDARD_ANNUAL` - Price ID for annual subscription
+  - `STRIPE_PRICE_CREDIT_PACK_1000` - Price ID for 1000 credit pack
+  - `STRIPE_WEBHOOK_SECRET` - Webhook signing secret
+  - `FRONTEND_SUCCESS_URL` - Redirect after successful checkout (www.crunchospitality.com/dashboard)
+  - `FRONTEND_CANCEL_URL` - Redirect after cancelled checkout (www.crunchospitality.com/billing)
+- **Airtable "Billing & Licenses" Table Fields:**
+  - Stripe Customer ID, Billing Status, Plan, Billing Interval
+  - License Start, License End, Seats Allowed, Credits Remaining, Active?
+- **Domain Structure:**
+  - www.crunchospitality.com - Softr admin dashboard (calls Stripe endpoints)
+  - app.crunchospitality.com - This Replit app (mobile field tool)
+- **Setup Notes:**
+  - Stripe currently in test/sandbox mode
+  - Price IDs must be created in Stripe Dashboard (Products → Create product)
+  - Webhook URL: https://[replit-domain]/api/stripe/webhook
+
 **Earlier Fixes:**
 - Fixed company document text extraction
 - AI prompts strictly use company products from catalogs
