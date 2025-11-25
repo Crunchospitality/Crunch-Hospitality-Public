@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Search, Plus, FileText, TrendingUp, LogOut, Eye, Calendar as CalendarIcon, Bell, MessageSquare, ChevronRight } from "lucide-react";
+import { Search, Plus, FileText, TrendingUp, Eye, Calendar as CalendarIcon, Bell, MessageSquare, ChevronRight } from "lucide-react";
 import AccountCard from "@/components/AccountCard";
 import EmptyState from "@/components/EmptyState";
 import { Link, useLocation } from "wouter";
@@ -10,21 +10,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import type { Account, Visit } from "@shared/schema";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { format } from "date-fns";
 
 export default function Home() {

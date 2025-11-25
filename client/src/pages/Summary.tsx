@@ -225,11 +225,11 @@ export default function Summary({ visitId }: SummaryProps) {
 
   if (isError && visitId) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen pb-16 px-4">
-        <p className="text-destructive mb-2">Failed to load visit</p>
-        <p className="text-sm text-muted-foreground mb-4">Please try again later</p>
+      <div className="flex flex-col items-center justify-center h-screen pb-16 px-4 bg-black">
+        <p className="text-red-500 mb-2">Failed to load visit</p>
+        <p className="text-sm text-[#9CA3AF] mb-4">Please try again later</p>
         <Link href="/">
-          <Button variant="outline">Back to Home</Button>
+          <Button variant="outline" className="border-[#2a2a2a] text-white hover:bg-white/10">Back to Home</Button>
         </Link>
       </div>
     );
@@ -238,8 +238,8 @@ export default function Summary({ visitId }: SummaryProps) {
   // Show loading state while fetching
   if (isFetchingVisit && visitId) {
     return (
-      <div className="flex items-center justify-center h-screen pb-16">
-        <p className="text-muted-foreground">Loading analysis...</p>
+      <div className="flex items-center justify-center h-screen pb-16 bg-black">
+        <p className="text-[#9CA3AF]">Loading analysis...</p>
       </div>
     );
   }
@@ -252,19 +252,19 @@ export default function Summary({ visitId }: SummaryProps) {
   // Show legacy message only if no data at all is available
   if (visitId && visitData && !hasAnyData) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen pb-16 px-4">
-        <FileText className="h-12 w-12 text-muted-foreground/50 mb-4" />
-        <h2 className="text-lg font-semibold mb-2">Visit Record Found</h2>
-        <p className="text-sm text-muted-foreground mb-2 text-center">
+      <div className="flex flex-col items-center justify-center h-screen pb-16 px-4 bg-black">
+        <FileText className="h-12 w-12 text-[#6B7280] mb-4" />
+        <h2 className="text-lg font-semibold text-white mb-2">Visit Record Found</h2>
+        <p className="text-sm text-[#9CA3AF] mb-2 text-center">
           {visitData.visit.accountName}
         </p>
-        <div className="bg-muted/50 rounded-md p-4 mb-4 max-w-sm">
-          <p className="text-sm text-muted-foreground text-center">
+        <div className="bg-[#1a1a1a] rounded-xl p-4 mb-4 max-w-sm">
+          <p className="text-sm text-[#9CA3AF] text-center">
             This visit was created before the BARSCAN V2 system. Analysis data is not available for legacy visits.
           </p>
         </div>
         <Link href="/">
-          <Button data-testid="button-back-home">Back to Home</Button>
+          <Button className="bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white" data-testid="button-back-home">Back to Home</Button>
         </Link>
       </div>
     );
@@ -273,33 +273,33 @@ export default function Summary({ visitId }: SummaryProps) {
   // Show loading for new visits from sessionStorage or if no analysis is loaded yet
   if (!visitData || !analysis) {
     return (
-      <div className="flex items-center justify-center h-screen pb-16">
-        <p className="text-muted-foreground">Loading analysis...</p>
+      <div className="flex items-center justify-center h-screen pb-16 bg-black">
+        <p className="text-[#9CA3AF]">Loading analysis...</p>
       </div>
     );
   }
 
   const getProfitabilityColor = (tag: string) => {
-    if (tag.includes("On-target")) return "bg-green-500/10 text-green-700 dark:text-green-400";
-    if (tag.includes("High-cost")) return "bg-red-500/10 text-red-700 dark:text-red-400";
-    return "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400";
+    if (tag.includes("On-target")) return "bg-[#22C55E]/10 text-[#22C55E]";
+    if (tag.includes("High-cost")) return "bg-red-500/10 text-red-400";
+    return "bg-[#F59E0B]/10 text-[#F59E0B]";
   };
 
   return (
-    <div className="flex flex-col h-screen pb-16">
-      <header className="bg-card border-b border-border p-4 sticky top-0 z-10">
+    <div className="flex flex-col h-screen pb-16 bg-black">
+      <header className="bg-black p-4 sticky top-0 z-10">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
-            <Link href="/upload">
-              <Button variant="ghost" size="icon" data-testid="button-back">
+            <Link href="/">
+              <Button variant="ghost" size="icon" className="text-white hover:bg-white/10" data-testid="button-back">
                 <ChevronLeft className="h-5 w-5" />
               </Button>
             </Link>
             <div>
-              <h1 className="text-xl font-bold" data-testid="text-page-title">
+              <h1 className="text-xl font-bold text-white" data-testid="text-page-title">
                 Sales Battle Plan
               </h1>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-[#9CA3AF]">
                 {analysis.metadata.accountName} • {analysis.metadata.country}
               </p>
             </div>
@@ -308,6 +308,7 @@ export default function Summary({ visitId }: SummaryProps) {
             <Button
               variant="outline"
               size="icon"
+              className="border-[#2a2a2a] text-white hover:bg-white/10"
               onClick={handleShare}
               data-testid="button-share"
             >
@@ -316,6 +317,7 @@ export default function Summary({ visitId }: SummaryProps) {
             <Button
               variant="outline"
               size="icon"
+              className="border-[#2a2a2a] text-white hover:bg-white/10"
               onClick={handleDownload}
               data-testid="button-download"
             >
@@ -327,32 +329,32 @@ export default function Summary({ visitId }: SummaryProps) {
 
       <main className="flex-1 overflow-auto">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <div className="sticky top-0 bg-background z-10 border-b">
+          <div className="sticky top-0 bg-black z-10 border-b border-[#1a1a1a]">
             <TabsList className="w-full justify-start rounded-none h-12 bg-transparent px-4">
               <TabsTrigger
                 value="overview"
-                className="flex-1"
+                className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
                 data-testid="tab-overview"
               >
                 Overview
               </TabsTrigger>
               <TabsTrigger
                 value="tactics"
-                className="flex-1"
+                className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
                 data-testid="tab-tactics"
               >
                 Tactics
               </TabsTrigger>
               <TabsTrigger
                 value="analysis"
-                className="flex-1"
+                className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
                 data-testid="tab-analysis"
               >
                 Analysis
               </TabsTrigger>
               <TabsTrigger
                 value="prep"
-                className="flex-1"
+                className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
                 data-testid="tab-prep"
               >
                 Prep
@@ -360,11 +362,11 @@ export default function Summary({ visitId }: SummaryProps) {
               {analysis.brandSpecials && analysis.brandSpecials.brands.length > 0 && (
                 <TabsTrigger
                   value="brands"
-                  className="flex-1"
+                  className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
                   data-testid="tab-brands"
                 >
                   <Gift className="h-4 w-4 mr-1" />
-                  Brand Specials
+                  Brands
                 </TabsTrigger>
               )}
             </TabsList>
@@ -373,41 +375,41 @@ export default function Summary({ visitId }: SummaryProps) {
           {/* OVERVIEW TAB */}
           <TabsContent value="overview" className="p-4 mt-0 space-y-4">
             {/* Account Snapshot */}
-            <Card data-testid="card-account-snapshot">
+            <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-account-snapshot">
               <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Target className="h-5 w-5" />
+                <CardTitle className="text-lg flex items-center gap-2 text-white">
+                  <Target className="h-5 w-5 text-[#0EA5E9]" />
                   Account Snapshot
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+                <p className="text-sm text-[#9CA3AF] leading-relaxed mb-4">
                   {analysis.accountSnapshot}
                 </p>
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
-                    <p className="font-medium text-foreground">Venue Type</p>
-                    <p className="text-muted-foreground">{analysis.aboutAccount.venueType}</p>
+                    <p className="font-medium text-white">Venue Type</p>
+                    <p className="text-[#9CA3AF]">{analysis.aboutAccount.venueType}</p>
                   </div>
                   <div>
-                    <p className="font-medium text-foreground">Price Tier</p>
-                    <p className="text-muted-foreground">{analysis.aboutAccount.priceTier}</p>
+                    <p className="font-medium text-white">Price Tier</p>
+                    <p className="text-[#9CA3AF]">{analysis.aboutAccount.priceTier}</p>
                   </div>
                   <div>
-                    <p className="font-medium text-foreground">Clientele</p>
-                    <p className="text-muted-foreground">{analysis.aboutAccount.clienteleType}</p>
+                    <p className="font-medium text-white">Clientele</p>
+                    <p className="text-[#9CA3AF]">{analysis.aboutAccount.clienteleType}</p>
                   </div>
                   <div>
-                    <p className="font-medium text-foreground">Demographic</p>
-                    <p className="text-muted-foreground">{analysis.aboutAccount.demographic}</p>
+                    <p className="font-medium text-white">Demographic</p>
+                    <p className="text-[#9CA3AF]">{analysis.aboutAccount.demographic}</p>
                   </div>
                   <div>
-                    <p className="font-medium text-foreground">Seating</p>
-                    <p className="text-muted-foreground">{analysis.aboutAccount.seatingCapacity}</p>
+                    <p className="font-medium text-white">Seating</p>
+                    <p className="text-[#9CA3AF]">{analysis.aboutAccount.seatingCapacity}</p>
                   </div>
                   <div>
-                    <p className="font-medium text-foreground">Atmosphere</p>
-                    <p className="text-muted-foreground">{analysis.aboutAccount.atmosphere}</p>
+                    <p className="font-medium text-white">Atmosphere</p>
+                    <p className="text-[#9CA3AF]">{analysis.aboutAccount.atmosphere}</p>
                   </div>
                 </div>
               </CardContent>
@@ -415,36 +417,36 @@ export default function Summary({ visitId }: SummaryProps) {
 
             {/* Menu Style & Reviews */}
             <div className="grid gap-4 md:grid-cols-2">
-              <Card data-testid="card-menu-style">
+              <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-menu-style">
                 <CardHeader>
-                  <CardTitle className="text-base">Menu Style</CardTitle>
+                  <CardTitle className="text-base text-white">Menu Style</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  <Badge variant="secondary" className="text-xs">
+                  <Badge className="bg-[#0EA5E9]/20 text-[#0EA5E9] text-xs border-0">
                     {analysis.menuStyle.classification}
                   </Badge>
-                  <p className="text-sm text-muted-foreground">{analysis.menuStyle.justification}</p>
+                  <p className="text-sm text-[#9CA3AF]">{analysis.menuStyle.justification}</p>
                 </CardContent>
               </Card>
 
-              <Card data-testid="card-reviews">
+              <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-reviews">
                 <CardHeader>
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Users className="h-4 w-4" />
+                  <CardTitle className="text-base flex items-center gap-2 text-white">
+                    <Users className="h-4 w-4 text-[#F59E0B]" />
                     Guest Feedback
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 text-xs">
                   {analysis.reviewsAndFeedback.guestPraise && (
                     <div>
-                      <p className="font-medium text-foreground">Praise:</p>
-                      <p className="text-muted-foreground">{analysis.reviewsAndFeedback.guestPraise}</p>
+                      <p className="font-medium text-white">Praise:</p>
+                      <p className="text-[#9CA3AF]">{analysis.reviewsAndFeedback.guestPraise}</p>
                     </div>
                   )}
                   {analysis.reviewsAndFeedback.relevantComplaints && (
                     <div>
-                      <p className="font-medium text-foreground">Concerns:</p>
-                      <p className="text-muted-foreground">{analysis.reviewsAndFeedback.relevantComplaints}</p>
+                      <p className="font-medium text-white">Concerns:</p>
+                      <p className="text-[#9CA3AF]">{analysis.reviewsAndFeedback.relevantComplaints}</p>
                     </div>
                   )}
                 </CardContent>
@@ -452,48 +454,48 @@ export default function Summary({ visitId }: SummaryProps) {
             </div>
 
             {/* Current Beverage Analysis */}
-            <Card data-testid="card-beverage-analysis">
+            <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-beverage-analysis">
               <CardHeader>
-                <CardTitle className="text-lg">Current Beverage Program</CardTitle>
+                <CardTitle className="text-lg text-white">Current Beverage Program</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
                 <div>
-                  <h4 className="font-medium mb-1">Categories</h4>
-                  <p className="text-muted-foreground">{analysis.currentBeverageAnalysis.categories}</p>
+                  <h4 className="font-medium mb-1 text-white">Categories</h4>
+                  <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.categories}</p>
                 </div>
                 <div>
-                  <h4 className="font-medium mb-1">Cocktail Style</h4>
-                  <p className="text-muted-foreground">{analysis.currentBeverageAnalysis.cocktailStyle}</p>
+                  <h4 className="font-medium mb-1 text-white">Cocktail Style</h4>
+                  <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.cocktailStyle}</p>
                 </div>
                 <div>
-                  <h4 className="font-medium mb-1">Pricing</h4>
-                  <p className="text-muted-foreground">{analysis.currentBeverageAnalysis.averagePricing}</p>
+                  <h4 className="font-medium mb-1 text-white">Pricing</h4>
+                  <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.averagePricing}</p>
                 </div>
-                <div className="pt-2 border-t">
-                  <h4 className="font-medium mb-1 flex items-center gap-2">
-                    <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                <div className="pt-2 border-t border-[#2a2a2a]">
+                  <h4 className="font-medium mb-1 flex items-center gap-2 text-white">
+                    <AlertTriangle className="h-4 w-4 text-[#F59E0B]" />
                     Gaps & Opportunities
                   </h4>
-                  <p className="text-muted-foreground">{analysis.currentBeverageAnalysis.gaps}</p>
+                  <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.gaps}</p>
                 </div>
               </CardContent>
             </Card>
 
             {/* Opportunity Map */}
-            <Card data-testid="card-opportunity-map">
+            <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-opportunity-map">
               <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Lightbulb className="h-5 w-5" />
+                <CardTitle className="text-lg flex items-center gap-2 text-white">
+                  <Lightbulb className="h-5 w-5 text-[#F59E0B]" />
                   Opportunity Map
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 {analysis.opportunityMap.map((opp, idx) => (
-                  <div key={idx} className="border-l-2 border-primary pl-3 py-2" data-testid={`opportunity-${idx}`}>
-                    <h4 className="font-medium text-sm">{opp.cocktailName}</h4>
-                    <div className="mt-1 text-xs text-muted-foreground space-y-1">
-                      <p><span className="font-medium">Currently:</span> {opp.currentSpirit}</p>
-                      <p><span className="font-medium">Suggested:</span> {opp.suggestedProduct}</p>
+                  <div key={idx} className="border-l-2 border-[#0EA5E9] pl-3 py-2" data-testid={`opportunity-${idx}`}>
+                    <h4 className="font-medium text-sm text-white">{opp.cocktailName}</h4>
+                    <div className="mt-1 text-xs text-[#9CA3AF] space-y-1">
+                      <p><span className="font-medium text-white">Currently:</span> {opp.currentSpirit}</p>
+                      <p><span className="font-medium text-white">Suggested:</span> {opp.suggestedProduct}</p>
                       <p className="italic">{opp.rationale}</p>
                     </div>
                   </div>
@@ -502,23 +504,23 @@ export default function Summary({ visitId }: SummaryProps) {
             </Card>
 
             {/* Recommended Products */}
-            <Card data-testid="card-recommended-products">
+            <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-recommended-products">
               <CardHeader>
-                <CardTitle className="text-lg">Priority Product Focus</CardTitle>
+                <CardTitle className="text-lg text-white">Priority Product Focus</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 {analysis.recommendedProducts.map((product, idx) => (
-                  <div key={idx} className="bg-muted/30 rounded-lg p-3" data-testid={`product-${idx}`}>
+                  <div key={idx} className="bg-[#0a0a0a] rounded-lg p-3" data-testid={`product-${idx}`}>
                     <div className="flex items-start justify-between gap-2 mb-2">
-                      <h4 className="font-semibold text-sm">{product.skuName}</h4>
-                      <Badge variant="secondary" className="text-xs">
+                      <h4 className="font-semibold text-sm text-white">{product.skuName}</h4>
+                      <Badge className="bg-[#0EA5E9]/20 text-[#0EA5E9] text-xs border-0">
                         #{idx + 1}
                       </Badge>
                     </div>
-                    <p className="text-xs text-muted-foreground mb-2">{product.description}</p>
-                    <div className="space-y-1 text-xs">
-                      <p><span className="font-medium">Use Case:</span> {product.bestUseCase}</p>
-                      <p><span className="font-medium">Talking Point:</span> {product.talkingAngle}</p>
+                    <p className="text-xs text-[#9CA3AF] mb-2">{product.description}</p>
+                    <div className="space-y-1 text-xs text-[#9CA3AF]">
+                      <p><span className="font-medium text-white">Use Case:</span> {product.bestUseCase}</p>
+                      <p><span className="font-medium text-white">Talking Point:</span> {product.talkingAngle}</p>
                     </div>
                   </div>
                 ))}
