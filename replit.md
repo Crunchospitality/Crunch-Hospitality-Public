@@ -152,7 +152,31 @@ Preferred communication style: Simple, everyday language.
 - Spanish mode generates all AI responses in Spanish
 - Analysis uses location-specific company documents only
 
-## Recent Changes (November 21, 2025)
+## Recent Changes
+
+**Brand Specials Integration (November 25, 2025):**
+- Integrated Airtable "Brands" table to display brand promotions in sales reports
+- **Brand Type & Schema:**
+  - Brand type added to `shared/schema.ts` with fields: name, active, category, zone (multi-select), companies (linked), users, reports, website, Instagram, brand training docs (attachments), zone promotions (attachments)
+  - Brands are company-exclusive and zone-specific
+- **Backend Implementation:**
+  - `getBrandsByCompany(companyId)` method in storage layer queries Airtable for active brands linked to company
+  - `extractTextFromAttachmentURL()` helper downloads and extracts text from Airtable attachment URLs
+  - Visit analysis endpoint fetches company brands and extracts text from training docs and zone promotions
+  - Brand information incorporated into AI pitch generation via updated prompt
+  - `brandSpecials` section added to BARSCAN analysis JSON with full brand metadata and attachment URLs
+- **Frontend Display:**
+  - New "Brand Specials" tab in Summary page (conditionally shown if brands exist)
+  - Displays each brand with: category badge, zone tags, website/Instagram links, clickable zone promotion attachments, clickable training document attachments
+  - All attachments link directly to Airtable URLs for download/viewing
+- **Tenant Isolation:**
+  - All brand queries filtered by companyId from user session
+  - Cross-tenant brand access prevented
+- **Zone Filtering:**
+  - Currently shows all company brands (sales rep reviews zone badges to identify relevant promotions)
+  - Future enhancement: Filter by account zone when zone field added to Accounts table
+
+**Earlier Changes (November 21, 2025)
 
 **BARSCAN V2 Implementation - Comprehensive Sales Intelligence Platform:**
 - Completely overhauled AI analysis to follow comprehensive BARSCAN V2 methodology
