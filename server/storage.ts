@@ -126,7 +126,8 @@ export class MemStorage implements IStorage {
   async createCompanyDocument(insertDoc: InsertCompanyDocument): Promise<CompanyDocument> {
     const id = randomUUID();
     const doc: CompanyDocument = { 
-      ...insertDoc, 
+      ...insertDoc,
+      companyId: insertDoc.companyId ?? null,
       id, 
       uploadedAt: new Date()
     };
