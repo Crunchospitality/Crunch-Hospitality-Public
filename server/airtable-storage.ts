@@ -1386,6 +1386,7 @@ export class AirtableStorage implements IStorage {
       meetingNotes: reportData.meetingNotes || record.fields['Meeting Notes'] || null,
       actionReport: reportData.actionReport || null,
       createdAt: record.fields['Created At'] ? new Date(record.fields['Created At']) : new Date(),
+      updatedAt: record.fields['Last Modified Time'] ? new Date(record.fields['Last Modified Time']) : null,
     };
   }
 

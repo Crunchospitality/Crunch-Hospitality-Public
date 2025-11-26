@@ -52,6 +52,7 @@ export const visits = pgTable("visits", {
   meetingNotes: text("meeting_notes"), // Sales rep's notes from the meeting
   actionReport: text("action_report"), // AI-generated action report JSON
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at"), // Airtable "Last Modified Time" field
 });
 
 // Action Items - to-do items generated from action reports

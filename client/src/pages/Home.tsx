@@ -332,11 +332,16 @@ export default function Home() {
                                 </Badge>
                               )}
                             </div>
-                            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                              <CalendarIcon className="h-3 w-3" />
-                              <span>
-                                {visit.createdAt ? format(new Date(visit.createdAt), "MMM d, yyyy") : "N/A"}
+                            <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
+                              <span className="flex items-center gap-1">
+                                <CalendarIcon className="h-3 w-3" />
+                                Created {visit.createdAt ? format(new Date(visit.createdAt), "MMM d, yyyy") : "N/A"}
                               </span>
+                              {visit.updatedAt && (
+                                <span className="flex items-center gap-1 text-[#6B7280]">
+                                  Updated {format(new Date(visit.updatedAt), "MMM d, yyyy")}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
