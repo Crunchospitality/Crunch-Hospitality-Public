@@ -198,3 +198,102 @@ export type TrainingData = {
   documentUrl: string | null; // URL to the document attachment
   content: string | null; // Extracted text content from the document
 };
+
+// =============================================================================
+// NEW SCHEMA: Preferred Brand Mode & Priority System
+// =============================================================================
+
+// Priority score enum for Advanced mode
+export const PriorityLevel = {
+  LOW: 'Low',
+  MEDIUM: 'Medium',
+  HIGH: 'High',
+  DISTRIBUTOR_PRIORITY_PUSH: 'Distributor Priority Push',
+} as const;
+
+export const PriorityScore = {
+  [PriorityLevel.LOW]: 1,
+  [PriorityLevel.MEDIUM]: 2,
+  [PriorityLevel.HIGH]: 3,
+  [PriorityLevel.DISTRIBUTOR_PRIORITY_PUSH]: 4,
+} as const;
+
+// Preferred Brand Mode enum for Companies
+export const PreferredBrandMode = {
+  SIMPLE: 'Simple',
+  ADVANCED: 'Advanced',
+} as const;
+
+// Company type - sourced from Airtable Companies table
+export type Company = {
+  id: string;
+  name: string;
+  preferredBrandMode: 'Simple' | 'Advanced'; // Which mode the company uses
+  preferredBrandsSimple: string[]; // Linked Brand record IDs for Simple mode
+  preferredBrandsSimpleNames: string[]; // Resolved brand names for display
+  active: boolean;
+  country: string | null;
+};
+
+// Preferred Brand Settings type - for Advanced mode priority configuration
+export type PreferredBrandSetting = {
+  id: string;
+  companyId: string; // Link to Companies table
+  brandId: string; // Link to Brands table
+  brandName: string | null; // Resolved brand name for display
+  priority: 'Low' | 'Medium' | 'High' | 'Distributor Priority Push';
+  priorityScore: number; // Computed from priority: Low=1, Medium=2, High=3, DPP=4
+  seasonOrProgram: string | null; // Optional: seasonal or program identifier
+  startDate: Date | null; // Optional: when this priority starts
+  endDate: Date | null; // Optional: when this priority ends
+  active: boolean;
+};
+
+// Incentive Visibility Mode enum - multi-select in Airtable
+export const IncentiveVisibilityMode = {
+  SHOW_IN_PRE_MEETING: 'Show in Pre-Meeting',
+  SHOW_IN_MEETING_MODE: 'Show in Meeting Mode',
+  SHOW_IN_POST_MEETING: 'Show in Post-Meeting',
+  HIGHLIGHT_IN_RECOMMENDATIONS: 'Highlight in Recommendations',
+} as const;
+
+// Incentive type - sourced from Airtable Incentives table
+export type Incentive = {
+  id: string;
+  name: string;
+  description: string | null;
+  brandId: string | null; // Link to Brands table (optional)
+  brandName: string | null; // Resolved brand name for display
+  companyId: string; // Link to Companies table
+  startDate: Date | null;
+  endDate: Date | null;
+  active: boolean;
+  visibilityMode: string[]; // Multi-select: Pre-Meeting, Meeting Mode, Post-Meeting, Recommendations
+  requiredPriorityBoost: boolean; // If true, adds +1 to brand priority score
+  territories: string[]; // Multi-select: territory/zone filtering
+  eligibleReps: string[]; // Linked User record IDs (optional filtering)
+  documentIds: string[]; // Linked Brand Document record IDs
+};
+
+// Brand Priority - computed result for a specific context
+export type BrandPriority = {
+  brandId: string;
+  brandName: string;
+  baseScore: number; // Score from Simple mode (1) or Advanced settings
+  incentiveBoost: number; // Additional +1 from active incentives with requiredPriorityBoost
+  totalScore: number; // baseScore + incentiveBoost
+  activeIncentiveIds: string[]; // IDs of active incentives for this brand
+  paidIntensity: number; // Original paid intensity for tie-breaking
+};
+
+// Workflow Phase enum - for filtering incentives and documents
+export const WorkflowPhase = {
+  PRE_MEETING: 'pre',
+  MEETING: 'meeting',
+  POST_MEETING: 'post',
+} as const;
+
+// Enhanced BrandDocument type with linked incentives
+export type BrandDocumentWithIncentives = BrandDocument & {
+  linkedIncentives: Incentive[];
+};

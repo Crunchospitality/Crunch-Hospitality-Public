@@ -7,7 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { FollowUpDocuments } from "@/components/WorkflowDocuments";
+import { FollowUpDocuments, IncentiveSection } from "@/components/WorkflowDocuments";
+import { useQuery } from "@tanstack/react-query";
+import type { Incentive } from "@shared/schema";
 
 interface ActionReportProps {
   visitId: string;
@@ -93,6 +95,27 @@ export default function ActionReport({ visitId }: ActionReportProps) {
     };
     fetchVisit();
   }, [visitId]);
+
+  // Fetch workflow documents and post-meeting incentives
+  const { data: workflowData } = useQuery<{
+    preMeetingDocuments: any[];
+    pitchDocuments: any[];
+    followUpDocuments: any[];
+    incentivesPreMeeting?: Incentive[];
+    incentivesMeeting?: Incentive[];
+    incentivesPostMeeting?: Incentive[];
+  }>({
+    queryKey: ['/api/visits', visitId, 'documents'],
+    queryFn: async () => {
+      const response = await fetch(`/api/visits/${visitId}/documents`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Failed to fetch workflow documents");
+      return response.json();
+    },
+    enabled: !!visitId,
+    staleTime: 5 * 60 * 1000,
+  });
 
   const toggleItemMutation = useMutation({
     mutationFn: async ({ itemId, status }: { itemId: string; status: string }) => {
@@ -364,6 +387,16 @@ export default function ActionReport({ visitId }: ActionReportProps) {
           </CardContent>
         </Card>
 
+        {/* Post-Meeting Incentives - Active promotions for follow-up */}
+        {workflowData?.incentivesPostMeeting && workflowData.incentivesPostMeeting.length > 0 && (
+          <IncentiveSection
+            title="Active Incentives for Follow-Up"
+            subtitle="Include these promotions in your follow-up"
+            incentives={workflowData.incentivesPostMeeting}
+            defaultOpen={true}
+          />
+        )}
+        
         {/* Follow-Up Documents - Materials to send to buyer */}
         <FollowUpDocuments visitId={visitId} />
 

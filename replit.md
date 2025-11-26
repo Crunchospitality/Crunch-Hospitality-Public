@@ -127,6 +127,40 @@ Preferred communication style: Simple, everyday language.
 - `POST /api/admin/refresh-training-data` - Admin endpoint to clear training data cache
 - `GET /api/training-data?zone=X&country=Y` - Debug endpoint to view available training data
 
+### Preferred Brand Mode & Priority System (NEW)
+
+**Brand Priority Modes:** Companies can configure how brands are prioritized in recommendations:
+- **Simple Mode:** All brands from "Preferred Brands (Simple)" field get equal priority (score=1). Non-preferred brands get score=0.
+- **Advanced Mode:** Uses "Preferred Brand Settings" table with configurable priority levels (Low=1, Medium=2, High=3, Distributor Priority Push=4) and seasonal date ranges.
+
+**Airtable "Preferred Brand Settings" Table (for Advanced Mode):**
+- `Company` - Link to Companies table
+- `Brand` - Link to Brands table
+- `Priority` - Single select: Low, Medium, High, Distributor Priority Push
+- `Season / Program` - Optional program identifier
+- `Start Date` / `End Date` - Optional date range for seasonal pushes
+- `Active?` - Checkbox for enabling/disabling
+
+**Incentives with Visibility Modes:**
+- `Visibility Mode` - Multi-select: Show in Pre-Meeting, Show in Meeting Mode, Show in Post-Meeting, Highlight in Recommendations
+- `Required Priority Boost` - Checkbox: When true, adds +1 to brand's priority score
+- `Territories` - Multi-select for zone-based filtering
+- `Eligible Reps` - Link to Users table for rep-specific incentives
+
+**Brand Priority Scoring:**
+1. Base score from Simple mode (all 1) or Advanced settings (1-4)
+2. +1 incentive boost if brand has active incentive with "Required Priority Boost"
+3. Tie-breaking by original Paid Intensity
+
+**API Response Enhancements:**
+- `/api/visits/analyze` now includes `brandPriorities`, `incentivesPreMeeting`, `recommendedDocumentsPreMeeting`
+- `/api/visits/:id/action-report` includes `brandPriorities`, `incentivesPostMeeting`, `recommendedDocumentsPostMeeting`
+- `/api/visits/:id/documents` includes phase-specific incentives for each workflow stage
+
+**Frontend Components:**
+- `IncentiveSection` - Collapsible incentive cards with priority boost badges
+- `BrandPriorityBadges` - Color-coded brand ranking with incentive boost indicators
+
 ## External Dependencies
 
 **AI Services:**

@@ -1,16 +1,20 @@
-import { FileText, FolderOpen, ExternalLink, Video, BookOpen, Presentation, DollarSign, FileImage, Sparkles, Clock, ChevronDown, ChevronUp } from "lucide-react";
+import { FileText, FolderOpen, ExternalLink, Video, BookOpen, Presentation, DollarSign, FileImage, Sparkles, Clock, ChevronDown, ChevronUp, Gift, TrendingUp, Zap } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { BrandDocument } from "@shared/schema";
+import type { BrandDocument, Incentive, BrandPriority } from "@shared/schema";
 
 interface WorkflowDocumentsResponse {
   preMeetingDocuments: BrandDocument[];
   pitchDocuments: BrandDocument[];
   followUpDocuments: BrandDocument[];
+  brandPriorities?: BrandPriority[];
+  incentivesPreMeeting?: Incentive[];
+  incentivesMeeting?: Incentive[];
+  incentivesPostMeeting?: Incentive[];
 }
 
 const categoryIcons: Record<string, typeof FileText> = {
@@ -324,5 +328,133 @@ export function FollowUpDocuments({ visitId }: FollowUpDocumentsProps) {
       compact={false}
       maxInitial={4}
     />
+  );
+}
+
+interface IncentiveCardProps {
+  incentive: Incentive;
+}
+
+function IncentiveCard({ incentive }: IncentiveCardProps) {
+  return (
+    <div
+      className="flex items-center gap-3 p-3 bg-gradient-to-r from-[#F59E0B]/10 to-[#F59E0B]/5 rounded-lg border border-[#F59E0B]/20"
+      data-testid={`incentive-${incentive.id}`}
+    >
+      <div className="h-9 w-9 rounded-lg bg-[#F59E0B]/20 flex items-center justify-center flex-shrink-0">
+        <Gift className="h-4 w-4 text-[#F59E0B]" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <p className="text-sm font-medium text-white truncate" data-testid="text-incentive-name">
+            {incentive.name}
+          </p>
+          {incentive.requiredPriorityBoost && (
+            <Badge variant="secondary" className="bg-[#10B981]/20 text-[#10B981] text-[10px] px-1.5 py-0 h-4">
+              <Zap className="h-2.5 w-2.5 mr-0.5" />
+              Priority
+            </Badge>
+          )}
+        </div>
+        <div className="flex items-center gap-2 mt-1">
+          {incentive.brandName && (
+            <Badge variant="secondary" className="bg-[#8B5CF6]/20 text-[#8B5CF6] text-[10px] px-2 py-0 h-5">
+              {incentive.brandName}
+            </Badge>
+          )}
+          {incentive.description && (
+            <span className="text-[10px] text-[#6B7280] truncate">{incentive.description}</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface IncentiveSectionProps {
+  title: string;
+  subtitle?: string;
+  incentives: Incentive[];
+  defaultOpen?: boolean;
+}
+
+export function IncentiveSection({ 
+  title, 
+  subtitle,
+  incentives, 
+  defaultOpen = false,
+}: IncentiveSectionProps) {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
+
+  if (incentives.length === 0) return null;
+
+  return (
+    <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+      <Card className="bg-[#1a1a1a] border-[#F59E0B]/30 rounded-xl overflow-hidden">
+        <CollapsibleTrigger asChild>
+          <div className="flex items-center gap-3 p-4 cursor-pointer hover:bg-[#2a2a2a]/50 transition-colors">
+            <div className="h-10 w-10 rounded-lg bg-[#F59E0B]/10 flex items-center justify-center flex-shrink-0">
+              <Gift className="h-5 w-5 text-[#F59E0B]" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-semibold text-white text-sm">{title}</h3>
+              {subtitle && <p className="text-xs text-[#6B7280]">{subtitle}</p>}
+            </div>
+            <Badge variant="secondary" className="bg-[#F59E0B]/20 text-[#F59E0B] text-xs">
+              {incentives.length}
+            </Badge>
+            {isOpen ? (
+              <ChevronUp className="h-4 w-4 text-[#6B7280]" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+            )}
+          </div>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="px-4 pb-4 space-y-2">
+            {incentives.map((incentive) => (
+              <IncentiveCard key={incentive.id} incentive={incentive} />
+            ))}
+          </div>
+        </CollapsibleContent>
+      </Card>
+    </Collapsible>
+  );
+}
+
+interface BrandPriorityBadgesProps {
+  priorities: BrandPriority[];
+  maxDisplay?: number;
+}
+
+export function BrandPriorityBadges({ priorities, maxDisplay = 5 }: BrandPriorityBadgesProps) {
+  if (priorities.length === 0) return null;
+
+  const displayPriorities = priorities.slice(0, maxDisplay);
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {displayPriorities.map((priority, index) => (
+        <Badge 
+          key={priority.brandId}
+          variant="secondary" 
+          className={`text-xs ${priority.incentiveBoost > 0 
+            ? 'bg-[#F59E0B]/20 text-[#F59E0B] border border-[#F59E0B]/30' 
+            : priority.totalScore >= 4 
+              ? 'bg-[#10B981]/20 text-[#10B981]' 
+              : priority.totalScore >= 3 
+                ? 'bg-[#0EA5E9]/20 text-[#0EA5E9]' 
+                : 'bg-[#6B7280]/20 text-[#6B7280]'
+          }`}
+          data-testid={`brand-priority-${priority.brandId}`}
+        >
+          <span className="mr-1 font-bold">#{index + 1}</span>
+          {priority.brandName}
+          {priority.incentiveBoost > 0 && (
+            <TrendingUp className="h-3 w-3 ml-1" />
+          )}
+        </Badge>
+      ))}
+    </div>
   );
 }

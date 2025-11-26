@@ -16,6 +16,10 @@ import {
   type BrandFeedbackRecord,
   type BrandDocument,
   type TrainingData,
+  type Company,
+  type PreferredBrandSetting,
+  type Incentive,
+  type BrandPriority,
 } from "@shared/schema";
 import { IStorage, MemStorage } from "./storage";
 
@@ -848,6 +852,307 @@ export class AirtableStorage implements IStorage {
     };
   }
 
+  // =============================================================================
+  // NEW: Preferred Brand Settings & Company Methods
+  // =============================================================================
+
+  // Fetch company with new preferred brand mode fields
+  async getCompanyById(companyId: string): Promise<Company | null> {
+    try {
+      const record = await this.base('Companies').find(companyId);
+      return this.mapAirtableRecordToCompany(record);
+    } catch (error) {
+      console.error(`Error fetching company ${companyId}:`, error);
+      return null;
+    }
+  }
+
+  private mapAirtableRecordToCompany(record: any): Company {
+    const preferredBrandMode = record.fields['Preferred Brand Mode'] || 'Simple';
+    
+    const preferredBrandsSimple = record.fields['Preferred Brands (Simple)'] || [];
+    const preferredBrandsSimpleNames = record.fields['Preferred Brands (Simple) Names'] || [];
+
+    return {
+      id: record.id,
+      name: record.fields['Name'] || 'Unknown Company',
+      preferredBrandMode: preferredBrandMode === 'Advanced' ? 'Advanced' : 'Simple',
+      preferredBrandsSimple: Array.isArray(preferredBrandsSimple) ? preferredBrandsSimple : [],
+      preferredBrandsSimpleNames: Array.isArray(preferredBrandsSimpleNames) ? preferredBrandsSimpleNames : [],
+      active: record.fields['Active?'] !== false,
+      country: record.fields['Country'] || null,
+    };
+  }
+
+  // Preferred Brand Settings - for Advanced mode priority configuration
+  async getPreferredBrandSettings(companyId: string): Promise<PreferredBrandSetting[]> {
+    const settings: PreferredBrandSetting[] = [];
+    const now = new Date();
+
+    const filterFormula = `AND(
+      FIND("${companyId}", ARRAYJOIN({Company})),
+      {Active?} = TRUE()
+    )`;
+
+    await this.base('Preferred Brand Settings')
+      .select({
+        view: 'Grid view',
+        filterByFormula: filterFormula,
+      })
+      .eachPage((records, fetchNextPage) => {
+        records.forEach((record) => {
+          const setting = this.mapAirtableRecordToPreferredBrandSetting(record);
+          
+          if (setting.active && this.isPreferredBrandSettingActive(setting, now)) {
+            settings.push(setting);
+          }
+        });
+        fetchNextPage();
+      });
+
+    return settings;
+  }
+
+  private isPreferredBrandSettingActive(setting: PreferredBrandSetting, now: Date): boolean {
+    if (setting.startDate && now < setting.startDate) return false;
+    if (setting.endDate && now > setting.endDate) return false;
+    return true;
+  }
+
+  private mapAirtableRecordToPreferredBrandSetting(record: any): PreferredBrandSetting {
+    const priority = record.fields['Priority'] || 'Medium';
+    
+    const priorityScoreMap: Record<string, number> = {
+      'Low': 1,
+      'Medium': 2,
+      'High': 3,
+      'Distributor Priority Push': 4,
+    };
+
+    const companyIds = record.fields['Company'];
+    const companyId = (Array.isArray(companyIds) && companyIds.length > 0) ? companyIds[0] : '';
+
+    const brandIds = record.fields['Brand'];
+    const brandId = (Array.isArray(brandIds) && brandIds.length > 0) ? brandIds[0] : '';
+    
+    const brandNames = record.fields['Brand Name'] || record.fields['Brand (Name)'];
+    const brandName = (Array.isArray(brandNames) && brandNames.length > 0) ? brandNames[0] : null;
+
+    let startDate: Date | null = null;
+    let endDate: Date | null = null;
+    
+    if (record.fields['Start Date']) {
+      try { startDate = new Date(record.fields['Start Date']); } catch (e) { /* ignore */ }
+    }
+    if (record.fields['End Date']) {
+      try { endDate = new Date(record.fields['End Date']); } catch (e) { /* ignore */ }
+    }
+
+    return {
+      id: record.id,
+      companyId,
+      brandId,
+      brandName,
+      priority: priority as 'Low' | 'Medium' | 'High' | 'Distributor Priority Push',
+      priorityScore: priorityScoreMap[priority] || 2,
+      seasonOrProgram: record.fields['Season / Program'] || null,
+      startDate,
+      endDate,
+      active: record.fields['Active?'] !== false,
+    };
+  }
+
+  // =============================================================================
+  // NEW: Incentives with Visibility Mode & Priority Boost
+  // =============================================================================
+
+  async getIncentives(options: {
+    companyId: string;
+    territory?: string | null;
+    userId?: string | null;
+    visibilityMode?: string | null; // Filter by visibility mode
+  }): Promise<Incentive[]> {
+    const { companyId, territory, userId, visibilityMode } = options;
+    const incentives: Incentive[] = [];
+    const now = new Date();
+
+    let filterFormula = `AND(
+      FIND("${companyId}", ARRAYJOIN({Company})),
+      {Active?} = TRUE()
+    )`;
+
+    await this.base('Incentives')
+      .select({
+        view: 'Grid view',
+        filterByFormula: filterFormula,
+      })
+      .eachPage((records, fetchNextPage) => {
+        records.forEach((record) => {
+          const incentive = this.mapAirtableRecordToIncentive(record);
+          
+          if (!this.isIncentiveActive(incentive, now)) return;
+          if (territory && !this.incentiveMatchesTerritory(incentive, territory)) return;
+          if (userId && !this.incentiveMatchesRep(incentive, userId)) return;
+          if (visibilityMode && !incentive.visibilityMode.includes(visibilityMode)) return;
+          
+          incentives.push(incentive);
+        });
+        fetchNextPage();
+      });
+
+    return incentives;
+  }
+
+  private isIncentiveActive(incentive: Incentive, now: Date): boolean {
+    if (!incentive.active) return false;
+    if (incentive.startDate && now < incentive.startDate) return false;
+    if (incentive.endDate && now > incentive.endDate) return false;
+    return true;
+  }
+
+  private incentiveMatchesTerritory(incentive: Incentive, territory: string): boolean {
+    if (incentive.territories.length === 0) return true;
+    return incentive.territories.some(t => 
+      t.toLowerCase() === territory.toLowerCase() ||
+      t.toLowerCase().includes(territory.toLowerCase()) ||
+      territory.toLowerCase().includes(t.toLowerCase())
+    );
+  }
+
+  private incentiveMatchesRep(incentive: Incentive, userId: string): boolean {
+    if (incentive.eligibleReps.length === 0) return true;
+    return incentive.eligibleReps.includes(userId);
+  }
+
+  private mapAirtableRecordToIncentive(record: any): Incentive {
+    const companyIds = record.fields['Company'];
+    const companyId = (Array.isArray(companyIds) && companyIds.length > 0) ? companyIds[0] : '';
+
+    const brandIds = record.fields['Brands'] || record.fields['Brand'];
+    const brandId = (Array.isArray(brandIds) && brandIds.length > 0) ? brandIds[0] : null;
+    
+    const brandNames = record.fields['Brand Name'] || record.fields['Brand (Name)'];
+    const brandName = (Array.isArray(brandNames) && brandNames.length > 0) ? brandNames[0] : null;
+
+    const visibilityMode = record.fields['Visibility Mode'] || [];
+    const territories = record.fields['Territories'] || record.fields['Territory'] || [];
+    const eligibleReps = record.fields['Eligible Reps'] || [];
+    const documentIds = record.fields['Brand Documents'] || record.fields['Documents'] || [];
+
+    let startDate: Date | null = null;
+    let endDate: Date | null = null;
+    
+    if (record.fields['Start Date']) {
+      try { startDate = new Date(record.fields['Start Date']); } catch (e) { /* ignore */ }
+    }
+    if (record.fields['End Date']) {
+      try { endDate = new Date(record.fields['End Date']); } catch (e) { /* ignore */ }
+    }
+
+    return {
+      id: record.id,
+      name: record.fields['Name'] || 'Untitled Incentive',
+      description: record.fields['Description'] || null,
+      brandId,
+      brandName,
+      companyId,
+      startDate,
+      endDate,
+      active: record.fields['Active?'] !== false,
+      visibilityMode: Array.isArray(visibilityMode) ? visibilityMode : [],
+      requiredPriorityBoost: record.fields['Required Priority Boost'] === true,
+      territories: Array.isArray(territories) ? territories : [],
+      eligibleReps: Array.isArray(eligibleReps) ? eligibleReps : [],
+      documentIds: Array.isArray(documentIds) ? documentIds : [],
+    };
+  }
+
+  // =============================================================================
+  // NEW: Brand Priority Scoring Helper
+  // =============================================================================
+
+  async computeBrandPriorities(options: {
+    companyId: string;
+    zone?: string | null;
+    userId?: string | null;
+  }): Promise<BrandPriority[]> {
+    const { companyId, zone, userId } = options;
+    
+    const company = await this.getCompanyById(companyId);
+    if (!company) {
+      console.error(`Company ${companyId} not found`);
+      return [];
+    }
+
+    const priorityMap = new Map<string, BrandPriority>();
+
+    if (company.preferredBrandMode === 'Simple') {
+      const brands = await this.getBrandsByCompany(companyId, zone || undefined);
+      const preferredSet = new Set(company.preferredBrandsSimple);
+      
+      for (const brand of brands) {
+        const isPreferred = preferredSet.has(brand.id);
+        priorityMap.set(brand.id, {
+          brandId: brand.id,
+          brandName: brand.name,
+          baseScore: isPreferred ? 1 : 0,
+          incentiveBoost: 0,
+          totalScore: isPreferred ? 1 : 0,
+          activeIncentiveIds: [],
+          paidIntensity: brand.paidIntensity,
+        });
+      }
+    } else {
+      const brands = await this.getBrandsByCompany(companyId, zone || undefined);
+      const settings = await this.getPreferredBrandSettings(companyId);
+      const settingsMap = new Map<string, PreferredBrandSetting>();
+      
+      for (const setting of settings) {
+        settingsMap.set(setting.brandId, setting);
+      }
+      
+      for (const brand of brands) {
+        const setting = settingsMap.get(brand.id);
+        const baseScore = setting ? setting.priorityScore : 0;
+        
+        priorityMap.set(brand.id, {
+          brandId: brand.id,
+          brandName: brand.name,
+          baseScore,
+          incentiveBoost: 0,
+          totalScore: baseScore,
+          activeIncentiveIds: [],
+          paidIntensity: brand.paidIntensity,
+        });
+      }
+    }
+
+    const incentives = await this.getIncentives({
+      companyId,
+      territory: zone,
+      userId,
+    });
+
+    for (const incentive of incentives) {
+      if (!incentive.brandId || !incentive.requiredPriorityBoost) continue;
+      
+      const existing = priorityMap.get(incentive.brandId);
+      if (existing) {
+        existing.incentiveBoost += 1;
+        existing.totalScore = existing.baseScore + existing.incentiveBoost;
+        existing.activeIncentiveIds.push(incentive.id);
+      }
+    }
+
+    const priorities = Array.from(priorityMap.values());
+    priorities.sort((a, b) => {
+      if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+      return b.paidIntensity - a.paidIntensity;
+    });
+
+    return priorities;
+  }
+
   // Helper methods to map Airtable records to our types
   private mapAirtableRecordToAccount(record: any): Account {
     // Parse Last Visit if present
@@ -1009,8 +1314,7 @@ export class AirtableStorage implements IStorage {
     try {
       await this.base('Action Items')
         .select({
-          filterByFormula: `{Sales Rep} = '${userId}'`,
-          sort: [{ field: 'Created At', direction: 'desc' }],
+          filterByFormula: `FIND('${userId}', ARRAYJOIN({Sales Rep}))`,
         })
         .eachPage((records, fetchNextPage) => {
           records.forEach((record) => {
@@ -1031,8 +1335,7 @@ export class AirtableStorage implements IStorage {
     try {
       await this.base('Action Items')
         .select({
-          filterByFormula: `FIND('${visitId}', ARRAYJOIN({Report}))`,
-          sort: [{ field: 'Created At', direction: 'desc' }],
+          filterByFormula: `FIND('${visitId}', ARRAYJOIN({Reports}))`,
         })
         .eachPage((records, fetchNextPage) => {
           records.forEach((record) => {
@@ -1053,9 +1356,9 @@ export class AirtableStorage implements IStorage {
       'Status': item.status || 'Open',
     };
 
-    // Link to Report if provided
+    // Link to Reports if provided
     if (item.visitId) {
-      fields['Report'] = [item.visitId];
+      fields['Reports'] = [item.visitId];
     }
 
     // Link to Account if provided
@@ -1147,7 +1450,7 @@ export class AirtableStorage implements IStorage {
 
   private mapAirtableRecordToActionItem(record: any): ActionItem {
     // Get linked record IDs
-    const reportIds = record.fields['Report'];
+    const reportIds = record.fields['Reports'];
     const visitId = (Array.isArray(reportIds) && reportIds.length > 0) ? reportIds[0] : '';
     
     const accountIds = record.fields['Account'];

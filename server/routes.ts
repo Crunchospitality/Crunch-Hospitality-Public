@@ -383,19 +383,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
           accountZone = existingAccount?.zone || null;
         }
         
-        // Fetch brands for this company (filtered by zone and sorted by Paid Intensity, top 5)
+        // Compute brand priorities using new system (Simple/Advanced mode + incentive boosts)
+        const computedBrandPriorities = await storage.computeBrandPriorities({
+          companyId,
+          zone: accountZone,
+          userId,
+        });
+        
+        // Fetch raw brands for document extraction (still needed for brand info)
         const brands = await storage.getBrandsByCompany(companyId, accountZone || undefined);
         console.log(`Found ${brands.length} active brands for company ${companyId}` + (accountZone ? ` in zone "${accountZone}"` : ''));
         
+        // Sort brands by computed priority (not just paid intensity)
+        const priorityMap = new Map(computedBrandPriorities.map(bp => [bp.brandId, bp]));
+        const sortedBrands = [...brands].sort((a, b) => {
+          const priorityA = priorityMap.get(a.id)?.totalScore || 0;
+          const priorityB = priorityMap.get(b.id)?.totalScore || 0;
+          if (priorityB !== priorityA) return priorityB - priorityA;
+          return b.paidIntensity - a.paidIntensity;
+        }).slice(0, 5);
+        
+        // Fetch active incentives for AI context
+        const activeIncentives = await storage.getIncentives({
+          companyId,
+          territory: accountZone,
+          userId,
+        });
+        
+        // Build incentives context for AI
+        let incentivesContext = "";
+        if (activeIncentives.length > 0) {
+          incentivesContext = "\n\nACTIVE INCENTIVES & PROMOTIONS:\n";
+          for (const incentive of activeIncentives) {
+            incentivesContext += `- ${incentive.name}${incentive.brandName ? ` (${incentive.brandName})` : ''}: ${incentive.description || 'Active promotion'}\n`;
+            if (incentive.requiredPriorityBoost) {
+              incentivesContext += `  * PRIORITY PUSH - Emphasize this in recommendations!\n`;
+            }
+          }
+        }
+        
         // Fetch Brand Documents for all brands in one query
-        const brandIds = brands.map(b => b.id);
+        const brandIds = sortedBrands.map(b => b.id);
         const brandDocumentsByBrand = await storage.getBrandDocumentsForBrands(brandIds);
         
         // Extract text from brand attachments and Brand Documents
         let brandInformation = "";
-        for (const brand of brands) {
+        for (const brand of sortedBrands) {
+          const priority = priorityMap.get(brand.id);
+          const priorityScore = priority?.totalScore || 0;
+          const hasIncentiveBoost = priority && priority.incentiveBoost > 0;
+          
           brandInformation += `\n\n=== BRAND: ${brand.name} ===\n`;
-          brandInformation += `Paid Intensity: ${brand.paidIntensity} (Priority level: ${brand.paidIntensity > 70 ? 'HIGH' : brand.paidIntensity > 40 ? 'MEDIUM' : 'LOW'})\n`;
+          brandInformation += `Priority Score: ${priorityScore}${hasIncentiveBoost ? ' (BOOSTED by active incentive!)' : ''}\n`;
+          brandInformation += `Paid Intensity: ${brand.paidIntensity} (Priority level: ${priorityScore >= 4 ? 'DISTRIBUTOR PRIORITY' : priorityScore >= 3 ? 'HIGH' : priorityScore >= 2 ? 'MEDIUM' : 'LOW'})\n`;
           brandInformation += `Category: ${brand.category || 'N/A'}\n`;
           brandInformation += `Zones: ${brand.zone.join(', ')}\n`;
           
@@ -433,6 +473,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
         }
+        
+        // Add incentives context to brand information
+        brandInformation += incentivesContext;
 
         // Fetch Crunch Training Data for this zone
         let trainingDataContext = "";
@@ -522,7 +565,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             cocktailMenuText,
             fullContext,
             "en",
-            brands,
+            sortedBrands,
             brandInformation,
             trainingDataContext
           );
@@ -564,7 +607,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           await storage.updateAccountLastVisit(validAccountId);
 
-          res.json({ visit, analysis });
+          // Compute brand priorities using new system
+          const brandPriorities = await storage.computeBrandPriorities({
+            companyId,
+            zone: accountZone,
+            userId,
+          });
+
+          // Fetch phase-specific incentives (pre-meeting)
+          const incentivesPreMeeting = await storage.getIncentives({
+            companyId,
+            territory: accountZone,
+            userId,
+            visibilityMode: 'Show in Pre-Meeting',
+          });
+
+          // Fetch phase-specific documents (pre-meeting)
+          const workflowDocs = await storage.getWorkflowDocuments({
+            companyBrandIds: brandPriorities.map(bp => bp.brandId),
+            territory: accountZone,
+            relevantBrandIds: brandPriorities.slice(0, 5).map(bp => bp.brandId),
+          });
+
+          res.json({ 
+            visit, 
+            analysis,
+            brandPriorities,
+            incentivesPreMeeting,
+            recommendedDocumentsPreMeeting: workflowDocs.preMeetingDocuments,
+          });
         } catch (analysisError: any) {
           console.error("AI analysis error:", analysisError);
           console.error("Error stack:", analysisError.stack);
@@ -831,7 +902,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      res.json({ success: true, actionReport });
+      // Get companyId from session for phase-specific data
+      const companyId = (req.session as any)?.user?.companyId;
+
+      // Compute brand priorities and fetch post-meeting phase data
+      let brandPriorities: any[] = [];
+      let incentivesPostMeeting: any[] = [];
+      let recommendedDocumentsPostMeeting: any[] = [];
+
+      if (companyId) {
+        brandPriorities = await storage.computeBrandPriorities({
+          companyId,
+          zone: accountZone,
+          userId,
+        });
+
+        incentivesPostMeeting = await storage.getIncentives({
+          companyId,
+          territory: accountZone,
+          userId,
+          visibilityMode: 'Show in Post-Meeting',
+        });
+
+        const workflowDocs = await storage.getWorkflowDocuments({
+          companyBrandIds: brandPriorities.map(bp => bp.brandId),
+          territory: accountZone,
+          relevantBrandIds: brandPriorities.slice(0, 5).map(bp => bp.brandId),
+        });
+        recommendedDocumentsPostMeeting = workflowDocs.followUpDocuments;
+      }
+
+      res.json({ 
+        success: true, 
+        actionReport,
+        brandPriorities,
+        incentivesPostMeeting,
+        recommendedDocumentsPostMeeting,
+      });
     } catch (error: any) {
       console.error("Error generating action report:", error);
       res.status(500).json({ error: error.message || "Failed to generate action report" });
@@ -927,6 +1034,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const visitId = req.params.id;
       const companyId = req.session.user?.companyId;
+      const userId = req.session.user?.userId;
       const territory = req.session.user?.territory;
 
       if (!companyId) {
@@ -939,17 +1047,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Visit not found" });
       }
 
-      // Get all brands for this company
-      const brands = await storage.getBrandsByCompany(companyId);
-      const companyBrandIds = brands.map(b => b.id);
+      // Get account zone for territory filtering
+      const account = await storage.getAccount(visit.accountId);
+      const accountZone = account?.zone || territory;
+
+      // Compute brand priorities for this context
+      const brandPriorities = await storage.computeBrandPriorities({
+        companyId,
+        zone: accountZone,
+        userId,
+      });
+
+      const companyBrandIds = brandPriorities.map(bp => bp.brandId);
+      const topBrandIds = brandPriorities.slice(0, 5).map(bp => bp.brandId);
 
       // Get workflow-specific documents
       const workflowDocs = await storage.getWorkflowDocuments({
         companyBrandIds,
-        territory,
+        territory: accountZone,
+        relevantBrandIds: topBrandIds,
       });
 
-      res.json(workflowDocs);
+      // Get phase-specific incentives
+      const incentivesPreMeeting = await storage.getIncentives({
+        companyId,
+        territory: accountZone,
+        userId,
+        visibilityMode: 'Show in Pre-Meeting',
+      });
+
+      const incentivesMeeting = await storage.getIncentives({
+        companyId,
+        territory: accountZone,
+        userId,
+        visibilityMode: 'Show in Meeting Mode',
+      });
+
+      const incentivesPostMeeting = await storage.getIncentives({
+        companyId,
+        territory: accountZone,
+        userId,
+        visibilityMode: 'Show in Post-Meeting',
+      });
+
+      res.json({
+        ...workflowDocs,
+        brandPriorities,
+        incentivesPreMeeting,
+        incentivesMeeting,
+        incentivesPostMeeting,
+      });
     } catch (error: any) {
       console.error("Error fetching workflow documents:", error);
       res.status(500).json({ error: "Failed to fetch workflow documents" });

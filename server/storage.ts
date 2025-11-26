@@ -15,6 +15,10 @@ import {
   type BrandDocument,
   type BrandFeedbackRecord,
   type TrainingData,
+  type Company,
+  type PreferredBrandSetting,
+  type Incentive,
+  type BrandPriority,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -68,6 +72,39 @@ export interface IStorage {
   
   // Training Data (Crunch Training Data from Airtable)
   getTrainingData(zone?: string, country?: string): Promise<TrainingData[]>;
+  
+  // Companies & Preferred Brand Mode
+  getCompanyById(companyId: string): Promise<Company | null>;
+  getPreferredBrandSettings(companyId: string): Promise<PreferredBrandSetting[]>;
+  
+  // Incentives
+  getIncentives(options: {
+    companyId: string;
+    territory?: string | null;
+    userId?: string | null;
+    visibilityMode?: string;
+  }): Promise<Incentive[]>;
+  
+  // Brand Priority Scoring
+  computeBrandPriorities(options: {
+    companyId: string;
+    zone?: string | null;
+    userId?: string | null;
+  }): Promise<BrandPriority[]>;
+  
+  // Workflow Documents
+  getWorkflowDocuments(options: {
+    companyBrandIds: string[];
+    territory?: string | null;
+    relevantBrandIds?: string[];
+  }): Promise<{
+    preMeetingDocuments: BrandDocument[];
+    pitchDocuments: BrandDocument[];
+    followUpDocuments: BrandDocument[];
+  }>;
+  
+  // Incentive Documents
+  getIncentiveDocuments(incentiveId: string): Promise<BrandDocument[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -309,6 +346,57 @@ export class MemStorage implements IStorage {
   }
 
   async getTrainingData(zone?: string, country?: string): Promise<TrainingData[]> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return [];
+  }
+  
+  async getCompanyById(companyId: string): Promise<Company | null> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return null;
+  }
+  
+  async getPreferredBrandSettings(companyId: string): Promise<PreferredBrandSetting[]> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return [];
+  }
+  
+  async getIncentives(options: {
+    companyId: string;
+    territory?: string | null;
+    userId?: string | null;
+    visibilityMode?: string;
+  }): Promise<Incentive[]> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return [];
+  }
+  
+  async computeBrandPriorities(options: {
+    companyId: string;
+    zone?: string | null;
+    userId?: string | null;
+  }): Promise<BrandPriority[]> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return [];
+  }
+  
+  async getWorkflowDocuments(options: {
+    companyBrandIds: string[];
+    territory?: string | null;
+    relevantBrandIds?: string[];
+  }): Promise<{
+    preMeetingDocuments: BrandDocument[];
+    pitchDocuments: BrandDocument[];
+    followUpDocuments: BrandDocument[];
+  }> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return {
+      preMeetingDocuments: [],
+      pitchDocuments: [],
+      followUpDocuments: [],
+    };
+  }
+  
+  async getIncentiveDocuments(incentiveId: string): Promise<BrandDocument[]> {
     // MemStorage stub - real implementation in AirtableStorage
     return [];
   }

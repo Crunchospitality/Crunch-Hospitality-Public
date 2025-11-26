@@ -6,7 +6,8 @@ import { Link } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
-import { PreMeetingDocuments } from "@/components/WorkflowDocuments";
+import { PreMeetingDocuments, IncentiveSection } from "@/components/WorkflowDocuments";
+import type { Incentive } from "@shared/schema";
 
 interface ProductFocus {
   skuName: string;
@@ -155,6 +156,27 @@ export default function Summary({ visitId }: SummaryProps) {
       return response.json();
     },
     enabled: !!visitId,
+  });
+
+  // Fetch workflow documents and incentives for this visit
+  const { data: workflowData } = useQuery<{
+    preMeetingDocuments: any[];
+    pitchDocuments: any[];
+    followUpDocuments: any[];
+    incentivesPreMeeting?: Incentive[];
+    incentivesMeeting?: Incentive[];
+    incentivesPostMeeting?: Incentive[];
+  }>({
+    queryKey: ['/api/visits', visitId, 'documents'],
+    queryFn: async () => {
+      const response = await fetch(`/api/visits/${visitId}/documents`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Failed to fetch workflow documents");
+      return response.json();
+    },
+    enabled: !!visitId,
+    staleTime: 5 * 60 * 1000,
   });
 
   useEffect(() => {
@@ -937,6 +959,16 @@ export default function Summary({ visitId }: SummaryProps) {
 
           {/* PREP TAB */}
           <TabsContent value="prep" className="p-4 mt-0 space-y-4">
+            {/* Active Incentives for Pre-Meeting */}
+            {workflowData?.incentivesPreMeeting && workflowData.incentivesPreMeeting.length > 0 && (
+              <IncentiveSection
+                title="Active Incentives"
+                subtitle="Current promotions to mention during your pitch"
+                incentives={workflowData.incentivesPreMeeting}
+                defaultOpen={true}
+              />
+            )}
+            
             {/* Pre-Meeting Documents - Brand Library materials for review */}
             {visitId && <PreMeetingDocuments visitId={visitId} />}
             
