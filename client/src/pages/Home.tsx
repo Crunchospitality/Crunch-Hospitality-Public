@@ -2,13 +2,13 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Search, Plus, FileText, TrendingUp, Eye, Calendar as CalendarIcon, Bell, MessageSquare, ChevronRight } from "lucide-react";
+import { Search, Plus, FileText, TrendingUp, Eye, Calendar as CalendarIcon, Bell, MessageSquare, ChevronRight, CheckCircle2, Circle, ClipboardList } from "lucide-react";
 import AccountCard from "@/components/AccountCard";
 import EmptyState from "@/components/EmptyState";
 import { Link, useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
-import type { Account, Visit } from "@shared/schema";
+import type { Account, Visit, ActionItem } from "@shared/schema";
 import cityBackground from "@assets/stock_images/night_aerial_city_vi_96a286e5.jpg";
 import {
   Dialog,
@@ -18,6 +18,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { format } from "date-fns";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -25,6 +27,8 @@ export default function Home() {
   const [isVisitsDialogOpen, setIsVisitsDialogOpen] = useState(false);
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const { data: accounts = [], isLoading } = useQuery<Account[]>({
     queryKey: ["/api/accounts"],
@@ -34,6 +38,36 @@ export default function Home() {
       return response.json();
     },
   });
+
+  const { data: actionItems = [] } = useQuery<ActionItem[]>({
+    queryKey: ["/api/action-items"],
+    queryFn: async () => {
+      const response = await fetch("/api/action-items", {
+        credentials: "include",
+      });
+      if (!response.ok) return [];
+      return response.json();
+    },
+  });
+
+  const toggleItemMutation = useMutation({
+    mutationFn: async ({ itemId, status }: { itemId: string; status: string }) => {
+      const newStatus = status === "open" ? "complete" : "open";
+      const response = await apiRequest("PATCH", `/api/action-items/${itemId}`, {
+        status: newStatus,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/action-items"] });
+      toast({
+        title: "Item Updated",
+        description: "Action item status changed.",
+      });
+    },
+  });
+
+  const openActionItems = actionItems.filter(item => item.status === "open");
 
   // Fetch visits for selected account
   const { data: accountVisits = [], isLoading: isLoadingVisits, isError: isVisitsError } = useQuery<Visit[]>({
@@ -156,9 +190,64 @@ export default function Home() {
                 </div>
                 <span className="text-[#9CA3AF] text-sm">Visited</span>
               </div>
+              <div className="w-px h-12 bg-[#2a2a2a]" />
+              <div className="flex flex-col items-center gap-1">
+                <div className="flex items-center gap-2">
+                  <ClipboardList className="h-5 w-5 text-[#22C55E]" />
+                  <span className="text-white text-2xl font-bold" data-testid="text-action-items-count">{openActionItems.length}</span>
+                </div>
+                <span className="text-[#9CA3AF] text-sm">To-Dos</span>
+              </div>
             </div>
           </Card>
         </div>
+
+        {/* Action Items Section */}
+        {openActionItems.length > 0 && (
+          <div className="px-4 pb-4">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="font-semibold text-white text-lg flex items-center gap-2">
+                <ClipboardList className="h-5 w-5 text-[#F59E0B]" />
+                My Action Items
+              </h2>
+              <span className="text-[#9CA3AF] text-sm">{openActionItems.length} pending</span>
+            </div>
+            <div className="space-y-2">
+              {openActionItems.slice(0, 5).map((item) => (
+                <Card
+                  key={item.id}
+                  className="bg-[#1a1a1a] border-[#2a2a2a] p-3 rounded-xl cursor-pointer"
+                  onClick={() => toggleItemMutation.mutate({ itemId: item.id, status: item.status })}
+                  data-testid={`action-item-${item.id}`}
+                >
+                  <div className="flex items-start gap-3">
+                    {item.status === "complete" ? (
+                      <CheckCircle2 className="h-5 w-5 text-[#22C55E] shrink-0 mt-0.5" />
+                    ) : (
+                      <Circle className="h-5 w-5 text-[#6B7280] shrink-0 mt-0.5" />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-sm ${item.status === "complete" ? "line-through text-[#6B7280]" : "text-white"}`}>
+                        {item.description}
+                      </p>
+                      {item.dueDate && (
+                        <p className="text-xs text-[#6B7280] mt-1 flex items-center gap-1">
+                          <CalendarIcon className="h-3 w-3" />
+                          Due: {format(new Date(item.dueDate), "MMM d")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </Card>
+              ))}
+              {openActionItems.length > 5 && (
+                <p className="text-center text-[#9CA3AF] text-sm py-2">
+                  +{openActionItems.length - 5} more items
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="px-4">
           <h2 className="font-semibold text-white text-lg mb-3">My Accounts</h2>

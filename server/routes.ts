@@ -272,8 +272,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const recommendations = await storage.getPitchRecommendationsByVisit(visit.id);
       const pourCostAnalysis = await storage.getPourCostAnalysisByVisit(visit.id);
+      const actionItems = await storage.getActionItemsByVisit(visit.id);
 
-      res.json({ visit, recommendations, pourCostAnalysis });
+      res.json({ visit, recommendations, pourCostAnalysis, actionItems });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch visit details" });
     }
@@ -633,6 +634,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("News feed error:", error);
       res.status(500).json({ error: "Failed to fetch news" });
+    }
+  });
+
+  // Action Items API
+  app.get("/api/action-items", async (req, res) => {
+    try {
+      const session = req.session as any;
+      const userId = session?.userId;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const items = await storage.getActionItemsByUser(userId);
+      res.json(items);
+    } catch (error: any) {
+      console.error("Error fetching action items:", error);
+      res.status(500).json({ error: "Failed to fetch action items" });
+    }
+  });
+
+  app.get("/api/visits/:id/action-items", async (req, res) => {
+    try {
+      const items = await storage.getActionItemsByVisit(req.params.id);
+      res.json(items);
+    } catch (error: any) {
+      console.error("Error fetching action items for visit:", error);
+      res.status(500).json({ error: "Failed to fetch action items" });
+    }
+  });
+
+  app.patch("/api/action-items/:id", async (req, res) => {
+    try {
+      const { status } = req.body;
+      await storage.updateActionItem(req.params.id, { status });
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Error updating action item:", error);
+      res.status(500).json({ error: "Failed to update action item" });
+    }
+  });
+
+  // Action Report Generation
+  app.post("/api/visits/:id/action-report", async (req, res) => {
+    try {
+      const { meetingNotes } = req.body;
+      const visitId = req.params.id;
+      const session = req.session as any;
+      const userId = session?.userId;
+
+      if (!meetingNotes) {
+        return res.status(400).json({ error: "Meeting notes are required" });
+      }
+
+      // Get the visit
+      const visit = await storage.getVisit(visitId);
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+
+      // Save meeting notes first
+      await storage.updateVisitMeetingNotes(visitId, meetingNotes);
+
+      // Generate action report using AI
+      const { generateActionReport } = await import("./ai");
+      const actionReport = await generateActionReport(
+        meetingNotes,
+        visit.barscanAnalysis || "",
+        visit.accountName
+      );
+
+      // Save action report
+      await storage.updateVisitActionReport(visitId, JSON.stringify(actionReport));
+
+      // Create action items in Airtable
+      if (actionReport.actionItems && actionReport.actionItems.length > 0) {
+        for (const item of actionReport.actionItems) {
+          await storage.createActionItem({
+            visitId: visitId,
+            accountId: visit.accountId,
+            userId: userId || null,
+            description: item.description,
+            status: "open",
+            dueDate: item.dueDate ? new Date(item.dueDate) : null,
+          });
+        }
+      }
+
+      res.json({ success: true, actionReport });
+    } catch (error: any) {
+      console.error("Error generating action report:", error);
+      res.status(500).json({ error: error.message || "Failed to generate action report" });
     }
   });
 

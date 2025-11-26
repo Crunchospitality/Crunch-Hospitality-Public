@@ -10,6 +10,8 @@ import {
   type InsertPitchRecommendation,
   type PourCostAnalysis,
   type InsertPourCostAnalysis,
+  type ActionItem,
+  type InsertActionItem,
   type Brand,
   type BrandFeedbackRecord,
   type BrandDocument,
@@ -719,6 +721,8 @@ export class AirtableStorage implements IStorage {
       additionalDocsFilename: reportData.additionalDocsFilename || null,
       pitchSummary: reportData.pitchSummary || null,
       barscanAnalysis: reportData.barscanAnalysis || null,
+      meetingNotes: reportData.meetingNotes || record.fields['Meeting Notes'] || null,
+      actionReport: reportData.actionReport || null,
       createdAt: record.fields['Created At'] ? new Date(record.fields['Created At']) : new Date(),
     };
   }
@@ -752,6 +756,195 @@ export class AirtableStorage implements IStorage {
       reports: Array.isArray(reports) ? reports : [],
       website: record.fields['Website'] || null,
       instagram: record.fields['Instagram'] || null,
+    };
+  }
+
+  // Action Items
+  async getActionItemsByUser(userId: string): Promise<ActionItem[]> {
+    const items: ActionItem[] = [];
+    
+    try {
+      await this.base('Action Items')
+        .select({
+          filterByFormula: `{Sales Rep} = '${userId}'`,
+          sort: [{ field: 'Created At', direction: 'desc' }],
+        })
+        .eachPage((records, fetchNextPage) => {
+          records.forEach((record) => {
+            items.push(this.mapAirtableRecordToActionItem(record));
+          });
+          fetchNextPage();
+        });
+    } catch (error) {
+      console.error('Error fetching action items by user:', error);
+    }
+    
+    return items;
+  }
+
+  async getActionItemsByVisit(visitId: string): Promise<ActionItem[]> {
+    const items: ActionItem[] = [];
+    
+    try {
+      await this.base('Action Items')
+        .select({
+          filterByFormula: `FIND('${visitId}', ARRAYJOIN({Report}))`,
+          sort: [{ field: 'Created At', direction: 'desc' }],
+        })
+        .eachPage((records, fetchNextPage) => {
+          records.forEach((record) => {
+            items.push(this.mapAirtableRecordToActionItem(record));
+          });
+          fetchNextPage();
+        });
+    } catch (error) {
+      console.error('Error fetching action items by visit:', error);
+    }
+    
+    return items;
+  }
+
+  async createActionItem(item: InsertActionItem): Promise<ActionItem> {
+    const fields: any = {
+      'Description': item.description,
+      'Status': item.status || 'Open',
+    };
+
+    // Link to Report if provided
+    if (item.visitId) {
+      fields['Report'] = [item.visitId];
+    }
+
+    // Link to Account if provided
+    if (item.accountId) {
+      fields['Account'] = [item.accountId];
+    }
+
+    // Link to Sales Rep if provided
+    if (item.userId) {
+      fields['Sales Rep'] = [item.userId];
+    }
+
+    // Set Due Date if provided
+    if (item.dueDate) {
+      fields['Due Date'] = item.dueDate;
+    }
+
+    const record = await this.base('Action Items').create(fields);
+    return this.mapAirtableRecordToActionItem(record);
+  }
+
+  async updateActionItem(id: string, updates: Partial<Omit<ActionItem, 'id'>>): Promise<void> {
+    const fields: any = {};
+
+    if (updates.status !== undefined) {
+      // Airtable uses capitalized status values
+      fields['Status'] = updates.status === 'complete' ? 'Complete' : 'Open';
+    }
+    if (updates.description !== undefined) {
+      fields['Description'] = updates.description;
+    }
+    if (updates.dueDate !== undefined) {
+      fields['Due Date'] = updates.dueDate;
+    }
+
+    await this.base('Action Items').update(id, fields);
+  }
+
+  async updateVisitMeetingNotes(visitId: string, meetingNotes: string): Promise<void> {
+    // Get current Report Data and update it
+    try {
+      const record = await this.base('Reports').find(visitId);
+      let reportData: any = {};
+      
+      if (record.fields['Report Data']) {
+        try {
+          reportData = JSON.parse(record.fields['Report Data'] as string);
+        } catch (e) {
+          console.warn('Failed to parse existing Report Data');
+        }
+      }
+
+      reportData.meetingNotes = meetingNotes;
+
+      await this.base('Reports').update(visitId, {
+        'Report Data': JSON.stringify(reportData),
+        'Meeting Notes': meetingNotes, // Also store in dedicated field if exists
+      });
+    } catch (error) {
+      console.error('Error updating meeting notes:', error);
+      throw error;
+    }
+  }
+
+  async updateVisitActionReport(visitId: string, actionReport: string): Promise<void> {
+    // Get current Report Data and update it
+    try {
+      const record = await this.base('Reports').find(visitId);
+      let reportData: any = {};
+      
+      if (record.fields['Report Data']) {
+        try {
+          reportData = JSON.parse(record.fields['Report Data'] as string);
+        } catch (e) {
+          console.warn('Failed to parse existing Report Data');
+        }
+      }
+
+      reportData.actionReport = actionReport;
+
+      await this.base('Reports').update(visitId, {
+        'Report Data': JSON.stringify(reportData),
+      });
+    } catch (error) {
+      console.error('Error updating action report:', error);
+      throw error;
+    }
+  }
+
+  private mapAirtableRecordToActionItem(record: any): ActionItem {
+    // Get linked record IDs
+    const reportIds = record.fields['Report'];
+    const visitId = (Array.isArray(reportIds) && reportIds.length > 0) ? reportIds[0] : '';
+    
+    const accountIds = record.fields['Account'];
+    const accountId = (Array.isArray(accountIds) && accountIds.length > 0) ? accountIds[0] : '';
+    
+    const userIds = record.fields['Sales Rep'];
+    const userId = (Array.isArray(userIds) && userIds.length > 0) ? userIds[0] : null;
+
+    // Parse dates
+    let dueDate = null;
+    if (record.fields['Due Date']) {
+      try {
+        dueDate = new Date(record.fields['Due Date']);
+      } catch (e) {
+        console.warn(`Invalid Due Date for action item ${record.id}`);
+      }
+    }
+
+    let createdAt = new Date();
+    if (record.fields['Created At']) {
+      try {
+        createdAt = new Date(record.fields['Created At']);
+      } catch (e) {
+        console.warn(`Invalid Created At for action item ${record.id}`);
+      }
+    }
+
+    // Map status to lowercase
+    const airtableStatus = record.fields['Status'] || 'Open';
+    const status = airtableStatus.toLowerCase() === 'complete' ? 'complete' : 'open';
+
+    return {
+      id: record.id,
+      visitId: visitId,
+      accountId: accountId,
+      userId: userId,
+      description: record.fields['Description'] || '',
+      status: status,
+      dueDate: dueDate,
+      createdAt: createdAt,
     };
   }
 }

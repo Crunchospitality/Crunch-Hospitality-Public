@@ -9,6 +9,8 @@ import {
   type InsertPitchRecommendation,
   type PourCostAnalysis,
   type InsertPourCostAnalysis,
+  type ActionItem,
+  type InsertActionItem,
   type Brand,
   type BrandDocument,
   type BrandFeedbackRecord,
@@ -52,6 +54,16 @@ export interface IStorage {
   
   // Brand Feedback Bank
   createBrandFeedbackRecord(record: Omit<BrandFeedbackRecord, 'id'>): Promise<BrandFeedbackRecord>;
+
+  // Action Items
+  getActionItemsByUser(userId: string): Promise<ActionItem[]>;
+  getActionItemsByVisit(visitId: string): Promise<ActionItem[]>;
+  createActionItem(item: InsertActionItem): Promise<ActionItem>;
+  updateActionItem(id: string, updates: Partial<Omit<ActionItem, 'id'>>): Promise<void>;
+  
+  // Visit Updates
+  updateVisitMeetingNotes(visitId: string, meetingNotes: string): Promise<void>;
+  updateVisitActionReport(visitId: string, actionReport: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -60,6 +72,7 @@ export class MemStorage implements IStorage {
   private visits: Map<string, Visit>;
   private pitchRecommendations: Map<string, PitchRecommendation>;
   private pourCostAnalyses: Map<string, PourCostAnalysis>;
+  private actionItems: Map<string, ActionItem>;
 
   constructor() {
     this.accounts = new Map();
@@ -67,6 +80,7 @@ export class MemStorage implements IStorage {
     this.visits = new Map();
     this.pitchRecommendations = new Map();
     this.pourCostAnalyses = new Map();
+    this.actionItems = new Map();
   }
 
   async getAccounts(): Promise<Account[]> {
@@ -183,6 +197,8 @@ export class MemStorage implements IStorage {
       additionalDocsFilename: insertVisit.additionalDocsFilename ?? null,
       pitchSummary: insertVisit.pitchSummary ?? null,
       barscanAnalysis: insertVisit.barscanAnalysis ?? null,
+      meetingNotes: insertVisit.meetingNotes ?? null,
+      actionReport: insertVisit.actionReport ?? null,
     };
     this.visits.set(id, visit);
     return visit;
@@ -236,6 +252,56 @@ export class MemStorage implements IStorage {
     // MemStorage stub - real implementation in AirtableStorage
     const id = randomUUID();
     return { ...record, id };
+  }
+
+  async getActionItemsByUser(userId: string): Promise<ActionItem[]> {
+    return Array.from(this.actionItems.values())
+      .filter(item => item.userId === userId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async getActionItemsByVisit(visitId: string): Promise<ActionItem[]> {
+    return Array.from(this.actionItems.values())
+      .filter(item => item.visitId === visitId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async createActionItem(insertItem: InsertActionItem): Promise<ActionItem> {
+    const id = randomUUID();
+    const item: ActionItem = {
+      ...insertItem,
+      id,
+      createdAt: new Date(),
+      userId: insertItem.userId ?? null,
+      dueDate: insertItem.dueDate ?? null,
+      status: insertItem.status ?? 'open',
+    };
+    this.actionItems.set(id, item);
+    return item;
+  }
+
+  async updateActionItem(id: string, updates: Partial<Omit<ActionItem, 'id'>>): Promise<void> {
+    const item = this.actionItems.get(id);
+    if (item) {
+      const updatedItem = { ...item, ...updates };
+      this.actionItems.set(id, updatedItem);
+    }
+  }
+
+  async updateVisitMeetingNotes(visitId: string, meetingNotes: string): Promise<void> {
+    const visit = this.visits.get(visitId);
+    if (visit) {
+      visit.meetingNotes = meetingNotes;
+      this.visits.set(visitId, visit);
+    }
+  }
+
+  async updateVisitActionReport(visitId: string, actionReport: string): Promise<void> {
+    const visit = this.visits.get(visitId);
+    if (visit) {
+      visit.actionReport = actionReport;
+      this.visits.set(visitId, visit);
+    }
   }
 }
 

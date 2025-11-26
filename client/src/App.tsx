@@ -9,6 +9,8 @@ import Home from "@/pages/Home";
 import Accounts from "@/pages/Accounts";
 import Upload from "@/pages/Upload";
 import Summary from "@/pages/Summary";
+import MeetingNotes from "@/pages/MeetingNotes";
+import ActionReport from "@/pages/ActionReport";
 import Documents from "@/pages/Documents";
 import Brands from "@/pages/Brands";
 import News from "@/pages/News";
@@ -60,6 +62,12 @@ function Router() {
         </Route>
         <Route path="/visit/:id">
           {(params) => <ProtectedRoute component={Summary} visitId={params.id} />}
+        </Route>
+        <Route path="/meeting/:id">
+          {(params) => <ProtectedRoute component={MeetingNotes} visitId={params.id} />}
+        </Route>
+        <Route path="/action-report/:id">
+          {(params) => <ProtectedRoute component={ActionReport} visitId={params.id} />}
         </Route>
         <Route path="/documents">
           {() => <ProtectedRoute component={Documents} />}

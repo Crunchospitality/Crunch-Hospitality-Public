@@ -1117,9 +1117,20 @@ export default function Summary({ visitId }: SummaryProps) {
           )}
         </Tabs>
 
-        <div className="p-4">
+        <div className="p-4 space-y-3">
+          {visitId && (
+            <Button 
+              className="w-full bg-[#F59E0B] hover:bg-[#F59E0B]/90 text-black font-semibold" 
+              data-testid="button-meeting-mode"
+              onClick={() => window.location.href = `/meeting/${visitId}`}
+            >
+              <MessageSquare className="h-4 w-4 mr-2" />
+              Continue to Meeting Mode
+            </Button>
+          )}
           <Button 
-            className="w-full" 
+            variant="outline"
+            className="w-full border-[#2a2a2a] text-white hover:bg-white/10" 
             data-testid="button-complete"
             onClick={() => window.location.href = '/'}
           >

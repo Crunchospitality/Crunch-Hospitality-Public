@@ -478,3 +478,123 @@ export async function extractTextFromAttachmentURL(url: string, filename: string
     return '';
   }
 }
+
+interface ActionReportItem {
+  description: string;
+  dueDate: string | null;
+  priority: string;
+}
+
+interface ActionReportResult {
+  metadata: {
+    accountName: string;
+    reportId: string;
+    createdAt: string;
+    meetingDate: string;
+  };
+  meetingSummary: string;
+  keyOutcomes: string[];
+  actionItems: ActionReportItem[];
+  comparedToplan: {
+    productsPresented: string[];
+    reactionSummary: string;
+    objectionsHandled: string[];
+    unexpectedOpportunities: string[];
+  };
+  nextSteps: string;
+  followUpDate: string;
+}
+
+export async function generateActionReport(
+  meetingNotes: string,
+  barscanAnalysis: string,
+  accountName: string
+): Promise<ActionReportResult> {
+  const openai = getOpenAIClient();
+
+  const systemPrompt = `You are an expert sales coach analyzing meeting notes from a spirits/beverage sales meeting. 
+Your job is to compare the meeting outcomes against the original sales plan (BARSCAN analysis) and generate actionable follow-up items.
+
+You must respond with a valid JSON object following this exact structure:
+{
+  "metadata": {
+    "accountName": "string",
+    "reportId": "string (generate a unique ID)",
+    "createdAt": "ISO date string",
+    "meetingDate": "ISO date string (infer from notes or use today)"
+  },
+  "meetingSummary": "2-3 sentence summary of what happened in the meeting",
+  "keyOutcomes": ["array of 3-5 key outcomes/wins from the meeting"],
+  "actionItems": [
+    {
+      "description": "specific action to take",
+      "dueDate": "ISO date string or null",
+      "priority": "high/medium/low"
+    }
+  ],
+  "comparedToplan": {
+    "productsPresented": ["list of products that were actually presented"],
+    "reactionSummary": "summary of buyer's reaction to products",
+    "objectionsHandled": ["objections that came up and how they were handled"],
+    "unexpectedOpportunities": ["any unexpected opportunities discovered"]
+  },
+  "nextSteps": "summary of next steps agreed upon",
+  "followUpDate": "ISO date string for follow-up"
+}`;
+
+  const userPrompt = `Account: ${accountName}
+
+ORIGINAL SALES PLAN (BARSCAN Analysis):
+${barscanAnalysis || "No original sales plan available."}
+
+MEETING NOTES FROM SALES REP:
+${meetingNotes}
+
+Based on the meeting notes and the original sales plan, generate an Action Report that:
+1. Summarizes what happened in the meeting
+2. Identifies key outcomes and wins
+3. Creates specific, actionable follow-up items with deadlines
+4. Compares what was planned vs what actually happened
+5. Highlights any objections that were handled
+6. Notes any unexpected opportunities discovered
+7. Outlines clear next steps
+
+Generate 3-7 specific action items based on commitments made, follow-ups needed, and opportunities identified.
+Set realistic due dates (within the next 1-2 weeks) for each action item.`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.7,
+      max_tokens: 2000,
+    });
+
+    const content = response.choices[0]?.message?.content;
+    if (!content) {
+      throw new Error("No response from AI");
+    }
+
+    const result = JSON.parse(content) as ActionReportResult;
+    
+    // Ensure metadata is set correctly
+    result.metadata.accountName = accountName;
+    result.metadata.createdAt = new Date().toISOString();
+    if (!result.metadata.reportId) {
+      result.metadata.reportId = `AR-${Date.now()}`;
+    }
+    if (!result.metadata.meetingDate) {
+      result.metadata.meetingDate = new Date().toISOString();
+    }
+
+    console.log(`Generated action report for ${accountName} with ${result.actionItems.length} action items`);
+    return result;
+  } catch (error: any) {
+    console.error("Error generating action report:", error);
+    throw new Error(`Failed to generate action report: ${error.message}`);
+  }
+}

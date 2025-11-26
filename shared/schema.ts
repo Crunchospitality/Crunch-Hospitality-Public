@@ -45,6 +45,20 @@ export const visits = pgTable("visits", {
   additionalDocsFilename: text("additional_docs_filename"),
   pitchSummary: text("pitch_summary"),
   barscanAnalysis: text("barscan_analysis"), // Stores complete BARSCAN JSON analysis
+  meetingNotes: text("meeting_notes"), // Sales rep's notes from the meeting
+  actionReport: text("action_report"), // AI-generated action report JSON
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Action Items - to-do items generated from action reports
+export const actionItems = pgTable("action_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  visitId: varchar("visit_id").notNull().references(() => visits.id),
+  accountId: varchar("account_id").notNull().references(() => accounts.id),
+  userId: text("user_id"), // Airtable linked record ID to Users table (sales rep)
+  description: text("description").notNull(),
+  status: text("status").notNull().default("open"), // 'open' or 'complete'
+  dueDate: timestamp("due_date"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -77,6 +91,7 @@ export const insertCompanyDocumentSchema = createInsertSchema(companyDocuments).
 export const insertVisitSchema = createInsertSchema(visits).omit({ id: true, createdAt: true });
 export const insertPitchRecommendationSchema = createInsertSchema(pitchRecommendations).omit({ id: true });
 export const insertPourCostAnalysisSchema = createInsertSchema(pourCostAnalysis).omit({ id: true });
+export const insertActionItemSchema = createInsertSchema(actionItems).omit({ id: true, createdAt: true });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -95,6 +110,9 @@ export type PitchRecommendation = typeof pitchRecommendations.$inferSelect;
 
 export type InsertPourCostAnalysis = z.infer<typeof insertPourCostAnalysisSchema>;
 export type PourCostAnalysis = typeof pourCostAnalysis.$inferSelect;
+
+export type InsertActionItem = z.infer<typeof insertActionItemSchema>;
+export type ActionItem = typeof actionItems.$inferSelect;
 
 // Brand type - sourced from Airtable Brands table
 export type Brand = {
