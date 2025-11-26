@@ -1035,8 +1035,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "No company affiliation found" });
       }
 
-      // Get all brands for this company
-      const brands = await storage.getBrandsByCompany(companyId);
+      // Get ALL brands for this company (not limited to top 5)
+      const brands = await storage.getAllBrandsByCompany(companyId);
       const companyBrandIds = brands.map(b => b.id);
 
       if (companyBrandIds.length === 0) {

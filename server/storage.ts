@@ -53,6 +53,7 @@ export interface IStorage {
 
   // Brands
   getBrandsByCompany(companyId: string, zone?: string): Promise<Brand[]>;
+  getAllBrandsByCompany(companyId: string, zone?: string): Promise<Brand[]>;
   
   // Brand Documents
   getBrandDocumentsForBrands(brandIds: string[]): Promise<Map<string, BrandDocument[]>>;
@@ -276,6 +277,11 @@ export class MemStorage implements IStorage {
   }
 
   async getBrandsByCompany(companyId: string, zone?: string): Promise<Brand[]> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return [];
+  }
+  
+  async getAllBrandsByCompany(companyId: string, zone?: string): Promise<Brand[]> {
     // MemStorage stub - real implementation in AirtableStorage
     return [];
   }

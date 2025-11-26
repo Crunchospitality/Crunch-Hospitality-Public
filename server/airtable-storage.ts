@@ -477,8 +477,16 @@ export class AirtableStorage implements IStorage {
     };
   }
 
-  // Brands
+  // Brands - returns top 5 brands for AI analysis
   async getBrandsByCompany(companyId: string, zone?: string): Promise<Brand[]> {
+    const brands = await this.getAllBrandsByCompany(companyId, zone);
+    // Sort by Paid Intensity (highest to lowest) and take top 5 for AI analysis
+    const sortedBrands = brands.sort((a, b) => b.paidIntensity - a.paidIntensity);
+    return sortedBrands.slice(0, 5);
+  }
+  
+  // Get ALL brands for a company (used by Brand Library)
+  async getAllBrandsByCompany(companyId: string, zone?: string): Promise<Brand[]> {
     const brands: Brand[] = [];
 
     // Sanitize zone string to prevent formula injection (remove quotes and special chars)
@@ -505,9 +513,7 @@ export class AirtableStorage implements IStorage {
         fetchNextPage();
       });
 
-    // Sort by Paid Intensity (highest to lowest) and take top 5
-    const sortedBrands = brands.sort((a, b) => b.paidIntensity - a.paidIntensity);
-    return sortedBrands.slice(0, 5);
+    return brands.sort((a, b) => b.paidIntensity - a.paidIntensity);
   }
   
   // Brand Feedback Bank
