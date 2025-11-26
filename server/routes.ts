@@ -283,6 +283,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/visits/:id", async (req, res) => {
+    try {
+      const visitId = req.params.id;
+      const visit = await storage.getVisit(visitId);
+      
+      if (!visit) {
+        return res.status(404).json({ error: "Report not found" });
+      }
+
+      // Get the account to check company ownership
+      const account = await storage.getAccount(visit.accountId);
+      const userCompanyId = req.session.user?.companyId;
+
+      // Enforce tenant isolation - user must belong to the same company
+      if (!userCompanyId) {
+        return res.status(403).json({ error: "Access denied: Not authenticated" });
+      }
+
+      if (account && account.companyId !== userCompanyId) {
+        return res.status(403).json({ error: "You do not have permission to delete this report" });
+      }
+
+      await storage.deleteVisit(visitId);
+      res.status(204).send();
+    } catch (error: any) {
+      console.error("Delete visit error:", error);
+      res.status(500).json({ error: error.message || "Failed to delete report" });
+    }
+  });
+
   app.post(
     "/api/visits/analyze",
     upload.fields([

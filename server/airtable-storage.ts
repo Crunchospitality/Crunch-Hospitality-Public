@@ -414,6 +414,41 @@ export class AirtableStorage implements IStorage {
     }
   }
 
+  async deleteVisit(id: string): Promise<void> {
+    try {
+      // Delete related action items first
+      try {
+        const actionItemRecords: any[] = [];
+        await this.base('Action Items')
+          .select({
+            filterByFormula: `FIND('${id}', ARRAYJOIN({Report}))`,
+          })
+          .eachPage((records, fetchNextPage) => {
+            actionItemRecords.push(...records);
+            fetchNextPage();
+          });
+        
+        // Delete action items in batches of 10
+        for (let i = 0; i < actionItemRecords.length; i += 10) {
+          const batch = actionItemRecords.slice(i, i + 10).map(r => r.id);
+          if (batch.length > 0) {
+            await this.base('Action Items').destroy(batch);
+          }
+        }
+        console.log(`Deleted ${actionItemRecords.length} action items for visit ${id}`);
+      } catch (error) {
+        console.warn('Could not delete action items (table may not exist):', error);
+      }
+
+      // Delete the visit/report record itself
+      await this.base('Reports').destroy(id);
+      console.log(`Deleted visit/report ${id}`);
+    } catch (error: any) {
+      console.error('Error deleting visit:', error);
+      throw new Error(`Failed to delete report: ${error.message || 'Unknown error'}`);
+    }
+  }
+
   // Pitch Recommendations - Extract from visit's barscanAnalysis JSON
   async getPitchRecommendationsByVisit(visitId: string): Promise<PitchRecommendation[]> {
     const visit = await this.getVisit(visitId);

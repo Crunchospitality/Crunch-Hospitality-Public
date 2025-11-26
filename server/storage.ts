@@ -42,6 +42,7 @@ export interface IStorage {
   getVisitsByAccount(accountId: string): Promise<Visit[]>;
   getVisit(id: string): Promise<Visit | undefined>;
   createVisit(visit: InsertVisit, userId?: string, companyId?: string): Promise<Visit>;
+  deleteVisit(id: string): Promise<void>;
 
   // Pitch Recommendations
   getPitchRecommendationsByVisit(visitId: string): Promise<PitchRecommendation[]>;
@@ -204,6 +205,7 @@ export class MemStorage implements IStorage {
       id, 
       uploadedAt: new Date(),
       isSecret: 0,
+      visibleToReps: insertDoc.visibleToReps ?? 0,
       documentUrl: null,
     };
     this.companyDocuments.set(id, doc);
@@ -237,6 +239,7 @@ export class MemStorage implements IStorage {
       ...insertVisit, 
       id, 
       createdAt: new Date(),
+      updatedAt: null,
       foodMenuFilename: insertVisit.foodMenuFilename ?? null,
       cocktailMenuFilename: insertVisit.cocktailMenuFilename ?? null,
       additionalDocsFilename: insertVisit.additionalDocsFilename ?? null,
@@ -247,6 +250,29 @@ export class MemStorage implements IStorage {
     };
     this.visits.set(id, visit);
     return visit;
+  }
+
+  async deleteVisit(id: string): Promise<void> {
+    // Delete related action items
+    for (const [itemId, item] of this.actionItems) {
+      if (item.visitId === id) {
+        this.actionItems.delete(itemId);
+      }
+    }
+    // Delete related pitch recommendations
+    for (const [recId, rec] of this.pitchRecommendations) {
+      if (rec.visitId === id) {
+        this.pitchRecommendations.delete(recId);
+      }
+    }
+    // Delete related pour cost analyses
+    for (const [analysisId, analysis] of this.pourCostAnalyses) {
+      if (analysis.visitId === id) {
+        this.pourCostAnalyses.delete(analysisId);
+      }
+    }
+    // Delete the visit itself
+    this.visits.delete(id);
   }
 
   async getPitchRecommendationsByVisit(visitId: string): Promise<PitchRecommendation[]> {
