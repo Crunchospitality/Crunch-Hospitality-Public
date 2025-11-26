@@ -54,6 +54,7 @@ export default function Upload() {
       const response = await fetch("/api/visits/analyze", {
         method: "POST",
         body: formData,
+        credentials: "include",
       });
 
       if (!response.ok) {
