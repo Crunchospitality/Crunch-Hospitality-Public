@@ -1501,14 +1501,17 @@ export class AirtableStorage implements IStorage {
   }
 
   async createActionItem(item: InsertActionItem): Promise<ActionItem> {
+    // Coerce status to capitalized Airtable values (Open/Complete)
+    const status = item.status?.toLowerCase() === 'complete' ? 'Complete' : 'Open';
+    
     const fields: any = {
       'Description': item.description,
-      'Status': item.status || 'Open',
+      'Status': status,
     };
 
-    // Link to Reports if provided (Report field links action item to the visit)
+    // Link to Reports if provided (uses plural 'Reports' field name)
     if (item.visitId) {
-      fields['Report'] = [item.visitId];
+      fields['Reports'] = [item.visitId];
     }
 
     // Link to Sales Rep if provided
@@ -1521,19 +1524,8 @@ export class AirtableStorage implements IStorage {
       fields['Due Date'] = item.dueDate;
     }
 
-    try {
-      const record = await this.base('Action Items').create(fields);
-      return this.mapAirtableRecordToActionItem(record);
-    } catch (error: any) {
-      // If 'Report' field doesn't work, try 'Reports' (plural)
-      if (error.message?.includes('Unknown field name: "Report"') && item.visitId) {
-        fields['Reports'] = fields['Report'];
-        delete fields['Report'];
-        const record = await this.base('Action Items').create(fields);
-        return this.mapAirtableRecordToActionItem(record);
-      }
-      throw error;
-    }
+    const record = await this.base('Action Items').create(fields);
+    return this.mapAirtableRecordToActionItem(record);
   }
 
   async updateActionItem(id: string, updates: Partial<Omit<ActionItem, 'id'>>): Promise<void> {
@@ -1605,12 +1597,12 @@ export class AirtableStorage implements IStorage {
   }
 
   private mapAirtableRecordToActionItem(record: any): ActionItem {
-    // Get linked record IDs
-    const reportIds = record.fields['Reports'];
+    // Get linked record IDs - check both 'Reports' and 'Report' for compatibility
+    const reportIds = record.fields['Reports'] || record.fields['Report'];
     const visitId = (Array.isArray(reportIds) && reportIds.length > 0) ? reportIds[0] : '';
     
-    const accountIds = record.fields['Account'];
-    const accountId = (Array.isArray(accountIds) && accountIds.length > 0) ? accountIds[0] : '';
+    // Account is derived from the linked Report, not stored directly on Action Items
+    const accountId = '';
     
     const userIds = record.fields['Sales Rep'];
     const userId = (Array.isArray(userIds) && userIds.length > 0) ? userIds[0] : null;
