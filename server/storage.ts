@@ -140,10 +140,13 @@ export class MemStorage implements IStorage {
 
   async createAccount(insertAccount: InsertAccount): Promise<Account> {
     const id = randomUUID();
+    const now = new Date();
     const account: Account = { 
       ...insertAccount, 
       id, 
       lastVisit: null,
+      createdAt: now,
+      updatedAt: now,
       website: insertAccount.website || null,
       instagram: insertAccount.instagram || null,
       facebook: insertAccount.facebook || null,

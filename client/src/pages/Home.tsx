@@ -91,18 +91,13 @@ export default function Home() {
     account.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const formatLastVisit = (date: Date | null) => {
-    if (!date) return "Never";
-    const now = new Date();
-    const visitDate = new Date(date);
-    const diffMs = now.getTime() - visitDate.getTime();
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
-    if (diffDays === 0) return "Today";
-    if (diffDays === 1) return "Yesterday";
-    if (diffDays < 7) return `${diffDays} days ago`;
-    if (diffDays < 30) return `${Math.floor(diffDays / 7)} week${Math.floor(diffDays / 7) > 1 ? 's' : ''} ago`;
-    return `${Math.floor(diffDays / 30)} month${Math.floor(diffDays / 30) > 1 ? 's' : ''} ago`;
+  const formatDate = (date: Date | null) => {
+    if (!date) return undefined;
+    try {
+      return format(new Date(date), "MMM d, yyyy");
+    } catch {
+      return undefined;
+    }
   };
 
   const handleAccountClick = (account: Account) => {
@@ -265,7 +260,8 @@ export default function Home() {
                   key={account.id}
                   accountName={account.name}
                   accountType={account.type}
-                  lastVisit={formatLastVisit(account.lastVisit)}
+                  createdAt={formatDate(account.createdAt)}
+                  updatedAt={formatDate(account.updatedAt)}
                   onClick={() => handleAccountClick(account)}
                 />
               ))}

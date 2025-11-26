@@ -6,13 +6,15 @@ export default function AccountCardExample() {
       <AccountCard 
         accountName="The Grand Hotel Restaurant"
         accountType="Fine Dining"
-        lastVisit="2 days ago"
+        createdAt="Nov 15, 2024"
+        updatedAt="Nov 24, 2025"
         onClick={() => console.log('Account clicked')}
       />
       <AccountCard 
         accountName="Urban Cocktail Lounge"
         accountType="Bar & Lounge"
-        lastVisit="1 week ago"
+        createdAt="Oct 20, 2024"
+        updatedAt="Nov 20, 2025"
         onClick={() => console.log('Account clicked')}
       />
     </div>

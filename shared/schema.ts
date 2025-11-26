@@ -22,6 +22,8 @@ export const accounts = pgTable("accounts", {
   facebook: text("facebook"),
   zone: text("zone"), // Geographic zone (e.g., "South FL", "Central FL")
   lastVisit: timestamp("last_visit"),
+  createdAt: timestamp("created_at"), // Airtable "Created" automatic field
+  updatedAt: timestamp("updated_at"), // Airtable "Last Modified" automatic field
   companyId: text("company_id"), // Airtable linked record ID to Companies table
   userId: text("user_id"), // Airtable linked record ID to Users table (sales rep)
 });

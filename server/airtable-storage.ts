@@ -1181,6 +1181,26 @@ export class AirtableStorage implements IStorage {
       }
     }
 
+    // Parse Created date (Airtable automatic field)
+    let createdAt = null;
+    if (record.fields['Created']) {
+      try {
+        createdAt = new Date(record.fields['Created']);
+      } catch (e) {
+        console.warn(`Invalid Created date for account ${record.id}`);
+      }
+    }
+
+    // Parse Last Modified date (Airtable automatic field)
+    let updatedAt = null;
+    if (record.fields['Last Modified']) {
+      try {
+        updatedAt = new Date(record.fields['Last Modified']);
+      } catch (e) {
+        console.warn(`Invalid Last Modified date for account ${record.id}`);
+      }
+    }
+
     // Extract Company and User (sales rep) linked record IDs
     const companyIds = record.fields['Company'];
     const companyId = (Array.isArray(companyIds) && companyIds.length > 0) ? companyIds[0] : null;
@@ -1197,6 +1217,8 @@ export class AirtableStorage implements IStorage {
       facebook: record.fields['Facebook'] || null,
       zone: record.fields['Zone'] || null,
       lastVisit: lastVisit,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
       companyId: companyId,
       userId: userId,
     };
