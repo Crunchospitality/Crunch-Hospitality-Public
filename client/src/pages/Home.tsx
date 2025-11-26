@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Search, Plus, FileText, TrendingUp, Eye, Calendar as CalendarIcon, Bell, MessageSquare, ChevronRight, CheckCircle2, Circle, ClipboardList } from "lucide-react";
+import { Search, Plus, FileText, TrendingUp, Eye, Calendar as CalendarIcon, Bell, MessageSquare, ChevronRight, CheckCircle2, Circle, ClipboardList, AlertCircle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import AccountCard from "@/components/AccountCard";
 import EmptyState from "@/components/EmptyState";
 import { Link, useLocation } from "wouter";
@@ -69,6 +70,10 @@ export default function Home() {
 
   const openActionItems = actionItems.filter(item => item.status === "open");
 
+  const getActionItemCountForVisit = (visitId: string) => {
+    return actionItems.filter(item => item.visitId === visitId && item.status === "open").length;
+  };
+
   // Fetch visits for selected account
   const { data: accountVisits = [], isLoading: isLoadingVisits, isError: isVisitsError } = useQuery<Visit[]>({
     queryKey: ["/api/visits", { accountId: selectedAccount?.id }],
@@ -103,6 +108,7 @@ export default function Home() {
   const handleAccountClick = (account: Account) => {
     setSelectedAccount(account);
     setIsVisitsDialogOpen(true);
+    queryClient.invalidateQueries({ queryKey: ["/api/action-items"] });
   };
 
   const handleViewVisit = (visitId: string) => {
@@ -305,36 +311,46 @@ export default function Home() {
               </div>
             ) : accountVisits.length > 0 ? (
               <div className="space-y-2">
-                {accountVisits.map((visit) => (
-                  <Card
-                    key={visit.id}
-                    className="p-3 hover-elevate active-elevate-2 cursor-pointer"
-                    onClick={() => handleViewVisit(visit.id)}
-                    data-testid={`card-visit-${visit.id}`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 flex-shrink-0">
-                          <FileText className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium truncate">
-                            Visit Report
-                          </p>
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                            <CalendarIcon className="h-3 w-3" />
-                            <span>
-                              {visit.createdAt ? format(new Date(visit.createdAt), "MMM d, yyyy") : "N/A"}
-                            </span>
+                {accountVisits.map((visit) => {
+                  const actionItemCount = getActionItemCountForVisit(visit.id);
+                  return (
+                    <Card
+                      key={visit.id}
+                      className="p-3 hover-elevate active-elevate-2 cursor-pointer"
+                      onClick={() => handleViewVisit(visit.id)}
+                      data-testid={`card-visit-${visit.id}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 flex-shrink-0">
+                            <FileText className="h-4 w-4 text-primary" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <p className="text-sm font-medium truncate">
+                                Visit Report
+                              </p>
+                              {actionItemCount > 0 && (
+                                <Badge variant="outline" className="bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/30 text-xs h-5">
+                                  {actionItemCount} to-do{actionItemCount !== 1 ? 's' : ''}
+                                </Badge>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                              <CalendarIcon className="h-3 w-3" />
+                              <span>
+                                {visit.createdAt ? format(new Date(visit.createdAt), "MMM d, yyyy") : "N/A"}
+                              </span>
+                            </div>
                           </div>
                         </div>
+                        <Button size="sm" variant="ghost" data-testid="button-view-visit">
+                          <Eye className="h-4 w-4" />
+                        </Button>
                       </div>
-                      <Button size="sm" variant="ghost" data-testid="button-view-visit">
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </Card>
-                ))}
+                    </Card>
+                  );
+                })}
               </div>
             ) : (
               <div className="py-8 text-center">
