@@ -46,6 +46,8 @@ Preferred communication style: Simple, everyday language.
 - **Account Profiling:** Deeper venue understanding (website, social media, concept, clientele, price tier, menu style).
 - **Comprehensive Sections:** 14 detailed sections covering report metadata, account snapshot, beverage program analysis, opportunity mapping, product recommendations, sales tactics, strategic questions, deal structure, pre-meeting checklist, pour cost analysis, competition analysis, custom cocktails, and follow-up plans.
 - **Brand Analytics Integration:** Zone-based filtering, Paid Intensity weighting for brand prioritization in recommendations, and `BrandFeedbackRecord` for analytics tracking.
+- **Brand Documents:** Product catalogs, price lists, and training materials linked to specific brands in Airtable. These documents are extracted and included in AI context to generate accurate Brand Spotlight sections with product descriptions, wholesale pricing, and menu-specific pairing recommendations.
+- **Brand Spotlight:** AI-generated section featuring priority brands (sorted by Paid Intensity) with product catalogs, menu pairings specific to the restaurant being analyzed, and tailored pitch strategies.
 - **UI/UX:** Redesigned summary page with a 4-tab interface, professional card-based layout, and share functionality.
 
 ## External Dependencies
