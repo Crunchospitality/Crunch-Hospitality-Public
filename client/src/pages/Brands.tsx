@@ -149,8 +149,8 @@ export default function Brands() {
             ) : brands.length === 0 ? (
               <EmptyState
                 icon={Tag}
-                title="No brands available"
-                description="Brand information will appear here once configured by your admin"
+                title="Brand Content & Incentives Coming Soon"
+                description="We're currently working with your company to bring your brand incentives and promotions here. We'll keep you updated!"
               />
             ) : (
               <EmptyState
