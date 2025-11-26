@@ -1031,7 +1031,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const companyId = req.session.user?.companyId;
       const territory = req.session.user?.territory;
 
+      console.log(`[brand-library] Fetching for companyId=${companyId}, territory=${territory}`);
+
       if (!companyId) {
+        console.log('[brand-library] No companyId found in session');
         return res.status(403).json({ error: "No company affiliation found" });
       }
 
@@ -1039,7 +1042,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const brands = await storage.getAllBrandsByCompany(companyId);
       const companyBrandIds = brands.map(b => b.id);
 
+      console.log(`[brand-library] Found ${brands.length} brands for company ${companyId}: ${brands.map(b => b.name).join(', ')}`);
+
       if (companyBrandIds.length === 0) {
+        console.log('[brand-library] No brands found, returning empty array');
         return res.json({ brands: [] });
       }
 
@@ -1048,6 +1054,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         companyBrandIds,
         territory,
       });
+
+      console.log(`[brand-library] Returning ${brandLibrary.length} brands with documents`);
 
       res.json({ brands: brandLibrary });
     } catch (error: any) {

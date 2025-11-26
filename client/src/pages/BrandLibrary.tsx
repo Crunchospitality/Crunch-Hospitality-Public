@@ -102,10 +102,10 @@ export default function BrandLibrary() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h1 className="text-xl font-bold text-white" data-testid="text-page-title">
-              Brand Library
+              Company Library
             </h1>
             <p className="text-sm text-[#9CA3AF]">
-              {totalDocuments} documents across {brands.length} brands
+              {totalDocuments} document{totalDocuments !== 1 ? 's' : ''} available
             </p>
           </div>
         </div>
@@ -201,7 +201,7 @@ export default function BrandLibrary() {
           <EmptyState
             icon={FolderOpen}
             title="No Documents Available"
-            description="Brand documents will appear here once they're added to your company's library."
+            description="Documents will appear here once they're added to your company's library."
           />
         ) : (
           <EmptyState
