@@ -1,9 +1,46 @@
 import express, { Request, Response } from 'express';
 import Stripe from 'stripe';
+import Airtable from 'airtable';
 import { getStripeClient } from './stripe-client';
 import { getBillingRecord, updateBillingRecord } from './airtable-billing';
 
 const webhookRouter = express.Router();
+
+async function createAdminUserInAirtable(email: string, name: string): Promise<void> {
+  const airtableApiKey = process.env.AIRTABLE_PAT;
+  const airtableBaseId = process.env.AIRTABLE_BASE_ID;
+  
+  if (!airtableApiKey || !airtableBaseId) {
+    console.error('❌ Airtable credentials not configured');
+    return;
+  }
+  
+  try {
+    const airtable = new Airtable({ apiKey: airtableApiKey });
+    const base = airtable.base(airtableBaseId);
+    
+    const existingUsers = await base('Users').select({
+      filterByFormula: `{Email} = "${email}"`,
+      maxRecords: 1
+    }).firstPage();
+    
+    if (existingUsers.length > 0) {
+      console.log(`ℹ️ Admin user already exists for email: ${email}`);
+      return;
+    }
+    
+    const newRecord = await base('Users').create({
+      'Name': name || '',
+      'Email': email,
+      'Role': 'Org Admin',
+      'Invite Sent?': false,
+    });
+    
+    console.log(`✅ Airtable Admin User created: ${newRecord.id} for ${email}`);
+  } catch (err: any) {
+    console.error('❌ Error creating Airtable user:', err.message);
+  }
+}
 
 webhookRouter.post('/', async (req: Request, res: Response) => {
   const sig = req.headers['stripe-signature'] as string;
@@ -34,6 +71,13 @@ webhookRouter.post('/', async (req: Request, res: Response) => {
         const session = event.data.object as Stripe.Checkout.Session;
         const companyId = session.metadata?.airtable_company_id;
         const type = session.metadata?.type;
+        
+        const customerEmail = session.customer_details?.email;
+        const customerName = session.customer_details?.name;
+        
+        if (customerEmail && session.mode === 'subscription') {
+          await createAdminUserInAirtable(customerEmail, customerName || '');
+        }
 
         if (!companyId) break;
 
