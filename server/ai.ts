@@ -64,6 +64,27 @@ interface CustomCocktail {
   notes: string;
 }
 
+interface BrandSpotlightProduct {
+  productName: string;
+  description: string;
+  wholesalePrice: string;
+  category: string;
+}
+
+interface BrandSpotlightPairing {
+  menuItem: string;
+  pairing: string;
+  talkingPoint: string;
+}
+
+interface BrandSpotlightItem {
+  brandName: string;
+  paidIntensity: number;
+  productCatalog: BrandSpotlightProduct[];
+  menuPairings: BrandSpotlightPairing[];
+  pitchStrategy: string;
+}
+
 interface AnalysisResult {
   metadata: {
     accountName: string;
@@ -121,6 +142,7 @@ interface AnalysisResult {
   };
   customCocktails: CustomCocktail[];
   shareableSummary: string[];
+  brandSpotlight?: BrandSpotlightItem[];
   brandSpecials?: {
     brands: Array<{
       id: string;
@@ -164,7 +186,7 @@ ${languageInstruction}
 YOUR COMPANY'S ACTUAL SPIRIT PORTFOLIO (Internal catalog, price lists, brand information):
 ${companyDocsContext}
 
-${brandInformation ? `BRAND PARTNERSHIPS & PROMOTIONS:\n${brandInformation}\n\nBRAND SPECIAL RULES:\n- Brands are listed with their "Paid Intensity" score (0-100) indicating priority level\n- Higher Paid Intensity = More emphasis, detail, and earlier mention in recommendations\n- Lower Paid Intensity = Brief mention, less prominent placement\n- Incorporate brand promotions and training information into your recommendations\n- Reference specific brand incentives when relevant\n- Highlight zone-specific promotions that apply to this account\n- Maximum 5 brands should appear in Brand Specials section (already filtered and sorted)\n` : ''}
+${brandInformation ? `BRAND PARTNERSHIPS & PROMOTIONS:\n${brandInformation}\n\nBRAND SPOTLIGHT RULES:\n- Brands are listed with their "Paid Intensity" score (0-100) indicating priority level\n- Higher Paid Intensity = More emphasis, detail, and earlier mention in recommendations\n- Lower Paid Intensity = Brief mention, less prominent placement\n- Incorporate brand promotions and training information into your recommendations\n- Reference specific brand incentives when relevant\n- Highlight zone-specific promotions that apply to this account\n- Maximum 5 brands should appear in Brand Spotlight section (already filtered and sorted)\n- For each brand in the spotlight, generate:\n  * Product descriptions from the brand documents\n  * Pricing information (wholesale prices from documents)\n  * Recommended menu pairings specific to this restaurant's menu\n  * How to pitch this brand to this specific restaurant\n` : ''}
 
 CRITICAL PRODUCT RULES:
 - Base ALL recommendations ONLY on products listed in the portfolio above
@@ -304,6 +326,29 @@ OUTPUT STRUCTURE (Return as JSON):
       "garnish": "Garnish description",
       "suggestedPrice": "$X-$Y range based on venue tier and market",
       "notes": "Why it fits the venue and how it features our brand"
+    }
+  ],
+  
+  "brandSpotlight": [
+    {
+      "brandName": "Brand name from priority brands",
+      "paidIntensity": 100,
+      "productCatalog": [
+        {
+          "productName": "Product name from brand documents",
+          "description": "Brief product description highlighting unique qualities",
+          "wholesalePrice": "$X.XX per bottle",
+          "category": "Tequila/Rum/Gin/Vodka/etc."
+        }
+      ],
+      "menuPairings": [
+        {
+          "menuItem": "Specific dish or cocktail from this restaurant's menu",
+          "pairing": "How the brand's product pairs with this menu item",
+          "talkingPoint": "What to say to the buyer about this pairing"
+        }
+      ],
+      "pitchStrategy": "How to specifically pitch this brand to this restaurant based on their menu, concept, and customer base"
     }
   ],
   

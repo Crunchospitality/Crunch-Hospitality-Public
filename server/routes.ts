@@ -386,7 +386,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const brands = await storage.getBrandsByCompany(companyId, accountZone || undefined);
         console.log(`Found ${brands.length} active brands for company ${companyId}` + (accountZone ? ` in zone "${accountZone}"` : ''));
         
-        // Extract text from brand attachments
+        // Fetch Brand Documents for all brands in one query
+        const brandIds = brands.map(b => b.id);
+        const brandDocumentsByBrand = await storage.getBrandDocumentsForBrands(brandIds);
+        
+        // Extract text from brand attachments and Brand Documents
         let brandInformation = "";
         for (const brand of brands) {
           brandInformation += `\n\n=== BRAND: ${brand.name} ===\n`;
@@ -410,6 +414,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
               const promoText = await extractTextFromAttachmentURL(promo.url, promo.filename);
               if (promoText) {
                 brandInformation += `\n[Zone Promotion: ${promo.filename}]\n${promoText}\n`;
+              }
+            }
+          }
+          
+          // Extract content from Brand Documents (product catalogs, price lists, etc.)
+          const brandDocs = brandDocumentsByBrand.get(brand.id) || [];
+          if (brandDocs.length > 0) {
+            brandInformation += `\n--- Brand Documents ---\n`;
+            for (const brandDoc of brandDocs) {
+              if (brandDoc.documentUrl) {
+                const docText = await extractTextFromAttachmentURL(brandDoc.documentUrl, brandDoc.name);
+                if (docText) {
+                  brandInformation += `\n[${brandDoc.type || 'Document'}: ${brandDoc.name}]\n${docText}\n`;
+                }
               }
             }
           }
