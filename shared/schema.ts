@@ -125,3 +125,14 @@ export type BrandFeedbackRecord = {
   wasShownInReport: boolean; // Always true for records we create
   positionInReport: number; // 1-5, position in sorted brand list
 };
+
+// Brand Document type - product catalogs, price lists, marketing materials linked to brands
+export type BrandDocument = {
+  id: string;
+  name: string; // Document name/title
+  brandId: string; // Link to Brands table (single record)
+  brandName: string | null; // Resolved brand name for display
+  type: string; // Type of Document (e.g., "Price List", "Product Catalog", "Marketing")
+  uploadedAt: Date;
+  documentUrl: string | null; // URL to the document attachment
+};

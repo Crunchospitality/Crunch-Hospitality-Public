@@ -12,6 +12,7 @@ import {
   type InsertPourCostAnalysis,
   type Brand,
   type BrandFeedbackRecord,
+  type BrandDocument,
 } from "@shared/schema";
 import { IStorage, MemStorage } from "./storage";
 
@@ -491,6 +492,114 @@ export class AirtableStorage implements IStorage {
     return {
       id: (airtableRecord as any).id,
       ...record,
+    };
+  }
+
+  // Brand Documents - product catalogs, price lists, marketing materials
+  async getBrandDocuments(): Promise<BrandDocument[]> {
+    const documents: BrandDocument[] = [];
+
+    await this.base('Brand Documents')
+      .select({
+        view: 'Grid view',
+      })
+      .eachPage((records, fetchNextPage) => {
+        records.forEach((record) => {
+          const doc = this.mapAirtableRecordToBrandDocument(record);
+          documents.push(doc);
+        });
+        fetchNextPage();
+      });
+
+    return documents;
+  }
+
+  async getBrandDocumentsByBrandId(brandId: string): Promise<BrandDocument[]> {
+    const documents: BrandDocument[] = [];
+
+    // Filter by brand ID in the linked Brands field
+    const filterFormula = `FIND("${brandId}", ARRAYJOIN({Brands}))`;
+
+    await this.base('Brand Documents')
+      .select({
+        view: 'Grid view',
+        filterByFormula: filterFormula,
+      })
+      .eachPage((records, fetchNextPage) => {
+        records.forEach((record) => {
+          const doc = this.mapAirtableRecordToBrandDocument(record);
+          documents.push(doc);
+        });
+        fetchNextPage();
+      });
+
+    return documents;
+  }
+
+  async getBrandDocumentsForBrands(brandIds: string[]): Promise<Map<string, BrandDocument[]>> {
+    const documentsByBrand = new Map<string, BrandDocument[]>();
+    
+    // Initialize empty arrays for each brand
+    for (const brandId of brandIds) {
+      documentsByBrand.set(brandId, []);
+    }
+
+    // Fetch all brand documents in one query (more efficient than per-brand)
+    const allDocuments: BrandDocument[] = [];
+    await this.base('Brand Documents')
+      .select({
+        view: 'Grid view',
+      })
+      .eachPage((records, fetchNextPage) => {
+        records.forEach((record) => {
+          const doc = this.mapAirtableRecordToBrandDocument(record);
+          allDocuments.push(doc);
+        });
+        fetchNextPage();
+      });
+
+    // Group documents by brand ID
+    for (const doc of allDocuments) {
+      if (brandIds.includes(doc.brandId)) {
+        const existing = documentsByBrand.get(doc.brandId) || [];
+        existing.push(doc);
+        documentsByBrand.set(doc.brandId, existing);
+      }
+    }
+
+    return documentsByBrand;
+  }
+
+  private mapAirtableRecordToBrandDocument(record: any): BrandDocument {
+    // Parse Uploaded Date
+    let uploadedAt = new Date();
+    if (record.fields['Uploaded Date']) {
+      try {
+        uploadedAt = new Date(record.fields['Uploaded Date']);
+      } catch (e) {
+        console.warn(`Invalid Uploaded Date for brand document ${record.id}`);
+      }
+    }
+
+    // Extract linked Brand ID
+    const brandIds = record.fields['Brands'];
+    const brandId = (Array.isArray(brandIds) && brandIds.length > 0) ? brandIds[0] : '';
+
+    // Extract Document attachment URL (if it's an attachment field)
+    let documentUrl: string | null = null;
+    const documentAttachments = record.fields['Document'] || record.fields['Attachment'];
+    if (Array.isArray(documentAttachments) && documentAttachments.length > 0) {
+      documentUrl = documentAttachments[0].url || null;
+    }
+
+    return {
+      id: record.id,
+      name: record.fields['Name'] || 'Untitled Document',
+      brandId: brandId,
+      brandName: null, // Will be resolved when needed
+      type: record.fields['Type of Document'] || '',
+      uploadedAt: uploadedAt,
+      documentUrl: documentUrl,
     };
   }
 
