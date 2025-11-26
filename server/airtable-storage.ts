@@ -107,7 +107,6 @@ export class AirtableStorage implements IStorage {
       'Website': account.website || '',
       'Instagram': account.instagram || '',
       'Facebook': account.facebook || '',
-      'Zone': account.zone || '',
     };
     
     // Link to Company if provided (linked record field expects array of IDs)
@@ -120,9 +119,24 @@ export class AirtableStorage implements IStorage {
       fields['User'] = [account.userId];
     }
     
-    const record = await this.base('Accounts').create(fields);
-
-    return this.mapAirtableRecordToAccount(record);
+    // Try to create with Zone field, fall back without it if the field doesn't exist
+    if (account.zone) {
+      fields['Zone'] = account.zone;
+    }
+    
+    try {
+      const record = await this.base('Accounts').create(fields);
+      return this.mapAirtableRecordToAccount(record);
+    } catch (error: any) {
+      // If Zone field doesn't exist, retry without it
+      if (error.message?.includes('Zone')) {
+        console.warn('Zone field not found in Accounts table, creating without it');
+        delete fields['Zone'];
+        const record = await this.base('Accounts').create(fields);
+        return this.mapAirtableRecordToAccount(record);
+      }
+      throw error;
+    }
   }
 
   async updateAccount(id: string, updates: Partial<Omit<Account, 'id'>>): Promise<void> {
@@ -133,9 +147,24 @@ export class AirtableStorage implements IStorage {
     if (updates.website !== undefined) fields['Website'] = updates.website || '';
     if (updates.instagram !== undefined) fields['Instagram'] = updates.instagram || '';
     if (updates.facebook !== undefined) fields['Facebook'] = updates.facebook || '';
-    if (updates.zone !== undefined) fields['Zone'] = updates.zone || '';
+    
+    // Only include Zone if provided
+    if (updates.zone !== undefined) {
+      fields['Zone'] = updates.zone || '';
+    }
 
-    await this.base('Accounts').update(id, fields);
+    try {
+      await this.base('Accounts').update(id, fields);
+    } catch (error: any) {
+      // If Zone field doesn't exist, retry without it
+      if (error.message?.includes('Zone') && fields['Zone'] !== undefined) {
+        console.warn('Zone field not found in Accounts table, updating without it');
+        delete fields['Zone'];
+        await this.base('Accounts').update(id, fields);
+      } else {
+        throw error;
+      }
+    }
   }
 
   async updateAccountLastVisit(id: string): Promise<void> {
