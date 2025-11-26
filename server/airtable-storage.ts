@@ -889,26 +889,31 @@ export class AirtableStorage implements IStorage {
     const settings: PreferredBrandSetting[] = [];
     const now = new Date();
 
-    const filterFormula = `AND(
-      FIND("${companyId}", ARRAYJOIN({Company})),
-      {Active?} = TRUE()
-    )`;
+    try {
+      const filterFormula = `AND(
+        FIND("${companyId}", ARRAYJOIN({Company})),
+        {Active?} = TRUE()
+      )`;
 
-    await this.base('Preferred Brand Settings')
-      .select({
-        view: 'Grid view',
-        filterByFormula: filterFormula,
-      })
-      .eachPage((records, fetchNextPage) => {
-        records.forEach((record) => {
-          const setting = this.mapAirtableRecordToPreferredBrandSetting(record);
-          
-          if (setting.active && this.isPreferredBrandSettingActive(setting, now)) {
-            settings.push(setting);
-          }
+      await this.base('Preferred Brand Settings')
+        .select({
+          view: 'Grid view',
+          filterByFormula: filterFormula,
+        })
+        .eachPage((records, fetchNextPage) => {
+          records.forEach((record) => {
+            const setting = this.mapAirtableRecordToPreferredBrandSetting(record);
+            
+            if (setting.active && this.isPreferredBrandSettingActive(setting, now)) {
+              settings.push(setting);
+            }
+          });
+          fetchNextPage();
         });
-        fetchNextPage();
-      });
+    } catch (error: any) {
+      // Table may not exist yet - return empty array
+      console.log('Preferred Brand Settings table not configured or fields missing:', error.message);
+    }
 
     return settings;
   }
@@ -976,29 +981,34 @@ export class AirtableStorage implements IStorage {
     const incentives: Incentive[] = [];
     const now = new Date();
 
-    let filterFormula = `AND(
-      FIND("${companyId}", ARRAYJOIN({Company})),
-      {Active?} = TRUE()
-    )`;
+    try {
+      let filterFormula = `AND(
+        FIND("${companyId}", ARRAYJOIN({Company})),
+        {Active?} = TRUE()
+      )`;
 
-    await this.base('Incentives')
-      .select({
-        view: 'Grid view',
-        filterByFormula: filterFormula,
-      })
-      .eachPage((records, fetchNextPage) => {
-        records.forEach((record) => {
-          const incentive = this.mapAirtableRecordToIncentive(record);
-          
-          if (!this.isIncentiveActive(incentive, now)) return;
-          if (territory && !this.incentiveMatchesTerritory(incentive, territory)) return;
-          if (userId && !this.incentiveMatchesRep(incentive, userId)) return;
-          if (visibilityMode && !incentive.visibilityMode.includes(visibilityMode)) return;
-          
-          incentives.push(incentive);
+      await this.base('Incentives')
+        .select({
+          view: 'Grid view',
+          filterByFormula: filterFormula,
+        })
+        .eachPage((records, fetchNextPage) => {
+          records.forEach((record) => {
+            const incentive = this.mapAirtableRecordToIncentive(record);
+            
+            if (!this.isIncentiveActive(incentive, now)) return;
+            if (territory && !this.incentiveMatchesTerritory(incentive, territory)) return;
+            if (userId && !this.incentiveMatchesRep(incentive, userId)) return;
+            if (visibilityMode && !incentive.visibilityMode.includes(visibilityMode)) return;
+            
+            incentives.push(incentive);
+          });
+          fetchNextPage();
         });
-        fetchNextPage();
-      });
+    } catch (error: any) {
+      // Table may not exist yet or fields missing - return empty array
+      console.log('Incentives table not configured or fields missing:', error.message);
+    }
 
     return incentives;
   }
