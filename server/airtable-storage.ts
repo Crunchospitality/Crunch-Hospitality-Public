@@ -500,61 +500,50 @@ export class AirtableStorage implements IStorage {
   
   // Get ALL brands for a company (used by Brand Library)
   async getAllBrandsByCompany(companyId: string, zone?: string): Promise<Brand[]> {
-    const brands: Brand[] = [];
+    const allBrands: Brand[] = [];
 
     console.log(`[getAllBrandsByCompany] Looking for brands with companyId=${companyId}, zone=${zone}`);
 
-    // First, let's see what brands exist and their field names (debug)
-    let debugCount = 0;
+    // Fetch all active brands and filter by company in JavaScript
+    // (Airtable's ARRAYJOIN doesn't work well with linked record IDs)
     await this.base('Brands')
       .select({
         view: 'Grid view',
-        maxRecords: 5, // Just get a few for debugging
+        filterByFormula: `{Active?} = TRUE()`, // Only filter by active
       })
       .eachPage((records, fetchNextPage) => {
         records.forEach((record) => {
-          if (debugCount < 3) {
-            console.log(`[getAllBrandsByCompany] Sample brand "${record.fields['Name']}" fields:`, Object.keys(record.fields));
-            // Check various possible company field names
-            const companyField = record.fields['Companies'] || record.fields['Company'] || record.fields['companies'] || record.fields['company'];
-            console.log(`[getAllBrandsByCompany] Brand "${record.fields['Name']}" - Companies field value:`, companyField);
-            console.log(`[getAllBrandsByCompany] Brand "${record.fields['Name']}" - Active? field value:`, record.fields['Active?']);
-            debugCount++;
+          // Check if this brand is linked to the target company
+          const companyLinks = record.fields['Companies'] as string[] | undefined;
+          const isLinkedToCompany = Array.isArray(companyLinks) && companyLinks.includes(companyId);
+          
+          if (isLinkedToCompany) {
+            // Check zone filter if specified
+            if (zone) {
+              const brandZones = record.fields['Zone'] as string[] | undefined;
+              const matchesZone = !brandZones || brandZones.length === 0 || 
+                (Array.isArray(brandZones) && brandZones.some(z => 
+                  z.toLowerCase().includes(zone.toLowerCase()) || 
+                  zone.toLowerCase().includes(z.toLowerCase())
+                ));
+              if (!matchesZone) {
+                return; // Skip this brand - doesn't match zone
+              }
+            }
+            
+            const brand = this.mapAirtableRecordToBrand(record);
+            allBrands.push(brand);
           }
         });
         fetchNextPage();
       });
 
-    // Sanitize zone string to prevent formula injection (remove quotes and special chars)
-    const sanitizedZone = zone ? zone.replace(/["'\\]/g, '') : undefined;
-
-    // Build filter formula: active + company match + optional zone filter
-    // Using "Companies" field name (confirmed from Airtable)
-    let filterFormula = `AND({Active?} = TRUE(), FIND("${companyId}", ARRAYJOIN({Companies})))`;
-    
-    if (sanitizedZone) {
-      // Filter brands that include this zone in their Zone multi-select field
-      filterFormula = `AND({Active?} = TRUE(), FIND("${companyId}", ARRAYJOIN({Companies})), FIND("${sanitizedZone}", ARRAYJOIN({Zone})))`;
+    console.log(`[getAllBrandsByCompany] Found ${allBrands.length} brands for company ${companyId}`);
+    if (allBrands.length > 0) {
+      console.log(`[getAllBrandsByCompany] Brand names: ${allBrands.map(b => b.name).join(', ')}`);
     }
 
-    console.log(`[getAllBrandsByCompany] Filter formula: ${filterFormula}`);
-
-    await this.base('Brands')
-      .select({
-        view: 'Grid view',
-        filterByFormula: filterFormula,
-      })
-      .eachPage((records, fetchNextPage) => {
-        records.forEach((record) => {
-          const brand = this.mapAirtableRecordToBrand(record);
-          brands.push(brand);
-        });
-        fetchNextPage();
-      });
-
-    console.log(`[getAllBrandsByCompany] Found ${brands.length} brands matching filter`);
-
-    return brands.sort((a, b) => b.paidIntensity - a.paidIntensity);
+    return allBrands.sort((a, b) => b.paidIntensity - a.paidIntensity);
   }
   
   // Brand Feedback Bank
