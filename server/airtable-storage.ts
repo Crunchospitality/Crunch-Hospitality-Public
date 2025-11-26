@@ -1519,9 +1519,13 @@ export class AirtableStorage implements IStorage {
       fields['Sales Rep'] = [item.userId];
     }
 
-    // Set Due Date if provided
+    // Set Due Date if provided - format as ISO date string for Airtable
     if (item.dueDate) {
-      fields['Due Date'] = item.dueDate;
+      // Convert to ISO date string (YYYY-MM-DD) which Airtable expects
+      const date = item.dueDate instanceof Date ? item.dueDate : new Date(item.dueDate);
+      if (!isNaN(date.getTime())) {
+        fields['Due Date'] = date.toISOString().split('T')[0];
+      }
     }
 
     const record = await this.base('Action Items').create(fields);
