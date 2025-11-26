@@ -585,9 +585,9 @@ export class AirtableStorage implements IStorage {
     const brandIds = record.fields['Brands'];
     const brandId = (Array.isArray(brandIds) && brandIds.length > 0) ? brandIds[0] : '';
 
-    // Extract Document attachment URL (if it's an attachment field)
+    // Extract Training Document attachment URL (matches Airtable field name)
     let documentUrl: string | null = null;
-    const documentAttachments = record.fields['Document'] || record.fields['Attachment'];
+    const documentAttachments = record.fields['Training Document'] || record.fields['Document'] || record.fields['Attachment'];
     if (Array.isArray(documentAttachments) && documentAttachments.length > 0) {
       documentUrl = documentAttachments[0].url || null;
     }
