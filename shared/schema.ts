@@ -10,6 +10,7 @@ export const users = pgTable("users", {
   role: text("role").notNull(),
   companyId: text("company_id"), // Airtable linked record ID to Companies table
   active: integer("active").notNull().default(1),
+  canAccessApp: integer("can_access_app").notNull().default(1), // Checkbox field from Airtable "Can Access App?"
 });
 
 export const accounts = pgTable("accounts", {

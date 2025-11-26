@@ -66,6 +66,10 @@ export class AirtableAuth {
     const companyId = companyLinks && companyLinks.length > 0 ? companyLinks[0] : null;
     console.log('loginByEmail: Company ID:', companyId);
 
+    // Check "Can Access App?" checkbox field
+    const canAccessApp = fields['Can Access App?'] === true;
+    console.log('loginByEmail: Can Access App:', canAccessApp);
+
     // Return user data
     console.log('loginByEmail: Login successful for user:', fields['Email']);
     return {
@@ -75,6 +79,7 @@ export class AirtableAuth {
       role: fields['Role'] as string,
       companyId,
       active: isActive ? 1 : 0,
+      canAccessApp: canAccessApp ? 1 : 0,
     };
   }
 
@@ -86,6 +91,7 @@ export class AirtableAuth {
       const isActive = fields['Active/Suspended'] === 'Active';
       const companyLinks = fields['Company'] as string[] | undefined;
       const companyId = companyLinks && companyLinks.length > 0 ? companyLinks[0] : null;
+      const canAccessApp = fields['Can Access App?'] === true;
 
       return {
         id: record.id,
@@ -94,6 +100,7 @@ export class AirtableAuth {
         role: fields['Role'] as string,
         companyId,
         active: isActive ? 1 : 0,
+        canAccessApp: canAccessApp ? 1 : 0,
       };
     } catch (error) {
       return null;
@@ -173,6 +180,7 @@ export class AirtableAuth {
     // Return user data
     const companyLinks = fields['Company'] as string[] | undefined;
     const companyId = companyLinks && companyLinks.length > 0 ? companyLinks[0] : null;
+    const canAccessApp = fields['Can Access App?'] === true;
 
     const user: User = {
       id: record.id,
@@ -181,6 +189,7 @@ export class AirtableAuth {
       role: fields['Role'] as string,
       companyId,
       active: isActive ? 1 : 0,
+      canAccessApp: canAccessApp ? 1 : 0,
     };
 
     return { success: true, user };
@@ -336,6 +345,7 @@ export class AirtableAuth {
     // Return user data
     const companyLinks = fields['Company'] as string[] | undefined;
     const companyId = companyLinks && companyLinks.length > 0 ? companyLinks[0] : null;
+    const canAccessApp = fields['Can Access App?'] === true;
 
     const user: User = {
       id: record.id,
@@ -344,6 +354,7 @@ export class AirtableAuth {
       role: fields['Role'] as string,
       companyId,
       active: isActive ? 1 : 0,
+      canAccessApp: canAccessApp ? 1 : 0,
     };
 
     return { success: true, user };
