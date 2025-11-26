@@ -421,7 +421,7 @@ export class AirtableStorage implements IStorage {
         const actionItemRecords: any[] = [];
         await this.base('Action Items')
           .select({
-            filterByFormula: `FIND('${id}', ARRAYJOIN({Report}))`,
+            filterByFormula: `FIND('${id}', ARRAYJOIN({Reports}))`,
           })
           .eachPage((records, fetchNextPage) => {
             actionItemRecords.push(...records);
