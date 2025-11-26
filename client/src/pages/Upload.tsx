@@ -58,7 +58,8 @@ export default function Upload() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to analyze menus");
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || "Failed to analyze menus");
       }
 
       return response.json();
@@ -67,10 +68,10 @@ export default function Upload() {
       sessionStorage.setItem("latestVisit", JSON.stringify(data));
       setWouterLocation("/summary");
     },
-    onError: () => {
+    onError: (error: Error) => {
       toast({
         title: "Analysis Failed",
-        description: "There was an error analyzing the menus. Please try again.",
+        description: error.message || "There was an error analyzing the menus. Please try again.",
         variant: "destructive",
       });
     },
