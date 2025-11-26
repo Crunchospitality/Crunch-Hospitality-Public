@@ -529,12 +529,12 @@ export class AirtableStorage implements IStorage {
     const sanitizedZone = zone ? zone.replace(/["'\\]/g, '') : undefined;
 
     // Build filter formula: active + company match + optional zone filter
-    // Try both "Companies" and "Company" field names
-    let filterFormula = `AND({Active?} = TRUE(), OR(FIND("${companyId}", ARRAYJOIN({Companies})), FIND("${companyId}", ARRAYJOIN({Company}))))`;
+    // Using "Companies" field name (confirmed from Airtable)
+    let filterFormula = `AND({Active?} = TRUE(), FIND("${companyId}", ARRAYJOIN({Companies})))`;
     
     if (sanitizedZone) {
       // Filter brands that include this zone in their Zone multi-select field
-      filterFormula = `AND({Active?} = TRUE(), OR(FIND("${companyId}", ARRAYJOIN({Companies})), FIND("${companyId}", ARRAYJOIN({Company}))), FIND("${sanitizedZone}", ARRAYJOIN({Zone})))`;
+      filterFormula = `AND({Active?} = TRUE(), FIND("${companyId}", ARRAYJOIN({Companies})), FIND("${sanitizedZone}", ARRAYJOIN({Zone})))`;
     }
 
     console.log(`[getAllBrandsByCompany] Filter formula: ${filterFormula}`);
