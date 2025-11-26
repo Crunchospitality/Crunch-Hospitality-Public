@@ -825,3 +825,49 @@ Set realistic due dates (within the next 1-2 weeks) for each action item.`;
     throw new Error(`Failed to generate action report: ${error.message}`);
   }
 }
+
+export async function correctAccountName(name: string): Promise<string> {
+  try {
+    const openai = getOpenAIClient();
+    
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content: `You are a spelling and grammar correction assistant for restaurant and bar names. 
+Your task is to correct any spelling mistakes in establishment names while preserving the intended name.
+
+Rules:
+1. Fix obvious spelling errors (e.g., "Resturant" → "Restaurant", "Caffee" → "Cafe")
+2. Correct common typos (doubled letters, missing letters, transposed letters)
+3. Preserve intentional creative spellings that are clearly part of the brand (e.g., "Krispy Kreme")
+4. Maintain proper capitalization for establishment names
+5. Keep the original name if it appears correct or is intentionally stylized
+6. Do NOT add words or change the meaning
+7. Return ONLY the corrected name, nothing else`
+        },
+        {
+          role: "user",
+          content: `Correct any spelling errors in this restaurant/bar name: "${name}"`
+        }
+      ],
+      temperature: 0,
+      max_tokens: 100,
+    });
+
+    const correctedName = response.choices[0]?.message?.content?.trim();
+    
+    if (correctedName && correctedName.length > 0) {
+      if (correctedName.toLowerCase() !== name.toLowerCase()) {
+        console.log(`[AI] Corrected account name: "${name}" → "${correctedName}"`);
+      }
+      return correctedName;
+    }
+    
+    return name;
+  } catch (error: any) {
+    console.error("Error correcting account name:", error.message);
+    return name;
+  }
+}

@@ -4,7 +4,7 @@ import { storage } from "./airtable-storage";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { analyzeMenusAndGeneratePitch, extractTextFromFile, extractTextFromAttachmentURL } from "./ai";
+import { analyzeMenusAndGeneratePitch, extractTextFromFile, extractTextFromAttachmentURL, correctAccountName } from "./ai";
 import {
   insertAccountSchema,
   insertCompanyDocumentSchema,
@@ -110,12 +110,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertAccountSchema.parse(req.body);
       
+      // Use AI to correct any spelling mistakes in the account name
+      const correctedName = await correctAccountName(validatedData.name);
+      
       // Extract userId and companyId from session to link account to logged-in user
       const userId = req.session.user?.userId;
       const companyId = req.session.user?.companyId;
       
       // Only include userId/companyId if they are defined to avoid clearing existing links
-      const accountData: any = { ...validatedData };
+      const accountData: any = { ...validatedData, name: correctedName };
       if (userId) accountData.userId = userId;
       if (companyId) accountData.companyId = companyId;
       
