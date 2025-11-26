@@ -257,7 +257,7 @@ export default function Summary({ visitId }: SummaryProps) {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>BARSCAN Report - ${accountName}</title>
+        <title>Crunch Hospitality - Sales Report - ${accountName}</title>
         <style>
           body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; color: #333; max-width: 800px; margin: 0 auto; }
           h1 { color: #0EA5E9; border-bottom: 2px solid #0EA5E9; padding-bottom: 10px; }
@@ -288,7 +288,7 @@ export default function Summary({ visitId }: SummaryProps) {
       </head>
       <body>
         <div class="header">
-          <h1>BARSCAN Sales Report</h1>
+          <h1>Crunch Hospitality - Sales Report</h1>
           <p>${accountName} • ${analysis.metadata.country} • ${date}</p>
         </div>
         
