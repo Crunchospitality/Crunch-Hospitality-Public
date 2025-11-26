@@ -14,6 +14,7 @@ import {
   type Brand,
   type BrandDocument,
   type BrandFeedbackRecord,
+  type TrainingData,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -64,6 +65,9 @@ export interface IStorage {
   // Visit Updates
   updateVisitMeetingNotes(visitId: string, meetingNotes: string): Promise<void>;
   updateVisitActionReport(visitId: string, actionReport: string): Promise<void>;
+  
+  // Training Data (Crunch Training Data from Airtable)
+  getTrainingData(zone?: string, country?: string): Promise<TrainingData[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -302,6 +306,11 @@ export class MemStorage implements IStorage {
       visit.actionReport = actionReport;
       this.visits.set(visitId, visit);
     }
+  }
+
+  async getTrainingData(zone?: string, country?: string): Promise<TrainingData[]> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return [];
   }
 }
 

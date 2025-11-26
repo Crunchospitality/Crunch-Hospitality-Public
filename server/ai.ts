@@ -170,7 +170,8 @@ export async function analyzeMenusAndGeneratePitch(
   companyDocsContext: string,
   language: "en" = "en",
   brands: Brand[] = [],
-  brandInformation: string = ""
+  brandInformation: string = "",
+  trainingDataContext: string = ""
 ): Promise<AnalysisResult> {
   const openai = getOpenAIClient();
   
@@ -183,7 +184,18 @@ export async function analyzeMenusAndGeneratePitch(
 
 ${languageInstruction}
 
-YOUR COMPANY'S ACTUAL SPIRIT PORTFOLIO (Internal catalog, price lists, brand information):
+${trainingDataContext ? `CRUNCH HOSPITALITY TRAINING & BEST PRACTICES:
+The following training materials and guidelines should inform ALL of your recommendations, sales tactics, and analysis. Apply these principles consistently:
+
+${trainingDataContext}
+
+Use the above training data to:
+- Apply recommended sales methodologies and approaches
+- Reference specific techniques and talking points from training
+- Align recommendations with company best practices
+- Incorporate any zone-specific strategies or guidelines
+
+` : ''}YOUR COMPANY'S ACTUAL SPIRIT PORTFOLIO (Internal catalog, price lists, brand information):
 ${companyDocsContext}
 
 ${brandInformation ? `BRAND PARTNERSHIPS & PROMOTIONS:\n${brandInformation}\n\nBRAND SPOTLIGHT RULES:\n- Brands are listed with their "Paid Intensity" score (0-100) indicating priority level\n- Higher Paid Intensity = More emphasis, detail, and earlier mention in recommendations\n- Lower Paid Intensity = Brief mention, less prominent placement\n- Incorporate brand promotions and training information into your recommendations\n- Reference specific brand incentives when relevant\n- Highlight zone-specific promotions that apply to this account\n- Maximum 5 brands should appear in Brand Spotlight section (already filtered and sorted)\n- For each brand in the spotlight, generate:\n  * Product descriptions from the brand documents\n  * Pricing information (wholesale prices from documents)\n  * Recommended menu pairings specific to this restaurant's menu\n  * How to pitch this brand to this specific restaurant\n` : ''}
@@ -508,12 +520,26 @@ interface ActionReportResult {
 export async function generateActionReport(
   meetingNotes: string,
   barscanAnalysis: string,
-  accountName: string
+  accountName: string,
+  trainingDataContext: string = ""
 ): Promise<ActionReportResult> {
   const openai = getOpenAIClient();
 
+  const trainingSection = trainingDataContext ? `
+You have been trained on Crunch Hospitality's best practices and methodologies:
+${trainingDataContext}
+
+Apply these training principles when:
+- Generating action items and follow-up recommendations
+- Analyzing meeting outcomes and opportunities
+- Suggesting next steps and strategies
+- Evaluating sales performance against best practices
+
+` : '';
+
   const systemPrompt = `You are an expert sales coach analyzing meeting notes from a spirits/beverage sales meeting. 
 Your job is to compare the meeting outcomes against the original sales plan (BARSCAN analysis) and generate actionable follow-up items.
+${trainingSection}
 
 You must respond with a valid JSON object following this exact structure:
 {

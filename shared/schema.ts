@@ -154,3 +154,15 @@ export type BrandDocument = {
   uploadedAt: Date;
   documentUrl: string | null; // URL to the document attachment
 };
+
+// Training Data type - Crunch Training Data from Airtable used for AI context
+export type TrainingData = {
+  id: string;
+  name: string; // Document name/title
+  filename: string; // Filename of the document
+  country: string | null; // Country filter (e.g., "USA", "Costa Rica")
+  zones: string[]; // Zone filter - multi-select field (e.g., ["South FL", "Central FL"])
+  typeOfDocument: string | null; // Type of Document (e.g., "Sales Guide", "Product Training")
+  documentUrl: string | null; // URL to the document attachment
+  content: string | null; // Extracted text content from the document
+};

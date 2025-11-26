@@ -76,6 +76,27 @@ Preferred communication style: Simple, everyday language.
 - `GET /api/visits/:id/action-items` - List action items for a specific visit
 - `PATCH /api/action-items/:id` - Update action item status
 
+### Crunch Training Data Integration
+
+**Training Data Source:** "Crunch Training Data" tab in Airtable containing zone-specific training materials, best practices, and sales methodologies.
+
+**Airtable Fields:**
+- `Name` - Document name/title
+- `Filename` - Attachment field containing the training document (PDF, etc.)
+- `Country` - Country filter (e.g., "USA")
+- `Zone` - Multi-select field for zone filtering (e.g., ["South FL", "Central FL"])
+- `Type of Document` - Document category (e.g., "Sales Guide", "Product Training")
+
+**How It Works:**
+- Training data is fetched from Airtable and cached server-side (5-minute TTL)
+- Zone-based filtering: Documents are matched to accounts based on their zone
+- All AI analysis (BARSCAN, Action Reports) includes relevant training context
+- AI applies training principles to recommendations, sales tactics, and follow-up strategies
+
+**Cache Management:**
+- `POST /api/admin/refresh-training-data` - Admin endpoint to clear training data cache
+- `GET /api/training-data?zone=X&country=Y` - Debug endpoint to view available training data
+
 ## External Dependencies
 
 **AI Services:**

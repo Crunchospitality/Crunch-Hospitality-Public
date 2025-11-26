@@ -434,6 +434,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
 
+        // Fetch Crunch Training Data for this zone
+        let trainingDataContext = "";
+        try {
+          const trainingData = await storage.getTrainingData(accountZone || undefined, 'USA');
+          if (trainingData.length > 0) {
+            trainingDataContext = "TRAINING MATERIALS:\n";
+            for (const doc of trainingData) {
+              trainingDataContext += `\n--- ${doc.name} (${doc.typeOfDocument || 'General'}) ---\n`;
+              // If document has a URL, try to extract its content
+              if (doc.documentUrl) {
+                const docText = await extractTextFromAttachmentURL(doc.documentUrl, doc.filename);
+                if (docText) {
+                  trainingDataContext += docText + "\n";
+                }
+              }
+            }
+            console.log(`Loaded ${trainingData.length} training documents for zone=${accountZone}`);
+          }
+        } catch (trainingError) {
+          console.warn('Failed to load training data:', trainingError);
+          // Continue without training data - it's not critical
+        }
+
         // Ensure we have a valid account
         let validAccountId = accountId;
         let accountDetails = null;
@@ -499,7 +522,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             fullContext,
             "en",
             brands,
-            brandInformation
+            brandInformation,
+            trainingDataContext
           );
 
           // Store complete BARSCAN analysis as JSON, linked to logged-in user
@@ -697,12 +721,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Save meeting notes first
       await storage.updateVisitMeetingNotes(visitId, meetingNotes);
 
+      // Get account zone for training data
+      const account = await storage.getAccount(visit.accountId);
+      const accountZone = account?.zone || undefined;
+
+      // Fetch training data for action report generation
+      let trainingDataContext = "";
+      try {
+        const trainingData = await storage.getTrainingData(accountZone, 'USA');
+        if (trainingData.length > 0) {
+          trainingDataContext = "TRAINING MATERIALS:\n";
+          for (const doc of trainingData) {
+            trainingDataContext += `\n--- ${doc.name} (${doc.typeOfDocument || 'General'}) ---\n`;
+            if (doc.documentUrl) {
+              const { extractTextFromAttachmentURL } = await import("./ai");
+              const docText = await extractTextFromAttachmentURL(doc.documentUrl, doc.filename);
+              if (docText) {
+                trainingDataContext += docText + "\n";
+              }
+            }
+          }
+        }
+      } catch (trainingError) {
+        console.warn('Failed to load training data for action report:', trainingError);
+      }
+
       // Generate action report using AI
       const { generateActionReport } = await import("./ai");
       const actionReport = await generateActionReport(
         meetingNotes,
         visit.barscanAnalysis || "",
-        visit.accountName
+        visit.accountName,
+        trainingDataContext
       );
 
       // Save action report
@@ -726,6 +776,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error generating action report:", error);
       res.status(500).json({ error: error.message || "Failed to generate action report" });
+    }
+  });
+
+  // Training Data Cache Refresh (admin endpoint)
+  app.post("/api/admin/refresh-training-data", async (req, res) => {
+    try {
+      const session = req.session as any;
+      const userRole = session?.userRole;
+      
+      // Only admins can refresh training data cache
+      if (userRole !== 'admin') {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      // Access the storage instance and clear cache
+      const airtableStorage = storage as any;
+      if (typeof airtableStorage.clearTrainingDataCache === 'function') {
+        airtableStorage.clearTrainingDataCache();
+        res.json({ success: true, message: "Training data cache cleared" });
+      } else {
+        res.status(500).json({ error: "Cache clearing not available" });
+      }
+    } catch (error: any) {
+      console.error("Error refreshing training data cache:", error);
+      res.status(500).json({ error: "Failed to refresh training data cache" });
+    }
+  });
+
+  // Get training data info (for debugging/admin)
+  app.get("/api/training-data", async (req, res) => {
+    try {
+      const zone = req.query.zone as string | undefined;
+      const country = req.query.country as string | undefined;
+      
+      const trainingData = await storage.getTrainingData(zone, country);
+      res.json({ 
+        count: trainingData.length, 
+        documents: trainingData.map(d => ({
+          id: d.id,
+          name: d.name,
+          type: d.typeOfDocument,
+          zones: d.zones,
+          country: d.country,
+          hasDocument: !!d.documentUrl
+        }))
+      });
+    } catch (error: any) {
+      console.error("Error fetching training data:", error);
+      res.status(500).json({ error: "Failed to fetch training data" });
     }
   });
 

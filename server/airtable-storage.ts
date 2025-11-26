@@ -15,6 +15,7 @@ import {
   type Brand,
   type BrandFeedbackRecord,
   type BrandDocument,
+  type TrainingData,
 } from "@shared/schema";
 import { IStorage, MemStorage } from "./storage";
 
@@ -946,6 +947,93 @@ export class AirtableStorage implements IStorage {
       dueDate: dueDate,
       createdAt: createdAt,
     };
+  }
+
+  // Training Data - Crunch Training Data from Airtable
+  // Cache for training data to avoid fetching on every AI call
+  private trainingDataCache: Map<string, { data: TrainingData[], timestamp: number }> = new Map();
+  private readonly TRAINING_DATA_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+  async getTrainingData(zone?: string, country?: string): Promise<TrainingData[]> {
+    const cacheKey = `${zone || 'all'}-${country || 'all'}`;
+    const cached = this.trainingDataCache.get(cacheKey);
+    
+    // Return cached data if still valid
+    if (cached && Date.now() - cached.timestamp < this.TRAINING_DATA_CACHE_TTL) {
+      console.log(`Using cached training data for zone=${zone}, country=${country}`);
+      return cached.data;
+    }
+
+    console.log(`Fetching fresh training data for zone=${zone}, country=${country}`);
+    const trainingData: TrainingData[] = [];
+
+    try {
+      await this.base('Crunch Training Data')
+        .select({
+          view: 'Grid view',
+        })
+        .eachPage((records, fetchNextPage) => {
+          records.forEach((record) => {
+            const data = this.mapAirtableRecordToTrainingData(record);
+            
+            // Filter by zone if provided (zones is an array, check if any match)
+            // If no zone provided, include all. If zone provided, include if zones array contains it OR if zones array is empty (applies to all)
+            if (zone && data.zones.length > 0 && !data.zones.includes(zone)) {
+              return; // Skip if zone doesn't match any in the zones array
+            }
+            
+            // Filter by country if provided
+            if (country && data.country && data.country !== country) {
+              return; // Skip if country doesn't match
+            }
+            
+            trainingData.push(data);
+          });
+          fetchNextPage();
+        });
+
+      // Cache the results
+      this.trainingDataCache.set(cacheKey, { data: trainingData, timestamp: Date.now() });
+      console.log(`Cached ${trainingData.length} training data records for zone=${zone}, country=${country}`);
+      
+      return trainingData;
+    } catch (error: any) {
+      console.error('Error fetching training data:', error.message);
+      // Return empty array if table doesn't exist or other error
+      return [];
+    }
+  }
+
+  private mapAirtableRecordToTrainingData(record: any): TrainingData {
+    // Get document URL from attachment field if present
+    let documentUrl: string | null = null;
+    const attachments = record.fields['Filename'];
+    if (Array.isArray(attachments) && attachments.length > 0) {
+      documentUrl = attachments[0].url || null;
+    }
+
+    // Zone is a multi-select field in Airtable, returns as array
+    const zoneField = record.fields['Zone'];
+    const zones: string[] = Array.isArray(zoneField) ? zoneField : (zoneField ? [zoneField] : []);
+
+    return {
+      id: record.id,
+      name: record.fields['Name'] || '',
+      filename: Array.isArray(attachments) && attachments.length > 0 
+        ? attachments[0].filename || '' 
+        : '',
+      country: record.fields['Country'] || null,
+      zones: zones,
+      typeOfDocument: record.fields['Type of Document'] || null,
+      documentUrl: documentUrl,
+      content: null, // Will be populated when document is fetched and parsed
+    };
+  }
+
+  // Clear training data cache (useful for admin refresh)
+  clearTrainingDataCache(): void {
+    this.trainingDataCache.clear();
+    console.log('Training data cache cleared');
   }
 }
 
