@@ -33,11 +33,13 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
         return res.status(401).json({ error: 'Invalid email or password' });
       }
 
-      // Fetch company name if user has a company
+      // Fetch company name and territory if user has a company
       let companyName: string | null = null;
+      let territory: string | null = null;
       if (user.companyId) {
         companyName = await auth.getCompanyName(user.companyId);
       }
+      territory = await auth.getUserTerritory(user.id);
 
       // Create session
       req.session.user = {
@@ -47,6 +49,7 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
         role: user.role,
         companyId: user.companyId || undefined,
         companyName: companyName || undefined,
+        territory: territory || undefined,
       };
 
       // Explicitly save session to ensure Set-Cookie header is sent
@@ -65,6 +68,7 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
             role: user.role,
             companyId: user.companyId,
             companyName: companyName,
+            territory: territory,
           },
         });
       });
@@ -113,11 +117,13 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
         return res.status(400).json({ error: result.error });
       }
 
-      // Fetch company name if user has a company
+      // Fetch company name and territory if user has a company
       let companyName: string | null = null;
+      let territory: string | null = null;
       if (result.user!.companyId) {
         companyName = await auth.getCompanyName(result.user!.companyId);
       }
+      territory = await auth.getUserTerritory(result.user!.id);
 
       // Auto-login after setup
       req.session.user = {
@@ -127,6 +133,7 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
         role: result.user!.role,
         companyId: result.user!.companyId || undefined,
         companyName: companyName || undefined,
+        territory: territory || undefined,
       };
 
       // Explicitly save session to ensure Set-Cookie header is sent
@@ -146,6 +153,7 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
             role: result.user!.role,
             companyId: result.user!.companyId,
             companyName: companyName,
+            territory: territory,
           },
         });
       });
@@ -250,6 +258,14 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
         return res.status(400).json({ error: result.error });
       }
 
+      // Fetch company name and territory
+      let companyName: string | null = null;
+      let territory: string | null = null;
+      if (result.user!.companyId) {
+        companyName = await auth.getCompanyName(result.user!.companyId);
+      }
+      territory = await auth.getUserTerritory(result.user!.id);
+
       // Auto-login after reset
       req.session.user = {
         userId: result.user!.id,
@@ -257,6 +273,8 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
         email: result.user!.email,
         role: result.user!.role,
         companyId: result.user!.companyId || undefined,
+        companyName: companyName || undefined,
+        territory: territory || undefined,
       };
 
       req.session.save((err) => {
@@ -273,6 +291,8 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
             email: result.user!.email,
             role: result.user!.role,
             companyId: result.user!.companyId,
+            companyName: companyName,
+            territory: territory,
           },
         });
       });

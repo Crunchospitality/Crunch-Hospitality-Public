@@ -424,10 +424,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (brandDocs.length > 0) {
             brandInformation += `\n--- Brand Documents ---\n`;
             for (const brandDoc of brandDocs) {
-              if (brandDoc.documentUrl) {
-                const docText = await extractTextFromAttachmentURL(brandDoc.documentUrl, brandDoc.name);
+              if (brandDoc.fileUrl) {
+                const docText = await extractTextFromAttachmentURL(brandDoc.fileUrl, brandDoc.name);
                 if (docText) {
-                  brandInformation += `\n[${brandDoc.type || 'Document'}: ${brandDoc.name}]\n${docText}\n`;
+                  brandInformation += `\n[${brandDoc.category || 'Document'}: ${brandDoc.name}]\n${docText}\n`;
                 }
               }
             }
@@ -866,6 +866,89 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error fetching training data:", error);
       res.status(500).json({ error: "Failed to fetch training data" });
+    }
+  });
+
+  // ===========================================
+  // BRAND LIBRARY ENDPOINTS
+  // ===========================================
+
+  // Get brand library - all brand documents for the user's company
+  app.get("/api/brand-library", async (req, res) => {
+    try {
+      const companyId = req.session.user?.companyId;
+      const territory = req.session.user?.territory;
+
+      if (!companyId) {
+        return res.status(403).json({ error: "No company affiliation found" });
+      }
+
+      // Get all brands for this company
+      const brands = await storage.getBrandsByCompany(companyId);
+      const companyBrandIds = brands.map(b => b.id);
+
+      if (companyBrandIds.length === 0) {
+        return res.json({ brands: [] });
+      }
+
+      // Get filtered brand library
+      const brandLibrary = await storage.getBrandLibrary({
+        companyBrandIds,
+        territory,
+      });
+
+      res.json({ brands: brandLibrary });
+    } catch (error: any) {
+      console.error("Error fetching brand library:", error);
+      res.status(500).json({ error: "Failed to fetch brand library" });
+    }
+  });
+
+  // Get workflow documents for a visit (pre-meeting, pitch, follow-up)
+  app.get("/api/visits/:id/documents", async (req, res) => {
+    try {
+      const visitId = req.params.id;
+      const companyId = req.session.user?.companyId;
+      const territory = req.session.user?.territory;
+
+      if (!companyId) {
+        return res.status(403).json({ error: "No company affiliation found" });
+      }
+
+      // Get the visit to determine account/brand context
+      const visit = await storage.getVisit(visitId);
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+
+      // Get all brands for this company
+      const brands = await storage.getBrandsByCompany(companyId);
+      const companyBrandIds = brands.map(b => b.id);
+
+      // Get workflow-specific documents
+      const workflowDocs = await storage.getWorkflowDocuments({
+        companyBrandIds,
+        territory,
+      });
+
+      res.json(workflowDocs);
+    } catch (error: any) {
+      console.error("Error fetching workflow documents:", error);
+      res.status(500).json({ error: "Failed to fetch workflow documents" });
+    }
+  });
+
+  // Get documents linked to a specific incentive
+  app.get("/api/incentives/:id/documents", async (req, res) => {
+    try {
+      const incentiveId = req.params.id;
+      
+      const documents = await storage.getIncentiveDocuments(incentiveId);
+
+      res.json({ documents });
+    } catch (error: any) {
+      console.error("Error fetching incentive documents:", error);
+      res.status(500).json({ error: "Failed to fetch incentive documents" });
     }
   });
 

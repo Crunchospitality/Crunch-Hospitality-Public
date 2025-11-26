@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { FollowUpDocuments } from "@/components/WorkflowDocuments";
 
 interface ActionReportProps {
   visitId: string;
@@ -362,6 +363,9 @@ export default function ActionReport({ visitId }: ActionReportProps) {
             )}
           </CardContent>
         </Card>
+
+        {/* Follow-Up Documents - Materials to send to buyer */}
+        <FollowUpDocuments visitId={visitId} />
 
         <div className="space-y-3 pt-2">
           <Button

@@ -76,6 +76,36 @@ Preferred communication style: Simple, everyday language.
 - `GET /api/visits/:id/action-items` - List action items for a specific visit
 - `PATCH /api/action-items/:id` - Update action item status
 
+### Brand Library & Workflow Documents
+
+**Unified Brand Library:** Centralized document management for sales materials, integrated into the sales workflow.
+
+**Airtable "Brand Documents" Table Fields:**
+- `Name` - Document name/title
+- `File / Link` - Attachment field containing the document (PDF, video, etc.)
+- `Document Category` - Type of document (Sell Sheet, Pricing Sheet, Brand Presentation, Recipe/Cocktail Menu, Training Video, Training PDF, Incentive Flyer, POS Material, Brand Playbook, Seasonal Push, Other)
+- `Intended Use` - Multi-select: Pre-Meeting Prep, Pitch Support, Follow-Up Material
+- `Territory Visibility` - Multi-select for zone filtering; empty = all territories (national docs)
+- `Visible to Reps?` - Checkbox to control visibility
+- `Incentive Link` - Link to related incentive record
+- `Notes` - Internal notes about the document
+
+**Brand Library Page (`/brand-library`):**
+- Accessible from bottom navigation (Library icon)
+- Documents grouped by brand, sorted by category
+- Filtering by document category
+- Cards show category badges with color coding
+- Click to open documents in new tab
+
+**Workflow Document Integration:**
+- `PreMeetingDocuments` - Collapsible section in Summary page Prep tab, showing "Pre-Meeting Prep" tagged documents
+- `PitchDocuments` - Expanded section at top of Meeting Notes page for quick access during meetings
+- `FollowUpDocuments` - Collapsible section in Action Report page after Next Steps
+
+**API Endpoints:**
+- `GET /api/brand-library` - List all brand documents for user's company, filtered by territory and visibility
+- `GET /api/visits/:id/documents` - Get workflow-specific documents (preMeetingDocuments, pitchDocuments, followUpDocuments)
+
 ### Crunch Training Data Integration
 
 **Training Data Source:** "Crunch Training Data" tab in Airtable containing zone-specific training materials, best practices, and sales methodologies.

@@ -7,6 +7,7 @@ import { Link, useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { PitchDocuments } from "@/components/WorkflowDocuments";
 
 interface MeetingNotesProps {
   visitId: string;
@@ -128,6 +129,9 @@ export default function MeetingNotes({ visitId }: MeetingNotesProps) {
       </header>
 
       <main className="flex-1 overflow-auto p-4 space-y-4">
+        {/* Pitch Documents - Quick access to materials during meeting */}
+        <PitchDocuments visitId={visitId} />
+        
         <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-instructions">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2 text-white">

@@ -144,15 +144,47 @@ export type BrandFeedbackRecord = {
   positionInReport: number; // 1-5, position in sorted brand list
 };
 
-// Brand Document type - product catalogs, price lists, marketing materials linked to brands
+// Document Category enum - single select in Airtable
+export const DocumentCategory = {
+  SELL_SHEET: 'Sell Sheet',
+  PRICING_SHEET: 'Pricing Sheet',
+  BRAND_PRESENTATION: 'Brand Presentation',
+  RECIPE_COCKTAIL_MENU: 'Recipe / Cocktail Menu',
+  TRAINING_VIDEO: 'Training Video',
+  TRAINING_PDF: 'Training PDF',
+  INCENTIVE_FLYER: 'Incentive Flyer',
+  POS_MATERIAL: 'POS Material',
+  BRAND_PLAYBOOK: 'Brand Playbook',
+  SEASONAL_PUSH: 'Seasonal Push',
+  OTHER: 'Other',
+} as const;
+
+// Intended Use enum - multi-select in Airtable
+export const IntendedUse = {
+  PRE_MEETING_PREP: 'Pre-Meeting Prep',
+  PITCH_SUPPORT: 'Pitch Support',
+  FOLLOW_UP_MATERIAL: 'Follow-Up Material',
+  INCENTIVE_EDUCATION: 'Incentive Education',
+  PRODUCT_KNOWLEDGE: 'Product Knowledge',
+  ONBOARDING: 'Onboarding',
+  BRAND_STORY: 'Brand Story',
+  SALES_ACTIVATION_TOOLS: 'Sales Activation Tools',
+} as const;
+
+// Brand Document type - unified brand library for all brand materials
 export type BrandDocument = {
   id: string;
   name: string; // Document name/title
   brandId: string; // Link to Brands table (single record)
   brandName: string | null; // Resolved brand name for display
-  type: string; // Type of Document (e.g., "Price List", "Product Catalog", "Marketing")
+  category: string; // Document Category (single select)
+  intendedUse: string[]; // Intended Use (multi-select array)
+  territoryVisibility: string[]; // Territory Visibility (multi-select, optional)
+  visibleToReps: boolean; // Visible to Reps? checkbox
+  incentiveId: string | null; // Link to Incentives table (optional)
+  notes: string | null; // Notes (long text, optional)
   uploadedAt: Date;
-  documentUrl: string | null; // URL to the document attachment
+  fileUrl: string | null; // URL to the document attachment (renamed from documentUrl for clarity)
 };
 
 // Training Data type - Crunch Training Data from Airtable used for AI context

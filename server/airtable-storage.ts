@@ -573,6 +573,202 @@ export class AirtableStorage implements IStorage {
     return documentsByBrand;
   }
 
+  // Brand Library - unified document library with smart filtering
+  async getBrandLibrary(options: {
+    companyBrandIds: string[];
+    territory?: string | null;
+    intendedUseFilter?: string[]; // Filter by specific intended uses
+  }): Promise<{ brandName: string; brandId: string; documents: BrandDocument[] }[]> {
+    const { companyBrandIds, territory, intendedUseFilter } = options;
+    
+    // Get brand names for display - fetch all brands and create a lookup map
+    const brandMap = new Map<string, string>();
+    await this.base('Brands')
+      .select({ view: 'Grid view' })
+      .eachPage((records, fetchNextPage) => {
+        records.forEach((record) => {
+          brandMap.set(record.id, (record.fields['Name'] as string) || 'Unknown Brand');
+        });
+        fetchNextPage();
+      });
+    
+    // Fetch all brand documents
+    const allDocuments: BrandDocument[] = [];
+    await this.base('Brand Documents')
+      .select({
+        view: 'Grid view',
+      })
+      .eachPage((records, fetchNextPage) => {
+        records.forEach((record) => {
+          const doc = this.mapAirtableRecordToBrandDocument(record);
+          allDocuments.push(doc);
+        });
+        fetchNextPage();
+      });
+
+    // Filter documents based on criteria
+    const filteredDocs = allDocuments.filter(doc => {
+      // 1. Must belong to one of the company's brands
+      if (!companyBrandIds.includes(doc.brandId)) return false;
+      
+      // 2. Must be visible to reps
+      if (!doc.visibleToReps) return false;
+      
+      // 3. Territory visibility: empty means visible to all, otherwise must match
+      if (doc.territoryVisibility.length > 0 && territory) {
+        // Check if user's territory is in the document's visibility list
+        if (!doc.territoryVisibility.some(t => 
+          t.toLowerCase() === territory.toLowerCase() ||
+          territory.toLowerCase().includes(t.toLowerCase()) ||
+          t.toLowerCase().includes(territory.toLowerCase())
+        )) {
+          return false;
+        }
+      }
+      
+      // 4. Filter by intended use if specified
+      if (intendedUseFilter && intendedUseFilter.length > 0) {
+        if (!doc.intendedUse.some(use => intendedUseFilter.includes(use))) {
+          return false;
+        }
+      }
+      
+      return true;
+    });
+
+    // Resolve brand names
+    filteredDocs.forEach(doc => {
+      doc.brandName = brandMap.get(doc.brandId) || null;
+    });
+
+    // Category priority order for sorting
+    const categoryOrder = [
+      'Brand Presentation',
+      'Sell Sheet',
+      'Pricing Sheet',
+      'Brand Playbook',
+      'Recipe / Cocktail Menu',
+      'Training Video',
+      'Training PDF',
+      'Incentive Flyer',
+      'POS Material',
+      'Seasonal Push',
+      'Other'
+    ];
+
+    // Group by brand and sort
+    const groupedByBrand = new Map<string, BrandDocument[]>();
+    for (const doc of filteredDocs) {
+      const existing = groupedByBrand.get(doc.brandId) || [];
+      existing.push(doc);
+      groupedByBrand.set(doc.brandId, existing);
+    }
+
+    // Sort documents within each brand
+    groupedByBrand.forEach((docs: BrandDocument[], brandId: string) => {
+      docs.sort((a: BrandDocument, b: BrandDocument) => {
+        // First by category priority
+        const catA = categoryOrder.indexOf(a.category);
+        const catB = categoryOrder.indexOf(b.category);
+        const priorityA = catA === -1 ? categoryOrder.length : catA;
+        const priorityB = catB === -1 ? categoryOrder.length : catB;
+        if (priorityA !== priorityB) return priorityA - priorityB;
+        
+        // Then by upload date (newest first)
+        return new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime();
+      });
+    });
+
+    // Convert to array format with brand info
+    const result: { brandName: string; brandId: string; documents: BrandDocument[] }[] = [];
+    groupedByBrand.forEach((docs: BrandDocument[], brandId: string) => {
+      const brandName = brandMap.get(brandId) || 'Unknown Brand';
+      result.push({
+        brandName,
+        brandId,
+        documents: docs,
+      });
+    });
+
+    // Sort brands alphabetically
+    result.sort((a, b) => a.brandName.localeCompare(b.brandName));
+
+    return result;
+  }
+
+  // Get workflow-specific documents (pre-meeting, pitch, follow-up)
+  async getWorkflowDocuments(options: {
+    companyBrandIds: string[];
+    territory?: string | null;
+    relevantBrandIds?: string[]; // Specific brands for this account/visit
+  }): Promise<{
+    preMeetingDocuments: BrandDocument[];
+    pitchDocuments: BrandDocument[];
+    followUpDocuments: BrandDocument[];
+  }> {
+    const { companyBrandIds, territory, relevantBrandIds } = options;
+    const targetBrandIds = relevantBrandIds && relevantBrandIds.length > 0 
+      ? relevantBrandIds 
+      : companyBrandIds;
+
+    // Pre-meeting: Pre-Meeting Prep, Product Knowledge, Brand Story
+    const preMeetingLibrary = await this.getBrandLibrary({
+      companyBrandIds: targetBrandIds,
+      territory,
+      intendedUseFilter: ['Pre-Meeting Prep', 'Product Knowledge', 'Brand Story'],
+    });
+
+    // Pitch: Pitch Support, Sales Activation Tools
+    const pitchLibrary = await this.getBrandLibrary({
+      companyBrandIds: targetBrandIds,
+      territory,
+      intendedUseFilter: ['Pitch Support', 'Sales Activation Tools'],
+    });
+
+    // Follow-up: Follow-Up Material, Incentive Education
+    const followUpLibrary = await this.getBrandLibrary({
+      companyBrandIds: targetBrandIds,
+      territory,
+      intendedUseFilter: ['Follow-Up Material', 'Incentive Education'],
+    });
+
+    // Flatten to document arrays
+    const preMeetingDocuments = preMeetingLibrary.flatMap(b => b.documents);
+    const pitchDocuments = pitchLibrary.flatMap(b => b.documents);
+    const followUpDocuments = followUpLibrary.flatMap(b => b.documents);
+
+    return {
+      preMeetingDocuments,
+      pitchDocuments,
+      followUpDocuments,
+    };
+  }
+
+  // Get documents linked to a specific incentive
+  async getIncentiveDocuments(incentiveId: string): Promise<BrandDocument[]> {
+    const documents: BrandDocument[] = [];
+
+    const filterFormula = `FIND("${incentiveId}", ARRAYJOIN({Incentive Link}))`;
+
+    await this.base('Brand Documents')
+      .select({
+        view: 'Grid view',
+        filterByFormula: filterFormula,
+      })
+      .eachPage((records, fetchNextPage) => {
+        records.forEach((record) => {
+          const doc = this.mapAirtableRecordToBrandDocument(record);
+          // Only include visible documents
+          if (doc.visibleToReps) {
+            documents.push(doc);
+          }
+        });
+        fetchNextPage();
+      });
+
+    return documents;
+  }
+
   private mapAirtableRecordToBrandDocument(record: any): BrandDocument {
     // Parse Uploaded Date
     let uploadedAt = new Date();
@@ -588,21 +784,38 @@ export class AirtableStorage implements IStorage {
     const brandIds = record.fields['Brands'];
     const brandId = (Array.isArray(brandIds) && brandIds.length > 0) ? brandIds[0] : '';
 
-    // Extract Training Document attachment URL (matches Airtable field name)
-    let documentUrl: string | null = null;
-    const documentAttachments = record.fields['Training Document'] || record.fields['Document'] || record.fields['Attachment'];
-    if (Array.isArray(documentAttachments) && documentAttachments.length > 0) {
-      documentUrl = documentAttachments[0].url || null;
+    // Extract File attachment URL (new field name per spec)
+    let fileUrl: string | null = null;
+    const fileAttachments = record.fields['File'] || record.fields['Training Document'] || record.fields['Document'] || record.fields['Attachment'];
+    if (Array.isArray(fileAttachments) && fileAttachments.length > 0) {
+      fileUrl = fileAttachments[0].url || null;
     }
+
+    // Extract Intended Use (multi-select array)
+    const intendedUse = record.fields['Intended Use'];
+    const intendedUseArray: string[] = Array.isArray(intendedUse) ? intendedUse : [];
+
+    // Extract Territory Visibility (multi-select array, optional)
+    const territoryVisibility = record.fields['Territory Visibility'];
+    const territoryVisibilityArray: string[] = Array.isArray(territoryVisibility) ? territoryVisibility : [];
+
+    // Extract Incentive Link (linked record, optional)
+    const incentiveLinks = record.fields['Incentive Link'];
+    const incentiveId = (Array.isArray(incentiveLinks) && incentiveLinks.length > 0) ? incentiveLinks[0] : null;
 
     return {
       id: record.id,
       name: record.fields['Name'] || 'Untitled Document',
       brandId: brandId,
       brandName: null, // Will be resolved when needed
-      type: record.fields['Type of Document'] || '',
+      category: record.fields['Document Category'] || record.fields['Type of Document'] || 'Other',
+      intendedUse: intendedUseArray,
+      territoryVisibility: territoryVisibilityArray,
+      visibleToReps: record.fields['Visible to Reps?'] === true,
+      incentiveId: incentiveId,
+      notes: record.fields['Notes'] || null,
       uploadedAt: uploadedAt,
-      documentUrl: documentUrl,
+      fileUrl: fileUrl,
     };
   }
 

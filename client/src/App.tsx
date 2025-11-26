@@ -13,6 +13,7 @@ import MeetingNotes from "@/pages/MeetingNotes";
 import ActionReport from "@/pages/ActionReport";
 import Documents from "@/pages/Documents";
 import Brands from "@/pages/Brands";
+import BrandLibrary from "@/pages/BrandLibrary";
 import News from "@/pages/News";
 import Login from "@/pages/Login";
 import SetPassword from "@/pages/SetPassword";
@@ -74,6 +75,9 @@ function Router() {
         </Route>
         <Route path="/brands">
           {() => <ProtectedRoute component={Brands} />}
+        </Route>
+        <Route path="/brand-library">
+          {() => <ProtectedRoute component={BrandLibrary} />}
         </Route>
         <Route path="/news">
           {() => <ProtectedRoute component={News} />}

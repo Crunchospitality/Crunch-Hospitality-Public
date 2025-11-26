@@ -1,4 +1,4 @@
-import { Home, Building2, BookOpen, Tag, Newspaper, User, Settings } from "lucide-react";
+import { Home, Building2, FolderOpen, Tag, Newspaper, User, Settings } from "lucide-react";
 import { Link, useLocation as useWouterLocation } from "wouter";
 import { useAuth } from "@/lib/auth-context";
 
@@ -9,7 +9,7 @@ export default function BottomNav() {
   const navItems = [
     { icon: Home, label: "Home", path: "/" },
     { icon: Building2, label: "Accounts", path: "/accounts" },
-    { icon: BookOpen, label: "Library", path: "/documents" },
+    { icon: FolderOpen, label: "Library", path: "/brand-library" },
     { icon: Tag, label: "Brands", path: "/brands" },
     { icon: Newspaper, label: "News", path: "/news" },
     { icon: User, label: "Profile", path: "/profile" },

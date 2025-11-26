@@ -110,6 +110,17 @@ export class AirtableAuth {
     }
   }
 
+  async getUserTerritory(userId: string): Promise<string | null> {
+    try {
+      const record = await this.base('Users').find(userId);
+      // Territory/Zone field in Airtable Users table
+      return (record.fields['Territory'] || record.fields['Zone']) as string || null;
+    } catch (error) {
+      console.log('getUserTerritory: Failed to get territory for user:', userId);
+      return null;
+    }
+  }
+
   async setPasswordForUser(email: string, password: string, setupCode: string): Promise<{ success: boolean; error?: string; user?: User }> {
     // Find user by email
     const records = await this.base('Users')

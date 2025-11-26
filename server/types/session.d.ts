@@ -9,6 +9,7 @@ declare module 'express-session' {
       role: string;
       companyId?: string;
       companyName?: string;
+      territory?: string; // User's territory/zone for filtering brand documents
     };
   }
 }

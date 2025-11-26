@@ -6,6 +6,7 @@ import { Link } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
+import { PreMeetingDocuments } from "@/components/WorkflowDocuments";
 
 interface ProductFocus {
   skuName: string;
@@ -936,6 +937,9 @@ export default function Summary({ visitId }: SummaryProps) {
 
           {/* PREP TAB */}
           <TabsContent value="prep" className="p-4 mt-0 space-y-4">
+            {/* Pre-Meeting Documents - Brand Library materials for review */}
+            {visitId && <PreMeetingDocuments visitId={visitId} />}
+            
             {/* Pre-Meeting Checklist */}
             <Card data-testid="card-pre-meeting-checklist">
               <CardHeader>
