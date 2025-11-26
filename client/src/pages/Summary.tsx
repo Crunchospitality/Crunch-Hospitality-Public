@@ -1118,11 +1118,13 @@ export default function Summary({ visitId }: SummaryProps) {
         </Tabs>
 
         <div className="p-4">
-          <Link href="/">
-            <Button className="w-full" data-testid="button-complete">
-              Complete Visit
-            </Button>
-          </Link>
+          <Button 
+            className="w-full" 
+            data-testid="button-complete"
+            onClick={() => window.location.href = '/'}
+          >
+            Complete Visit
+          </Button>
         </div>
       </main>
     </div>
