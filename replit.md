@@ -50,6 +50,32 @@ Preferred communication style: Simple, everyday language.
 - **Brand Spotlight:** AI-generated section featuring priority brands (sorted by Paid Intensity) with product catalogs, menu pairings specific to the restaurant being analyzed, and tailored pitch strategies.
 - **UI/UX:** Redesigned summary page with a 4-tab interface, professional card-based layout, and share functionality.
 
+### Meeting Mode & Action Items
+
+**Complete Sales Workflow:** After reviewing the BARSCAN analysis, sales reps can continue to Meeting Mode to document their meeting outcomes and generate action items.
+
+**Flow:**
+1. **Summary Page:** "Continue to Meeting Mode" button leads to meeting notes entry
+2. **Meeting Notes Page:** Large text input for documenting meeting outcomes, buyer reactions, objections, and commitments
+3. **Action Report Generation:** AI compares meeting notes against the original BARSCAN analysis to generate:
+   - Meeting summary and key outcomes
+   - Comparison to planned pitch (products presented, buyer reaction, objections handled)
+   - Unexpected opportunities discovered
+   - Specific action items with due dates
+   - Next steps and follow-up date
+
+**Action Items:**
+- Stored in Airtable "Action Items" table linked to Reports, Accounts, and Sales Reps
+- Displayed on Home screen in "My Action Items" section with check-off functionality
+- Visit cards show badge with pending action item count
+- Admin visibility through Softr for management oversight
+
+**API Endpoints:**
+- `POST /api/visits/:id/action-report` - Generate action report from meeting notes
+- `GET /api/action-items` - List user's action items
+- `GET /api/visits/:id/action-items` - List action items for a specific visit
+- `PATCH /api/action-items/:id` - Update action item status
+
 ## External Dependencies
 
 **AI Services:**
