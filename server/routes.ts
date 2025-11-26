@@ -512,6 +512,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
 
         try {
+          console.log(`Starting AI analysis for account: ${accountName}`);
           const analysis = await analyzeMenusAndGeneratePitch(
             accountName,
             accountDetails?.website || null,
@@ -525,6 +526,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             brandInformation,
             trainingDataContext
           );
+          console.log(`AI analysis completed successfully for account: ${accountName}`);
 
           // Store complete BARSCAN analysis as JSON, linked to logged-in user
           const visit = await storage.createVisit({
@@ -536,6 +538,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             pitchSummary: analysis.accountSnapshot,
             barscanAnalysis: JSON.stringify(analysis),
           }, userId, companyId);
+          console.log(`Visit created with ID: ${visit.id}`);
 
           // Track brand performance in Brand Feedback Bank for each brand shown in the report
           if (analysis.brandSpecials && analysis.brandSpecials.brands.length > 0) {
@@ -564,10 +567,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
           res.json({ visit, analysis });
         } catch (analysisError: any) {
           console.error("AI analysis error:", analysisError);
+          console.error("Error stack:", analysisError.stack);
           
           if (analysisError.message && analysisError.message.includes("OPENAI_API_KEY")) {
             return res.status(503).json({ 
               error: "AI analysis is not available. Please configure the OpenAI API key to enable menu analysis and pitch generation." 
+            });
+          }
+          
+          // Check for rate limiting or token issues
+          if (analysisError.status === 429) {
+            return res.status(429).json({ 
+              error: "AI service is busy. Please wait a moment and try again." 
+            });
+          }
+          
+          // Check for context length exceeded
+          if (analysisError.message && (analysisError.message.includes("context_length") || analysisError.message.includes("token"))) {
+            return res.status(400).json({ 
+              error: "The menu files are too large to process. Please try with smaller menu images or PDFs." 
             });
           }
           
