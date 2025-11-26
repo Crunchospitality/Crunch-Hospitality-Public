@@ -587,9 +587,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // F&B industry RSS feeds to aggregate
       const rssFeeds = [
-        { url: "https://www.beveragedaily.com/rss/News", source: "Beverage Daily" },
-        { url: "https://www.thedrinksbusiness.com/feed/", source: "The Drinks Business" },
-        { url: "https://www.barmagazine.co.uk/feed/", source: "Bar Magazine" },
+        { url: "https://www.beveragedaily.com/rss/News", source: "Beverage Daily", color: "#0EA5E9" },
+        { url: "https://www.thedrinksbusiness.com/feed/", source: "The Drinks Business", color: "#8B5CF6" },
+        { url: "https://www.barmagazine.co.uk/feed/", source: "Bar Magazine", color: "#F59E0B" },
       ];
       
       const allNews: Array<{
@@ -599,7 +599,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
         link: string;
         pubDate: string;
         source: string;
+        sourceColor: string;
+        imageUrl: string | null;
       }> = [];
+      
+      // Helper function to extract image URL from RSS item
+      const extractImageUrl = (item: string, description: string): string | null => {
+        // Try media:content
+        const mediaContentMatch = item.match(/<media:content[^>]*url=["']([^"']+)["'][^>]*>/i);
+        if (mediaContentMatch) return mediaContentMatch[1];
+        
+        // Try media:thumbnail
+        const mediaThumbnailMatch = item.match(/<media:thumbnail[^>]*url=["']([^"']+)["'][^>]*>/i);
+        if (mediaThumbnailMatch) return mediaThumbnailMatch[1];
+        
+        // Try enclosure
+        const enclosureMatch = item.match(/<enclosure[^>]*url=["']([^"']+)["'][^>]*type=["']image[^"']*["'][^>]*>/i) ||
+                              item.match(/<enclosure[^>]*type=["']image[^"']*["'][^>]*url=["']([^"']+)["'][^>]*>/i);
+        if (enclosureMatch) return enclosureMatch[1];
+        
+        // Try image tag
+        const imageMatch = item.match(/<image>[\s\S]*?<url>(.*?)<\/url>[\s\S]*?<\/image>/i);
+        if (imageMatch) return imageMatch[1];
+        
+        // Try to find image in description (often contains img tags)
+        const descImgMatch = description.match(/<img[^>]*src=["']([^"']+)["'][^>]*>/i);
+        if (descImgMatch) return descImgMatch[1];
+        
+        // Try content:encoded
+        const contentEncoded = item.match(/<content:encoded><!\[CDATA\[([\s\S]*?)\]\]><\/content:encoded>/i);
+        if (contentEncoded) {
+          const contentImgMatch = contentEncoded[1].match(/<img[^>]*src=["']([^"']+)["'][^>]*>/i);
+          if (contentImgMatch) return contentImgMatch[1];
+        }
+        
+        return null;
+      };
       
       // Fetch and parse RSS feeds (with timeout and error handling)
       for (const feed of rssFeeds) {
@@ -630,9 +665,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const pubDateMatch = item.match(/<pubDate>(.*?)<\/pubDate>/);
             
             const title = (titleMatch?.[1] || titleMatch?.[2] || "").trim();
-            const description = (descMatch?.[1] || descMatch?.[2] || "").trim().replace(/<[^>]*>/g, "").slice(0, 200);
+            const rawDescription = descMatch?.[1] || descMatch?.[2] || "";
+            const description = rawDescription.replace(/<[^>]*>/g, "").trim().slice(0, 200);
             const link = (linkMatch?.[1] || "").trim();
             const pubDate = pubDateMatch?.[1] || new Date().toISOString();
+            
+            // Extract image URL
+            const imageUrl = extractImageUrl(item, rawDescription);
             
             if (title && link) {
               allNews.push({
@@ -641,7 +680,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 description,
                 link,
                 pubDate,
-                source: feed.source
+                source: feed.source,
+                sourceColor: feed.color,
+                imageUrl
               });
             }
           }
