@@ -554,6 +554,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
 
+        // Fetch Preferred Brand Settings for this company
+        let preferredBrandSettings: any[] = [];
+        let preferredBrandMode: "simple" | "advanced" | null = null;
+        try {
+          preferredBrandSettings = await storage.getPreferredBrandSettings(companyId);
+          if (preferredBrandSettings.length > 0) {
+            preferredBrandMode = "advanced";
+            console.log(`Loaded ${preferredBrandSettings.length} preferred brand settings (Advanced Mode)`);
+          } else {
+            // Check if company has simple preferred brands configured
+            const companyBrands = await storage.getBrandsByCompany(companyId);
+            const hasPreferredBrands = companyBrands.some(b => b.paidIntensity > 50);
+            if (hasPreferredBrands) {
+              preferredBrandMode = "simple";
+              console.log('Using Simple Preferred Brand Mode');
+            }
+          }
+        } catch (prefError) {
+          console.warn('Failed to load preferred brand settings:', prefError);
+        }
+
         try {
           console.log(`Starting AI analysis for account: ${accountName}`);
           const analysis = await analyzeMenusAndGeneratePitch(
@@ -567,7 +588,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
             "en",
             sortedBrands,
             brandInformation,
-            trainingDataContext
+            trainingDataContext,
+            {
+              preferredBrandMode,
+              preferredBrandSettings,
+              incentives: activeIncentives,
+              accountZone,
+            }
           );
           console.log(`AI analysis completed successfully for account: ${accountName}`);
 

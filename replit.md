@@ -127,25 +127,75 @@ Preferred communication style: Simple, everyday language.
 - `POST /api/admin/refresh-training-data` - Admin endpoint to clear training data cache
 - `GET /api/training-data?zone=X&country=Y` - Debug endpoint to view available training data
 
-### Preferred Brand Mode & Priority System (NEW)
+### Master System Prompt & AI Data Priority (NEW)
+
+**Data Priority Stack (Highest to Lowest):**
+1. **Company-Specific Training Data** - Company portfolio, pricing, brand messaging, sales strategy (HIGHEST PRIORITY)
+2. **Company Plan Features** - Plan gating for Preferred Brands and advanced features
+3. **Preferred Brand Logic** - Simple or Advanced mode based on company configuration
+4. **Brand Documents** - Product catalogs, SKUs, cocktail applications, positioning
+5. **Crunch Global Training Data** - Industry knowledge, pour cost formulas, sales methodology (SUPPORTIVE ONLY)
+6. **Public Data & Menu Files** - Venue menus, website, reviews, social media
+7. **Runtime Data** - Zone, distributor area, brand availability
+
+**No-Fabrication Rules:**
+- AI NEVER invents brands, SKUs, incentives, prices, or seasonal programs
+- Only uses products from company portfolio with EXACT names and prices
+- Clearly states uncertainty when data is missing
+
+### Preferred Brand Mode & Priority System
 
 **Brand Priority Modes:** Companies can configure how brands are prioritized in recommendations:
-- **Simple Mode:** All brands from "Preferred Brands (Simple)" field get equal priority (score=1). Non-preferred brands get score=0.
-- **Advanced Mode:** Uses "Preferred Brand Settings" table with configurable priority levels (Low=1, Medium=2, High=3, Distributor Priority Push=4) and seasonal date ranges.
+- **Simple Mode:** All brands from "Preferred Brands (Simple)" field get equal priority (score=1). Non-preferred brands get score=0. Basic bias in recommendations without forcing inappropriate fits.
+- **Advanced Mode:** Uses "Preferred Brand Settings" table with configurable priority levels (Low=1, Medium=2, High=3, Distributor Priority Push=4), zone eligibility, and seasonal date ranges.
 
 **Airtable "Preferred Brand Settings" Table (for Advanced Mode):**
 - `Company` - Link to Companies table
 - `Brand` - Link to Brands table
 - `Priority` - Single select: Low, Medium, High, Distributor Priority Push
-- `Season / Program` - Optional program identifier
+- `Seasonal Program` - Optional program identifier
 - `Start Date` / `End Date` - Optional date range for seasonal pushes
-- `Active?` - Checkbox for enabling/disabling
+- `Active` - Checkbox for enabling/disabling
 
-**Incentives with Visibility Modes:**
-- `Visibility Mode` - Multi-select: Show in Pre-Meeting, Show in Meeting Mode, Show in Post-Meeting, Highlight in Recommendations
+**Advanced Mode AI Rules:**
+- Only recommend brands active in the rep's zone
+- Apply stronger bias to high-priority brands
+- Emphasize seasonal program brands when active
+- Zone eligibility is mandatory - never recommend brands not available in zone
+- Must remain credible - don't force inappropriate recommendations
+
+### Brand Spotlight (Paid Placement)
+
+**Separate from Preferred Brand Logic** - Brand Spotlight exists for PAID brand partnerships.
+
+**Category-Based Layout:**
+- Spirits, Wine, Beer, RTD, N/A
+- Maximum 5 brands per category
+- "NO BRAND SPONSORED" when category has no paid brands for zone
+
+**Each Brand Block Includes:**
+- Brand overview from Brand Documents
+- Relevant SKUs and pricing
+- How brand fits this specific Account
+- Menu pairings and pitch strategy
+
+### Incentives System
+
+**Incentive Visibility Modes:**
+- `Show in Pre-Meeting` - Displayed during report review
+- `Show in Meeting Mode` - Quick access during meetings
+- `Show in Post-Meeting` - Follow-up recommendations
+- `Highlight in Recommendations` - AI emphasizes in analysis
+
+**Airtable "Incentives" Table:**
+- `Company` - Link to Companies table
+- `Active` - Checkbox for enabling/disabling
+- `Brands` - Link to Brands table
+- `Visibility Mode` - Multi-select for phase filtering
 - `Required Priority Boost` - Checkbox: When true, adds +1 to brand's priority score
 - `Territories` - Multi-select for zone-based filtering
 - `Eligible Reps` - Link to Users table for rep-specific incentives
+- `Start Date` / `End Date` - Date range for activation
 
 **Brand Priority Scoring:**
 1. Base score from Simple mode (all 1) or Advanced settings (1-4)

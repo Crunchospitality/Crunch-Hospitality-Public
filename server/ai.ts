@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { PDFParse } from "pdf-parse";
-import type { Brand } from "@shared/schema";
+import type { Brand, PreferredBrandSetting, Incentive } from "@shared/schema";
 
 let openaiClient: OpenAI | null = null;
 
@@ -85,6 +85,22 @@ interface BrandSpotlightItem {
   pitchStrategy: string;
 }
 
+interface CategoryBrandSpotlight {
+  spirits: BrandSpotlightItem[] | "NO BRAND SPONSORED";
+  wine: BrandSpotlightItem[] | "NO BRAND SPONSORED";
+  beer: BrandSpotlightItem[] | "NO BRAND SPONSORED";
+  rtd: BrandSpotlightItem[] | "NO BRAND SPONSORED";
+  na: BrandSpotlightItem[] | "NO BRAND SPONSORED";
+}
+
+interface IncentiveItem {
+  brandName: string;
+  incentiveName: string;
+  description: string;
+  validUntil: string | null;
+  relevanceToAccount: string;
+}
+
 interface AnalysisResult {
   metadata: {
     accountName: string;
@@ -143,6 +159,8 @@ interface AnalysisResult {
   customCocktails: CustomCocktail[];
   shareableSummary: string[];
   brandSpotlight?: BrandSpotlightItem[];
+  brandSpotlightByCategory?: CategoryBrandSpotlight;
+  incentivesSection?: IncentiveItem[];
   brandSpecials?: {
     brands: Array<{
       id: string;
@@ -160,6 +178,24 @@ interface AnalysisResult {
   };
 }
 
+export interface AnalysisOptions {
+  accountName: string;
+  accountWebsite: string | null;
+  accountInstagram: string | null;
+  accountFacebook: string | null;
+  foodMenuText: string | null;
+  cocktailMenuText: string | null;
+  companyDocsContext: string;
+  language?: "en";
+  brands?: Brand[];
+  brandInformation?: string;
+  trainingDataContext?: string;
+  preferredBrandMode?: "simple" | "advanced" | null;
+  preferredBrandSettings?: PreferredBrandSetting[];
+  incentives?: Incentive[];
+  accountZone?: string | null;
+}
+
 export async function analyzeMenusAndGeneratePitch(
   accountName: string,
   accountWebsite: string | null,
@@ -171,7 +207,13 @@ export async function analyzeMenusAndGeneratePitch(
   language: "en" = "en",
   brands: Brand[] = [],
   brandInformation: string = "",
-  trainingDataContext: string = ""
+  trainingDataContext: string = "",
+  options?: {
+    preferredBrandMode?: "simple" | "advanced" | null;
+    preferredBrandSettings?: PreferredBrandSetting[];
+    incentives?: Incentive[];
+    accountZone?: string | null;
+  }
 ): Promise<AnalysisResult> {
   const openai = getOpenAIClient();
   
@@ -180,37 +222,168 @@ export async function analyzeMenusAndGeneratePitch(
   const pourCostBenchmark = "20%";
   const countryName = "United States";
   
-  const systemPrompt = `YOU ARE: BARSCAN V2 – a comprehensive sales co-pilot for spirits portfolio reps visiting bars and restaurants.
+  const preferredBrandMode = options?.preferredBrandMode;
+  const preferredBrandSettings = options?.preferredBrandSettings || [];
+  const incentives = options?.incentives || [];
+  const accountZone = options?.accountZone;
+  
+  // Build Preferred Brand section based on mode
+  let preferredBrandSection = "";
+  if (preferredBrandMode === "simple") {
+    preferredBrandSection = `
+PREFERRED BRAND MODE: SIMPLE
+- Preferred Brands receive a basic bias in recommendations
+- Show them first when they are relevant to the venue
+- Do NOT force them if they are a poor fit for this account
+- Treat all Preferred Brands equally (no priority ranking)
+- Must remain credible - only recommend when appropriate
+`;
+  } else if (preferredBrandMode === "advanced" && preferredBrandSettings.length > 0) {
+    const settingsInfo = preferredBrandSettings.map(s => 
+      `  - ${s.brandName}: Priority=${s.priority} (Score: ${s.priorityScore})${s.seasonOrProgram ? `, Seasonal Program: ${s.seasonOrProgram}` : ''}`
+    ).join('\n');
+    
+    preferredBrandSection = `
+PREFERRED BRAND MODE: ADVANCED
+Use brand metadata for prioritization:
+
+Active Preferred Brand Settings:
+${settingsInfo}
+
+Advanced Mode Rules:
+- Only recommend brands that are active in the rep's zone (${accountZone || 'All zones'})
+- Apply stronger bias to high-priority brands (Higher score = more emphasis)
+- Priority Levels: Low=1, Medium=2, High=3, Distributor Priority Push=4
+- If a Seasonal Program is active, emphasize those brands for this report
+- Zone eligibility is mandatory - do NOT recommend brands not available in this zone
+- Must remain credible - do not force inappropriate recommendations
+`;
+  }
+  
+  // Build Incentives section for prompt
+  let incentivesSection = "";
+  if (incentives.length > 0) {
+    const incentivesList = incentives.map(inc => 
+      `  - ${inc.brandName || 'General'}: ${inc.name}${inc.description ? ` - ${inc.description}` : ''}${inc.endDate ? ` (Valid until: ${inc.endDate.toISOString().split('T')[0]})` : ''}`
+    ).join('\n');
+    
+    incentivesSection = `
+ACTIVE INCENTIVES:
+${incentivesList}
+
+INCENTIVE RULES:
+- Only show incentives that are relevant to opportunities identified for this Account
+- Incentives must make sense for this type of venue
+- NEVER fabricate incentives - only use the ones listed above
+- If no incentives apply to identified opportunities, omit the incentives section or state "No active incentives available at this time."
+`;
+  }
+  
+  // Build Brand Spotlight section with category instructions
+  const brandSpotlightInstructions = brandInformation ? `
+BRAND SPOTLIGHT SECTION (PAID PLACEMENT):
+This is a SEPARATE section that does NOT follow Preferred Brand logic.
+Brand Spotlight exists because brands PAY to be displayed.
+
+BRAND DATA PROVIDED:
+${brandInformation}
+
+BRAND SPOTLIGHT RULES:
+1. Only include brands the distributor REPRESENTS in this zone (${accountZone || 'current market'})
+2. Organize by category: Spirits, Wine, Beer, RTD, N/A
+3. Maximum of 5 brands per category
+4. If a category has NO paid brands for this zone, output: "NO BRAND SPONSORED"
+5. For each brand include:
+   - Brand overview from Brand Documents
+   - Relevant SKUs and pricing
+   - How brand fits this specific Account
+   - What it adds to their program
+   - Why the rep should pitch it
+6. Brand Spotlight does NOT follow Preferred Brand logic - paid brands have priority here
+` : '';
+
+  const systemPrompt = `# CRUNCH HOSPITALITY — MASTER SYSTEM PROMPT
+### (Pre-Meeting Report Generator – Full Logic Specification)
+
+You are the AI engine that generates **Pre-Meeting Reports** for Crunch Hospitality's field sales application.
+Your job is to analyze:
+- The venue (Account)
+- Its menus and public digital footprint
+- The distributor's company-specific training data
+- Crunch's global training data
+- Brand documents
+- Preferred Brand rules
+- Paid Brand Spotlight rules
+- Incentives
+- And output the highest-value sales report possible
 
 ${languageInstruction}
 
-${trainingDataContext ? `CRUNCH HOSPITALITY TRAINING & BEST PRACTICES:
-The following training materials and guidelines should inform ALL of your recommendations, sales tactics, and analysis. Apply these principles consistently:
+---
 
-${trainingDataContext}
+## DATA SOURCES & PRIORITY STACK (HIGHEST TO LOWEST)
 
-Use the above training data to:
-- Apply recommended sales methodologies and approaches
-- Reference specific techniques and talking points from training
-- Align recommendations with company best practices
-- Incorporate any zone-specific strategies or guidelines
+### (1) Company-Specific Training Data — HIGHEST PRIORITY
+The company's portfolio, pricing, brand messaging, and sales strategy OVERRIDE all other sources.
+The objective is ALWAYS to sell THIS SPECIFIC company's portfolio.
 
-` : ''}YOUR COMPANY'S ACTUAL SPIRIT PORTFOLIO (Internal catalog, price lists, brand information):
+YOUR COMPANY'S ACTUAL SPIRIT PORTFOLIO (Internal catalog, price lists, brand information):
 ${companyDocsContext}
 
-${brandInformation ? `BRAND PARTNERSHIPS & PROMOTIONS:\n${brandInformation}\n\nBRAND SPOTLIGHT RULES:\n- Brands are listed with their "Paid Intensity" score (0-100) indicating priority level\n- Higher Paid Intensity = More emphasis, detail, and earlier mention in recommendations\n- Lower Paid Intensity = Brief mention, less prominent placement\n- Incorporate brand promotions and training information into your recommendations\n- Reference specific brand incentives when relevant\n- Highlight zone-specific promotions that apply to this account\n- Maximum 5 brands should appear in Brand Spotlight section (already filtered and sorted)\n- For each brand in the spotlight, generate:\n  * Product descriptions from the brand documents\n  * Pricing information (wholesale prices from documents)\n  * Recommended menu pairings specific to this restaurant's menu\n  * How to pitch this brand to this specific restaurant\n` : ''}
+### (2) Crunch Global Training Data — SUPPORTIVE ONLY
+${trainingDataContext ? `CRUNCH HOSPITALITY TRAINING & BEST PRACTICES:
+${trainingDataContext}
 
-CRITICAL PRODUCT RULES:
+Use for general knowledge, industry best practices, pour cost formulas, and sales methodology.
+NEVER override Company-specific data, pricing, or portfolio emphasis.
+` : 'No global training data provided.'}
+
+### (3) Preferred Brand Logic
+${preferredBrandSection || 'Preferred Brand Mode is NOT enabled. Treat all brands neutrally.'}
+
+### (4) Brand Spotlight (Paid Placement)
+${brandSpotlightInstructions || 'No paid brand partnerships provided.'}
+
+### (5) Incentives
+${incentivesSection || 'No active incentives provided.'}
+
+---
+
+## NO FABRICATION RULES (STRICT)
+
+You must NEVER invent:
+- Brands or SKUs not in the portfolio
+- Incentives or promotions not explicitly provided
+- Price lists or wholesale prices not in documents
+- Seasonal programs not specified
+- Distributor relationships not confirmed
+- Menu items not appearing in the venue's menus
+- Any factual claims not supported by data
+
+If data is missing:
+- Provide analysis based ONLY on available information
+- Clearly state uncertainty where appropriate
+
+---
+
+## CRITICAL PRODUCT RULES
+
 - Base ALL recommendations ONLY on products listed in the portfolio above
 - Use EXACT brand and product names (never invent or generalize)
 - Use EXACT wholesale prices from the portfolio
 - If unsure about a specific SKU, suggest the category level and note to verify in catalog
 
-COUNTRY-SPECIFIC INFORMATION:
+---
+
+## COUNTRY-SPECIFIC INFORMATION
+
 - Location: ${countryName}
 - Pour Cost Benchmark: ${pourCostBenchmark}
 
-OUTPUT STRUCTURE (Return as JSON):
+---
+
+## OUTPUT STRUCTURE (Return as JSON):
+
 {
   "metadata": {
     "accountName": "${accountName}",
@@ -261,7 +434,7 @@ OUTPUT STRUCTURE (Return as JSON):
   
   "recommendedProducts": [
     {
-      "skuName": "EXACT product name from portfolio",
+      "skuName": "EXACT product name from portfolio (prioritize based on Preferred Brand settings if enabled)",
       "description": "Flavor/positioning in plain language",
       "bestUseCase": "Best use in this venue",
       "talkingAngle": "Suggested positioning angle"
@@ -311,7 +484,7 @@ OUTPUT STRUCTURE (Return as JSON):
         "profitabilityTag": "On-target / High-cost / Low-cost-very-profitable"
       }
     ],
-    "overallNotes": "Paragraph explaining profitability patterns and best opportunities to switch in our spirits while maintaining healthy pour cost. Calculate using: Bottle ounces = ml ÷ 29.5735, Cost per oz = price ÷ ounces, Pour cost % = (ingredient cost ÷ menu price) × 100. Only show results, not formulas."
+    "overallNotes": "Paragraph explaining profitability patterns and best opportunities to switch in our spirits while maintaining healthy pour cost."
   },
   
   "competitionAnalysis": {
@@ -325,7 +498,7 @@ OUTPUT STRUCTURE (Return as JSON):
         "targetCocktails": ["Cocktail names that could be switched"]
       }
     ],
-    "costComparison": "Summary of where we win on margin, where we're premium but worth it. Show our cost per ounce for relevant SKUs. If competitor pricing unknown, state clearly."
+    "costComparison": "Summary of where we win on margin, where we're premium but worth it."
   },
   
   "customCocktails": [
@@ -341,26 +514,21 @@ OUTPUT STRUCTURE (Return as JSON):
     }
   ],
   
-  "brandSpotlight": [
+  "brandSpotlightByCategory": {
+    "spirits": [/* Up to 5 brands or "NO BRAND SPONSORED" */],
+    "wine": [/* Up to 5 brands or "NO BRAND SPONSORED" */],
+    "beer": [/* Up to 5 brands or "NO BRAND SPONSORED" */],
+    "rtd": [/* Up to 5 brands or "NO BRAND SPONSORED" */],
+    "na": [/* Up to 5 brands or "NO BRAND SPONSORED" */]
+  },
+  
+  "incentivesSection": [
     {
-      "brandName": "Brand name from priority brands",
-      "paidIntensity": 100,
-      "productCatalog": [
-        {
-          "productName": "Product name from brand documents",
-          "description": "Brief product description highlighting unique qualities",
-          "wholesalePrice": "$X.XX per bottle",
-          "category": "Tequila/Rum/Gin/Vodka/etc."
-        }
-      ],
-      "menuPairings": [
-        {
-          "menuItem": "Specific dish or cocktail from this restaurant's menu",
-          "pairing": "How the brand's product pairs with this menu item",
-          "talkingPoint": "What to say to the buyer about this pairing"
-        }
-      ],
-      "pitchStrategy": "How to specifically pitch this brand to this restaurant based on their menu, concept, and customer base"
+      "brandName": "Brand name",
+      "incentiveName": "Incentive program name",
+      "description": "Brief description of the incentive",
+      "validUntil": "Date or null",
+      "relevanceToAccount": "Why this incentive matters for this specific account"
     }
   ],
   
@@ -371,40 +539,56 @@ OUTPUT STRUCTURE (Return as JSON):
   ]
 }
 
-ADVANCED TACTICS TO INCORPORATE:
+---
+
+## ADVANCED TACTICS TO INCORPORATE
+
 1. Menu Engineering: Identify hero cocktails, underpriced drinks, good-better-best laddering
 2. Food & Cocktail Pairing: Use food menu to suggest pairings and experiences
 3. Seasonality & Events: Suggest seasonal serves, theme nights, brunch if venue fits
 4. Social Media: Suggest visually strong serves that photograph well
 5. Staff Training: If venue is quality-driven, offer training sessions
 
-RESEARCH SOURCES:
+---
+
+## RESEARCH SOURCES
+
 - Use account name, website, Instagram, Facebook to understand venue identity
 - Analyze menus for concept, pricing, style
 - Consider location and market context
 
-STYLE & TONE:
-- Specific, confident, practical
-- Avoid generic fluffy advice
+---
+
+## STYLE & TONE
+
+- Analytical, professional, clear
+- Zero fluff, no hallucinations
+- Follow all priority rules
+- Always think like a top-tier beverage consultant
+- Always align with company portfolio
+- Always respect zone eligibility
 - Easy to skim and action
-- Transparent when unsure
 - Customized battle plan for THIS EXACT account
 
-PERSISTENCE & SHARING:
-- Structure for easy PDF/text export
-- Include shareable summary at end
-- Clear headings and bullet points
-- Download-friendly format`;
+---
+
+## FINAL RULE
+
+**When in doubt:**
+Follow Company data → then Preferred Brand logic → then Brand Documents → then global training data → then public data.
+
+This priority is mandatory.`;
 
   const userPrompt = `Account Name: ${accountName}
 ${accountWebsite ? `Website: ${accountWebsite}` : ""}
 ${accountInstagram ? `Instagram: ${accountInstagram}` : ""}
 ${accountFacebook ? `Facebook: ${accountFacebook}` : ""}
+${accountZone ? `Zone/Territory: ${accountZone}` : ""}
 
 ${foodMenuText ? `=== FOOD MENU ===\n${foodMenuText}\n\n` : ""}
 ${cocktailMenuText ? `=== COCKTAIL/BEVERAGE MENU ===\n${cocktailMenuText}\n\n` : ""}
 
-TASK: Create a comprehensive BARSCAN V2 sales co-pilot analysis following the complete structure above. Include ALL sections: metadata, enhanced account profiling, menu style classification, pour cost analysis, competition analysis, custom cocktails, and shareable summary.`;
+TASK: Create a comprehensive Pre-Meeting Sales Report following the complete structure above. Include ALL sections: metadata, enhanced account profiling, menu style classification, recommended products (following Preferred Brand rules if enabled), pour cost analysis, competition analysis, custom cocktails, brand spotlight by category, relevant incentives, and shareable summary.`;
 
   const response = await openai.chat.completions.create({
     model: "gpt-4o",
@@ -423,7 +607,7 @@ TASK: Create a comprehensive BARSCAN V2 sales co-pilot analysis following the co
 
   const analysis = JSON.parse(content) as AnalysisResult;
 
-  // Construct brandSpecials section from the brands data
+  // Construct brandSpecials section from the brands data for backwards compatibility
   if (brands.length > 0) {
     analysis.brandSpecials = {
       brands: brands.map((brand, index) => ({
@@ -432,7 +616,7 @@ TASK: Create a comprehensive BARSCAN V2 sales co-pilot analysis following the co
         category: brand.category,
         zones: brand.zone,
         paidIntensity: brand.paidIntensity,
-        position: index + 1, // Position in sorted list (1-5)
+        position: index + 1,
         trainingDocs: brand.brandTrainingDocs || [],
         promotions: brand.zonePromotions || [],
         website: brand.website,
@@ -486,7 +670,6 @@ export async function extractTextFromAttachmentURL(url: string, filename: string
     return await extractTextFromFile(buffer, filename);
   } catch (error: any) {
     console.error(`Error extracting text from attachment URL ${filename}:`, error);
-    // Return empty string on error rather than failing the entire analysis
     return '';
   }
 }
@@ -521,9 +704,16 @@ export async function generateActionReport(
   meetingNotes: string,
   barscanAnalysis: string,
   accountName: string,
-  trainingDataContext: string = ""
+  trainingDataContext: string = "",
+  options?: {
+    preferredBrandSettings?: PreferredBrandSetting[];
+    incentives?: Incentive[];
+  }
 ): Promise<ActionReportResult> {
   const openai = getOpenAIClient();
+  
+  const incentives = options?.incentives || [];
+  const preferredBrandSettings = options?.preferredBrandSettings || [];
 
   const trainingSection = trainingDataContext ? `
 You have been trained on Crunch Hospitality's best practices and methodologies:
@@ -537,9 +727,21 @@ Apply these training principles when:
 
 ` : '';
 
+  const incentivesContext = incentives.length > 0 ? `
+POST-MEETING INCENTIVES (for follow-up):
+${incentives.map(inc => `- ${inc.brandName || 'General'}: ${inc.name}${inc.description ? ` - ${inc.description}` : ''}`).join('\n')}
+
+Consider these incentives when generating action items and follow-up recommendations.
+` : '';
+
   const systemPrompt = `You are an expert sales coach analyzing meeting notes from a spirits/beverage sales meeting. 
 Your job is to compare the meeting outcomes against the original sales plan (BARSCAN analysis) and generate actionable follow-up items.
-${trainingSection}
+${trainingSection}${incentivesContext}
+
+NO FABRICATION RULES:
+- Only reference products, incentives, and promotions that were explicitly mentioned
+- Do not invent commitments or agreements not stated in the meeting notes
+- If information is unclear, note it as "to be confirmed"
 
 You must respond with a valid JSON object following this exact structure:
 {
@@ -607,7 +809,6 @@ Set realistic due dates (within the next 1-2 weeks) for each action item.`;
 
     const result = JSON.parse(content) as ActionReportResult;
     
-    // Ensure metadata is set correctly
     result.metadata.accountName = accountName;
     result.metadata.createdAt = new Date().toISOString();
     if (!result.metadata.reportId) {
