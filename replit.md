@@ -87,7 +87,7 @@ Preferred communication style: Simple, everyday language.
 - `Intended Use` - Multi-select: Pre-Meeting Prep, Pitch Support, Follow-Up Material
 - `Territory Visibility` - Multi-select for zone filtering; empty = all territories (national docs)
 - `Visible to Reps?` - Checkbox to control visibility
-- `Incentive Link` - Link to related incentive record
+- `Incentives` - Link to related incentive record
 - `Notes` - Internal notes about the document
 
 **Brand Library Page (`/brand-library`):**

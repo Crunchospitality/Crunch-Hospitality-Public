@@ -748,7 +748,7 @@ export class AirtableStorage implements IStorage {
   async getIncentiveDocuments(incentiveId: string): Promise<BrandDocument[]> {
     const documents: BrandDocument[] = [];
 
-    const filterFormula = `FIND("${incentiveId}", ARRAYJOIN({Incentive Link}))`;
+    const filterFormula = `FIND("${incentiveId}", ARRAYJOIN({Incentives}))`;
 
     await this.base('Brand Documents')
       .select({
@@ -799,8 +799,8 @@ export class AirtableStorage implements IStorage {
     const territoryVisibility = record.fields['Territory Visibility'];
     const territoryVisibilityArray: string[] = Array.isArray(territoryVisibility) ? territoryVisibility : [];
 
-    // Extract Incentive Link (linked record, optional)
-    const incentiveLinks = record.fields['Incentive Link'];
+    // Extract Incentives (linked record, optional)
+    const incentiveLinks = record.fields['Incentives'];
     const incentiveId = (Array.isArray(incentiveLinks) && incentiveLinks.length > 0) ? incentiveLinks[0] : null;
 
     return {
