@@ -1,0 +1,107 @@
+Here’s a clean spec you can paste directly into Replit. No questions, just instructions.
+
+```text
+Update the app to use Airtable’s “Brand Documents” table as the single unified Brand Library for all brands.
+
+1. Airtable schema updates (Brand Documents table)
+
+Assume the Airtable base now has this structure for the [Brand Documents] table:
+
+- Name (single line text) – document display name.
+- File (attachment) – actual file to download/view.
+- Brands (linked record → Brands) – the brand this document belongs to.
+- Document Category (single select) – one of:
+  - Sell Sheet
+  - Pricing Sheet
+  - Brand Presentation
+  - Recipe / Cocktail Menu
+  - Training Video
+  - Training PDF
+  - Incentive Flyer
+  - POS Material
+  - Brand Playbook
+  - Seasonal Push
+  - Other
+- Intended Use (multi select) – any of:
+  - Pre-Meeting Prep
+  - Pitch Support
+  - Follow-Up Material
+  - Incentive Education
+  - Product Knowledge
+  - Onboarding
+  - Brand Story
+  - Sales Activation Tools
+- Territory Visibility (multi select, optional) – list of territories (e.g. Miami, Tampa, Florida, Costa Rica, etc.).
+- Visible to Reps? (checkbox) – if false/unchecked, the document should not be shown anywhere in the app UI.
+- Incentive Link (linked record → Incentives, optional) – links a document to a specific incentive.
+- Uploaded Date (date/time).
+- Notes (long text, optional).
+
+Do not create a separate “Training Assets” table. All brand-facing and training materials must be stored in [Brand Documents] and filtered using the fields above.
+
+
+2. General behavior for Brand Library in the app
+
+2.1 When a rep opens the Brand Library section in the app:
+- Determine the current rep’s company (distributor) from Airtable (using the existing Users/Companies relationship).
+- Get all Brands linked to that company from the [Brands] table.
+- Query the [Brand Documents] table and return only documents where:
+  - Brands contains one of the company’s brands, and
+  - Visible to Reps? is true, and
+  - Territory Visibility is either empty OR contains the rep’s territory (if the rep has a territory field in Airtable).
+
+2.2 Group and sort Brand Documents in the response:
+- Group documents by Brand.
+- Inside each Brand group, sort by:
+  1) Document Category (Brand Presentation, Sell Sheet, Pricing Sheet, Training Video, etc. in a logical order), then
+  2) Uploaded Date descending (newest first).
+
+2.3 Include these fields in the API response for each document:
+- id (Airtable record id)
+- name (Name)
+- brand_name (linked Brand name)
+- category (Document Category)
+- intended_use (Intended Use as an array of strings)
+- file_url (first attachment URL from File)
+- uploaded_at (Uploaded Date)
+- territory_visibility (array of territories, can be empty)
+- visible_to_reps (boolean)
+- incentive_id (if Incentive Link is set, return its id)
+- notes (optional)
+
+
+3. Behavior inside the sales workflow (pre-meeting, meeting mode, post-meeting)
+
+3.1 Pre-meeting analysis step:
+- For the current account, determine which Brand(s) are relevant (based on whatever brand/account logic already exists, or default to all brands of the rep’s company if no specific brand is selected).
+- Fetch Brand Documents as described above, but additionally prioritize:
+  - Documents where Intended Use includes “Pre-Meeting Prep” or “Product Knowledge” or “Brand Story”.
+- Return them in a “pre_meeting_documents” list in the API response so the UI can show recommended brand materials for the rep to review before the meeting.
+
+3.2 Meeting mode:
+- In the meeting mode API, include a “pitch_documents” section:
+  - Same filter as general Brand Documents, but prioritize documents where Intended Use includes “Pitch Support” or “Sales Activation Tools”.
+- These documents are meant to be easily opened during the sales conversation.
+
+3.3 Post-meeting / follow-up:
+- In the post-meeting API response, include a “follow_up_documents” list:
+  - Filter Brand Documents where Intended Use includes “Follow-Up Material” or “Incentive Education”.
+- These links can be suggested for follow-up emails to the buyer.
+
+3.4 Incentive-linked documents:
+- When the app displays active incentives, if an Incentive has linked Brand Documents (via Incentive Link), return those documents next to the incentive details.
+- This allows incentive flyers or special decks to be shown directly with the incentive information.
+
+
+4. Permissions and plans (for future use)
+
+- The code should be written so that in the future we can:
+  - Add plan-based checks (Standard vs Pro vs Enterprise), but for now treat all users the same.
+  - Later, we may use additional fields on Brands or Companies to further restrict which documents are visible; keep the filtering logic modular so more conditions can be added easily.
+
+
+5. Backwards compatibility
+
+- Any existing usage of the previous Brand Documents structure should be updated to use the new fields and behavior described here.
+- Do not assume a separate “Training Assets” table; all training and brand content must now be queried exclusively from the [Brand Documents] table.
+```
