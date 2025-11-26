@@ -360,16 +360,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         for (const doc of companyDocs) {
           try {
-            const docFilePath = path.join(uploadsDir, doc.filename);
-            if (fs.existsSync(docFilePath)) {
-              const docBuffer = fs.readFileSync(docFilePath);
-              const docText = await extractTextFromFile(docBuffer, doc.filename);
-              fullCompanyText += `\n\n[${doc.title}]\n${docText}`;
+            // Company documents are stored in Airtable - fetch from URL
+            if (doc.documentUrl) {
+              const response = await fetch(doc.documentUrl);
+              if (response.ok) {
+                const docBuffer = Buffer.from(await response.arrayBuffer());
+                const filename = doc.filename || doc.title || 'document.pdf';
+                const docText = await extractTextFromFile(docBuffer, filename);
+                fullCompanyText += `\n\n[${doc.title}]\n${docText}`;
+                console.log(`Extracted ${docText.length} characters from company document: ${doc.title}`);
+              } else {
+                console.warn(`Failed to fetch company document from URL: ${doc.title}`);
+              }
             } else {
-              console.warn(`Company document file not found: ${doc.filename}`);
+              // Fallback to local file if no URL (legacy support)
+              const docFilePath = path.join(uploadsDir, doc.filename);
+              if (fs.existsSync(docFilePath)) {
+                const docBuffer = fs.readFileSync(docFilePath);
+                const docText = await extractTextFromFile(docBuffer, doc.filename);
+                fullCompanyText += `\n\n[${doc.title}]\n${docText}`;
+              } else {
+                console.warn(`Company document not available: ${doc.title}`);
+              }
             }
           } catch (docError) {
-            console.warn(`Failed to extract text from company document ${doc.filename}:`, docError);
+            console.warn(`Failed to extract text from company document ${doc.title}:`, docError);
           }
         }
 
