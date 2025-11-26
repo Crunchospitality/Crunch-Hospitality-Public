@@ -36,6 +36,7 @@ export const companyDocuments = pgTable("company_documents", {
   companyId: text("company_id"), // Airtable linked record ID to Companies table
   uploadedAt: timestamp("uploaded_at").notNull().defaultNow(),
   isSecret: integer("is_secret").notNull().default(0), // 1 if document is secret (admin only)
+  visibleToReps: integer("visible_to_reps").notNull().default(0), // 1 if visible to reps (checkbox in Airtable)
   documentUrl: text("document_url"), // URL to the document attachment in Airtable
 });
 

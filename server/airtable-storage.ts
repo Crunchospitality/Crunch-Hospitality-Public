@@ -202,19 +202,29 @@ export class AirtableStorage implements IStorage {
         totalRecords += records.length;
         records.forEach((record) => {
           const doc = this.mapAirtableRecordToCompanyDocument(record);
+          
           // Filter by company if provided
-          if (!companyId || doc.companyId === companyId) {
-            // Filter out secret documents unless includeSecret is true
-            if (includeSecret || doc.isSecret !== 1) {
-              documents.push(doc);
-            } else {
-              filteredOut++;
-              console.log(`getCompanyDocuments: Filtered out secret doc: ${doc.title}`);
-            }
-          } else {
+          if (companyId && doc.companyId !== companyId) {
             filteredOut++;
             console.log(`getCompanyDocuments: Doc companyId mismatch - doc.companyId=${doc.companyId}, expected=${companyId}, title=${doc.title}`);
+            return;
           }
+          
+          // Filter out documents not visible to reps
+          if (doc.visibleToReps !== 1) {
+            filteredOut++;
+            console.log(`getCompanyDocuments: Filtered out (visibleToReps=false): ${doc.title}`);
+            return;
+          }
+          
+          // Filter out secret documents unless includeSecret is true
+          if (!includeSecret && doc.isSecret === 1) {
+            filteredOut++;
+            console.log(`getCompanyDocuments: Filtered out secret doc: ${doc.title}`);
+            return;
+          }
+          
+          documents.push(doc);
         });
         fetchNextPage();
       });
@@ -1310,6 +1320,9 @@ export class AirtableStorage implements IStorage {
 
     // Check if document is secret (checkbox field)
     const isSecret = record.fields['Secret?'] === true ? 1 : 0;
+    
+    // Check if visible to reps (checkbox field)
+    const visibleToReps = record.fields['Visible to Reps?'] === true ? 1 : 0;
 
     // Use Filename as the document title (display name)
     // Fall back to Title field if Filename is empty
@@ -1324,6 +1337,7 @@ export class AirtableStorage implements IStorage {
       companyId: companyId,
       uploadedAt: uploadedAt,
       isSecret: isSecret,
+      visibleToReps: visibleToReps,
       documentUrl: documentUrl,
     };
   }
