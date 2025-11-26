@@ -189,12 +189,17 @@ export class AirtableStorage implements IStorage {
   // includeSecret: if false (default), filters out secret documents; if true, includes all
   async getCompanyDocuments(companyId?: string, includeSecret: boolean = false): Promise<CompanyDocument[]> {
     const documents: CompanyDocument[] = [];
+    let totalRecords = 0;
+    let filteredOut = 0;
+
+    console.log(`getCompanyDocuments: Fetching for companyId=${companyId}, includeSecret=${includeSecret}`);
 
     await this.base('Company Documents')
       .select({
         view: 'Grid view',
       })
       .eachPage((records, fetchNextPage) => {
+        totalRecords += records.length;
         records.forEach((record) => {
           const doc = this.mapAirtableRecordToCompanyDocument(record);
           // Filter by company if provided
@@ -202,11 +207,19 @@ export class AirtableStorage implements IStorage {
             // Filter out secret documents unless includeSecret is true
             if (includeSecret || doc.isSecret !== 1) {
               documents.push(doc);
+            } else {
+              filteredOut++;
+              console.log(`getCompanyDocuments: Filtered out secret doc: ${doc.title}`);
             }
+          } else {
+            filteredOut++;
+            console.log(`getCompanyDocuments: Doc companyId mismatch - doc.companyId=${doc.companyId}, expected=${companyId}, title=${doc.title}`);
           }
         });
         fetchNextPage();
       });
+
+    console.log(`getCompanyDocuments: Found ${totalRecords} total records, returning ${documents.length}, filtered out ${filteredOut}`);
 
     return documents.sort((a, b) => 
       new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
@@ -1235,8 +1248,8 @@ export class AirtableStorage implements IStorage {
       }
     }
 
-    // Extract Companies linked record ID (plural in Airtable)
-    const companyIds = record.fields['Companies'];
+    // Extract Company linked record ID - try both singular and plural field names
+    const companyIds = record.fields['Company'] || record.fields['Companies'];
     const companyId = (Array.isArray(companyIds) && companyIds.length > 0) ? companyIds[0] : null;
 
     // Extract Document attachment URL
