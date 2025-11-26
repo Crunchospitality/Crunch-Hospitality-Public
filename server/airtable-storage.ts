@@ -1506,14 +1506,9 @@ export class AirtableStorage implements IStorage {
       'Status': item.status || 'Open',
     };
 
-    // Link to Reports if provided
+    // Link to Reports if provided (Report field links action item to the visit)
     if (item.visitId) {
-      fields['Reports'] = [item.visitId];
-    }
-
-    // Link to Account if provided
-    if (item.accountId) {
-      fields['Account'] = [item.accountId];
+      fields['Report'] = [item.visitId];
     }
 
     // Link to Sales Rep if provided
@@ -1526,8 +1521,19 @@ export class AirtableStorage implements IStorage {
       fields['Due Date'] = item.dueDate;
     }
 
-    const record = await this.base('Action Items').create(fields);
-    return this.mapAirtableRecordToActionItem(record);
+    try {
+      const record = await this.base('Action Items').create(fields);
+      return this.mapAirtableRecordToActionItem(record);
+    } catch (error: any) {
+      // If 'Report' field doesn't work, try 'Reports' (plural)
+      if (error.message?.includes('Unknown field name: "Report"') && item.visitId) {
+        fields['Reports'] = fields['Report'];
+        delete fields['Report'];
+        const record = await this.base('Action Items').create(fields);
+        return this.mapAirtableRecordToActionItem(record);
+      }
+      throw error;
+    }
   }
 
   async updateActionItem(id: string, updates: Partial<Omit<ActionItem, 'id'>>): Promise<void> {
