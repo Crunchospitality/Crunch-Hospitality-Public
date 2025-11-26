@@ -633,6 +633,9 @@ export class AirtableStorage implements IStorage {
   }): Promise<{ brandName: string; brandId: string; documents: BrandDocument[] }[]> {
     const { companyBrandIds, territory, intendedUseFilter } = options;
     
+    console.log(`[getBrandLibrary] Starting with ${companyBrandIds.length} company brand IDs, territory=${territory}`);
+    console.log(`[getBrandLibrary] Company brand IDs: ${companyBrandIds.join(', ')}`);
+    
     // Get brand names for display - fetch all brands and create a lookup map
     const brandMap = new Map<string, string>();
     await this.base('Brands')
@@ -643,6 +646,8 @@ export class AirtableStorage implements IStorage {
         });
         fetchNextPage();
       });
+    
+    console.log(`[getBrandLibrary] Loaded ${brandMap.size} brands into lookup map`);
     
     // Fetch all brand documents
     const allDocuments: BrandDocument[] = [];
@@ -658,13 +663,35 @@ export class AirtableStorage implements IStorage {
         fetchNextPage();
       });
 
-    // Filter documents based on criteria
+    console.log(`[getBrandLibrary] Fetched ${allDocuments.length} total brand documents from Airtable`);
+    
+    // Debug: Log first few documents to see their structure
+    if (allDocuments.length > 0) {
+      console.log(`[getBrandLibrary] Sample document: name="${allDocuments[0].name}", brandId="${allDocuments[0].brandId}", visibleToReps=${allDocuments[0].visibleToReps}, category="${allDocuments[0].category}"`);
+    }
+
+    // Filter documents based on criteria with detailed logging
+    let filteredOutByBrand = 0;
+    let filteredOutByVisibility = 0;
+    let filteredOutByTerritory = 0;
+    let filteredOutByIntendedUse = 0;
+    
     const filteredDocs = allDocuments.filter(doc => {
       // 1. Must belong to one of the company's brands
-      if (!companyBrandIds.includes(doc.brandId)) return false;
+      if (!companyBrandIds.includes(doc.brandId)) {
+        filteredOutByBrand++;
+        if (filteredOutByBrand <= 3) {
+          console.log(`[getBrandLibrary] Doc "${doc.name}" filtered out: brandId "${doc.brandId}" not in company brands`);
+        }
+        return false;
+      }
       
       // 2. Must be visible to reps
-      if (!doc.visibleToReps) return false;
+      if (!doc.visibleToReps) {
+        filteredOutByVisibility++;
+        console.log(`[getBrandLibrary] Doc "${doc.name}" filtered out: visibleToReps=false`);
+        return false;
+      }
       
       // 3. Territory visibility: empty means visible to all, otherwise must match
       if (doc.territoryVisibility.length > 0 && territory) {
@@ -674,6 +701,8 @@ export class AirtableStorage implements IStorage {
           territory.toLowerCase().includes(t.toLowerCase()) ||
           t.toLowerCase().includes(territory.toLowerCase())
         )) {
+          filteredOutByTerritory++;
+          console.log(`[getBrandLibrary] Doc "${doc.name}" filtered out: territory "${territory}" not in visibility list [${doc.territoryVisibility.join(', ')}]`);
           return false;
         }
       }
@@ -681,12 +710,15 @@ export class AirtableStorage implements IStorage {
       // 4. Filter by intended use if specified
       if (intendedUseFilter && intendedUseFilter.length > 0) {
         if (!doc.intendedUse.some(use => intendedUseFilter.includes(use))) {
+          filteredOutByIntendedUse++;
           return false;
         }
       }
       
       return true;
     });
+    
+    console.log(`[getBrandLibrary] Filtering results: ${filteredDocs.length} passed, filtered out: brand=${filteredOutByBrand}, visibility=${filteredOutByVisibility}, territory=${filteredOutByTerritory}, intendedUse=${filteredOutByIntendedUse}`);
 
     // Resolve brand names
     filteredDocs.forEach(doc => {
