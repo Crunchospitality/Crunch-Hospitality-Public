@@ -502,16 +502,42 @@ export class AirtableStorage implements IStorage {
   async getAllBrandsByCompany(companyId: string, zone?: string): Promise<Brand[]> {
     const brands: Brand[] = [];
 
+    console.log(`[getAllBrandsByCompany] Looking for brands with companyId=${companyId}, zone=${zone}`);
+
+    // First, let's see what brands exist and their field names (debug)
+    let debugCount = 0;
+    await this.base('Brands')
+      .select({
+        view: 'Grid view',
+        maxRecords: 5, // Just get a few for debugging
+      })
+      .eachPage((records, fetchNextPage) => {
+        records.forEach((record) => {
+          if (debugCount < 3) {
+            console.log(`[getAllBrandsByCompany] Sample brand "${record.fields['Name']}" fields:`, Object.keys(record.fields));
+            // Check various possible company field names
+            const companyField = record.fields['Companies'] || record.fields['Company'] || record.fields['companies'] || record.fields['company'];
+            console.log(`[getAllBrandsByCompany] Brand "${record.fields['Name']}" - Companies field value:`, companyField);
+            console.log(`[getAllBrandsByCompany] Brand "${record.fields['Name']}" - Active? field value:`, record.fields['Active?']);
+            debugCount++;
+          }
+        });
+        fetchNextPage();
+      });
+
     // Sanitize zone string to prevent formula injection (remove quotes and special chars)
     const sanitizedZone = zone ? zone.replace(/["'\\]/g, '') : undefined;
 
     // Build filter formula: active + company match + optional zone filter
-    let filterFormula = `AND({Active?} = TRUE(), FIND("${companyId}", ARRAYJOIN({Companies})))`;
+    // Try both "Companies" and "Company" field names
+    let filterFormula = `AND({Active?} = TRUE(), OR(FIND("${companyId}", ARRAYJOIN({Companies})), FIND("${companyId}", ARRAYJOIN({Company}))))`;
     
     if (sanitizedZone) {
       // Filter brands that include this zone in their Zone multi-select field
-      filterFormula = `AND({Active?} = TRUE(), FIND("${companyId}", ARRAYJOIN({Companies})), FIND("${sanitizedZone}", ARRAYJOIN({Zone})))`;
+      filterFormula = `AND({Active?} = TRUE(), OR(FIND("${companyId}", ARRAYJOIN({Companies})), FIND("${companyId}", ARRAYJOIN({Company}))), FIND("${sanitizedZone}", ARRAYJOIN({Zone})))`;
     }
+
+    console.log(`[getAllBrandsByCompany] Filter formula: ${filterFormula}`);
 
     await this.base('Brands')
       .select({
@@ -525,6 +551,8 @@ export class AirtableStorage implements IStorage {
         });
         fetchNextPage();
       });
+
+    console.log(`[getAllBrandsByCompany] Found ${brands.length} brands matching filter`);
 
     return brands.sort((a, b) => b.paidIntensity - a.paidIntensity);
   }
