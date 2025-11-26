@@ -892,7 +892,7 @@ export class AirtableStorage implements IStorage {
     try {
       const filterFormula = `AND(
         FIND("${companyId}", ARRAYJOIN({Company})),
-        {Active?} = TRUE()
+        {Active} = TRUE()
       )`;
 
       await this.base('Preferred Brand Settings')
@@ -960,10 +960,10 @@ export class AirtableStorage implements IStorage {
       brandName,
       priority: priority as 'Low' | 'Medium' | 'High' | 'Distributor Priority Push',
       priorityScore: priorityScoreMap[priority] || 2,
-      seasonOrProgram: record.fields['Season / Program'] || null,
+      seasonOrProgram: record.fields['Seasonal Program'] || record.fields['Season / Program'] || null,
       startDate,
       endDate,
-      active: record.fields['Active?'] !== false,
+      active: record.fields['Active'] === true || record.fields['Active?'] === true,
     };
   }
 
@@ -984,7 +984,7 @@ export class AirtableStorage implements IStorage {
     try {
       let filterFormula = `AND(
         FIND("${companyId}", ARRAYJOIN({Company})),
-        {Active?} = TRUE()
+        {Active} = TRUE()
       )`;
 
       await this.base('Incentives')
