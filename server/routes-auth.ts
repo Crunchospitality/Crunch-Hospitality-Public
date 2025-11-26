@@ -33,6 +33,11 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
         return res.status(401).json({ error: 'Invalid email or password' });
       }
 
+      // Block Admin users from accessing the app - Sales Reps only
+      if (user.role === 'Admin') {
+        return res.status(403).json({ error: 'This app is for Sales Rep users only. Admins should use the Softr dashboard.' });
+      }
+
       // Fetch company name and territory if user has a company
       let companyName: string | null = null;
       let territory: string | null = null;
