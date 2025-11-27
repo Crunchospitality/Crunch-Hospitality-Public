@@ -12,11 +12,19 @@ router.get('/test', (req, res) => {
 
 interface CheckoutBody {
   mode: 'base' | 'credits' | 'seat';
-  planType?: 'standard' | 'pro';
-  planInterval?: 'monthly' | 'annual';
+  planType?: 'standard' | 'pro' | 'enterprise';
+  planInterval?: 'monthly' | 'annually';
   companyId: string;
   quantity?: number;
   seatType?: 'sales' | 'admin';
+}
+
+async function getPriceByLookupKey(stripe: any, lookupKey: string): Promise<string> {
+  const prices = await stripe.prices.list({ lookup_keys: [lookupKey], limit: 1 });
+  if (!prices.data.length) {
+    throw new Error(`No price found for lookup key: ${lookupKey}`);
+  }
+  return prices.data[0].id;
 }
 
 router.post('/create-checkout-session', async (req: Request, res: Response) => {
@@ -37,23 +45,9 @@ router.post('/create-checkout-session', async (req: Request, res: Response) => {
     const stripe = await getStripeClient();
 
     if (mode === 'base') {
-      let priceId: string | undefined;
-      
-      if (planType === 'pro') {
-        priceId = planInterval === 'annual' 
-          ? process.env.STRIPE_PRICE_PRO_ANNUAL 
-          : process.env.STRIPE_PRICE_PRO_MONTHLY;
-      } else {
-        priceId = planInterval === 'annual'
-          ? process.env.STRIPE_PRICE_STANDARD_ANNUAL
-          : process.env.STRIPE_PRICE_STANDARD_MONTHLY;
-      }
+      const lookupKey = `${planType}_${planInterval}`;
+      const priceId = await getPriceByLookupKey(stripe, lookupKey);
 
-      if (!priceId) {
-        throw new Error(`Missing STRIPE_PRICE_${planType.toUpperCase()}_${planInterval.toUpperCase()} env var`);
-      }
-
-      // For new subscriptions, redirect to /set-password so the admin can set up their account
       const appUrl = process.env.APP_URL || 'https://app.crunchospitality.com';
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
@@ -84,13 +78,8 @@ router.post('/create-checkout-session', async (req: Request, res: Response) => {
         });
       }
 
-      const priceId = seatType === 'admin'
-        ? process.env.STRIPE_PRICE_ADDITIONAL_ADMIN_SEAT
-        : process.env.STRIPE_PRICE_ADDITIONAL_SEAT;
-
-      if (!priceId) {
-        throw new Error(`Missing STRIPE_PRICE_ADDITIONAL_${seatType.toUpperCase()}_SEAT env var`);
-      }
+      const lookupKey = seatType === 'admin' ? 'admin_seat_addon' : 'seat_addon_monthly';
+      const priceId = await getPriceByLookupKey(stripe, lookupKey);
 
       const session = await stripe.checkout.sessions.create({
         mode: 'payment',
@@ -120,10 +109,7 @@ router.post('/create-checkout-session', async (req: Request, res: Response) => {
         });
       }
 
-      const priceId = process.env.STRIPE_PRICE_CREDIT_PACK_1000;
-      if (!priceId) {
-        throw new Error('Missing STRIPE_PRICE_CREDIT_PACK_1000 env var');
-      }
+      const priceId = await getPriceByLookupKey(stripe, 'credit_pack_1000');
 
       const session = await stripe.checkout.sessions.create({
         mode: 'payment',
