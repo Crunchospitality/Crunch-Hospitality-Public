@@ -11,6 +11,7 @@ import {
   insertVisitSchema,
   insertBugReportSchema,
 } from "@shared/schema";
+import { checkCredits, trackReportGenerated } from "./usage-tracking";
 
 const uploadsDir = path.join(process.cwd(), "uploads");
 if (!fs.existsSync(uploadsDir)) {
