@@ -118,8 +118,8 @@ webhookRouter.post('/', async (req: Request, res: Response) => {
           const planKey = md.plan_key || 'Standard';
           const planRecord = await getPlanByName(planKey);
           
-          // Get seats and credits from the plan record, fallback to price metadata
-          const includedSeats = planRecord?.seatsIncluded ?? Number(md.included_seats || 3);
+          // Get credits from the plan record, fallback to price metadata
+          // Note: Seats are now calculated via rollup from Plan + Add-Ons (Sales/Admin separated)
           const includedCredits = planRecord?.creditsIncluded ?? Number(md.included_credits || 5000);
 
           const updateFields: Record<string, any> = {
@@ -129,7 +129,6 @@ webhookRouter.post('/', async (req: Request, res: Response) => {
             'Billing Interval': interval,
             'License Start': new Date(periodStart * 1000).toISOString(),
             'License End': new Date(periodEnd * 1000).toISOString(),
-            'Seats Allowed': includedSeats,
             'Usage Credit Allowed': includedCredits,
             'Credits Remaining': includedCredits,
             'Active?': true,
@@ -160,6 +159,32 @@ webhookRouter.post('/', async (req: Request, res: Response) => {
           });
 
           console.log(`✅ Credit pack purchased for company ${companyId}: +${creditsPerPack * quantity} credits`);
+        }
+
+        // Handle Sales seat add-on purchases
+        if (type === 'additional_sales_seat') {
+          const record = await getBillingRecord(companyId);
+          const currentAddOnSeats = Number(record.fields['Sales Seats from Add-Ons'] || 0);
+          const quantity = session.metadata?.seats_purchased ? Number(session.metadata.seats_purchased) : 1;
+          
+          await updateBillingRecord(companyId, {
+            'Sales Seats from Add-Ons': currentAddOnSeats + quantity,
+          });
+
+          console.log(`✅ Sales seat(s) purchased for company ${companyId}: +${quantity} seats`);
+        }
+
+        // Handle Admin seat add-on purchases
+        if (type === 'additional_admin_seat') {
+          const record = await getBillingRecord(companyId);
+          const currentAddOnSeats = Number(record.fields['Admin Seats from Add-Ons'] || 0);
+          const quantity = session.metadata?.seats_purchased ? Number(session.metadata.seats_purchased) : 1;
+          
+          await updateBillingRecord(companyId, {
+            'Admin Seats from Add-Ons': currentAddOnSeats + quantity,
+          });
+
+          console.log(`✅ Admin seat(s) purchased for company ${companyId}: +${quantity} seats`);
         }
 
         break;

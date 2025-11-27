@@ -218,6 +218,9 @@ router.get('/checkout', async (req: Request, res: Response) => {
 
       return res.redirect(session.url!);
     } else if (mode === 'seat') {
+      // Seat type can be 'sales' or 'admin' (default: 'sales')
+      const seatType = (req.query.seatType as string) || 'sales';
+      
       let record;
       try {
         record = await getBillingRecord(companyId);
@@ -232,9 +235,13 @@ router.get('/checkout', async (req: Request, res: Response) => {
         return res.status(400).send('No active subscription found. Please subscribe first, then you can buy seats.');
       }
 
-      const priceId = process.env.STRIPE_PRICE_ADDITIONAL_SEAT;
+      // Use different price IDs for Sales vs Admin seats
+      const priceId = seatType === 'admin' 
+        ? process.env.STRIPE_PRICE_ADDITIONAL_ADMIN_SEAT 
+        : process.env.STRIPE_PRICE_ADDITIONAL_SEAT;
+        
       if (!priceId) {
-        return res.status(500).send('Seat price not configured');
+        return res.status(500).send(`${seatType === 'admin' ? 'Admin' : 'Sales'} seat price not configured`);
       }
 
       const session = await stripe.checkout.sessions.create({
@@ -245,8 +252,9 @@ router.get('/checkout', async (req: Request, res: Response) => {
         cancel_url: process.env.FRONTEND_CANCEL_URL || 'https://www.crunchospitality.com/billing',
         metadata: {
           airtable_company_id: companyId,
-          type: 'additional_seat',
+          type: seatType === 'admin' ? 'additional_admin_seat' : 'additional_sales_seat',
           seats_purchased: quantity,
+          seat_type: seatType,
         },
       });
 
@@ -337,7 +345,21 @@ router.get('/billing-status', async (req: Request, res: Response) => {
       billingInterval: record.fields['Billing Interval'],
       licenseStart: record.fields['License Start'],
       licenseEnd: record.fields['License End'],
-      seatsAllowed: record.fields['Seats Allowed'] ?? planDetails?.seatsIncluded ?? 0,
+      // Seat counts - separate Sales and Admin
+      salesSeats: {
+        included: planDetails?.salesSeatsIncluded ?? 0,
+        fromAddOns: record.fields['Sales Seats from Add-Ons'] ?? 0,
+        total: record.fields['Total Sales Seats Allowed'] ?? 0,
+        used: record.fields['Sales Seats Used'] ?? 0,
+        left: record.fields['Sales Seats Left'] ?? 0,
+      },
+      adminSeats: {
+        included: planDetails?.adminSeatsIncluded ?? 0,
+        fromAddOns: record.fields['Admin Seats from Add-Ons'] ?? 0,
+        total: record.fields['Total Admin Seats Allowed'] ?? 0,
+        used: record.fields['Admin Seats Used'] ?? 0,
+        left: record.fields['Admin Seats Left'] ?? 0,
+      },
       creditsAllowed: record.fields['Usage Credit Allowed'] ?? planDetails?.creditsIncluded ?? 0,
       creditsRemaining: record.fields['Credits Remaining'],
       active: record.fields['Active?'],

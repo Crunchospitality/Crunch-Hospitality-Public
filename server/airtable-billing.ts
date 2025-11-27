@@ -26,7 +26,8 @@ export interface PlanRecord {
   planName: string;
   planTier: string;
   planColor: string | null;
-  seatsIncluded: number;
+  salesSeatsIncluded: number;
+  adminSeatsIncluded: number;
   creditsIncluded: number;
   monthlyPrice: number | null;
   annualPrice: number | null;
@@ -121,7 +122,8 @@ function mapAirtableToPlanRecord(record: any): PlanRecord {
     planName: record.fields['Plan Name'] || '',
     planTier: record.fields['Plan Tier'] || '',
     planColor: record.fields['Plan Color'] || null,
-    seatsIncluded: record.fields['Seats Included'] || 0,
+    salesSeatsIncluded: record.fields['Sales Seats Included'] || 0,
+    adminSeatsIncluded: record.fields['Admin Seats Included'] || 0,
     creditsIncluded: record.fields['Credits Included'] || 0,
     monthlyPrice: record.fields['Monthly Price'] || null,
     annualPrice: record.fields['Annual Price'] || null,
