@@ -1741,24 +1741,38 @@ export class AirtableStorage implements IStorage {
     user: { id: string; name: string; email: string; companyId?: string | null }
   ): Promise<BugReport> {
     try {
-      const fields: any = {
-        'Title': bugReport.title,
-        'Description': bugReport.description,
-        'Category': bugReport.category,
-        'Status': 'Open',
-        'Priority': bugReport.priority || 'Medium',
-        'Submitted By': user.name,
-        'Submitted By Email': user.email,
+      // Map category to Feature Area values
+      const featureAreaMap: Record<string, string> = {
+        'Bug': 'General',
+        'Feature Request': 'Feature Request',
+        'Other': 'Other',
       };
 
-      // Link to User if user has an ID
+      // Map priority to Severity values
+      const severityMap: Record<string, string> = {
+        'Low': 'Low',
+        'Medium': 'Medium',
+        'High': 'High',
+        'Critical': 'Critical',
+      };
+
+      const fields: any = {
+        'Name': bugReport.title,
+        'Bug Description': bugReport.description,
+        'Feature Area': featureAreaMap[bugReport.category] || 'General',
+        'Status': 'Open',
+        'Severity': severityMap[bugReport.priority || 'Medium'] || 'Medium',
+        'Platform': 'Web App',
+      };
+
+      // Link to User (Reported By) if user has an ID
       if (user.id) {
-        fields['User'] = [user.id];
+        fields['Reported By'] = [user.id];
       }
 
       // Link to Company if user has a company
       if (user.companyId) {
-        fields['Company'] = [user.companyId];
+        fields['Companies'] = [user.companyId];
       }
 
       const record = await this.base('Bug Reports').create(fields) as any;
@@ -1774,25 +1788,25 @@ export class AirtableStorage implements IStorage {
 
   private mapAirtableRecordToBugReport(record: any): BugReport {
     // Get linked User ID if present
-    const userLinks = record.fields['User'];
+    const userLinks = record.fields['Reported By'];
     const userId = Array.isArray(userLinks) && userLinks.length > 0 ? userLinks[0] : null;
 
     // Get linked Company ID if present
-    const companyLinks = record.fields['Company'];
+    const companyLinks = record.fields['Companies'];
     const companyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
 
     return {
       id: record.id,
-      title: record.fields['Title'] || '',
-      description: record.fields['Description'] || '',
-      category: record.fields['Category'] || 'Bug',
+      title: record.fields['Name'] || '',
+      description: record.fields['Bug Description'] || '',
+      category: record.fields['Feature Area'] || 'General',
       status: record.fields['Status'] || 'Open',
-      priority: record.fields['Priority'] || 'Medium',
-      submittedBy: record.fields['Submitted By'] || '',
-      submittedByEmail: record.fields['Submitted By Email'] || '',
+      priority: record.fields['Severity'] || 'Medium',
+      submittedBy: '', // Will be resolved from linked record
+      submittedByEmail: '',
       userId: userId,
       companyId: companyId,
-      createdAt: record.fields['Created'] ? new Date(record.fields['Created']) : new Date(),
+      createdAt: record.fields['Date Reported'] ? new Date(record.fields['Date Reported']) : new Date(),
     };
   }
 }
