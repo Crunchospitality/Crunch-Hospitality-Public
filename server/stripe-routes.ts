@@ -42,6 +42,8 @@ router.post('/create-checkout-session', async (req: Request, res: Response) => {
         throw new Error('Missing STRIPE_PRICE_STANDARD_* env vars');
       }
 
+      // For new subscriptions, redirect to /set-password so the admin can set up their account
+      const appUrl = process.env.APP_URL || 'https://app.crunchospitality.com';
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
         line_items: [
@@ -50,7 +52,7 @@ router.post('/create-checkout-session', async (req: Request, res: Response) => {
             quantity: 1,
           },
         ],
-        success_url: `${process.env.FRONTEND_SUCCESS_URL}?session_id={CHECKOUT_SESSION_ID}`,
+        success_url: `${appUrl}/set-password?welcome=true`,
         cancel_url: process.env.FRONTEND_CANCEL_URL,
         metadata: {
           airtable_company_id: companyId,
@@ -167,10 +169,12 @@ router.get('/checkout', async (req: Request, res: Response) => {
         return res.status(500).send('Stripe price not configured');
       }
 
+      // For new subscriptions, redirect to /set-password so the admin can set up their account
+      const appUrl = process.env.APP_URL || 'https://app.crunchospitality.com';
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
         line_items: [{ price: priceId, quantity: 1 }],
-        success_url: `${process.env.FRONTEND_SUCCESS_URL || 'https://www.crunchospitality.com/dashboard'}?session_id={CHECKOUT_SESSION_ID}`,
+        success_url: `${appUrl}/set-password?welcome=true`,
         cancel_url: process.env.FRONTEND_CANCEL_URL || 'https://www.crunchospitality.com/billing',
         metadata: {
           airtable_company_id: companyId,

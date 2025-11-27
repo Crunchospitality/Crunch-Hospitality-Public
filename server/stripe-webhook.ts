@@ -6,7 +6,7 @@ import { getBillingRecord, updateBillingRecord } from './airtable-billing';
 
 const webhookRouter = express.Router();
 
-async function createAdminUserInAirtable(email: string, name: string): Promise<void> {
+async function createAdminUserInAirtable(email: string, name: string, companyId?: string): Promise<void> {
   const airtableApiKey = process.env.AIRTABLE_PAT;
   const airtableBaseId = process.env.AIRTABLE_BASE_ID;
   
@@ -26,17 +26,35 @@ async function createAdminUserInAirtable(email: string, name: string): Promise<v
     
     if (existingUsers.length > 0) {
       console.log(`ℹ️ Admin user already exists for email: ${email}`);
+      // Update existing user to be active and have app access
+      const existingUser = existingUsers[0];
+      await base('Users').update(existingUser.id, {
+        'Active/Suspended': 'Active',
+        'Can Access App?': true,
+        ...(companyId ? { 'Company': [companyId] } : {}),
+      });
+      console.log(`✅ Updated existing user ${email} with app access`);
       return;
     }
     
-    const newRecord = await base('Users').create({
+    // Create new admin user with full access
+    const userFields: Record<string, any> = {
       'Name': name || '',
       'Email': email,
       'Role': 'Org Admin',
+      'Active/Suspended': 'Active',
+      'Can Access App?': true,
       'Invite Sent?': false,
-    });
+    };
     
-    console.log(`✅ Airtable Admin User created: ${newRecord.id} for ${email}`);
+    // Link to company if provided
+    if (companyId) {
+      userFields['Company'] = [companyId];
+    }
+    
+    const newRecord = await base('Users').create(userFields);
+    
+    console.log(`✅ Airtable Admin User created: ${newRecord.id} for ${email} (Company: ${companyId || 'none'})`);
   } catch (err: any) {
     console.error('❌ Error creating Airtable user:', err.message);
   }
@@ -76,7 +94,7 @@ webhookRouter.post('/', async (req: Request, res: Response) => {
         const customerName = session.customer_details?.name;
         
         if (customerEmail && session.mode === 'subscription') {
-          await createAdminUserInAirtable(customerEmail, customerName || '');
+          await createAdminUserInAirtable(customerEmail, customerName || '', companyId);
         }
 
         if (!companyId) break;

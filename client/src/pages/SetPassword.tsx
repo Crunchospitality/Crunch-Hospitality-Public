@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { KeyRound, Loader2, ArrowLeft } from "lucide-react";
+import { KeyRound, Loader2, ArrowLeft, CheckCircle } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 
 export default function SetPassword() {
@@ -15,6 +15,9 @@ export default function SetPassword() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+
+  // Check if this is a welcome flow from Stripe checkout
+  const isWelcome = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('welcome') === 'true';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,14 +82,31 @@ export default function SetPassword() {
         <p className="text-[#9CA3AF]">Hospitality Sales Companion</p>
       </div>
 
+      {isWelcome && (
+        <div className="w-full max-w-md mb-6 p-4 rounded-lg bg-[#0EA5E9]/10 border border-[#0EA5E9]/30" data-testid="welcome-banner">
+          <div className="flex items-center gap-3">
+            <CheckCircle className="w-6 h-6 text-[#0EA5E9] flex-shrink-0" />
+            <div>
+              <p className="text-white font-medium">Payment successful!</p>
+              <p className="text-sm text-[#9CA3AF]">Set your password below to access your account.</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Card className="w-full max-w-md bg-[#1a1a1a] border-[#2a2a2a]">
         <CardHeader className="text-center pb-4">
           <div className="mx-auto w-16 h-16 rounded-full bg-[#0EA5E9]/10 flex items-center justify-center mb-4">
             <KeyRound className="w-8 h-8 text-[#0EA5E9]" />
           </div>
-          <CardTitle className="text-2xl text-white">Set Your Password</CardTitle>
+          <CardTitle className="text-2xl text-white">
+            {isWelcome ? "Welcome! Set Your Password" : "Set Your Password"}
+          </CardTitle>
           <CardDescription className="text-[#9CA3AF] text-base mt-2">
-            Enter your email and choose a password
+            {isWelcome 
+              ? "Use the email you signed up with to complete your account setup"
+              : "Enter your email and choose a password"
+            }
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -104,7 +124,10 @@ export default function SetPassword() {
                 data-testid="input-email"
               />
               <p className="text-xs text-[#9CA3AF]">
-                Use the email your administrator set up for you
+                {isWelcome 
+                  ? "Enter the email you used during checkout"
+                  : "Use the email your administrator set up for you"
+                }
               </p>
             </div>
             <div className="space-y-2">
@@ -147,21 +170,23 @@ export default function SetPassword() {
                   Setting up...
                 </>
               ) : (
-                "Set Password & Sign In"
+                isWelcome ? "Create Account & Sign In" : "Set Password & Sign In"
               )}
             </Button>
 
-            <Link href="/login">
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full h-12 border-[#2a2a2a] text-white hover:bg-white/10 mt-2"
-                data-testid="button-back-login"
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Login
-              </Button>
-            </Link>
+            {!isWelcome && (
+              <Link href="/login">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full h-12 border-[#2a2a2a] text-white hover:bg-white/10 mt-2"
+                  data-testid="button-back-login"
+                >
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Back to Login
+                </Button>
+              </Link>
+            )}
           </form>
         </CardContent>
       </Card>
