@@ -672,17 +672,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.log(`Visit created with ID: ${visit.id}`);
 
           // Track usage and deduct 1 credit for BARSCAN report generation
-          try {
-            const usageResult = await trackReportGenerated(
-              companyId,
-              userId || 'unknown',
-              accountName,
-              visit.id
-            );
-            console.log(`Usage tracked: 1 credit deducted, ${usageResult.remainingCredits} remaining for company ${companyId}`);
-          } catch (usageError) {
-            // Log error but don't fail the request - the report was already generated
-            console.error(`Failed to track usage for visit ${visit.id}:`, usageError);
+          // Only track if we have a valid userId (required for Airtable linking)
+          if (userId) {
+            try {
+              const usageResult = await trackReportGenerated(
+                companyId,
+                userId,
+                accountName,
+                visit.id
+              );
+              if (usageResult.success) {
+                console.log(`✅ Usage tracked: 1 credit deducted, ${usageResult.remainingCredits} remaining for company ${companyId}`);
+              } else {
+                console.error(`❌ Usage tracking failed for visit ${visit.id}: ${usageResult.error}`);
+              }
+            } catch (usageError) {
+              // Log error but don't fail the request - the report was already generated
+              // Credit was already checked before analysis, so we proceed with the visit
+              console.error(`❌ Failed to track usage for visit ${visit.id}:`, usageError);
+            }
+          } else {
+            console.warn(`⚠️ No userId in session - skipping usage tracking for visit ${visit.id}`);
           }
 
           // Track brand performance in Brand Feedback Bank for each brand shown in the report
