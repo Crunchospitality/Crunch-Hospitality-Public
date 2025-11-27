@@ -12,7 +12,12 @@ const loginSchema = z.object({
 const setupSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8, 'Password must be at least 8 characters'),
-  setupCode: z.string().min(12, 'Setup code is required'),
+});
+
+const resetSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  setupCode: z.string().min(1, 'Reset code is required'),
 });
 
 const generateCodeSchema = z.object({
@@ -109,13 +114,13 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
   });
 
   // Password setup endpoint (for first-time users)
-  // SECURITY: Requires valid setup code from Airtable
+  // SECURITY: Only users that exist in Airtable can set passwords
   app.post("/api/auth/setup", async (req, res) => {
     try {
       console.log('Setup request received for email:', req.body.email);
-      const { email, password, setupCode } = setupSchema.parse(req.body);
+      const { email, password } = setupSchema.parse(req.body);
 
-      const result = await auth.setPasswordForUser(email, password, setupCode);
+      const result = await auth.setPasswordForUser(email, password);
 
       if (!result.success) {
         console.log('Setup failed:', result.error);
@@ -255,7 +260,7 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
   // Password reset endpoint (for existing users who forgot their password)
   app.post("/api/auth/reset", async (req, res) => {
     try {
-      const { email, password, setupCode } = setupSchema.parse(req.body);
+      const { email, password, setupCode } = resetSchema.parse(req.body);
 
       const result = await auth.setPasswordWithResetCode(email, password, setupCode);
 

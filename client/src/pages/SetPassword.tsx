@@ -10,7 +10,6 @@ import { queryClient } from "@/lib/queryClient";
 
 export default function SetPassword() {
   const [email, setEmail] = useState("");
-  const [setupCode, setSetupCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -41,31 +40,15 @@ export default function SetPassword() {
     setIsLoading(true);
 
     try {
-      // Try the setup endpoint first (for new users)
-      let response = await fetch('/api/auth/setup', {
+      const response = await fetch('/api/auth/setup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, setupCode }),
+        body: JSON.stringify({ email, password }),
       });
 
-      // If setup fails with "Password already set", try the reset endpoint
       if (!response.ok) {
         const error = await response.json();
-        if (error.error?.includes('already set') || error.error?.includes('already configured')) {
-          // Try the reset endpoint instead
-          response = await fetch('/api/auth/reset', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password, setupCode }),
-          });
-          
-          if (!response.ok) {
-            const resetError = await response.json();
-            throw new Error(resetError.error || 'Password reset failed');
-          }
-        } else {
-          throw new Error(error.error || 'Setup failed');
-        }
+        throw new Error(error.error || 'Setup failed');
       }
 
       // Invalidate auth query to trigger re-fetch
@@ -103,7 +86,7 @@ export default function SetPassword() {
           </div>
           <CardTitle className="text-2xl text-white">Set Your Password</CardTitle>
           <CardDescription className="text-[#9CA3AF] text-base mt-2">
-            Enter your setup or reset code from your administrator
+            Enter your email and choose a password
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -120,23 +103,8 @@ export default function SetPassword() {
                 className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
                 data-testid="input-email"
               />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="setupCode" className="text-[#E5E5E5]" data-testid="label-setup-code">Setup / Reset Code</Label>
-              <Input
-                id="setupCode"
-                type="text"
-                placeholder="Enter 12-character code"
-                value={setupCode}
-                onChange={(e) => setSetupCode(e.target.value.toUpperCase())}
-                required
-                minLength={12}
-                maxLength={12}
-                className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9] font-mono text-base tracking-wide"
-                data-testid="input-setup-code"
-              />
               <p className="text-xs text-[#9CA3AF]">
-                Ask your administrator for a setup or reset code
+                Use the email your administrator set up for you
               </p>
             </div>
             <div className="space-y-2">

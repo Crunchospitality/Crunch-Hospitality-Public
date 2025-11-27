@@ -128,7 +128,7 @@ export class AirtableAuth {
     }
   }
 
-  async setPasswordForUser(email: string, password: string, setupCode: string): Promise<{ success: boolean; error?: string; user?: User }> {
+  async setPasswordForUser(email: string, password: string): Promise<{ success: boolean; error?: string; user?: User }> {
     // Find user by email
     const records = await this.base('Users')
       .select({
@@ -139,7 +139,7 @@ export class AirtableAuth {
 
     if (records.length === 0) {
       console.log('setPasswordForUser: User not found for email:', email);
-      return { success: false, error: 'User not found' };
+      return { success: false, error: 'User not found. Please contact your administrator to create your account.' };
     }
 
     const record = records[0];
@@ -154,14 +154,6 @@ export class AirtableAuth {
       return { success: false, error: 'User account is not active. Please contact your administrator.' };
     }
 
-    // Validate setup code
-    const storedCode = fields['Setup Code'] as string;
-    console.log('setPasswordForUser: Comparing codes - stored:', storedCode, 'provided:', setupCode);
-    if (!storedCode || storedCode.toUpperCase() !== setupCode.toUpperCase()) {
-      console.log('setPasswordForUser: Setup code mismatch');
-      return { success: false, error: 'Invalid setup code. Please check the code and try again.' };
-    }
-
     // Check if password hash already exists
     const existingHash = fields['Password Hash'] as string;
     if (existingHash) {
@@ -171,10 +163,9 @@ export class AirtableAuth {
     // Generate password hash
     const passwordHash = await bcrypt.hash(password, 10);
 
-    // Update Airtable record - set password and clear setup code
+    // Update Airtable record - set password
     await this.base('Users').update(record.id, {
       'Password Hash': passwordHash,
-      'Setup Code': '', // Clear the setup code after use
     });
 
     // Return user data
