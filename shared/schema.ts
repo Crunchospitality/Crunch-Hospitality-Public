@@ -302,3 +302,49 @@ export const WorkflowPhase = {
 export type BrandDocumentWithIncentives = BrandDocument & {
   linkedIncentives: Incentive[];
 };
+
+// Bug Report enums for validation
+export const BugReportCategory = {
+  BUG: 'Bug',
+  FEATURE_REQUEST: 'Feature Request',
+  OTHER: 'Other',
+} as const;
+
+export const BugReportPriority = {
+  LOW: 'Low',
+  MEDIUM: 'Medium',
+  HIGH: 'High',
+  CRITICAL: 'Critical',
+} as const;
+
+export const BugReportStatus = {
+  OPEN: 'Open',
+  IN_PROGRESS: 'In Progress',
+  RESOLVED: 'Resolved',
+  CLOSED: 'Closed',
+} as const;
+
+// Bug Report type - for user-submitted bug reports stored in Airtable
+export type BugReport = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  status: string;
+  priority: string;
+  submittedBy: string;
+  submittedByEmail: string;
+  userId: string | null;
+  companyId: string | null;
+  createdAt: Date;
+};
+
+// Zod schema for validating bug report submissions
+export const insertBugReportSchema = z.object({
+  title: z.string().min(1, "Title is required").max(200, "Title too long"),
+  description: z.string().min(1, "Description is required").max(5000, "Description too long"),
+  category: z.enum(['Bug', 'Feature Request', 'Other']),
+  priority: z.enum(['Low', 'Medium', 'High', 'Critical']).optional().default('Medium'),
+});
+
+export type InsertBugReport = z.infer<typeof insertBugReportSchema>;

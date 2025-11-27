@@ -20,6 +20,8 @@ import {
   type PreferredBrandSetting,
   type Incentive,
   type BrandPriority,
+  type BugReport,
+  type InsertBugReport,
 } from "@shared/schema";
 import { IStorage, MemStorage } from "./storage";
 
@@ -1731,6 +1733,67 @@ export class AirtableStorage implements IStorage {
   clearTrainingDataCache(): void {
     this.trainingDataCache.clear();
     console.log('Training data cache cleared');
+  }
+
+  // Bug Reports
+  async createBugReport(
+    bugReport: InsertBugReport,
+    user: { id: string; name: string; email: string; companyId?: string | null }
+  ): Promise<BugReport> {
+    try {
+      const fields: any = {
+        'Title': bugReport.title,
+        'Description': bugReport.description,
+        'Category': bugReport.category,
+        'Status': 'Open',
+        'Priority': bugReport.priority || 'Medium',
+        'Submitted By': user.name,
+        'Submitted By Email': user.email,
+      };
+
+      // Link to User if user has an ID
+      if (user.id) {
+        fields['User'] = [user.id];
+      }
+
+      // Link to Company if user has a company
+      if (user.companyId) {
+        fields['Company'] = [user.companyId];
+      }
+
+      const record = await this.base('Bug Reports').create(fields) as any;
+      
+      console.log(`Bug report created: ${record.id} by ${user.email}`);
+      
+      return this.mapAirtableRecordToBugReport(record);
+    } catch (error: any) {
+      console.error('Error creating bug report:', error.message);
+      throw new Error(`Failed to create bug report: ${error.message}`);
+    }
+  }
+
+  private mapAirtableRecordToBugReport(record: any): BugReport {
+    // Get linked User ID if present
+    const userLinks = record.fields['User'];
+    const userId = Array.isArray(userLinks) && userLinks.length > 0 ? userLinks[0] : null;
+
+    // Get linked Company ID if present
+    const companyLinks = record.fields['Company'];
+    const companyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
+
+    return {
+      id: record.id,
+      title: record.fields['Title'] || '',
+      description: record.fields['Description'] || '',
+      category: record.fields['Category'] || 'Bug',
+      status: record.fields['Status'] || 'Open',
+      priority: record.fields['Priority'] || 'Medium',
+      submittedBy: record.fields['Submitted By'] || '',
+      submittedByEmail: record.fields['Submitted By Email'] || '',
+      userId: userId,
+      companyId: companyId,
+      createdAt: record.fields['Created'] ? new Date(record.fields['Created']) : new Date(),
+    };
   }
 }
 

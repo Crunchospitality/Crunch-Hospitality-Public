@@ -9,6 +9,7 @@ import {
   insertAccountSchema,
   insertCompanyDocumentSchema,
   insertVisitSchema,
+  insertBugReportSchema,
 } from "@shared/schema";
 
 const uploadsDir = path.join(process.cwd(), "uploads");
@@ -1197,6 +1198,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error fetching incentive documents:", error);
       res.status(500).json({ error: "Failed to fetch incentive documents" });
+    }
+  });
+
+  // Submit a bug report
+  app.post("/api/bug-reports", async (req, res) => {
+    try {
+      // Check if user is authenticated
+      if (!req.session?.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // Validate request body using Zod schema
+      const parseResult = insertBugReportSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        const errorMessage = parseResult.error.errors.map(e => e.message).join(', ');
+        return res.status(400).json({ error: errorMessage });
+      }
+
+      const validatedData = parseResult.data;
+
+      // Get user info from session
+      const sessionUser = req.session.user;
+      const user = {
+        id: sessionUser.userId,
+        name: sessionUser.name || 'Unknown User',
+        email: sessionUser.email || '',
+        companyId: sessionUser.companyId || null,
+      };
+
+      const bugReport = await storage.createBugReport(validatedData, user);
+
+      res.status(201).json({ 
+        success: true, 
+        message: "Bug report submitted successfully",
+        bugReport 
+      });
+    } catch (error: any) {
+      console.error("Error submitting bug report:", error);
+      res.status(500).json({ error: "Failed to submit bug report" });
     }
   });
 
