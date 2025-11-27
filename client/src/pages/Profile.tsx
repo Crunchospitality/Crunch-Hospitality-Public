@@ -51,7 +51,7 @@ export default function Profile() {
   const [bugReport, setBugReport] = useState<BugReportForm>({
     title: "",
     description: "",
-    category: BugReportCategory.BUG,
+    category: BugReportCategory.OTHER,
     priority: BugReportPriority.MEDIUM,
   });
 
@@ -65,7 +65,7 @@ export default function Profile() {
       setBugReport({
         title: "",
         description: "",
-        category: BugReportCategory.BUG,
+        category: BugReportCategory.OTHER,
         priority: BugReportPriority.MEDIUM,
       });
       setTimeout(() => {
@@ -200,17 +200,23 @@ export default function Profile() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="category" className="text-[#E5E5E5]">Category</Label>
+                      <Label htmlFor="category" className="text-[#E5E5E5]">Feature Area</Label>
                       <Select 
                         value={bugReport.category} 
                         onValueChange={(value) => setBugReport(prev => ({ ...prev, category: value }))}
                       >
                         <SelectTrigger className="bg-[#0a0a0a] border-[#2a2a2a] text-white" data-testid="select-bug-category">
-                          <SelectValue placeholder="Select category" />
+                          <SelectValue placeholder="Select feature area" />
                         </SelectTrigger>
                         <SelectContent className="bg-[#1a1a1a] border-[#2a2a2a]">
-                          <SelectItem value={BugReportCategory.BUG} className="text-white">Bug</SelectItem>
-                          <SelectItem value={BugReportCategory.FEATURE_REQUEST} className="text-white">Feature Request</SelectItem>
+                          <SelectItem value={BugReportCategory.LOGIN} className="text-white">Login</SelectItem>
+                          <SelectItem value={BugReportCategory.MENU_UPLOAD} className="text-white">Menu Upload</SelectItem>
+                          <SelectItem value={BugReportCategory.AI_ANALYSIS} className="text-white">AI Analysis</SelectItem>
+                          <SelectItem value={BugReportCategory.REPORT_GENERATION} className="text-white">Report Generation</SelectItem>
+                          <SelectItem value={BugReportCategory.BILLING} className="text-white">Billing</SelectItem>
+                          <SelectItem value={BugReportCategory.USERS} className="text-white">Users</SelectItem>
+                          <SelectItem value={BugReportCategory.BRANDS} className="text-white">Brands</SelectItem>
+                          <SelectItem value={BugReportCategory.DASHBOARD} className="text-white">Dashboard</SelectItem>
                           <SelectItem value={BugReportCategory.OTHER} className="text-white">Other</SelectItem>
                         </SelectContent>
                       </Select>

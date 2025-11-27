@@ -1741,27 +1741,12 @@ export class AirtableStorage implements IStorage {
     user: { id: string; name: string; email: string; companyId?: string | null }
   ): Promise<BugReport> {
     try {
-      // Map category to Feature Area values
-      const featureAreaMap: Record<string, string> = {
-        'Bug': 'General',
-        'Feature Request': 'Feature Request',
-        'Other': 'Other',
-      };
-
-      // Map priority to Severity values
-      const severityMap: Record<string, string> = {
-        'Low': 'Low',
-        'Medium': 'Medium',
-        'High': 'High',
-        'Critical': 'Critical',
-      };
-
       const fields: any = {
         'Name': bugReport.title,
         'Bug Description': bugReport.description,
-        'Feature Area': featureAreaMap[bugReport.category] || 'General',
-        'Status': 'Open',
-        'Severity': severityMap[bugReport.priority || 'Medium'] || 'Medium',
+        'Feature Area': bugReport.category || 'Other',
+        'Status': 'New',
+        'Severity': bugReport.priority || 'Medium',
         'Platform': 'Web App',
       };
 

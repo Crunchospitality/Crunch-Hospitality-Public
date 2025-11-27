@@ -303,10 +303,16 @@ export type BrandDocumentWithIncentives = BrandDocument & {
   linkedIncentives: Incentive[];
 };
 
-// Bug Report enums for validation
+// Bug Report enums - matches Airtable single-select options exactly
 export const BugReportCategory = {
-  BUG: 'Bug',
-  FEATURE_REQUEST: 'Feature Request',
+  LOGIN: 'Login',
+  MENU_UPLOAD: 'Menu Upload',
+  AI_ANALYSIS: 'AI Analysis',
+  REPORT_GENERATION: 'Report Generation',
+  BILLING: 'Billing',
+  USERS: 'Users',
+  BRANDS: 'Brands',
+  DASHBOARD: 'Dashboard',
   OTHER: 'Other',
 } as const;
 
@@ -318,9 +324,11 @@ export const BugReportPriority = {
 } as const;
 
 export const BugReportStatus = {
-  OPEN: 'Open',
+  NEW: 'New',
+  IN_REVIEW: 'In Review',
   IN_PROGRESS: 'In Progress',
-  RESOLVED: 'Resolved',
+  FIXED: 'Fixed',
+  CANNOT_REPRODUCE: 'Cannot Reproduce',
   CLOSED: 'Closed',
 } as const;
 
@@ -343,7 +351,7 @@ export type BugReport = {
 export const insertBugReportSchema = z.object({
   title: z.string().min(1, "Title is required").max(200, "Title too long"),
   description: z.string().min(1, "Description is required").max(5000, "Description too long"),
-  category: z.enum(['Bug', 'Feature Request', 'Other']),
+  category: z.enum(['Login', 'Menu Upload', 'AI Analysis', 'Report Generation', 'Billing', 'Users', 'Brands', 'Dashboard', 'Other']),
   priority: z.enum(['Low', 'Medium', 'High', 'Critical']).optional().default('Medium'),
 });
 
