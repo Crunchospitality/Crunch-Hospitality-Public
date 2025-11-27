@@ -386,6 +386,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
 
+        // Check if company has credits available before running analysis
+        const creditCheck = await checkCredits(companyId);
+        if (!creditCheck.hasCredits) {
+          console.log(`Credit check failed for company ${companyId}: ${creditCheck.creditsRemaining} credits remaining`);
+          return res.status(402).json({ 
+            error: "No credits remaining. Please purchase a credit pack to continue generating reports.",
+            creditsRemaining: creditCheck.creditsRemaining
+          });
+        }
+        console.log(`Credit check passed for company ${companyId}: ${creditCheck.creditsRemaining} credits remaining`);
+
         // Fetch company documents filtered by logged-in user's company
         const companyDocs = await storage.getCompanyDocuments(companyId);
         let fullCompanyText = "";
@@ -659,6 +670,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
             barscanAnalysis: JSON.stringify(analysis),
           }, userId, companyId);
           console.log(`Visit created with ID: ${visit.id}`);
+
+          // Track usage and deduct 1 credit for BARSCAN report generation
+          try {
+            const usageResult = await trackReportGenerated({
+              companyId,
+              userId: userId || undefined,
+              reportId: visit.id,
+              accountId: validAccountId,
+            });
+            console.log(`Usage tracked: ${usageResult.creditsUsed} credit deducted, ${usageResult.creditsRemaining} remaining for company ${companyId}`);
+          } catch (usageError) {
+            // Log error but don't fail the request - the report was already generated
+            console.error(`Failed to track usage for visit ${visit.id}:`, usageError);
+          }
 
           // Track brand performance in Brand Feedback Bank for each brand shown in the report
           if (analysis.brandSpecials && analysis.brandSpecials.brands.length > 0) {
