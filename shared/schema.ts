@@ -229,6 +229,30 @@ export const PreferredBrandMode = {
   ADVANCED: 'Advanced',
 } as const;
 
+// Plan Tier enum - matches Airtable Plans & Pricing table
+export const PlanTier = {
+  STANDARD: 'Standard',
+  PRO: 'Pro',
+  ENTERPRISE: 'Enterprise',
+  TITAN: 'Titan',
+} as const;
+
+// Plan type - sourced from Airtable Plans & Pricing table
+export type Plan = {
+  id: string;
+  planName: string;
+  planTier: string;
+  planColor: string | null;
+  seatsIncluded: number;
+  creditsIncluded: number;
+  monthlyPrice: number | null;
+  annualPrice: number | null;
+  hasProTools: boolean;
+  hasEnterpriseTools: boolean;
+  hasTitanTools: boolean;
+  featuresList: string | null;
+};
+
 // Company type - sourced from Airtable Companies table
 export type Company = {
   id: string;
@@ -238,6 +262,7 @@ export type Company = {
   preferredBrandsSimpleNames: string[]; // Resolved brand names for display
   active: boolean;
   country: string | null;
+  planId?: string | null; // Linked Plan record ID
 };
 
 // Preferred Brand Settings type - for Advanced mode priority configuration

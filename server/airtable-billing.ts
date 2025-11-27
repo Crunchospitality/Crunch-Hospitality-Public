@@ -147,15 +147,18 @@ export async function getPlanById(planId: string): Promise<PlanRecord | null> {
 
 export async function getPlanByName(planName: string): Promise<PlanRecord | null> {
   try {
+    // Use case-insensitive lookup to handle variations like "Standard" vs "standard"
     const records = await base(AIRTABLE_PLANS_TABLE)
       .select({
-        filterByFormula: `{Plan Name} = '${planName.replace(/'/g, "\\'")}'`,
+        filterByFormula: `LOWER({Plan Name}) = LOWER('${planName.replace(/'/g, "\\'")}')`,
         maxRecords: 1,
       })
       .firstPage();
 
     if (records.length === 0) {
-      return null;
+      // Fallback: try matching by Plan Tier if name lookup fails
+      console.log(`Plan name '${planName}' not found, trying tier lookup...`);
+      return getPlanByTier(planName);
     }
 
     return mapAirtableToPlanRecord(records[0]);
@@ -167,9 +170,10 @@ export async function getPlanByName(planName: string): Promise<PlanRecord | null
 
 export async function getPlanByTier(planTier: string): Promise<PlanRecord | null> {
   try {
+    // Use case-insensitive lookup to handle variations
     const records = await base(AIRTABLE_PLANS_TABLE)
       .select({
-        filterByFormula: `{Plan Tier} = '${planTier.replace(/'/g, "\\'")}'`,
+        filterByFormula: `LOWER({Plan Tier}) = LOWER('${planTier.replace(/'/g, "\\'")}')`,
         maxRecords: 1,
       })
       .firstPage();

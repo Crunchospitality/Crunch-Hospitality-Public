@@ -2,7 +2,7 @@ import express, { Request, Response } from 'express';
 import Stripe from 'stripe';
 import Airtable from 'airtable';
 import { getStripeClient } from './stripe-client';
-import { getBillingRecord, updateBillingRecord } from './airtable-billing';
+import { getBillingRecord, updateBillingRecord, getPlanByName } from './airtable-billing';
 
 const webhookRouter = express.Router();
 
@@ -109,19 +109,23 @@ webhookRouter.post('/', async (req: Request, res: Response) => {
           const price = item.price;
           const md = price.metadata || {};
 
-          const includedSeats = Number(md.included_seats || 3);
-          const includedCredits = Number(md.included_credits || 5000);
-
           const interval = price.recurring?.interval === 'year' ? 'Annual' : 'Monthly';
           
           const periodStart = (subscription as any).current_period_start;
           const periodEnd = (subscription as any).current_period_end;
 
-          await updateBillingRecord(companyId, {
+          // Look up the plan in Plans & Pricing table by name (e.g., "Standard", "Pro")
+          const planKey = md.plan_key || 'Standard';
+          const planRecord = await getPlanByName(planKey);
+          
+          // Get seats and credits from the plan record, fallback to price metadata
+          const includedSeats = planRecord?.seatsIncluded ?? Number(md.included_seats || 3);
+          const includedCredits = planRecord?.creditsIncluded ?? Number(md.included_credits || 5000);
+
+          const updateFields: Record<string, any> = {
             'Stripe Customer ID': subscription.customer as string,
             'Stripe Subscription ID': subscription.id,
             'Stripe Price ID': price.id,
-            'Plan': md.plan_key || 'Standard',
             'Billing Interval': interval,
             'License Start': new Date(periodStart * 1000).toISOString(),
             'License End': new Date(periodEnd * 1000).toISOString(),
@@ -130,7 +134,17 @@ webhookRouter.post('/', async (req: Request, res: Response) => {
             'Credits Remaining': includedCredits,
             'Active?': true,
             'Billing Status': 'Active',
-          });
+          };
+
+          // Link to the plan record if found
+          if (planRecord) {
+            updateFields['Plan'] = [planRecord.id];
+            console.log(`📋 Linking company ${companyId} to plan: ${planRecord.planName} (${planRecord.id})`);
+          } else {
+            console.warn(`⚠️ Plan '${planKey}' not found in Plans & Pricing table`);
+          }
+
+          await updateBillingRecord(companyId, updateFields);
 
           console.log(`✅ Subscription created for company ${companyId}`);
         }

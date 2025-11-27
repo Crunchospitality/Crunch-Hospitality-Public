@@ -1,6 +1,6 @@
 import express, { Request, Response } from 'express';
 import { getStripeClient } from './stripe-client';
-import { getBillingRecord, getBillingRecordByCompanyId, getCompanyIdByEmail } from './airtable-billing';
+import { getBillingRecord, getBillingRecordByCompanyId, getCompanyIdByEmail, getPlanById } from './airtable-billing';
 
 const router = express.Router();
 
@@ -316,13 +316,29 @@ router.get('/billing-status', async (req: Request, res: Response) => {
 
     const record = await getBillingRecord(companyId);
     
+    // Get linked plan details if available
+    const planLinks = record.fields['Plan'] as string[] | undefined;
+    let planDetails = null;
+    
+    if (planLinks && planLinks.length > 0) {
+      planDetails = await getPlanById(planLinks[0]);
+    }
+    
     return res.json({
       billingStatus: record.fields['Billing Status'],
-      plan: record.fields['Plan'],
+      planId: planLinks?.[0] || null,
+      planName: planDetails?.planName || null,
+      planTier: planDetails?.planTier || null,
+      planColor: planDetails?.planColor || null,
+      hasProTools: planDetails?.hasProTools || false,
+      hasEnterpriseTools: planDetails?.hasEnterpriseTools || false,
+      hasTitanTools: planDetails?.hasTitanTools || false,
+      featuresList: planDetails?.featuresList || null,
       billingInterval: record.fields['Billing Interval'],
       licenseStart: record.fields['License Start'],
       licenseEnd: record.fields['License End'],
-      seatsAllowed: record.fields['Seats Allowed'],
+      seatsAllowed: record.fields['Seats Allowed'] ?? planDetails?.seatsIncluded ?? 0,
+      creditsAllowed: record.fields['Usage Credit Allowed'] ?? planDetails?.creditsIncluded ?? 0,
       creditsRemaining: record.fields['Credits Remaining'],
       active: record.fields['Active?'],
     });
