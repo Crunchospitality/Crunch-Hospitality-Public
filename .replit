@@ -23,10 +23,6 @@ localPort = 34729
 externalPort = 3003
 
 [[ports]]
-localPort = 35931
-externalPort = 4200
-
-[[ports]]
 localPort = 37497
 externalPort = 3000
 
@@ -67,3 +63,4 @@ integrations = ["javascript_mem_db:1.0.0", "javascript_openai:1.0.0", "stripe:1.
 FRONTEND_SUCCESS_URL = "https://www.crunchospitality.com/dashboard"
 FRONTEND_CANCEL_URL = "https://www.crunchospitality.com/billing"
 STRIPE_PRICE_ADDITIONAL_SEAT = "price_1SXQLG04nWj4SArKdPyGOf1q"
+STRIPE_PRICE_PRO_ANNUAL = "price_1SYAvR04nWj4SArK2Pr0A2hm"

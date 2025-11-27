@@ -11,19 +11,23 @@ router.get('/test', (req, res) => {
 });
 
 interface CheckoutBody {
-  mode: 'base' | 'credits';
+  mode: 'base' | 'credits' | 'seat';
+  planType?: 'standard' | 'pro';
   planInterval?: 'monthly' | 'annual';
   companyId: string;
   quantity?: number;
+  seatType?: 'sales' | 'admin';
 }
 
 router.post('/create-checkout-session', async (req: Request, res: Response) => {
   try {
     const {
       mode,
+      planType = 'standard',
       planInterval = 'monthly',
       companyId,
       quantity = 1,
+      seatType = 'sales',
     } = req.body as CheckoutBody;
 
     if (!companyId) {
@@ -33,13 +37,20 @@ router.post('/create-checkout-session', async (req: Request, res: Response) => {
     const stripe = await getStripeClient();
 
     if (mode === 'base') {
-      const priceId =
-        planInterval === 'annual'
+      let priceId: string | undefined;
+      
+      if (planType === 'pro') {
+        priceId = planInterval === 'annual' 
+          ? process.env.STRIPE_PRICE_PRO_ANNUAL 
+          : process.env.STRIPE_PRICE_PRO_MONTHLY;
+      } else {
+        priceId = planInterval === 'annual'
           ? process.env.STRIPE_PRICE_STANDARD_ANNUAL
           : process.env.STRIPE_PRICE_STANDARD_MONTHLY;
+      }
 
       if (!priceId) {
-        throw new Error('Missing STRIPE_PRICE_STANDARD_* env vars');
+        throw new Error(`Missing STRIPE_PRICE_${planType.toUpperCase()}_${planInterval.toUpperCase()} env var`);
       }
 
       // For new subscriptions, redirect to /set-password so the admin can set up their account
@@ -57,7 +68,44 @@ router.post('/create-checkout-session', async (req: Request, res: Response) => {
         metadata: {
           airtable_company_id: companyId,
           type: 'base',
+          plan_type: planType,
           plan_interval: planInterval,
+        },
+      });
+
+      return res.json({ url: session.url });
+    } else if (mode === 'seat') {
+      const record = await getBillingRecord(companyId);
+      const stripeCustomerId = record.fields['Stripe Customer ID'] as string | undefined;
+
+      if (!stripeCustomerId) {
+        return res.status(400).json({
+          error: 'No Stripe Customer ID stored for this company. They must have an active subscription first.',
+        });
+      }
+
+      const priceId = seatType === 'admin'
+        ? process.env.STRIPE_PRICE_ADDITIONAL_ADMIN_SEAT
+        : process.env.STRIPE_PRICE_ADDITIONAL_SEAT;
+
+      if (!priceId) {
+        throw new Error(`Missing STRIPE_PRICE_ADDITIONAL_${seatType.toUpperCase()}_SEAT env var`);
+      }
+
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        customer: stripeCustomerId,
+        line_items: [
+          {
+            price: priceId,
+            quantity,
+          },
+        ],
+        success_url: `${process.env.FRONTEND_SUCCESS_URL}?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: process.env.FRONTEND_CANCEL_URL,
+        metadata: {
+          airtable_company_id: companyId,
+          type: seatType === 'admin' ? 'additional_admin_seat' : 'additional_sales_seat',
         },
       });
 
