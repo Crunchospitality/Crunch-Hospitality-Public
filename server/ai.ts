@@ -197,6 +197,13 @@ export interface AnalysisOptions {
   accountZone?: string | null;
 }
 
+interface ApprovedBrand {
+  id: string;
+  name: string;
+  category: string;
+  zones: string[];
+}
+
 export async function analyzeMenusAndGeneratePitch(
   accountName: string,
   accountWebsite: string | null,
@@ -215,6 +222,7 @@ export async function analyzeMenusAndGeneratePitch(
     preferredBrandSettings?: PreferredBrandSetting[];
     incentives?: Incentive[];
     accountZone?: string | null;
+    approvedBrandsList?: ApprovedBrand[];
   }
 ): Promise<AnalysisResult> {
   const openai = getOpenAIClient();
@@ -228,6 +236,7 @@ export async function analyzeMenusAndGeneratePitch(
   const preferredBrandSettings = options?.preferredBrandSettings || [];
   const incentives = options?.incentives || [];
   const accountZone = options?.accountZone;
+  const approvedBrandsList = options?.approvedBrandsList || [];
   
   // Build Preferred Brand section based on mode
   let preferredBrandSection = "";
@@ -351,29 +360,53 @@ ${incentivesSection || 'No active incentives provided.'}
 
 ---
 
-## NO FABRICATION RULES (STRICT)
+## APPROVED BRANDS LIST (MANDATORY - ONLY USE THESE)
 
-You must NEVER invent:
-- Brands or SKUs not in the portfolio
-- Incentives or promotions not explicitly provided
-- Price lists or wholesale prices not in documents
-- Seasonal programs not specified
-- Distributor relationships not confirmed
-- Menu items not appearing in the venue's menus
-- Any factual claims not supported by data
+${approvedBrandsList.length > 0 ? `
+**THIS IS THE COMPLETE AND EXHAUSTIVE LIST OF BRANDS YOU ARE ALLOWED TO RECOMMEND:**
 
-If data is missing:
-- Provide analysis based ONLY on available information
-- Clearly state uncertainty where appropriate
+${JSON.stringify(approvedBrandsList, null, 2)}
+
+CRITICAL RULES:
+1. You may ONLY recommend brands that appear in this list above
+2. Every brand recommendation MUST match a "name" field from this list EXACTLY
+3. If a brand is not in this list, you MUST NOT recommend it under any circumstances
+4. If you cannot find a suitable brand from this list, state "No suitable product from our portfolio" instead of fabricating
+5. Competitor brands mentioned in menus are for ANALYSIS ONLY - never recommend them
+` : 'No approved brands list provided - DO NOT recommend any specific brands.'}
+
+---
+
+## NO FABRICATION RULES (ABSOLUTE - ZERO TOLERANCE)
+
+**CRITICAL: BRAND HALLUCINATION IS THE #1 FAILURE MODE. YOU MUST NOT INVENT BRANDS.**
+
+You must NEVER, under ANY circumstances:
+- Invent, fabricate, or hallucinate brand names (this defeats the entire purpose of the report)
+- Recommend brands NOT in the APPROVED BRANDS LIST above
+- Make up SKUs or product names
+- Fabricate incentives or promotions
+- Invent pricing data
+- Create fictional distributor relationships
+
+WHAT TO DO INSTEAD:
+- If no brand from the approved list fits an opportunity: Say "No suitable product from our portfolio for this opportunity"
+- If pricing is unknown: Say "Verify pricing with current price sheet"
+- If you're unsure about a product: Omit it rather than guess
+- For competitor analysis: You MAY name competitors found on menus, but NEVER recommend them
+
+VALIDATION CHECK (Ask yourself before each recommendation):
+- Is this brand name in the APPROVED BRANDS LIST? If NO → DO NOT INCLUDE IT
+- Am I 100% certain this is the correct spelling from the list? If NO → VERIFY OR OMIT
 
 ---
 
 ## CRITICAL PRODUCT RULES
 
-- Base ALL recommendations ONLY on products listed in the portfolio above
-- Use EXACT brand and product names (never invent or generalize)
-- Use EXACT wholesale prices from the portfolio
-- If unsure about a specific SKU, suggest the category level and note to verify in catalog
+- Base ALL recommendations ONLY on brands from the APPROVED BRANDS LIST above
+- Use EXACT brand names as they appear in the approved list (copy/paste, don't paraphrase)
+- If a brand fits an opportunity, include it; if not, say "No portfolio match"
+- Never generalize or create category-level suggestions when specific brands are expected
 
 ---
 

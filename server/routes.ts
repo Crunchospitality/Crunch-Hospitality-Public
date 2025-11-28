@@ -698,6 +698,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.warn('Failed to load preferred brand settings:', prefError);
         }
 
+        // Build structured approved brands list for AI validation
+        // Use ALL company brands, not just sorted top 5
+        const approvedBrandsList = brands.map(b => ({
+          id: b.id,
+          name: b.name,
+          category: b.category || 'Spirits',
+          zones: b.zone,
+        }));
+        console.log(`Built approved brands list with ${approvedBrandsList.length} brands for AI validation`);
+
         try {
           console.log(`Starting AI analysis for account: ${accountName}`);
           const analysis = await analyzeMenusAndGeneratePitch(
@@ -718,6 +728,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               preferredBrandSettings,
               incentives: activeIncentives,
               accountZone,
+              approvedBrandsList,
             }
           );
           console.log(`AI analysis completed successfully for account: ${accountName}`);
