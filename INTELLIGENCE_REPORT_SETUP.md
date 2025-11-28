@@ -44,16 +44,81 @@ Ensure your "Intelligence Report" table in Airtable has these fields:
    - **Companies** is not empty
    - **Users** is not empty
 
-### Step 3: Add Webhook Action
+### Step 3: Add the Action
+
+You have two options depending on what's available in your Airtable plan:
+
+---
+
+#### Option A: Run a Script (Recommended)
+
+1. Add action: **Run a script**
+2. Click **"Edit code"**
+
+**First, add input variables** by clicking **"+ Add input variable"**:
+
+| Variable Name | Value (select from trigger) |
+|--------------|----------------------------|
+| `recordId` | Record ID |
+| `companyId` | Companies |
+| `userId` | Users |
+
+**Then paste this script:**
+
+```javascript
+// Get the input variables
+let config = input.config();
+
+// Your webhook URL (replace with your actual app URL)
+let webhookURL = 'https://your-app-url.replit.app/api/internal/trigger-intelligence-report';
+
+// Your secret key (replace with your actual secret)
+let secret = 'YOUR_AIRTABLE_AUTOMATION_SECRET';
+
+// Build the payload
+let payload = {
+    recordId: config.recordId,
+    companyId: config.companyId,
+    userId: config.userId
+};
+
+// Send the request
+let response = await fetch(webhookURL, {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json',
+        'x-automation-secret': secret
+    },
+    body: JSON.stringify(payload)
+});
+
+// Log the result
+if (response.ok) {
+    console.log('Intelligence Report triggered successfully');
+    let result = await response.json();
+    console.log(result);
+} else {
+    console.log('Failed: ' + response.status + ' - ' + response.statusText);
+}
+```
+
+**Replace the placeholders:**
+- Change `https://your-app-url.replit.app` to your actual deployed app URL
+- Change `YOUR_AIRTABLE_AUTOMATION_SECRET` to your secret value
+
+---
+
+#### Option B: Send Webhook (if available)
+
+If your Airtable plan includes the "Send webhook" action:
 
 1. Add action: **Send webhook**
-2. Configure the webhook:
+2. Configure:
 
 **URL:**
 ```
 https://your-app-url.replit.app/api/internal/trigger-intelligence-report
 ```
-(Replace with your actual deployed app URL)
 
 **Method:** POST
 
@@ -73,6 +138,8 @@ x-automation-secret: YOUR_AIRTABLE_AUTOMATION_SECRET
 ```
 
 **Important:** The secret must be sent in the `x-automation-secret` header, NOT in the body.
+
+---
 
 ### Step 4: Test and Enable
 
