@@ -1835,7 +1835,6 @@ export class AirtableStorage implements IStorage {
       const fields: any = {
         'Name': report.name,
         'Change Summary': report.changeSummary,
-        'Produced': new Date().toISOString(),
       };
 
       // Link to Account if provided
