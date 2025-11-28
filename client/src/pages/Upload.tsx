@@ -1,13 +1,30 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { ChevronLeft, Sparkles, Loader2 } from "lucide-react";
+import { ChevronLeft, Sparkles, Loader2, MapPin, Search, X } from "lucide-react";
 import { Link, useLocation as useWouterLocation } from "wouter";
 import DocumentUploadZone from "@/components/DocumentUploadZone";
 import StepIndicator from "@/components/StepIndicator";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+
+interface PlacePrediction {
+  placeId: string;
+  name: string;
+  address: string;
+  description: string;
+}
+
+interface PlaceDetails {
+  placeId: string;
+  name: string;
+  address: string;
+  website: string;
+  phone: string;
+  googleMapsUrl: string;
+  type: string;
+}
 
 export default function Upload() {
   const [, setWouterLocation] = useWouterLocation();
@@ -18,6 +35,105 @@ export default function Upload() {
   const [facebook, setFacebook] = useState("");
   const [zone, setZone] = useState("");
   const [step, setStep] = useState(1);
+  
+  // Google Places autocomplete state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [predictions, setPredictions] = useState<PlacePrediction[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [selectedPlace, setSelectedPlace] = useState<PlaceDetails | null>(null);
+  const [manualEntry, setManualEntry] = useState(false);
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Debounced search for places
+  useEffect(() => {
+    if (manualEntry) return;
+    
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+
+    if (searchQuery.length < 2) {
+      setPredictions([]);
+      setShowDropdown(false);
+      return;
+    }
+
+    searchTimeoutRef.current = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const response = await fetch(`/api/places/autocomplete?input=${encodeURIComponent(searchQuery)}`);
+        if (response.ok) {
+          const data = await response.json();
+          setPredictions(data.predictions || []);
+          setShowDropdown(data.predictions?.length > 0);
+        }
+      } catch (error) {
+        console.error("Places search error:", error);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
+  }, [searchQuery, manualEntry]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Handle place selection
+  const handleSelectPlace = async (prediction: PlacePrediction) => {
+    setShowDropdown(false);
+    setSearchQuery(prediction.name);
+    setAccountName(prediction.name);
+    
+    // Fetch place details
+    try {
+      const response = await fetch(`/api/places/${prediction.placeId}`);
+      if (response.ok) {
+        const details: PlaceDetails = await response.json();
+        setSelectedPlace(details);
+        setAccountName(details.name);
+        if (details.website) {
+          setWebsite(details.website);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to fetch place details:", error);
+    }
+  };
+
+  // Switch to manual entry mode
+  const handleManualEntry = () => {
+    setManualEntry(true);
+    setSearchQuery("");
+    setAccountName("");
+    setSelectedPlace(null);
+    setPredictions([]);
+    setShowDropdown(false);
+  };
+
+  // Clear selection and search again
+  const handleClearSelection = () => {
+    setSelectedPlace(null);
+    setSearchQuery("");
+    setAccountName("");
+    setWebsite("");
+    setManualEntry(false);
+  };
   const [cocktailMenu, setCocktailMenu] = useState<File[]>([]);
   const [wineList, setWineList] = useState<File[]>([]);
   const [foodMenu, setFoodMenu] = useState<File[]>([]);
@@ -122,23 +238,121 @@ export default function Upload() {
         <div className="p-4 space-y-4">
           {step === 1 && (
             <Card className="p-6 space-y-4 bg-[#1a1a1a] border-[#2a2a2a] rounded-xl">
-              <div>
-                <label className="block mb-2 text-sm font-medium text-white">
-                  Account Name <span className="text-[#F59E0B]">*</span>
-                </label>
-                <Input
-                  type="text"
-                  placeholder="Enter account name"
-                  value={accountName}
-                  onChange={(e) => setAccountName(e.target.value)}
-                  className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
-                  data-testid="input-account-name"
-                />
-              </div>
+              {/* Google Places Search or Manual Entry */}
+              {!manualEntry ? (
+                <div ref={dropdownRef} className="relative">
+                  <label className="block mb-2 text-sm font-medium text-white">
+                    Search Account <span className="text-[#F59E0B]">*</span>
+                  </label>
+                  
+                  {selectedPlace ? (
+                    // Selected place display
+                    <div className="bg-[#0a0a0a] border border-[#0EA5E9] rounded-lg p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3">
+                          <MapPin className="h-5 w-5 text-[#0EA5E9] mt-0.5 shrink-0" />
+                          <div>
+                            <p className="font-medium text-white" data-testid="text-selected-place-name">
+                              {selectedPlace.name}
+                            </p>
+                            <p className="text-sm text-[#9CA3AF]" data-testid="text-selected-place-address">
+                              {selectedPlace.address}
+                            </p>
+                            {selectedPlace.type && (
+                              <span className="inline-block mt-1 px-2 py-0.5 text-xs bg-[#0EA5E9]/10 text-[#0EA5E9] rounded">
+                                {selectedPlace.type.replace(/_/g, ' ')}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={handleClearSelection}
+                          className="text-[#9CA3AF] hover:text-white hover:bg-white/10"
+                          data-testid="button-clear-selection"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    // Search input
+                    <>
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280]" />
+                        <Input
+                          type="text"
+                          placeholder="Search restaurants, bars, cafes..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="pl-10 bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
+                          data-testid="input-places-search"
+                        />
+                        {isSearching && (
+                          <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#0EA5E9] animate-spin" />
+                        )}
+                      </div>
+
+                      {/* Predictions dropdown */}
+                      {showDropdown && predictions.length > 0 && (
+                        <div className="absolute z-50 w-full mt-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg shadow-xl max-h-64 overflow-y-auto">
+                          {predictions.map((prediction) => (
+                            <button
+                              key={prediction.placeId}
+                              onClick={() => handleSelectPlace(prediction)}
+                              className="w-full px-4 py-3 flex items-start gap-3 hover:bg-[#2a2a2a] text-left transition-colors border-b border-[#2a2a2a] last:border-b-0"
+                              data-testid={`button-place-${prediction.placeId}`}
+                            >
+                              <MapPin className="h-4 w-4 text-[#0EA5E9] mt-0.5 shrink-0" />
+                              <div>
+                                <p className="font-medium text-white text-sm">{prediction.name}</p>
+                                <p className="text-xs text-[#9CA3AF]">{prediction.address}</p>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  <button
+                    onClick={handleManualEntry}
+                    className="mt-2 text-xs text-[#0EA5E9] hover:underline"
+                    data-testid="button-manual-entry"
+                  >
+                    Can't find it? Enter manually
+                  </button>
+                </div>
+              ) : (
+                // Manual entry mode
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-sm font-medium text-white">
+                      Account Name <span className="text-[#F59E0B]">*</span>
+                    </label>
+                    <button
+                      onClick={() => setManualEntry(false)}
+                      className="text-xs text-[#0EA5E9] hover:underline"
+                      data-testid="button-back-to-search"
+                    >
+                      Back to search
+                    </button>
+                  </div>
+                  <Input
+                    type="text"
+                    placeholder="Enter account name"
+                    value={accountName}
+                    onChange={(e) => setAccountName(e.target.value)}
+                    className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
+                    data-testid="input-account-name-manual"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block mb-2 text-sm font-medium text-[#9CA3AF]">
-                  Website <span className="text-xs">(Optional)</span>
+                  Website <span className="text-xs">{selectedPlace?.website ? "(Auto-filled)" : "(Optional)"}</span>
                 </label>
                 <Input
                   type="url"
