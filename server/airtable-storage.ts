@@ -364,8 +364,8 @@ export class AirtableStorage implements IStorage {
     const canonicalAccountName = account.name;
 
     // Create the report in Airtable
+    // Note: 'Name' field is computed/formula in Airtable, so we don't set it
     const fields: any = {
-      'Name': `Visit - ${canonicalAccountName} - ${new Date().toISOString().split('T')[0]}`,
       'Account': [visit.accountId], // Linked record to Accounts table
     };
 
