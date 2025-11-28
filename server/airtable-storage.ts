@@ -1528,11 +1528,6 @@ export class AirtableStorage implements IStorage {
       fields['Sales Rep'] = [item.userId];
     }
 
-    // Link to Company if provided
-    if (item.companyId) {
-      fields['Company'] = [item.companyId];
-    }
-
     // Set Due Date if provided - format as ISO date string for Airtable
     if (item.dueDate) {
       // Convert to ISO date string (YYYY-MM-DD) which Airtable expects
@@ -1542,8 +1537,24 @@ export class AirtableStorage implements IStorage {
       }
     }
 
-    const record = await this.base('Action Items').create(fields);
-    return this.mapAirtableRecordToActionItem(record);
+    // Try to create with Company field, retry without if field doesn't exist
+    if (item.companyId) {
+      fields['Company'] = [item.companyId];
+    }
+
+    try {
+      const record = await this.base('Action Items').create(fields);
+      return this.mapAirtableRecordToActionItem(record);
+    } catch (error: any) {
+      // If Company field doesn't exist, retry without it
+      if (error.message?.includes('Unknown field name') && error.message?.includes('Company')) {
+        console.warn('⚠️ "Company" field not found in Action Items table, creating without it');
+        delete fields['Company'];
+        const record = await this.base('Action Items').create(fields);
+        return this.mapAirtableRecordToActionItem(record);
+      }
+      throw error;
+    }
   }
 
   async updateActionItem(id: string, updates: Partial<Omit<ActionItem, 'id'>>): Promise<void> {
