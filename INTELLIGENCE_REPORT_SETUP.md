@@ -1,0 +1,126 @@
+# Intelligence Report - Airtable Automation Setup
+
+This guide explains how to set up Airtable Automations to trigger Intelligence Reports from the app.
+
+## Prerequisites
+
+1. Your app must be deployed and running (the webhook URL must be accessible)
+2. You need the `AIRTABLE_AUTOMATION_SECRET` value from your Replit Secrets
+
+## Airtable Table Setup
+
+### Intelligence Report Table Fields
+
+Ensure your "Intelligence Report" table in Airtable has these fields:
+
+| Field Name | Type | Description |
+|------------|------|-------------|
+| Name | Single line text | Report identifier |
+| Account | Link to Accounts | (Optional) Specific account to analyze |
+| Companies | Link to Companies | **Required** - Company for the report |
+| Users | Link to Users | **Required** - Sales rep whose accounts to scan |
+| Change Summary | Long text | AI-generated summary of changes |
+| Old Value | Long text | Previous state (for change tracking) |
+| New Value | Long text | Current state (for change tracking) |
+| Intelligence Report | Attachment | The generated HTML report |
+| Produce Report | Checkbox | **Trigger field** - Check to generate report |
+| Produced | Date/Time | When the report was generated |
+| Raw System Data | Long text | JSON data for system use |
+
+## Setting Up the Airtable Automation
+
+### Step 1: Create a New Automation
+
+1. In Airtable, go to **Automations** tab
+2. Click **Create automation**
+3. Name it: "Trigger Intelligence Report"
+
+### Step 2: Configure the Trigger
+
+1. Choose trigger: **When a record matches conditions**
+2. Select table: **Intelligence Report**
+3. Set condition: **Produce Report** is **checked**
+4. Add additional conditions:
+   - **Companies** is not empty
+   - **Users** is not empty
+
+### Step 3: Add Webhook Action
+
+1. Add action: **Send webhook**
+2. Configure the webhook:
+
+**URL:**
+```
+https://your-app-url.replit.app/api/internal/trigger-intelligence-report
+```
+(Replace with your actual deployed app URL)
+
+**Method:** POST
+
+**Headers:**
+```
+Content-Type: application/json
+x-automation-secret: YOUR_AIRTABLE_AUTOMATION_SECRET
+```
+
+**Body:**
+```json
+{
+  "recordId": "{{Record ID}}",
+  "companyId": "{{Companies}}",
+  "userId": "{{Users}}"
+}
+```
+
+**Important:** The secret must be sent in the `x-automation-secret` header, NOT in the body.
+
+### Step 4: Test and Enable
+
+1. Create a test record in Intelligence Report table
+2. Fill in Companies and Users fields
+3. Check the "Produce Report" checkbox
+4. Watch the automation run
+5. The report should be generated and attached within 30-60 seconds
+6. The checkbox will automatically uncheck when complete
+
+## How It Works
+
+1. You create a record in the Intelligence Report table
+2. Fill in the **Companies** and **Users** fields
+3. Check the **Produce Report** checkbox
+4. The automation triggers and calls your app's webhook
+5. The app:
+   - Validates the secret key
+   - Fetches all accounts assigned to that user
+   - Generates a consolidated intelligence report
+   - Uploads the HTML report to Object Storage
+   - Attaches the report to the Airtable record
+   - Unchecks the "Produce Report" checkbox
+   - Updates the "Produced" timestamp
+
+## Troubleshooting
+
+### Report not generating?
+
+1. Check that Companies and Users fields are filled
+2. Verify the automation is enabled in Airtable
+3. Check the webhook URL is correct (use deployed URL, not localhost)
+4. Verify the secret key matches between Airtable and Replit Secrets
+
+### Error: "Company field must be filled"
+
+The Companies field is empty. Link a company record before checking "Produce Report".
+
+### Error: "User field must be filled"
+
+The Users field is empty. Link a user record before checking "Produce Report".
+
+### Error: "Unauthorized"
+
+The secret key in your Airtable automation doesn't match the `AIRTABLE_AUTOMATION_SECRET` in Replit Secrets.
+
+## Security Notes
+
+- Never share the `AIRTABLE_AUTOMATION_SECRET` publicly
+- The webhook endpoint is protected and requires the secret key
+- Only users with access to your Airtable base can trigger reports
