@@ -13,6 +13,7 @@ const publicPaths = [
 const publicPrefixes = [
   '/api/stripe',  // Stripe routes called from Softr
   '/stripe',      // In case path is relative to /api mount
+  '/api/internal',  // Internal automation webhooks (have their own secret auth)
 ];
 
 export function authenticate(req: Request, res: Response, next: NextFunction) {
