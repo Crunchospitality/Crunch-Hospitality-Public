@@ -742,9 +742,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.log(`Visit created with ID: ${visit.id}`);
 
           // Track usage and deduct 1 credit for BARSCAN report generation
-          // Only track if we have a valid userId (required for Airtable linking)
-          if (userId) {
+          console.log(`📊 [ROUTES] Preparing to track usage for visit ${visit.id}`);
+          console.log(`📊 [ROUTES]   - companyId: ${companyId}`);
+          console.log(`📊 [ROUTES]   - userId: ${userId}`);
+          console.log(`📊 [ROUTES]   - accountName: ${accountName}`);
+          
+          if (userId && companyId) {
             try {
+              console.log(`📊 [ROUTES] Calling trackReportGenerated...`);
               const usageResult = await trackReportGenerated(
                 companyId,
                 userId,
@@ -752,17 +757,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 visit.id
               );
               if (usageResult.success) {
-                console.log(`✅ Usage tracked: 1 credit deducted, ${usageResult.remainingCredits} remaining for company ${companyId}`);
+                console.log(`✅ [ROUTES] Usage tracked successfully: 1 credit deducted, ${usageResult.remainingCredits} remaining`);
               } else {
-                console.error(`❌ Usage tracking failed for visit ${visit.id}: ${usageResult.error}`);
+                console.error(`❌ [ROUTES] Usage tracking returned failure: ${usageResult.error}`);
               }
-            } catch (usageError) {
-              // Log error but don't fail the request - the report was already generated
-              // Credit was already checked before analysis, so we proceed with the visit
-              console.error(`❌ Failed to track usage for visit ${visit.id}:`, usageError);
+            } catch (usageError: any) {
+              console.error(`❌ [ROUTES] Exception in usage tracking:`, usageError.message);
+              console.error(`❌ [ROUTES] Full error:`, usageError);
             }
           } else {
-            console.warn(`⚠️ No userId in session - skipping usage tracking for visit ${visit.id}`);
+            console.warn(`⚠️ [ROUTES] Missing session data - cannot track usage`);
+            console.warn(`⚠️ [ROUTES]   - userId: ${userId || 'MISSING'}`);
+            console.warn(`⚠️ [ROUTES]   - companyId: ${companyId || 'MISSING'}`);
           }
 
           // Generate HTML report and upload to Object Storage, then attach to Airtable

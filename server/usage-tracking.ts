@@ -16,7 +16,21 @@ export interface UsageRecord {
 }
 
 export async function trackUsage(usage: UsageRecord): Promise<void> {
-  console.log(`📊 Attempting to track usage: companyId=${usage.companyId}, userId=${usage.userId}, action=${usage.actionType}`);
+  console.log(`📊 [USAGE] Attempting to track usage:`);
+  console.log(`📊 [USAGE]   - companyId: ${usage.companyId}`);
+  console.log(`📊 [USAGE]   - userId: ${usage.userId}`);
+  console.log(`📊 [USAGE]   - actionType: ${usage.actionType}`);
+  console.log(`📊 [USAGE]   - creditsUsed: ${usage.creditsUsed}`);
+  
+  if (!usage.companyId) {
+    console.error('❌ [USAGE] Missing companyId - cannot track usage');
+    throw new Error('Missing companyId for usage tracking');
+  }
+  
+  if (!usage.userId) {
+    console.error('❌ [USAGE] Missing userId - cannot track usage');
+    throw new Error('Missing userId for usage tracking');
+  }
   
   try {
     // Only set non-computed fields:
@@ -33,14 +47,21 @@ export async function trackUsage(usage: UsageRecord): Promise<void> {
       'Credits Used': usage.creditsUsed,
     };
     
-    console.log(`📊 Creating Usage record with fields:`, JSON.stringify(fields));
+    console.log(`📊 [USAGE] Creating Airtable record with fields:`, JSON.stringify(fields, null, 2));
     
     const record = await base('Usage').create(fields);
     
-    console.log(`✅ Usage record created: ${record.id} - ${usage.actionType} for company ${usage.companyId}, ${usage.creditsUsed} credit(s)`);
+    console.log(`✅ [USAGE] Record created successfully!`);
+    console.log(`✅ [USAGE]   - Record ID: ${record.id}`);
+    console.log(`✅ [USAGE]   - Action: ${usage.actionType}`);
+    console.log(`✅ [USAGE]   - Credits: ${usage.creditsUsed}`);
   } catch (error: any) {
-    console.error('❌ Error tracking usage:', error.message);
-    console.error('❌ Full error:', JSON.stringify(error, null, 2));
+    console.error('❌ [USAGE] Error creating usage record:');
+    console.error('❌ [USAGE]   - Message:', error.message);
+    console.error('❌ [USAGE]   - Status:', error.statusCode || 'N/A');
+    if (error.error) {
+      console.error('❌ [USAGE]   - Airtable error:', JSON.stringify(error.error, null, 2));
+    }
     throw error;
   }
 }
