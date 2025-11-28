@@ -22,73 +22,30 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-// Extract and structure product information from company documents
+// Extract pricing information from company documents (generic, no hardcoded brands)
+// Brand validation is now handled by the APPROVED BRANDS LIST in AI prompt
 function extractProductsFromText(text: string): string {
-  // Look for the price sheet section which has structured product data
-  const priceSheetMatch = text.match(/BRAND[\s\S]*?CONTACT INFORMATION/);
-  if (priceSheetMatch) {
-    const priceSheet = priceSheetMatch[0];
-    // Extract lines with product data (Brand | Item | Price info)
-    const lines = priceSheet.split('\n');
-    const products: Array<{brand: string, product: string, price: string, msrp: string}> = [];
-    
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
-      // Look for lines with brand names and products (contain dollar signs or match patterns)
-      if (line.includes('$') && !line.includes('PRICE') && !line.includes('SIZE')) {
-        const parts = line.split(/\s+\$|\s+x\d+|\s{2,}/);
-        if (parts.length >= 2) {
-          const brand = parts[0]?.trim() || '';
-          const product = parts[1]?.trim() || '';
-          const price = parts[2]?.trim() || '';
-          
-          if (brand && product && price && !brand.includes('BRAND')) {
-            products.push({brand, product, price, msrp: parts[4] || ''});
-          }
-        }
+  // Look for price-related data in the document
+  const lines = text.split('\n');
+  const priceLines: string[] = [];
+  
+  for (const line of lines) {
+    const trimmed = line.trim();
+    // Look for lines with pricing indicators (dollar signs, mL volumes)
+    if (trimmed.includes('$') || /\d+\s*mL/i.test(trimmed)) {
+      // Skip header lines
+      if (!trimmed.includes('PRICE') && !trimmed.includes('SIZE') && !trimmed.includes('BRAND')) {
+        priceLines.push(trimmed);
       }
-    }
-    
-    // Format as a clear product list
-    if (products.length > 0) {
-      let formatted = "COSTA SPIRITS PRODUCTS (ACTUAL PORTFOLIO):\n";
-      let currentBrand = '';
-      for (const p of products) {
-        if (p.brand !== currentBrand) {
-          formatted += `\n${p.brand}:\n`;
-          currentBrand = p.brand;
-        }
-        formatted += `  - ${p.product} (Wholesale: $${p.price}${p.msrp ? `, MSRP: $${p.msrp}` : ''})\n`;
-      }
-      return formatted;
     }
   }
   
-  // Fallback: Extract brand and product names using pattern matching
-  const brandMatches = text.match(/Empirical Spirits|Isolation Proof|Fallen Grape|January Spirits|Muyu Liqueurs|House of Negroni|Altamura/g);
-  const uniqueBrands = Array.from(new Set(brandMatches || []));
-  
-  // Try to extract product names and prices more generically
-  const pricePattern = /(\w+[\w\s]*?)\s+750 mL|700 mL.*?\$(\d+)/g;
-  const matches = Array.from(text.matchAll(pricePattern));
-  
-  if (uniqueBrands.length > 0) {
-    let result = "COSTA SPIRITS PRODUCTS:\n";
-    for (const brand of uniqueBrands) {
-      result += `\n${brand}:\n`;
-      // Extract products associated with this brand from the text
-      const brandSection = text.split(brand)[1]?.split(uniqueBrands[uniqueBrands.indexOf(brand) + 1] || 'CONTACT')[0] || '';
-      const productMatches = brandSection.match(/(\w+[\w\s]*?)\s+(?:750|700) mL.*?\$(\d+)/g);
-      if (productMatches) {
-        for (const match of productMatches.slice(0, 6)) {
-          result += `  - ${match}\n`;
-        }
-      }
-    }
-    return result;
+  if (priceLines.length > 0) {
+    return `COMPANY PRICING DATA:\n${priceLines.slice(0, 100).join('\n')}`;
   }
   
-  return "Product information: Check detailed company documents above for all brand names and products.";
+  // If no structured pricing found, just note that documents are available
+  return "Note: Company documents are included for reference. The AI must only recommend brands from the APPROVED BRANDS LIST.";
 }
 
 const upload = multer({
