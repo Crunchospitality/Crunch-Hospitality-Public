@@ -55,7 +55,13 @@ You have two options depending on what's available in your Airtable plan:
 1. Add action: **Run a script**
 2. Click **"Edit code"**
 
-**First, add input variables** by clicking **"+ Add input variable"**:
+**Step 1: Create a Secret in Airtable**
+
+1. Go to **Builder Hub > Secrets** (or click "Add new secret" in the script editor)
+2. Create a secret named: `AUTOMATION_SECRET`
+3. Set the value to match your `AIRTABLE_AUTOMATION_SECRET` from Replit
+
+**Step 2: Add input variables** by clicking **"+ Add input variable"**:
 
 | Variable Name | Value (select from trigger) |
 |--------------|----------------------------|
@@ -63,17 +69,17 @@ You have two options depending on what's available in your Airtable plan:
 | `companyId` | Companies |
 | `userId` | Users |
 
-**Then paste this script:**
+**Step 3: Paste this script:**
 
 ```javascript
 // Get the input variables
 let config = input.config();
 
 // Your webhook URL (replace with your actual app URL)
-let webhookURL = 'https://your-app-url.replit.app/api/internal/trigger-intelligence-report';
+let webhookURL = 'https://app.crunchospitality.com/api/internal/trigger-intelligence-report';
 
-// Your secret key (replace with your actual secret)
-let secret = 'YOUR_AIRTABLE_AUTOMATION_SECRET';
+// Get secret securely from Airtable Secrets
+let secret = await input.secret('AUTOMATION_SECRET');
 
 // Build the payload
 let payload = {
@@ -102,9 +108,7 @@ if (response.ok) {
 }
 ```
 
-**Replace the placeholders:**
-- Change `https://your-app-url.replit.app` to your actual deployed app URL
-- Change `YOUR_AIRTABLE_AUTOMATION_SECRET` to your secret value
+**Replace the webhook URL** with your actual deployed app URL if different from `app.crunchospitality.com`
 
 ---
 
