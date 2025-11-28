@@ -2001,6 +2001,100 @@ export class AirtableStorage implements IStorage {
       return [];
     }
   }
+
+  // Get accounts filtered by user ID
+  async getAccountsByUserId(userId: string): Promise<Account[]> {
+    const accounts: Account[] = [];
+
+    try {
+      await this.base('Accounts')
+        .select({
+          view: 'Grid view',
+          filterByFormula: `FIND("${userId}", ARRAYJOIN({User}))`,
+        })
+        .eachPage((records, fetchNextPage) => {
+          records.forEach((record) => {
+            const account = this.mapAirtableRecordToAccount(record);
+            accounts.push(account);
+          });
+          fetchNextPage();
+        });
+
+      console.log(`Found ${accounts.length} accounts for user ${userId}`);
+      return accounts;
+    } catch (error: any) {
+      console.error('Error fetching accounts by user:', error.message);
+      return [];
+    }
+  }
+
+  // Get accounts filtered by company ID
+  async getAccountsByCompanyId(companyId: string): Promise<Account[]> {
+    const accounts: Account[] = [];
+
+    try {
+      await this.base('Accounts')
+        .select({
+          view: 'Grid view',
+          filterByFormula: `FIND("${companyId}", ARRAYJOIN({Company}))`,
+        })
+        .eachPage((records, fetchNextPage) => {
+          records.forEach((record) => {
+            const account = this.mapAirtableRecordToAccount(record);
+            accounts.push(account);
+          });
+          fetchNextPage();
+        });
+
+      console.log(`Found ${accounts.length} accounts for company ${companyId}`);
+      return accounts;
+    } catch (error: any) {
+      console.error('Error fetching accounts by company:', error.message);
+      return [];
+    }
+  }
+
+  // Uncheck "Produce Report" checkbox on Intelligence Report record
+  async uncheckProduceReport(recordId: string): Promise<void> {
+    try {
+      await this.base('Intelligence Report').update(recordId, {
+        'Produce Report': false,
+      });
+      console.log(`✅ Unchecked 'Produce Report' for record ${recordId}`);
+    } catch (error: any) {
+      console.warn(`⚠️ Could not uncheck 'Produce Report': ${error.message}`);
+    }
+  }
+
+  // Get Intelligence Report record by ID
+  async getIntelligenceReportById(recordId: string): Promise<any> {
+    try {
+      const record = await this.base('Intelligence Report').find(recordId);
+      
+      // Extract linked record IDs
+      const accountLinks = record.fields['Account'];
+      const accountId = Array.isArray(accountLinks) && accountLinks.length > 0 ? accountLinks[0] : null;
+
+      const companyLinks = record.fields['Companies'];
+      const companyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
+
+      const userLinks = record.fields['Users'];
+      const userId = Array.isArray(userLinks) && userLinks.length > 0 ? userLinks[0] : null;
+
+      return {
+        id: record.id,
+        name: record.fields['Name'] || '',
+        accountId,
+        companyId,
+        userId,
+        changeSummary: record.fields['Change Summary'] || '',
+        produceReport: record.fields['Produce Report'] === true,
+      };
+    } catch (error: any) {
+      console.error('Error fetching Intelligence Report:', error.message);
+      return null;
+    }
+  }
 }
 
 export const storage = new AirtableStorage();

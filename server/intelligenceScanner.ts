@@ -233,11 +233,11 @@ export class IntelligenceScanner {
 
         // Upload to Object Storage
         const filename = `intelligence-report-${change.accountId}-${Date.now()}.html`;
-        const signedUrl = await this.objectStorage.uploadReportDocument(filename, htmlContent);
+        const uploadResult = await this.objectStorage.uploadReportDocument(htmlContent, filename);
 
-        if (signedUrl) {
+        if (uploadResult && uploadResult.publicUrl) {
           // Attach to Airtable record
-          await storage.attachIntelligenceReportDocument(report.id, signedUrl);
+          await storage.attachIntelligenceReportDocument(report.id, uploadResult.publicUrl);
           console.log(`  📎 Attached HTML report for ${change.accountName}`);
         }
 

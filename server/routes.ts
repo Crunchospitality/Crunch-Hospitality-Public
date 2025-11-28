@@ -1377,6 +1377,144 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Intelligence Report webhook endpoint - triggered by Airtable Automation
+  // When "Produce Report" checkbox is checked with Company and User fields filled
+  app.post("/api/internal/trigger-intelligence-report", async (req, res) => {
+    try {
+      // Validate secret key from Airtable Automation
+      const authSecret = process.env.AIRTABLE_AUTOMATION_SECRET;
+      const providedSecret = req.headers['x-automation-secret'] || req.body.secret;
+      
+      if (!authSecret) {
+        console.error('AIRTABLE_AUTOMATION_SECRET not configured');
+        return res.status(500).json({ error: 'Server configuration error' });
+      }
+
+      if (providedSecret !== authSecret) {
+        console.error('Invalid automation secret provided');
+        return res.status(401).json({ error: 'Unauthorized' });
+      }
+
+      // Extract record ID from Airtable automation payload
+      const { recordId, companyId, userId } = req.body;
+
+      if (!recordId) {
+        return res.status(400).json({ error: 'Missing recordId in request' });
+      }
+
+      console.log(`\n🔔 Intelligence Report triggered for record: ${recordId}`);
+
+      // Fetch the Intelligence Report record to verify fields
+      const reportRecord = await storage.getIntelligenceReportById(recordId);
+      
+      if (!reportRecord) {
+        return res.status(404).json({ error: 'Intelligence Report record not found' });
+      }
+
+      // Use companyId and userId from request body (sent by Airtable) or from record
+      const targetCompanyId = companyId || reportRecord.companyId;
+      const targetUserId = userId || reportRecord.userId;
+
+      // Validate required fields
+      if (!targetCompanyId) {
+        console.error('Company field is required but not provided');
+        return res.status(400).json({ error: 'Company field must be filled before producing report' });
+      }
+
+      if (!targetUserId) {
+        console.error('User field is required but not provided');
+        return res.status(400).json({ error: 'User field must be filled before producing report' });
+      }
+
+      console.log(`📊 Generating report for Company: ${targetCompanyId}, User: ${targetUserId}`);
+
+      // Respond immediately to avoid Airtable timeout
+      res.status(202).json({ 
+        success: true, 
+        message: 'Report generation started',
+        recordId 
+      });
+
+      // Run report generation asynchronously
+      setImmediate(async () => {
+        try {
+          // Get accounts for this user
+          const accounts = await storage.getAccountsByUserId(targetUserId);
+          
+          if (accounts.length === 0) {
+            console.log(`⚠️ No accounts found for user ${targetUserId}`);
+            return;
+          }
+
+          console.log(`📋 Found ${accounts.length} accounts for user`);
+
+          // Generate consolidated intelligence report
+          const scanId = `INTEL-${Date.now()}`;
+          const timestamp = new Date().toISOString();
+          
+          // Build account summary
+          const accountSummaries = accounts.map(acc => ({
+            name: acc.name,
+            type: acc.type,
+            zone: acc.zone || 'Not specified',
+            lastVisit: acc.lastVisit ? new Date(acc.lastVisit).toLocaleDateString() : 'Never',
+            website: acc.website || 'Not provided',
+          }));
+
+          // Create consolidated report HTML
+          const { generateIntelligenceReportHTML } = await import('./reportGenerator');
+          
+          const htmlContent = generateIntelligenceReportHTML({
+            scanId,
+            accountName: `${accounts.length} Accounts Report`,
+            changeType: 'general',
+            changeSummary: `Intelligence scan covering ${accounts.length} accounts for sales rep. Accounts: ${accounts.map(a => a.name).slice(0, 10).join(', ')}${accounts.length > 10 ? '...' : ''}`,
+            oldValue: null,
+            newValue: JSON.stringify(accountSummaries, null, 2),
+            confidence: 1.0,
+            timestamp,
+          });
+
+          // Upload to Object Storage
+          const filename = `intelligence-report-${targetUserId}-${Date.now()}.html`;
+          const uploadResult = await objectStorage.uploadReportDocument(htmlContent, filename);
+
+          if (uploadResult && uploadResult.publicUrl) {
+            // Attach report to the Airtable record
+            await storage.attachIntelligenceReportDocument(recordId, uploadResult.publicUrl);
+            console.log(`✅ Intelligence Report attached to record ${recordId}`);
+          }
+
+          // Update the record with summary data
+          await storage.createIntelligenceReport({
+            name: reportRecord.name || `Intelligence Report - ${new Date().toLocaleDateString()}`,
+            companyId: targetCompanyId,
+            userId: targetUserId,
+            changeSummary: `Scanned ${accounts.length} accounts`,
+            rawSystemData: JSON.stringify({
+              scanId,
+              accountCount: accounts.length,
+              generatedAt: timestamp,
+              accounts: accountSummaries,
+            }),
+          });
+
+          // Uncheck the "Produce Report" checkbox
+          await storage.uncheckProduceReport(recordId);
+          
+          console.log(`✅ Intelligence Report generation complete for record ${recordId}`);
+
+        } catch (error: any) {
+          console.error(`❌ Error generating Intelligence Report: ${error.message}`);
+        }
+      });
+
+    } catch (error: any) {
+      console.error("Error in Intelligence Report webhook:", error);
+      res.status(500).json({ error: "Failed to process Intelligence Report trigger" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
