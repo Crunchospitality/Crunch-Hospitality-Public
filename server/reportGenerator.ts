@@ -1,0 +1,688 @@
+interface AnalysisResult {
+  metadata?: {
+    reportId?: string;
+    accountName?: string;
+    createdAt?: string;
+    zone?: string;
+  };
+  accountSnapshot?: string;
+  accountProfile?: {
+    conceptClassification?: string;
+    priceLevel?: string;
+    beverageProgramStrengths?: string[];
+    keyOpportunities?: string[];
+    decisionMakers?: string;
+    bestTimeToVisit?: string;
+  };
+  menuStyleClassification?: {
+    overallStyle?: string;
+    signature?: string;
+    gapAnalysis?: string[];
+  };
+  recommendedProducts?: Array<{
+    productName?: string;
+    category?: string;
+    whyRecommend?: string;
+    suggestedPosition?: string;
+    pricingGuidance?: string;
+  }>;
+  pourCostAnalysis?: {
+    spiritCategory?: string;
+    currentBrand?: string;
+    suggestedBrand?: string;
+    bottleCost?: number;
+    pourCostPercentage?: number;
+    potentialSavings?: string;
+    recommendations?: string[];
+  };
+  competitionAnalysis?: {
+    currentCompetitors?: string[];
+    positioningStrategy?: string;
+    differentiators?: string[];
+  };
+  customCocktails?: Array<{
+    name?: string;
+    ingredients?: string[];
+    method?: string;
+    glassware?: string;
+    garnish?: string;
+    suggestedPrice?: string;
+  }>;
+  brandSpotlight?: {
+    spirits?: Array<BrandSpotlightItem>;
+    wine?: Array<BrandSpotlightItem>;
+    beer?: Array<BrandSpotlightItem>;
+    rtd?: Array<BrandSpotlightItem>;
+    na?: Array<BrandSpotlightItem>;
+  };
+  incentives?: Array<{
+    name?: string;
+    brandName?: string;
+    description?: string;
+    validUntil?: string;
+  }>;
+  shareableSummary?: string;
+  [key: string]: any;
+}
+
+interface BrandSpotlightItem {
+  brandName?: string;
+  overview?: string;
+  skus?: Array<{
+    name?: string;
+    size?: string;
+    price?: string;
+  }>;
+  accountFit?: string;
+  menuPairings?: string[];
+  pitchStrategy?: string;
+}
+
+interface ActionReportResult {
+  metadata?: {
+    reportId?: string;
+    accountName?: string;
+    createdAt?: string;
+    meetingDate?: string;
+  };
+  meetingSummary?: string;
+  keyOutcomes?: string[];
+  actionItems?: Array<{
+    description?: string;
+    dueDate?: string;
+    priority?: string;
+  }>;
+  comparedToPlan?: {
+    productsPresented?: string[];
+    reactionSummary?: string;
+    objectionsHandled?: string[];
+    unexpectedOpportunities?: string[];
+  };
+  followUpRecommendations?: Array<{
+    action?: string;
+    rationale?: string;
+    timeline?: string;
+  }>;
+  relationshipNotes?: string;
+  overallMeetingScore?: number;
+  nextMeetingFocus?: string[];
+}
+
+function escapeHtml(text: string | undefined | null): string {
+  if (!text) return '';
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function formatDate(dateString?: string): string {
+  if (!dateString) return new Date().toLocaleDateString('en-US', { 
+    year: 'numeric', 
+    month: 'long', 
+    day: 'numeric' 
+  });
+  try {
+    return new Date(dateString).toLocaleDateString('en-US', { 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    });
+  } catch {
+    return dateString;
+  }
+}
+
+const baseStyles = `
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      line-height: 1.6;
+      color: #1a1a2e;
+      background: #f8f9fa;
+      padding: 20px;
+    }
+    .report-container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+    .report-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+    .report-header h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+    .report-header .subtitle {
+      opacity: 0.9;
+      font-size: 16px;
+    }
+    .report-header .date {
+      margin-top: 12px;
+      font-size: 14px;
+      opacity: 0.8;
+    }
+    .section {
+      padding: 24px 30px;
+      border-bottom: 1px solid #eee;
+    }
+    .section:last-child {
+      border-bottom: none;
+    }
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #667eea;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title::before {
+      content: '';
+      width: 4px;
+      height: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 2px;
+    }
+    .snapshot-box {
+      background: #f0f4ff;
+      border-left: 4px solid #667eea;
+      padding: 16px;
+      border-radius: 0 8px 8px 0;
+      font-style: italic;
+      color: #444;
+    }
+    .profile-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .profile-item {
+      background: #fafafa;
+      padding: 12px;
+      border-radius: 8px;
+    }
+    .profile-item label {
+      font-size: 12px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .profile-item value {
+      font-weight: 500;
+      color: #333;
+    }
+    .product-card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .product-card h4 {
+      color: #667eea;
+      margin-bottom: 8px;
+    }
+    .product-card .category {
+      display: inline-block;
+      background: #667eea;
+      color: white;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+    .product-card p {
+      color: #555;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    .cocktail-card {
+      background: linear-gradient(135deg, #fff5f5 0%, #fff 100%);
+      border: 1px solid #fed7d7;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .cocktail-card h4 {
+      color: #c53030;
+      margin-bottom: 12px;
+    }
+    .cocktail-details {
+      font-size: 14px;
+      color: #555;
+    }
+    .cocktail-details strong {
+      color: #333;
+    }
+    .brand-spotlight-item {
+      background: #fffbeb;
+      border: 1px solid #fbbf24;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .brand-spotlight-item h4 {
+      color: #b45309;
+      margin-bottom: 8px;
+    }
+    .incentive-badge {
+      display: inline-block;
+      background: #10b981;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 16px;
+      font-size: 13px;
+      margin: 4px 4px 4px 0;
+    }
+    .list-item {
+      padding: 8px 0;
+      border-bottom: 1px dashed #eee;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .list-item:last-child {
+      border-bottom: none;
+    }
+    .list-item::before {
+      content: '•';
+      color: #667eea;
+      font-weight: bold;
+    }
+    .score-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+      font-size: 24px;
+      font-weight: bold;
+    }
+    .priority-high {
+      color: #dc2626;
+      font-weight: 600;
+    }
+    .priority-medium {
+      color: #f59e0b;
+      font-weight: 600;
+    }
+    .priority-low {
+      color: #10b981;
+      font-weight: 600;
+    }
+    .action-item {
+      background: #f8fafc;
+      border-left: 4px solid #667eea;
+      padding: 12px;
+      margin-bottom: 8px;
+      border-radius: 0 8px 8px 0;
+    }
+    .action-item.high {
+      border-left-color: #dc2626;
+    }
+    .action-item.medium {
+      border-left-color: #f59e0b;
+    }
+    .action-item.low {
+      border-left-color: #10b981;
+    }
+    .footer {
+      background: #f8f9fa;
+      padding: 20px 30px;
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+    }
+    .footer img {
+      height: 24px;
+      margin-bottom: 8px;
+    }
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+      .report-container {
+        box-shadow: none;
+      }
+    }
+  </style>
+`;
+
+export function generateInitialReportHTML(analysis: AnalysisResult, accountName: string): string {
+  const reportDate = formatDate(analysis.metadata?.createdAt);
+  const reportId = analysis.metadata?.reportId || `RPT-${Date.now()}`;
+
+  let html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BARSCAN Report - ${escapeHtml(accountName)}</title>
+  ${baseStyles}
+</head>
+<body>
+  <div class="report-container">
+    <div class="report-header">
+      <h1>BARSCAN Initial Report</h1>
+      <div class="subtitle">${escapeHtml(accountName)}</div>
+      <div class="date">Generated: ${reportDate} | Report ID: ${escapeHtml(reportId)}</div>
+    </div>
+`;
+
+  if (analysis.accountSnapshot) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Account Snapshot</h2>
+      <div class="snapshot-box">${escapeHtml(analysis.accountSnapshot)}</div>
+    </div>
+`;
+  }
+
+  if (analysis.accountProfile) {
+    const profile = analysis.accountProfile;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Account Profile</h2>
+      <div class="profile-grid">
+        ${profile.conceptClassification ? `<div class="profile-item"><label>Concept</label><value>${escapeHtml(profile.conceptClassification)}</value></div>` : ''}
+        ${profile.priceLevel ? `<div class="profile-item"><label>Price Level</label><value>${escapeHtml(profile.priceLevel)}</value></div>` : ''}
+        ${profile.decisionMakers ? `<div class="profile-item"><label>Decision Makers</label><value>${escapeHtml(profile.decisionMakers)}</value></div>` : ''}
+        ${profile.bestTimeToVisit ? `<div class="profile-item"><label>Best Time to Visit</label><value>${escapeHtml(profile.bestTimeToVisit)}</value></div>` : ''}
+      </div>
+      ${profile.beverageProgramStrengths && profile.beverageProgramStrengths.length > 0 ? `
+        <div style="margin-top: 16px;">
+          <strong>Beverage Program Strengths:</strong>
+          ${profile.beverageProgramStrengths.map(s => `<div class="list-item">${escapeHtml(s)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${profile.keyOpportunities && profile.keyOpportunities.length > 0 ? `
+        <div style="margin-top: 16px;">
+          <strong>Key Opportunities:</strong>
+          ${profile.keyOpportunities.map(o => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+  }
+
+  if (analysis.recommendedProducts && analysis.recommendedProducts.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Recommended Products</h2>
+      ${analysis.recommendedProducts.map(product => `
+        <div class="product-card">
+          <span class="category">${escapeHtml(product.category)}</span>
+          <h4>${escapeHtml(product.productName)}</h4>
+          ${product.whyRecommend ? `<p><strong>Why:</strong> ${escapeHtml(product.whyRecommend)}</p>` : ''}
+          ${product.suggestedPosition ? `<p><strong>Position:</strong> ${escapeHtml(product.suggestedPosition)}</p>` : ''}
+          ${product.pricingGuidance ? `<p><strong>Pricing:</strong> ${escapeHtml(product.pricingGuidance)}</p>` : ''}
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  if (analysis.pourCostAnalysis) {
+    const pour = analysis.pourCostAnalysis;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Pour Cost Analysis</h2>
+      <div class="profile-grid">
+        ${pour.spiritCategory ? `<div class="profile-item"><label>Category</label><value>${escapeHtml(pour.spiritCategory)}</value></div>` : ''}
+        ${pour.currentBrand ? `<div class="profile-item"><label>Current Brand</label><value>${escapeHtml(pour.currentBrand)}</value></div>` : ''}
+        ${pour.suggestedBrand ? `<div class="profile-item"><label>Suggested Brand</label><value>${escapeHtml(pour.suggestedBrand)}</value></div>` : ''}
+        ${pour.pourCostPercentage ? `<div class="profile-item"><label>Pour Cost %</label><value>${pour.pourCostPercentage}%</value></div>` : ''}
+      </div>
+      ${pour.potentialSavings ? `<p style="margin-top: 12px;"><strong>Potential Savings:</strong> ${escapeHtml(pour.potentialSavings)}</p>` : ''}
+      ${pour.recommendations && pour.recommendations.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>Recommendations:</strong>
+          ${pour.recommendations.map(r => `<div class="list-item">${escapeHtml(r)}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+  }
+
+  if (analysis.customCocktails && analysis.customCocktails.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Custom Cocktail Suggestions</h2>
+      ${analysis.customCocktails.map(cocktail => `
+        <div class="cocktail-card">
+          <h4>${escapeHtml(cocktail.name)}</h4>
+          <div class="cocktail-details">
+            ${cocktail.ingredients && cocktail.ingredients.length > 0 ? `<p><strong>Ingredients:</strong> ${cocktail.ingredients.map(i => escapeHtml(i)).join(', ')}</p>` : ''}
+            ${cocktail.method ? `<p><strong>Method:</strong> ${escapeHtml(cocktail.method)}</p>` : ''}
+            ${cocktail.glassware ? `<p><strong>Glassware:</strong> ${escapeHtml(cocktail.glassware)}</p>` : ''}
+            ${cocktail.garnish ? `<p><strong>Garnish:</strong> ${escapeHtml(cocktail.garnish)}</p>` : ''}
+            ${cocktail.suggestedPrice ? `<p><strong>Suggested Price:</strong> ${escapeHtml(cocktail.suggestedPrice)}</p>` : ''}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  if (analysis.brandSpotlight) {
+    const categories = ['spirits', 'wine', 'beer', 'rtd', 'na'] as const;
+    const categoryLabels: Record<string, string> = {
+      spirits: 'Spirits',
+      wine: 'Wine',
+      beer: 'Beer',
+      rtd: 'Ready-to-Drink',
+      na: 'Non-Alcoholic'
+    };
+
+    for (const cat of categories) {
+      const items = analysis.brandSpotlight[cat];
+      if (items && items.length > 0) {
+        html += `
+    <div class="section">
+      <h2 class="section-title">Brand Spotlight: ${categoryLabels[cat]}</h2>
+      ${items.map(item => `
+        <div class="brand-spotlight-item">
+          <h4>${escapeHtml(item.brandName)}</h4>
+          ${item.overview ? `<p>${escapeHtml(item.overview)}</p>` : ''}
+          ${item.accountFit ? `<p><strong>Account Fit:</strong> ${escapeHtml(item.accountFit)}</p>` : ''}
+          ${item.menuPairings && item.menuPairings.length > 0 ? `<p><strong>Menu Pairings:</strong> ${item.menuPairings.map(p => escapeHtml(p)).join(', ')}</p>` : ''}
+          ${item.pitchStrategy ? `<p><strong>Pitch Strategy:</strong> ${escapeHtml(item.pitchStrategy)}</p>` : ''}
+        </div>
+      `).join('')}
+    </div>
+`;
+      }
+    }
+  }
+
+  if (analysis.incentives && analysis.incentives.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Active Incentives</h2>
+      <div>
+        ${analysis.incentives.map(inc => `
+          <span class="incentive-badge">${escapeHtml(inc.brandName || '')} - ${escapeHtml(inc.name)}</span>
+        `).join('')}
+      </div>
+    </div>
+`;
+  }
+
+  if (analysis.shareableSummary) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Shareable Summary</h2>
+      <div class="snapshot-box">${escapeHtml(analysis.shareableSummary)}</div>
+    </div>
+`;
+  }
+
+  html += `
+    <div class="footer">
+      <p>Generated by Crunch Hospitality App</p>
+      <p>${reportDate}</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  return html;
+}
+
+export function generateActionReportHTML(actionReport: ActionReportResult, accountName: string): string {
+  const reportDate = formatDate(actionReport.metadata?.createdAt);
+  const meetingDate = formatDate(actionReport.metadata?.meetingDate);
+  const reportId = actionReport.metadata?.reportId || `ACT-${Date.now()}`;
+
+  let html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Action Report - ${escapeHtml(accountName)}</title>
+  ${baseStyles}
+</head>
+<body>
+  <div class="report-container">
+    <div class="report-header" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+      <h1>Action Report</h1>
+      <div class="subtitle">${escapeHtml(accountName)}</div>
+      <div class="date">Meeting: ${meetingDate} | Report ID: ${escapeHtml(reportId)}</div>
+    </div>
+`;
+
+  if (actionReport.overallMeetingScore !== undefined) {
+    html += `
+    <div class="section" style="text-align: center;">
+      <div class="score-badge">${actionReport.overallMeetingScore}/10</div>
+      <p style="margin-top: 8px; color: #666;">Meeting Score</p>
+    </div>
+`;
+  }
+
+  if (actionReport.meetingSummary) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Meeting Summary</h2>
+      <div class="snapshot-box">${escapeHtml(actionReport.meetingSummary)}</div>
+    </div>
+`;
+  }
+
+  if (actionReport.keyOutcomes && actionReport.keyOutcomes.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Key Outcomes</h2>
+      ${actionReport.keyOutcomes.map(outcome => `<div class="list-item">${escapeHtml(outcome)}</div>`).join('')}
+    </div>
+`;
+  }
+
+  if (actionReport.actionItems && actionReport.actionItems.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Action Items</h2>
+      ${actionReport.actionItems.map(item => `
+        <div class="action-item ${item.priority?.toLowerCase() || ''}">
+          <p><strong>${escapeHtml(item.description)}</strong></p>
+          <p style="font-size: 13px; color: #666;">
+            ${item.priority ? `<span class="priority-${item.priority.toLowerCase()}">${item.priority.toUpperCase()}</span>` : ''}
+            ${item.dueDate ? ` | Due: ${formatDate(item.dueDate)}` : ''}
+          </p>
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  if (actionReport.comparedToPlan) {
+    const plan = actionReport.comparedToPlan;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Compared to Plan</h2>
+      ${plan.productsPresented && plan.productsPresented.length > 0 ? `
+        <p><strong>Products Presented:</strong> ${plan.productsPresented.map(p => escapeHtml(p)).join(', ')}</p>
+      ` : ''}
+      ${plan.reactionSummary ? `<p style="margin-top: 8px;"><strong>Buyer Reaction:</strong> ${escapeHtml(plan.reactionSummary)}</p>` : ''}
+      ${plan.objectionsHandled && plan.objectionsHandled.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>Objections Handled:</strong>
+          ${plan.objectionsHandled.map(o => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${plan.unexpectedOpportunities && plan.unexpectedOpportunities.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>Unexpected Opportunities:</strong>
+          ${plan.unexpectedOpportunities.map(o => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+  }
+
+  if (actionReport.followUpRecommendations && actionReport.followUpRecommendations.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Follow-Up Recommendations</h2>
+      ${actionReport.followUpRecommendations.map(rec => `
+        <div class="product-card">
+          <h4>${escapeHtml(rec.action)}</h4>
+          ${rec.rationale ? `<p><strong>Rationale:</strong> ${escapeHtml(rec.rationale)}</p>` : ''}
+          ${rec.timeline ? `<p><strong>Timeline:</strong> ${escapeHtml(rec.timeline)}</p>` : ''}
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  if (actionReport.relationshipNotes) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Relationship Notes</h2>
+      <div class="snapshot-box">${escapeHtml(actionReport.relationshipNotes)}</div>
+    </div>
+`;
+  }
+
+  if (actionReport.nextMeetingFocus && actionReport.nextMeetingFocus.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Next Meeting Focus</h2>
+      ${actionReport.nextMeetingFocus.map(focus => `<div class="list-item">${escapeHtml(focus)}</div>`).join('')}
+    </div>
+`;
+  }
+
+  html += `
+    <div class="footer">
+      <p>Generated by Crunch Hospitality App</p>
+      <p>${reportDate}</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  return html;
+}

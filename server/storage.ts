@@ -72,6 +72,10 @@ export interface IStorage {
   updateVisitMeetingNotes(visitId: string, meetingNotes: string): Promise<void>;
   updateVisitActionReport(visitId: string, actionReport: string): Promise<void>;
   
+  // Report Document Attachments
+  attachInitialReportToVisit(visitId: string, reportUrl: string): Promise<void>;
+  attachActionReportToActionItem(actionItemId: string, reportUrl: string): Promise<void>;
+  
   // Training Data (Crunch Training Data from Airtable)
   getTrainingData(zone?: string, country?: string): Promise<TrainingData[]>;
   
@@ -378,6 +382,14 @@ export class MemStorage implements IStorage {
       visit.actionReport = actionReport;
       this.visits.set(visitId, visit);
     }
+  }
+
+  async attachInitialReportToVisit(visitId: string, reportUrl: string): Promise<void> {
+    console.log(`MemStorage: attachInitialReportToVisit called for ${visitId} (no-op)`);
+  }
+
+  async attachActionReportToActionItem(actionItemId: string, reportUrl: string): Promise<void> {
+    console.log(`MemStorage: attachActionReportToActionItem called for ${actionItemId} (no-op)`);
   }
 
   async getTrainingData(zone?: string, country?: string): Promise<TrainingData[]> {

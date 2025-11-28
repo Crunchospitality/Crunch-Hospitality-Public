@@ -1602,6 +1602,38 @@ export class AirtableStorage implements IStorage {
     }
   }
 
+  async attachInitialReportToVisit(visitId: string, reportUrl: string): Promise<void> {
+    try {
+      const fields: any = {
+        'Initial Report': [{ url: reportUrl }],
+      };
+      await this.base('Reports').update(visitId, fields);
+      console.log(`✅ Attached Initial Report to visit ${visitId}`);
+    } catch (error: any) {
+      if (error.message?.includes('Unknown field name')) {
+        console.warn('⚠️ "Initial Report" attachment field not found in Reports table. Skipping attachment upload.');
+      } else {
+        console.error('Error attaching Initial Report to visit:', error);
+      }
+    }
+  }
+
+  async attachActionReportToActionItem(actionItemId: string, reportUrl: string): Promise<void> {
+    try {
+      const fields: any = {
+        'Action Report': [{ url: reportUrl }],
+      };
+      await this.base('Action Items').update(actionItemId, fields);
+      console.log(`✅ Attached Action Report to action item ${actionItemId}`);
+    } catch (error: any) {
+      if (error.message?.includes('Unknown field name')) {
+        console.warn('⚠️ "Action Report" attachment field not found in Action Items table. Skipping attachment upload.');
+      } else {
+        console.error('Error attaching Action Report to action item:', error);
+      }
+    }
+  }
+
   private mapAirtableRecordToActionItem(record: any): ActionItem {
     // Get linked record IDs - check both 'Reports' and 'Report' for compatibility
     const reportIds = record.fields['Reports'] || record.fields['Report'];
