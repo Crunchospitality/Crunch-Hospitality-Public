@@ -16,16 +16,22 @@ Ensure your "Intelligence Report" table in Airtable has these fields:
 | Field Name | Type | Description |
 |------------|------|-------------|
 | Name | Single line text | Report identifier |
-| Account | Link to Accounts | (Optional) Specific account to analyze |
 | Companies | Link to Companies | **Required** - Company for the report |
-| Users | Link to Users | **Required** - Sales rep whose accounts to scan |
-| Change Summary | Long text | AI-generated summary of changes |
-| Old Value | Long text | Previous state (for change tracking) |
-| New Value | Long text | Current state (for change tracking) |
+| Users for Report | Link to Users | **Required** - Sales reps whose accounts to scan (can be multiple) |
+| Summary | Long text | AI-generated summary of the report |
+| Previous Data | Long text | Data from the previous report (for comparison) |
+| Updated Data | Long text | Newly captured data from this scan |
 | Intelligence Report | Attachment | The generated HTML report |
 | Produce Report | Checkbox | **Trigger field** - Check to generate report |
-| Produced | Date/Time | When the report was generated |
+| Produced | Date | When the report was generated |
 | Raw System Data | Long text | JSON data for system use |
+
+**How it works:**
+1. Link one or more users to "Users for Report"
+2. The system gathers all accounts assigned to those users
+3. For each account, it checks website status and compares with previous data
+4. A multi-tab HTML report is generated with one tab per user
+5. "Updated Data" stores the current scan for comparison in the next report
 
 ## Setting Up the Airtable Automation
 
@@ -66,8 +72,6 @@ You have two options depending on what's available in your Airtable plan:
 | Variable Name | Value (select from trigger) |
 |--------------|----------------------------|
 | `recordId` | Record ID |
-| `companyId` | Companies |
-| `userId` | Users |
 
 **Step 3: Paste this script:**
 
@@ -79,13 +83,11 @@ let config = input.config();
 let webhookURL = 'https://app.crunchospitality.com/api/internal/trigger-intelligence-report';
 
 // Get secret securely from Airtable Secrets
-let secret = await input.secret('AUTOMATION_SECRET');
+let secret = await input.secret('INTELLIGENCE_AUTOMATION_SECRET');
 
-// Build the payload
+// Build the payload - only recordId needed, the system reads Users for Report from the record
 let payload = {
-    recordId: config.recordId,
-    companyId: config.companyId,
-    userId: config.userId
+    recordId: config.recordId
 };
 
 // Send the request

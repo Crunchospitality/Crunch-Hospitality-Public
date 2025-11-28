@@ -2002,6 +2002,21 @@ export class AirtableStorage implements IStorage {
     }
   }
 
+  // Get user by ID
+  async getUserById(userId: string): Promise<{ id: string; name: string; email: string } | null> {
+    try {
+      const record = await this.base('Users').find(userId);
+      return {
+        id: record.id,
+        name: record.fields['Name'] as string || '',
+        email: record.fields['Email'] as string || '',
+      };
+    } catch (error: any) {
+      console.error(`Error fetching user ${userId}:`, error.message);
+      return null;
+    }
+  }
+
   // Get accounts filtered by user ID
   async getAccountsByUserId(userId: string): Promise<Account[]> {
     const accounts: Account[] = [];
@@ -2066,48 +2081,68 @@ export class AirtableStorage implements IStorage {
     }
   }
 
-  // Update Intelligence Report summary fields
-  async updateIntelligenceReportSummary(recordId: string, data: { changeSummary: string; rawSystemData?: string }): Promise<void> {
+  // Update Intelligence Report with generated data
+  async updateIntelligenceReport(recordId: string, data: { 
+    summary?: string; 
+    updatedData?: string;
+    rawSystemData?: string;
+  }): Promise<void> {
     try {
       const fields: any = {
-        'Change Summary': data.changeSummary,
         'Produced': new Date().toISOString().split('T')[0],
       };
       
+      if (data.summary) {
+        fields['Summary'] = data.summary;
+      }
+      if (data.updatedData) {
+        fields['Updated Data'] = data.updatedData;
+      }
       if (data.rawSystemData) {
         fields['Raw System Data'] = data.rawSystemData;
       }
 
       await this.base('Intelligence Report').update(recordId, fields);
-      console.log(`✅ Updated Intelligence Report summary for record ${recordId}`);
+      console.log(`✅ Updated Intelligence Report for record ${recordId}`);
     } catch (error: any) {
-      console.error(`❌ Failed to update Intelligence Report summary: ${error.message}`);
+      console.error(`❌ Failed to update Intelligence Report: ${error.message}`);
       throw error;
     }
   }
 
-  // Get Intelligence Report record by ID
+  // Copy Updated Data to Previous Data (for next report cycle)
+  async archivePreviousReportData(recordId: string, updatedData: string): Promise<void> {
+    try {
+      await this.base('Intelligence Report').update(recordId, {
+        'Previous Data': updatedData,
+      });
+      console.log(`✅ Archived previous data for record ${recordId}`);
+    } catch (error: any) {
+      console.error(`❌ Failed to archive previous data: ${error.message}`);
+    }
+  }
+
+  // Get Intelligence Report record by ID with new field structure
   async getIntelligenceReportById(recordId: string): Promise<any> {
     try {
       const record = await this.base('Intelligence Report').find(recordId);
       
       // Extract linked record IDs
-      const accountLinks = record.fields['Account'];
-      const accountId = Array.isArray(accountLinks) && accountLinks.length > 0 ? accountLinks[0] : null;
-
       const companyLinks = record.fields['Companies'];
       const companyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
 
-      const userLinks = record.fields['Users'];
-      const userId = Array.isArray(userLinks) && userLinks.length > 0 ? userLinks[0] : null;
+      // Users for Report - can be multiple users
+      const userLinks = record.fields['Users for Report'];
+      const userIds = Array.isArray(userLinks) ? userLinks : [];
 
       return {
         id: record.id,
         name: record.fields['Name'] || '',
-        accountId,
         companyId,
-        userId,
-        changeSummary: record.fields['Change Summary'] || '',
+        userIds, // Array of user record IDs
+        summary: record.fields['Summary'] || '',
+        previousData: record.fields['Previous Data'] || '',
+        updatedData: record.fields['Updated Data'] || '',
         produceReport: record.fields['Produce Report'] === true,
       };
     } catch (error: any) {

@@ -1378,7 +1378,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Intelligence Report webhook endpoint - triggered by Airtable Automation
-  // When "Produce Report" checkbox is checked with Company and User fields filled
+  // When "Produce Report" checkbox is checked with Company and Users for Report fields filled
   app.post("/api/internal/trigger-intelligence-report", async (req, res) => {
     try {
       // Validate secret key from Airtable Automation - REQUIRE header, not body
@@ -1393,13 +1393,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Strict validation - must provide header secret
       if (!providedSecret || providedSecret !== authSecret) {
         console.error('Invalid or missing automation secret in header');
-        console.error(`Expected length: ${authSecret.length}, Received length: ${providedSecret?.length || 0}`);
-        console.error(`First 4 chars expected: ${authSecret.substring(0, 4)}..., received: ${providedSecret?.substring(0, 4) || 'none'}...`);
         return res.status(401).json({ error: 'Unauthorized' });
       }
 
       // Extract record ID from Airtable automation payload
-      const { recordId, companyId, userId } = req.body;
+      const { recordId } = req.body;
 
       if (!recordId) {
         return res.status(400).json({ error: 'Missing recordId in request' });
@@ -1407,109 +1405,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`\n🔔 Intelligence Report triggered for record: ${recordId}`);
 
-      // Fetch the Intelligence Report record to verify fields BEFORE responding
+      // Fetch the Intelligence Report record to get linked users
       const reportRecord = await storage.getIntelligenceReportById(recordId);
       
       if (!reportRecord) {
         return res.status(404).json({ error: 'Intelligence Report record not found' });
       }
 
-      // Use companyId and userId from request body (sent by Airtable) or from record
-      const targetCompanyId = companyId || reportRecord.companyId;
-      const targetUserId = userId || reportRecord.userId;
+      // Get user IDs from the "Users for Report" linked field
+      const userIds = reportRecord.userIds || [];
 
       // Validate required fields BEFORE responding
-      if (!targetCompanyId) {
-        console.error('Company field is required but not provided');
-        await storage.uncheckProduceReport(recordId); // Reset checkbox on validation failure
-        return res.status(400).json({ error: 'Company field must be filled before producing report' });
+      if (!reportRecord.companyId) {
+        console.error('Companies field is required but not provided');
+        await storage.uncheckProduceReport(recordId);
+        return res.status(400).json({ error: 'Companies field must be filled before producing report' });
       }
 
-      if (!targetUserId) {
-        console.error('User field is required but not provided');
-        await storage.uncheckProduceReport(recordId); // Reset checkbox on validation failure
-        return res.status(400).json({ error: 'User field must be filled before producing report' });
+      if (userIds.length === 0) {
+        console.error('Users for Report field is required but not provided');
+        await storage.uncheckProduceReport(recordId);
+        return res.status(400).json({ error: 'Users for Report field must be filled before producing report' });
       }
 
-      console.log(`📊 Generating report for Company: ${targetCompanyId}, User: ${targetUserId}`);
+      console.log(`📊 Generating report for ${userIds.length} users`);
 
       // Respond immediately to avoid Airtable timeout
       res.status(202).json({ 
         success: true, 
         message: 'Report generation started',
-        recordId 
+        recordId,
+        userCount: userIds.length
       });
 
-      // Run report generation asynchronously with full error handling
+      // Run report generation asynchronously
       setImmediate(async () => {
         try {
-          // Get accounts for this user
-          const accounts = await storage.getAccountsByUserId(targetUserId);
+          const { generateMultiUserIntelligenceReport } = await import('./intelligenceScanner');
           
-          if (accounts.length === 0) {
-            console.log(`⚠️ No accounts found for user ${targetUserId}`);
-            await storage.uncheckProduceReport(recordId);
-            return;
-          }
-
-          console.log(`📋 Found ${accounts.length} accounts for user`);
-
-          // Generate consolidated intelligence report
-          const scanId = `INTEL-${Date.now()}`;
-          const timestamp = new Date().toISOString();
+          // Get previous data for comparison
+          const previousData = reportRecord.previousData || '';
           
-          // Build account summary (sanitized data)
-          const accountSummaries = accounts.map(acc => ({
-            name: acc.name || '',
-            type: acc.type || '',
-            zone: acc.zone || 'Not specified',
-            lastVisit: acc.lastVisit ? new Date(acc.lastVisit).toLocaleDateString() : 'Never',
-            website: acc.website || 'Not provided',
-          }));
-
-          // Create consolidated report HTML
-          const { generateIntelligenceReportHTML } = await import('./reportGenerator');
-          
-          const htmlContent = generateIntelligenceReportHTML({
-            scanId,
-            accountName: `${accounts.length} Accounts Report`,
-            changeType: 'general',
-            changeSummary: `Intelligence scan covering ${accounts.length} accounts for sales rep. Accounts: ${accounts.map(a => a.name).slice(0, 10).join(', ')}${accounts.length > 10 ? '...' : ''}`,
-            oldValue: null,
-            newValue: JSON.stringify(accountSummaries, null, 2),
-            confidence: 1.0,
-            timestamp,
+          // Generate the intelligence report
+          const result = await generateMultiUserIntelligenceReport({
+            recordId,
+            companyId: reportRecord.companyId,
+            userIds,
+            previousData,
+            storage,
+            objectStorage,
           });
 
-          // Upload to Object Storage
-          const filename = `intelligence-report-${targetUserId}-${Date.now()}.html`;
-          
-          try {
-            const uploadResult = await objectStorage.uploadReportDocument(htmlContent, filename);
+          // Update the Airtable record with results
+          await storage.updateIntelligenceReport(recordId, {
+            summary: result.summary,
+            updatedData: result.updatedData,
+            rawSystemData: JSON.stringify(result.rawData),
+          });
 
-            if (uploadResult && uploadResult.publicUrl) {
-              // Attach report to the Airtable record
-              await storage.attachIntelligenceReportDocument(recordId, uploadResult.publicUrl);
-              console.log(`✅ Intelligence Report attached to record ${recordId}`);
+          // Upload HTML report to Object Storage
+          if (result.htmlReport) {
+            try {
+              const filename = `intelligence-report-${recordId}-${Date.now()}.html`;
+              const uploadResult = await objectStorage.uploadReportDocument(result.htmlReport, filename);
+
+              if (uploadResult && uploadResult.publicUrl) {
+                await storage.attachIntelligenceReportDocument(recordId, uploadResult.publicUrl);
+                console.log(`✅ Intelligence Report attached to record ${recordId}`);
+              }
+            } catch (uploadError: any) {
+              console.error(`❌ Failed to upload report: ${uploadError.message}`);
             }
-          } catch (uploadError: any) {
-            console.error(`❌ Failed to upload report: ${uploadError.message}`);
-            // Continue - report generation still succeeded, just attachment failed
-          }
-
-          // Update the existing record with summary data (don't create new)
-          try {
-            await storage.updateIntelligenceReportSummary(recordId, {
-              changeSummary: `Scanned ${accounts.length} accounts. Accounts: ${accounts.map(a => a.name).slice(0, 5).join(', ')}${accounts.length > 5 ? '...' : ''}`,
-              rawSystemData: JSON.stringify({
-                scanId,
-                accountCount: accounts.length,
-                generatedAt: timestamp,
-                accounts: accountSummaries,
-              }),
-            });
-          } catch (updateError: any) {
-            console.error(`❌ Failed to update Intelligence Report record: ${updateError.message}`);
           }
 
           // Uncheck the "Produce Report" checkbox
