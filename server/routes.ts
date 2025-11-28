@@ -318,8 +318,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post(
     "/api/visits/analyze",
     upload.fields([
-      { name: "foodMenu", maxCount: 10 },
       { name: "cocktailMenu", maxCount: 10 },
+      { name: "wineList", maxCount: 10 },
+      { name: "foodMenu", maxCount: 10 },
       { name: "additionalDocs", maxCount: 10 },
     ]),
     async (req, res) => {
@@ -342,12 +343,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const files = req.files as { [fieldname: string]: Express.Multer.File[] };
 
         // Get all uploaded files for each category (supports multi-page menus)
-        const foodMenuFiles = files?.foodMenu || [];
         const cocktailMenuFiles = files?.cocktailMenu || [];
+        const wineListFiles = files?.wineList || [];
+        const foodMenuFiles = files?.foodMenu || [];
         const additionalDocsFiles = files?.additionalDocs || [];
 
-        let foodMenuText: string | null = null;
         let cocktailMenuText: string | null = null;
+        let wineListText: string | null = null;
+        let foodMenuText: string | null = null;
         let additionalDocsText: string | null = null;
 
         try {
@@ -381,6 +384,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.log(`Extracted text from ${cocktailMenuFiles.length} cocktail menu page(s)`);
           }
 
+          // Process all wine list pages and combine their text
+          if (wineListFiles.length > 0) {
+            const textParts: string[] = [];
+            for (let i = 0; i < wineListFiles.length; i++) {
+              const file = wineListFiles[i];
+              const buffer = fs.readFileSync(path.join(uploadsDir, file.filename));
+              const extractedText = await extractTextFromFile(buffer, file.filename);
+              if (extractedText) {
+                textParts.push(`[Page ${i + 1}]\n${extractedText}`);
+              }
+            }
+            wineListText = textParts.length > 0 ? textParts.join('\n\n') : null;
+            console.log(`Extracted text from ${wineListFiles.length} wine list page(s)`);
+          }
+
           // Process all additional docs pages and combine their text
           if (additionalDocsFiles.length > 0) {
             const textParts: string[] = [];
@@ -402,9 +420,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
 
-        if (!foodMenuText && !cocktailMenuText) {
+        if (!cocktailMenuText && !wineListText && !foodMenuText) {
           return res.status(400).json({ 
-            error: "At least one menu (food or cocktail) is required for analysis" 
+            error: "At least one menu (cocktail, wine, or food) is required for analysis" 
           });
         }
 
@@ -683,8 +701,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             accountDetails?.website || null,
             accountDetails?.instagram || null,
             accountDetails?.facebook || null,
-            foodMenuText,
             cocktailMenuText,
+            wineListText,
+            foodMenuText,
             fullContext,
             "en",
             sortedBrands,

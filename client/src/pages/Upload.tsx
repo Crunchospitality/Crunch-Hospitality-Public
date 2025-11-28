@@ -18,8 +18,9 @@ export default function Upload() {
   const [facebook, setFacebook] = useState("");
   const [zone, setZone] = useState("");
   const [step, setStep] = useState(1);
-  const [foodMenu, setFoodMenu] = useState<File[]>([]);
   const [cocktailMenu, setCocktailMenu] = useState<File[]>([]);
+  const [wineList, setWineList] = useState<File[]>([]);
+  const [foodMenu, setFoodMenu] = useState<File[]>([]);
   const [additionalDocs, setAdditionalDocs] = useState<File[]>([]);
 
   const analyzeMutation = useMutation({
@@ -41,14 +42,19 @@ export default function Upload() {
         formData.append("zone", zone.trim());
       }
 
-      // Append all food menu files (multiple pages supported)
-      foodMenu.forEach((file) => {
-        formData.append("foodMenu", file);
-      });
-      
       // Append all cocktail menu files (multiple pages supported)
       cocktailMenu.forEach((file) => {
         formData.append("cocktailMenu", file);
+      });
+      
+      // Append all wine list files (multiple pages supported)
+      wineList.forEach((file) => {
+        formData.append("wineList", file);
+      });
+      
+      // Append all food menu files (multiple pages supported)
+      foodMenu.forEach((file) => {
+        formData.append("foodMenu", file);
       });
       
       // Append all additional docs (multiple pages supported)
@@ -86,7 +92,7 @@ export default function Upload() {
     analyzeMutation.mutate();
   };
 
-  const canProceed = accountName.trim() !== "" && (foodMenu.length > 0 || cocktailMenu.length > 0);
+  const canProceed = accountName.trim() !== "" && (cocktailMenu.length > 0 || wineList.length > 0 || foodMenu.length > 0);
 
   return (
     <div className="flex flex-col h-screen pb-16 bg-black">
@@ -200,13 +206,6 @@ export default function Upload() {
           {step === 2 && (
             <>
               <DocumentUploadZone
-                title="Food Menu"
-                description="Upload the client's current food menu"
-                files={foodMenu}
-                onFilesChange={setFoodMenu}
-              />
-
-              <DocumentUploadZone
                 title="Cocktail Menu"
                 description="Upload the client's cocktail or beverage menu"
                 files={cocktailMenu}
@@ -214,8 +213,22 @@ export default function Upload() {
               />
 
               <DocumentUploadZone
+                title="Wine List"
+                description="Upload the client's wine list or wine menu"
+                files={wineList}
+                onFilesChange={setWineList}
+              />
+
+              <DocumentUploadZone
+                title="Food Menu"
+                description="Upload the client's current food menu"
+                files={foodMenu}
+                onFilesChange={setFoodMenu}
+              />
+
+              <DocumentUploadZone
                 title="Additional Documents (Optional)"
-                description="Any other relevant documents"
+                description="e.g., Happy Hour Menus, Specials, etc."
                 files={additionalDocs}
                 onFilesChange={setAdditionalDocs}
               />
@@ -262,15 +275,21 @@ export default function Upload() {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#9CA3AF]">Food Menu:</span>
-                  <span className="font-medium text-[#22C55E]">
-                    {foodMenu.length > 0 ? `${foodMenu.length} page${foodMenu.length > 1 ? 's' : ''}` : "—"}
-                  </span>
-                </div>
-                <div className="flex justify-between">
                   <span className="text-[#9CA3AF]">Cocktail Menu:</span>
                   <span className="font-medium text-[#22C55E]">
                     {cocktailMenu.length > 0 ? `${cocktailMenu.length} page${cocktailMenu.length > 1 ? 's' : ''}` : "—"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#9CA3AF]">Wine List:</span>
+                  <span className="font-medium text-[#22C55E]">
+                    {wineList.length > 0 ? `${wineList.length} page${wineList.length > 1 ? 's' : ''}` : "—"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#9CA3AF]">Food Menu:</span>
+                  <span className="font-medium text-[#22C55E]">
+                    {foodMenu.length > 0 ? `${foodMenu.length} page${foodMenu.length > 1 ? 's' : ''}` : "—"}
                   </span>
                 </div>
                 <div className="flex justify-between">

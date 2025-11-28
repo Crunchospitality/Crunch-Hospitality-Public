@@ -183,8 +183,9 @@ export interface AnalysisOptions {
   accountWebsite: string | null;
   accountInstagram: string | null;
   accountFacebook: string | null;
-  foodMenuText: string | null;
   cocktailMenuText: string | null;
+  wineListText: string | null;
+  foodMenuText: string | null;
   companyDocsContext: string;
   language?: "en";
   brands?: Brand[];
@@ -201,8 +202,9 @@ export async function analyzeMenusAndGeneratePitch(
   accountWebsite: string | null,
   accountInstagram: string | null,
   accountFacebook: string | null,
-  foodMenuText: string | null,
   cocktailMenuText: string | null,
+  wineListText: string | null,
+  foodMenuText: string | null,
   companyDocsContext: string,
   language: "en" = "en",
   brands: Brand[] = [],
@@ -585,8 +587,9 @@ ${accountInstagram ? `Instagram: ${accountInstagram}` : ""}
 ${accountFacebook ? `Facebook: ${accountFacebook}` : ""}
 ${accountZone ? `Zone/Territory: ${accountZone}` : ""}
 
-${foodMenuText ? `=== FOOD MENU ===\n${foodMenuText}\n\n` : ""}
 ${cocktailMenuText ? `=== COCKTAIL/BEVERAGE MENU ===\n${cocktailMenuText}\n\n` : ""}
+${wineListText ? `=== WINE LIST ===\n${wineListText}\n\n` : ""}
+${foodMenuText ? `=== FOOD MENU ===\n${foodMenuText}\n\n` : ""}
 
 TASK: Create a comprehensive Pre-Meeting Sales Report following the complete structure above. Include ALL sections: metadata, enhanced account profiling, menu style classification, recommended products (following Preferred Brand rules if enabled), pour cost analysis, competition analysis, custom cocktails, brand spotlight by category, relevant incentives, and shareable summary.`;
 
