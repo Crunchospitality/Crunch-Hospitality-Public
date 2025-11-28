@@ -12,6 +12,10 @@ import {
   insertBugReportSchema,
 } from "@shared/schema";
 import { checkCredits, trackReportGenerated } from "./usage-tracking";
+import { ObjectStorageService } from "./objectStorage";
+import { generateInitialReportHTML, generateActionReportHTML } from "./reportGenerator";
+
+const objectStorage = new ObjectStorageService();
 
 const uploadsDir = path.join(process.cwd(), "uploads");
 if (!fs.existsSync(uploadsDir)) {
@@ -761,6 +765,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.warn(`⚠️ No userId in session - skipping usage tracking for visit ${visit.id}`);
           }
 
+          // Generate HTML report and upload to Object Storage, then attach to Airtable
+          try {
+            const htmlContent = generateInitialReportHTML(analysis, accountName);
+            const filename = `initial-report-${visit.id}.html`;
+            
+            const { publicUrl } = await objectStorage.uploadReportDocument(htmlContent, filename);
+            console.log(`✅ Initial Report uploaded to Object Storage: ${publicUrl}`);
+            
+            await storage.attachInitialReportToVisit(visit.id, publicUrl);
+          } catch (reportError) {
+            console.error('Failed to generate/upload Initial Report:', reportError);
+          }
+
           // Track brand performance in Brand Feedback Bank for each brand shown in the report
           if (analysis.brandSpecials && analysis.brandSpecials.brands.length > 0) {
             for (const brand of analysis.brandSpecials.brands) {
@@ -1067,9 +1084,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateVisitActionReport(visitId, JSON.stringify(actionReport));
 
       // Create action items in Airtable
+      const createdActionItemIds: string[] = [];
       if (actionReport.actionItems && actionReport.actionItems.length > 0) {
         for (const item of actionReport.actionItems) {
-          await storage.createActionItem({
+          const createdItem = await storage.createActionItem({
             visitId: visitId,
             accountId: visit.accountId,
             userId: userId || null,
@@ -1077,7 +1095,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
             status: "open",
             dueDate: item.dueDate ? new Date(item.dueDate) : null,
           });
+          createdActionItemIds.push(createdItem.id);
         }
+      }
+
+      // Generate HTML Action Report and upload to Object Storage
+      try {
+        const htmlContent = generateActionReportHTML(actionReport, visit.accountName);
+        const filename = `action-report-${visitId}.html`;
+        
+        const { publicUrl } = await objectStorage.uploadReportDocument(htmlContent, filename);
+        console.log(`✅ Action Report uploaded to Object Storage: ${publicUrl}`);
+        
+        // Attach the report URL to all created action items
+        for (const actionItemId of createdActionItemIds) {
+          await storage.attachActionReportToActionItem(actionItemId, publicUrl);
+        }
+      } catch (reportError) {
+        console.error('Failed to generate/upload Action Report:', reportError);
       }
 
       // Get companyId from session for phase-specific data
