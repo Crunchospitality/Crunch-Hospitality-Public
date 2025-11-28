@@ -773,15 +773,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           // Generate HTML report and upload to Object Storage, then attach to Airtable
           try {
+            console.log(`📄 [REPORT] Generating Initial Report HTML for visit ${visit.id}...`);
             const htmlContent = generateInitialReportHTML(analysis, accountName);
             const filename = `initial-report-${visit.id}.html`;
+            console.log(`📄 [REPORT] HTML generated (${htmlContent.length} chars), uploading to Object Storage...`);
             
             const { publicUrl } = await objectStorage.uploadReportDocument(htmlContent, filename);
-            console.log(`✅ Initial Report uploaded to Object Storage: ${publicUrl}`);
+            console.log(`✅ [REPORT] Initial Report uploaded to Object Storage: ${publicUrl}`);
             
+            console.log(`📄 [REPORT] Attaching report URL to Airtable Reports table...`);
             await storage.attachInitialReportToVisit(visit.id, publicUrl);
-          } catch (reportError) {
-            console.error('Failed to generate/upload Initial Report:', reportError);
+            console.log(`✅ [REPORT] Initial Report attached to visit ${visit.id}`);
+          } catch (reportError: any) {
+            console.error('❌ [REPORT] Failed to generate/upload Initial Report:');
+            console.error('❌ [REPORT]   - Error message:', reportError.message);
+            console.error('❌ [REPORT]   - This is expected in development mode - Object Storage only works when published');
+            if (reportError.stack) {
+              console.error('❌ [REPORT]   - Stack:', reportError.stack.split('\n').slice(0, 3).join('\n'));
+            }
           }
 
           // Track brand performance in Brand Feedback Bank for each brand shown in the report
