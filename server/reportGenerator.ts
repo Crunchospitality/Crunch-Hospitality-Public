@@ -1,69 +1,5 @@
-interface AnalysisResult {
-  metadata?: {
-    reportId?: string;
-    accountName?: string;
-    createdAt?: string;
-    zone?: string;
-  };
-  accountSnapshot?: string;
-  accountProfile?: {
-    conceptClassification?: string;
-    priceLevel?: string;
-    beverageProgramStrengths?: string[];
-    keyOpportunities?: string[];
-    decisionMakers?: string;
-    bestTimeToVisit?: string;
-  };
-  menuStyleClassification?: {
-    overallStyle?: string;
-    signature?: string;
-    gapAnalysis?: string[];
-  };
-  recommendedProducts?: Array<{
-    productName?: string;
-    category?: string;
-    whyRecommend?: string;
-    suggestedPosition?: string;
-    pricingGuidance?: string;
-  }>;
-  pourCostAnalysis?: {
-    spiritCategory?: string;
-    currentBrand?: string;
-    suggestedBrand?: string;
-    bottleCost?: number;
-    pourCostPercentage?: number;
-    potentialSavings?: string;
-    recommendations?: string[];
-  };
-  competitionAnalysis?: {
-    currentCompetitors?: string[];
-    positioningStrategy?: string;
-    differentiators?: string[];
-  };
-  customCocktails?: Array<{
-    name?: string;
-    ingredients?: string[];
-    method?: string;
-    glassware?: string;
-    garnish?: string;
-    suggestedPrice?: string;
-  }>;
-  brandSpotlight?: {
-    spirits?: Array<BrandSpotlightItem>;
-    wine?: Array<BrandSpotlightItem>;
-    beer?: Array<BrandSpotlightItem>;
-    rtd?: Array<BrandSpotlightItem>;
-    na?: Array<BrandSpotlightItem>;
-  };
-  incentives?: Array<{
-    name?: string;
-    brandName?: string;
-    description?: string;
-    validUntil?: string;
-  }>;
-  shareableSummary?: string;
-  [key: string]: any;
-}
+// Using 'any' types to handle dynamic AI response structures
+// The HTML generator gracefully handles missing fields
 
 interface BrandSpotlightItem {
   brandName?: string;
@@ -78,7 +14,7 @@ interface BrandSpotlightItem {
   pitchStrategy?: string;
 }
 
-interface ActionReportResult {
+interface ActionReportData {
   metadata?: {
     reportId?: string;
     accountName?: string;
@@ -370,7 +306,7 @@ const baseStyles = `
   </style>
 `;
 
-export function generateInitialReportHTML(analysis: AnalysisResult, accountName: string): string {
+export function generateInitialReportHTML(analysis: any, accountName: string): string {
   const reportDate = formatDate(analysis.metadata?.createdAt);
   const reportId = analysis.metadata?.reportId || `RPT-${Date.now()}`;
 
@@ -551,7 +487,7 @@ export function generateInitialReportHTML(analysis: AnalysisResult, accountName:
   return html;
 }
 
-export function generateActionReportHTML(actionReport: ActionReportResult, accountName: string): string {
+export function generateActionReportHTML(actionReport: any, accountName: string): string {
   const reportDate = formatDate(actionReport.metadata?.createdAt);
   const meetingDate = formatDate(actionReport.metadata?.meetingDate);
   const reportId = actionReport.metadata?.reportId || `ACT-${Date.now()}`;
