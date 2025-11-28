@@ -1497,13 +1497,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Continue - report generation still succeeded, just attachment failed
           }
 
-          // Update the record with summary data
+          // Update the existing record with summary data (don't create new)
           try {
-            await storage.createIntelligenceReport({
-              name: reportRecord.name || `Intelligence Report - ${new Date().toLocaleDateString()}`,
-              companyId: targetCompanyId,
-              userId: targetUserId,
-              changeSummary: `Scanned ${accounts.length} accounts`,
+            await storage.updateIntelligenceReportSummary(recordId, {
+              changeSummary: `Scanned ${accounts.length} accounts. Accounts: ${accounts.map(a => a.name).slice(0, 5).join(', ')}${accounts.length > 5 ? '...' : ''}`,
               rawSystemData: JSON.stringify({
                 scanId,
                 accountCount: accounts.length,
@@ -1511,8 +1508,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 accounts: accountSummaries,
               }),
             });
-          } catch (createError: any) {
-            console.error(`❌ Failed to create Intelligence Report record: ${createError.message}`);
+          } catch (updateError: any) {
+            console.error(`❌ Failed to update Intelligence Report record: ${updateError.message}`);
           }
 
           // Uncheck the "Produce Report" checkbox

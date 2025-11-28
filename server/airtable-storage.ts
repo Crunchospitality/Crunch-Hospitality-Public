@@ -2066,6 +2066,26 @@ export class AirtableStorage implements IStorage {
     }
   }
 
+  // Update Intelligence Report summary fields
+  async updateIntelligenceReportSummary(recordId: string, data: { changeSummary: string; rawSystemData?: string }): Promise<void> {
+    try {
+      const fields: any = {
+        'Change Summary': data.changeSummary,
+        'Produced': new Date().toISOString().split('T')[0],
+      };
+      
+      if (data.rawSystemData) {
+        fields['Raw System Data'] = data.rawSystemData;
+      }
+
+      await this.base('Intelligence Report').update(recordId, fields);
+      console.log(`✅ Updated Intelligence Report summary for record ${recordId}`);
+    } catch (error: any) {
+      console.error(`❌ Failed to update Intelligence Report summary: ${error.message}`);
+      throw error;
+    }
+  }
+
   // Get Intelligence Report record by ID
   async getIntelligenceReportById(recordId: string): Promise<any> {
     try {
