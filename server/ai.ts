@@ -829,6 +829,100 @@ Set realistic due dates (within the next 1-2 weeks) for each action item.`;
   }
 }
 
+// Account change analysis for Intelligence Reports
+interface AccountChangeResult {
+  changes: Array<{
+    type: 'menu' | 'staff' | 'hours' | 'closure' | 'reopening' | 'general';
+    summary: string;
+    oldValue: string | null;
+    newValue: string | null;
+    confidence: number;
+  }>;
+  overallAssessment: string;
+}
+
+export async function analyzeAccountChanges(
+  account: any,
+  previousSnapshot: any,
+  currentSnapshot: any
+): Promise<AccountChangeResult> {
+  const openai = getOpenAIClient();
+
+  const systemPrompt = `You are an intelligence analyst for a hospitality sales team. Your job is to analyze changes in restaurant/bar account data between two time periods and identify significant changes that sales representatives should know about.
+
+Types of changes to look for:
+1. MENU CHANGES: New menu items, removed items, price changes, seasonal updates
+2. STAFF CHANGES: New chef, management changes, key personnel updates
+3. HOURS CHANGES: New hours of operation, happy hour changes, seasonal hours
+4. CLOSURE: Temporary or permanent closures, renovations
+5. REOPENING: Restaurant reopening after closure, under new management
+6. GENERAL: Other significant changes (ownership, concept changes, expansions)
+
+Analyze the provided snapshots and identify any meaningful changes. Be specific about what changed.
+Return JSON in this exact format:
+{
+  "changes": [
+    {
+      "type": "menu|staff|hours|closure|reopening|general",
+      "summary": "Brief description of the change",
+      "oldValue": "Previous state or null if new",
+      "newValue": "Current state or null if removed",
+      "confidence": 0.0 to 1.0
+    }
+  ],
+  "overallAssessment": "Brief summary of the account's current status and any important notes for sales reps"
+}
+
+If no significant changes are detected, return an empty changes array.
+Only report changes with confidence >= 0.6.`;
+
+  const userPrompt = `Analyze changes for account: ${account.name} (${account.type})
+
+Previous Snapshot (${previousSnapshot.scannedAt || 'Unknown date'}):
+${JSON.stringify(previousSnapshot, null, 2)}
+
+Current Snapshot (${currentSnapshot.scannedAt}):
+${JSON.stringify(currentSnapshot, null, 2)}
+
+Account Details:
+- Website: ${account.website || 'Not provided'}
+- Instagram: ${account.instagram || 'Not provided'}
+- Facebook: ${account.facebook || 'Not provided'}
+- Zone: ${account.zone || 'Not specified'}
+- Last Visit: ${account.lastVisit || 'Never visited'}
+
+Identify any significant changes between the snapshots that would be relevant for a sales representative visiting this account.`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.3,
+      max_tokens: 1500,
+    });
+
+    const content = response.choices[0]?.message?.content;
+    if (!content) {
+      return { changes: [], overallAssessment: 'No analysis available' };
+    }
+
+    const result = JSON.parse(content) as AccountChangeResult;
+    
+    // Filter out low-confidence changes
+    result.changes = result.changes.filter(c => c.confidence >= 0.6);
+    
+    console.log(`[AI] Analyzed ${account.name}: ${result.changes.length} changes detected`);
+    return result;
+  } catch (error: any) {
+    console.error("Error analyzing account changes:", error.message);
+    return { changes: [], overallAssessment: `Analysis failed: ${error.message}` };
+  }
+}
+
 export async function correctAccountName(name: string): Promise<string> {
   try {
     const openai = getOpenAIClient();
