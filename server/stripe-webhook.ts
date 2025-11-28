@@ -136,8 +136,9 @@ webhookRouter.post('/', async (req: Request, res: Response) => {
           };
 
           // Link to the plan record if found
+          // Note: Airtable field is named "Plan (from Plan)" - the linked record field
           if (planRecord) {
-            updateFields['Plan'] = [planRecord.id];
+            updateFields['Plan (from Plan)'] = [planRecord.id];
             console.log(`📋 Linking company ${companyId} to plan: ${planRecord.planName} (${planRecord.id})`);
           } else {
             console.warn(`⚠️ Plan '${planKey}' not found in Plans & Pricing table`);

@@ -359,7 +359,8 @@ router.get('/billing-status', async (req: Request, res: Response) => {
     const record = await getBillingRecord(companyId);
     
     // Get linked plan details if available
-    const planLinks = record.fields['Plan'] as string[] | undefined;
+    // Note: Airtable field is named "Plan (from Plan)" - the linked record field
+    const planLinks = record.fields['Plan (from Plan)'] as string[] | undefined;
     let planDetails = null;
     
     if (planLinks && planLinks.length > 0) {
