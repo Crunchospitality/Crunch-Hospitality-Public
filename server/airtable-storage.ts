@@ -1513,6 +1513,11 @@ export class AirtableStorage implements IStorage {
       'Status': status,
     };
 
+    // Set Action Name if provided (AI-generated title)
+    if (item.name) {
+      fields['Action Name'] = item.name;
+    }
+
     // Link to Reports if provided (uses plural 'Reports' field name)
     if (item.visitId) {
       fields['Reports'] = [item.visitId];
@@ -1521,6 +1526,11 @@ export class AirtableStorage implements IStorage {
     // Link to Sales Rep if provided
     if (item.userId) {
       fields['Sales Rep'] = [item.userId];
+    }
+
+    // Link to Company if provided
+    if (item.companyId) {
+      fields['Company'] = [item.companyId];
     }
 
     // Set Due Date if provided - format as ISO date string for Airtable
@@ -1636,6 +1646,22 @@ export class AirtableStorage implements IStorage {
     }
   }
 
+  async attachActionReportToVisit(visitId: string, reportUrl: string): Promise<void> {
+    try {
+      const fields: any = {
+        'Action Report': [{ url: reportUrl }],
+      };
+      await this.base('Reports').update(visitId, fields);
+      console.log(`✅ Attached Action Report to visit/report ${visitId}`);
+    } catch (error: any) {
+      if (error.message?.includes('Unknown field name')) {
+        console.warn('⚠️ "Action Report" attachment field not found in Reports table. Skipping attachment upload.');
+      } else {
+        console.error('Error attaching Action Report to visit:', error);
+      }
+    }
+  }
+
   private mapAirtableRecordToActionItem(record: any): ActionItem {
     // Get linked record IDs - check both 'Reports' and 'Report' for compatibility
     const reportIds = record.fields['Reports'] || record.fields['Report'];
@@ -1646,6 +1672,9 @@ export class AirtableStorage implements IStorage {
     
     const userIds = record.fields['Sales Rep'];
     const userId = (Array.isArray(userIds) && userIds.length > 0) ? userIds[0] : null;
+
+    const companyIds = record.fields['Company'];
+    const companyId = (Array.isArray(companyIds) && companyIds.length > 0) ? companyIds[0] : null;
 
     // Parse dates
     let dueDate = null;
@@ -1675,6 +1704,8 @@ export class AirtableStorage implements IStorage {
       visitId: visitId,
       accountId: accountId,
       userId: userId,
+      companyId: companyId,
+      name: record.fields['Action Name'] || null,
       description: record.fields['Description'] || '',
       status: status,
       dueDate: dueDate,

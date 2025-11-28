@@ -1071,6 +1071,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.warn('Failed to load training data for action report:', trainingError);
       }
 
+      // Get companyId from session for linking action items
+      const companyId = (req.session as any)?.user?.companyId;
+
       // Generate action report using AI
       const { generateActionReport } = await import("./ai");
       const actionReport = await generateActionReport(
@@ -1083,7 +1086,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Save action report
       await storage.updateVisitActionReport(visitId, JSON.stringify(actionReport));
 
-      // Create action items in Airtable
+      // Create action items in Airtable with AI-generated names and proper linking
       const createdActionItemIds: string[] = [];
       if (actionReport.actionItems && actionReport.actionItems.length > 0) {
         for (const item of actionReport.actionItems) {
@@ -1091,6 +1094,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             visitId: visitId,
             accountId: visit.accountId,
             userId: userId || null,
+            companyId: companyId || null,
+            name: item.name || null, // AI-generated title
             description: item.description,
             status: "open",
             dueDate: item.dueDate ? new Date(item.dueDate) : null,
@@ -1107,16 +1112,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const { publicUrl } = await objectStorage.uploadReportDocument(htmlContent, filename);
         console.log(`✅ Action Report uploaded to Object Storage: ${publicUrl}`);
         
-        // Attach the report URL to all created action items
+        // Attach the report URL to the Reports table (main location)
+        await storage.attachActionReportToVisit(visitId, publicUrl);
+        
+        // Also attach to all created action items for easy access
         for (const actionItemId of createdActionItemIds) {
           await storage.attachActionReportToActionItem(actionItemId, publicUrl);
         }
       } catch (reportError) {
         console.error('Failed to generate/upload Action Report:', reportError);
       }
-
-      // Get companyId from session for phase-specific data
-      const companyId = (req.session as any)?.user?.companyId;
 
       // Compute brand priorities and fetch post-meeting phase data
       let brandPriorities: any[] = [];

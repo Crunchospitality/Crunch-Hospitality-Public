@@ -74,6 +74,7 @@ export interface IStorage {
   
   // Report Document Attachments
   attachInitialReportToVisit(visitId: string, reportUrl: string): Promise<void>;
+  attachActionReportToVisit(visitId: string, reportUrl: string): Promise<void>;
   attachActionReportToActionItem(actionItemId: string, reportUrl: string): Promise<void>;
   
   // Training Data (Crunch Training Data from Airtable)
@@ -353,6 +354,8 @@ export class MemStorage implements IStorage {
       id,
       createdAt: new Date(),
       userId: insertItem.userId ?? null,
+      companyId: insertItem.companyId ?? null,
+      name: insertItem.name ?? null,
       dueDate: insertItem.dueDate ?? null,
       status: insertItem.status ?? 'open',
     };
@@ -386,6 +389,10 @@ export class MemStorage implements IStorage {
 
   async attachInitialReportToVisit(visitId: string, reportUrl: string): Promise<void> {
     console.log(`MemStorage: attachInitialReportToVisit called for ${visitId} (no-op)`);
+  }
+
+  async attachActionReportToVisit(visitId: string, reportUrl: string): Promise<void> {
+    console.log(`MemStorage: attachActionReportToVisit called for ${visitId} (no-op)`);
   }
 
   async attachActionReportToActionItem(actionItemId: string, reportUrl: string): Promise<void> {

@@ -61,6 +61,8 @@ export const actionItems = pgTable("action_items", {
   visitId: varchar("visit_id").notNull().references(() => visits.id),
   accountId: varchar("account_id").notNull().references(() => accounts.id),
   userId: text("user_id"), // Airtable linked record ID to Users table (sales rep)
+  companyId: text("company_id"), // Airtable linked record ID to Companies table
+  name: text("name"), // AI-generated short title (3-6 words)
   description: text("description").notNull(),
   status: text("status").notNull().default("open"), // 'open' or 'complete'
   dueDate: timestamp("due_date"),

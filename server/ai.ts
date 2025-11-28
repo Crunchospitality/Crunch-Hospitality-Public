@@ -678,6 +678,7 @@ export async function extractTextFromAttachmentURL(url: string, filename: string
 }
 
 interface ActionReportItem {
+  name: string;  // Short AI-generated title summarizing the action (3-6 words)
   description: string;
   dueDate: string | null;
   priority: string;
@@ -768,7 +769,8 @@ You must respond with a valid JSON object following this exact structure:
   "keyOutcomes": ["array of 3-5 key outcomes/wins from the meeting"],
   "actionItems": [
     {
-      "description": "specific action to take",
+      "name": "short 3-6 word title summarizing the action",
+      "description": "specific action to take with full details",
       "dueDate": "ISO date string or null",
       "priority": "high/medium/low"
     }
