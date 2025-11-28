@@ -1393,6 +1393,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Strict validation - must provide header secret
       if (!providedSecret || providedSecret !== authSecret) {
         console.error('Invalid or missing automation secret in header');
+        console.error(`Expected length: ${authSecret.length}, Received length: ${providedSecret?.length || 0}`);
+        console.error(`First 4 chars expected: ${authSecret.substring(0, 4)}..., received: ${providedSecret?.substring(0, 4) || 'none'}...`);
         return res.status(401).json({ error: 'Unauthorized' });
       }
 
