@@ -737,14 +737,24 @@ ${incentives.map(inc => `- ${inc.brandName || 'General'}: ${inc.name}${inc.descr
 Consider these incentives when generating action items and follow-up recommendations.
 ` : '';
 
-  const systemPrompt = `You are an expert sales coach analyzing meeting notes from a spirits/beverage sales meeting. 
-Your job is to compare the meeting outcomes against the original sales plan (BARSCAN analysis) and generate actionable follow-up items.
+  const systemPrompt = `You are an expert sales coach analyzing meeting notes from a spirits/beverage sales meeting.
+Your job is to summarize what the sales rep reported and generate actionable follow-up items.
 ${trainingSection}${incentivesContext}
 
+CRITICAL - MEETING NOTES ARE THE ONLY SOURCE OF TRUTH:
+- The meeting notes from the sales rep are the ONLY evidence of what happened
+- The BARSCAN analysis is ONLY background context about what was PLANNED - it does NOT indicate what was accomplished
+- NEVER assume a recommendation was presented, accepted, or executed unless the meeting notes EXPLICITLY say so
+- If the meeting notes don't mention a product/recommendation from BARSCAN, it was NOT discussed
+- Do NOT list BARSCAN recommendations as "products presented" unless the notes specifically mention them
+- Do NOT report wins/outcomes that aren't explicitly stated in the meeting notes
+
 NO FABRICATION RULES:
-- Only reference products, incentives, and promotions that were explicitly mentioned
+- Only reference products that the meeting notes EXPLICITLY say were discussed or presented
+- Only report outcomes that the meeting notes EXPLICITLY describe
 - Do not invent commitments or agreements not stated in the meeting notes
-- If information is unclear, note it as "to be confirmed"
+- If meeting notes are brief/vague, the report should reflect that uncertainty
+- If information is unclear, note it as "to be confirmed" or "not specified in notes"
 
 You must respond with a valid JSON object following this exact structure:
 {
@@ -775,22 +785,26 @@ You must respond with a valid JSON object following this exact structure:
 
   const userPrompt = `Account: ${accountName}
 
-ORIGINAL SALES PLAN (BARSCAN Analysis):
+BACKGROUND CONTEXT ONLY (what was planned, NOT what happened):
 ${barscanAnalysis || "No original sales plan available."}
 
-MEETING NOTES FROM SALES REP:
+=== MEETING NOTES FROM SALES REP (THIS IS THE ONLY SOURCE OF TRUTH) ===
 ${meetingNotes}
+=== END OF MEETING NOTES ===
 
-Based on the meeting notes and the original sales plan, generate an Action Report that:
-1. Summarizes what happened in the meeting
-2. Identifies key outcomes and wins
-3. Creates specific, actionable follow-up items with deadlines
-4. Compares what was planned vs what actually happened
-5. Highlights any objections that were handled
-6. Notes any unexpected opportunities discovered
-7. Outlines clear next steps
+IMPORTANT: Only the meeting notes above tell you what actually happened. Generate an Action Report that:
+1. Summarizes ONLY what the sales rep wrote in their meeting notes
+2. Lists key outcomes/wins ONLY if explicitly mentioned in the notes
+3. Creates follow-up items based on what the notes say needs to happen
+4. For "productsPresented" - ONLY list products the notes say were discussed
+5. For "reactionSummary" - ONLY describe reactions mentioned in the notes
+6. For "objectionsHandled" - ONLY include if the notes mention objections
+7. For "unexpectedOpportunities" - ONLY include if explicitly stated in notes
 
-Generate 3-7 specific action items based on commitments made, follow-ups needed, and opportunities identified.
+If the meeting notes are brief or don't mention something, leave that field empty or say "Not specified in meeting notes."
+Do NOT infer that BARSCAN recommendations were presented unless the notes explicitly say so.
+
+Generate 3-7 specific action items based ONLY on what the meeting notes indicate needs follow-up.
 Set realistic due dates (within the next 1-2 weeks) for each action item.`;
 
   try {
