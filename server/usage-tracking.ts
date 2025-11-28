@@ -16,6 +16,8 @@ export interface UsageRecord {
 }
 
 export async function trackUsage(usage: UsageRecord): Promise<void> {
+  console.log(`📊 Attempting to track usage: companyId=${usage.companyId}, userId=${usage.userId}, action=${usage.actionType}`);
+  
   try {
     // Only set non-computed fields:
     // - Companies (link)
@@ -31,11 +33,14 @@ export async function trackUsage(usage: UsageRecord): Promise<void> {
       'Credits Used': usage.creditsUsed,
     };
     
-    await base('Usage').create(fields);
+    console.log(`📊 Creating Usage record with fields:`, JSON.stringify(fields));
     
-    console.log(`✅ Usage tracked: ${usage.actionType} for company ${usage.companyId}, ${usage.creditsUsed} credit(s)`);
+    const record = await base('Usage').create(fields);
+    
+    console.log(`✅ Usage record created: ${record.id} - ${usage.actionType} for company ${usage.companyId}, ${usage.creditsUsed} credit(s)`);
   } catch (error: any) {
     console.error('❌ Error tracking usage:', error.message);
+    console.error('❌ Full error:', JSON.stringify(error, null, 2));
     throw error;
   }
 }
