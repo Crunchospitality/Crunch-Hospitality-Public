@@ -16,32 +16,22 @@ export interface UsageRecord {
 }
 
 export async function trackUsage(usage: UsageRecord): Promise<void> {
-  const now = new Date();
-  const usageMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  
   try {
-    const companyRecord = await base('Companies').find(usage.companyId);
-    const companyName = companyRecord.fields['Company Name'] || 'Unknown Company';
+    // Only set non-computed fields:
+    // - Companies (link)
+    // - Users (link)
+    // - Action Type (text)
+    // - Credits Used (number)
+    // Note: Usage Event, Usage Date, Usage Month, Is Current Month? are all formulas/auto-generated
     
-    let userEmail = 'Unknown User';
-    try {
-      const userRecord = await base('Users').find(usage.userId);
-      userEmail = (userRecord.fields['Email'] as string) || (userRecord.fields['Name'] as string) || 'Unknown User';
-    } catch (e) {
-      console.warn(`Could not fetch user ${usage.userId} for usage tracking`);
-    }
-    
-    const eventDescription = `${companyName} – ${usage.actionType}${usage.accountName ? ` – ${usage.accountName}` : ''} – ${now.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })} ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
-    
-    await base('Usage').create({
-      'Usage Event': eventDescription,
+    const fields: Record<string, any> = {
       'Companies': [usage.companyId],
       'Users': [usage.userId],
       'Action Type': usage.actionType,
       'Credits Used': usage.creditsUsed,
-      'Usage Created At': now.toISOString(),
-      'Usage Month': usageMonth,
-    });
+    };
+    
+    await base('Usage').create(fields);
     
     console.log(`✅ Usage tracked: ${usage.actionType} for company ${usage.companyId}, ${usage.creditsUsed} credit(s)`);
   } catch (error: any) {
