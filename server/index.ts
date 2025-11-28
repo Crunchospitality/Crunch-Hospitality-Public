@@ -111,7 +111,100 @@ app.use((req, res, next) => {
   // Register auth routes (before auth middleware)
   registerAuthRoutes(app, airtableBase);
 
-  // Apply authentication middleware to all /api routes except auth routes
+  // Google Places API - Public routes (no auth required)
+  app.get("/api/places/autocomplete", async (req, res) => {
+    try {
+      const { input } = req.query;
+      
+      if (!input || typeof input !== 'string' || input.length < 2) {
+        return res.json({ predictions: [] });
+      }
+
+      const apiKey = process.env.GOOGLE_PLACES_API_KEY;
+      if (!apiKey) {
+        console.error("GOOGLE_PLACES_API_KEY not configured");
+        return res.status(500).json({ error: "Places API not configured" });
+      }
+
+      const response = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+        },
+        body: JSON.stringify({
+          input: input,
+          includedPrimaryTypes: ['restaurant', 'bar', 'cafe', 'night_club', 'food'],
+          includedRegionCodes: ['us'],
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Google Places API error:', errorText);
+        return res.status(500).json({ error: "Places search failed" });
+      }
+
+      const data = await response.json();
+      
+      const predictions = (data.suggestions || [])
+        .filter((s: any) => s.placePrediction)
+        .map((s: any) => ({
+          placeId: s.placePrediction.placeId,
+          name: s.placePrediction.structuredFormat?.mainText?.text || s.placePrediction.text?.text || '',
+          address: s.placePrediction.structuredFormat?.secondaryText?.text || '',
+          description: s.placePrediction.text?.text || '',
+        }));
+
+      res.json({ predictions });
+    } catch (error: any) {
+      console.error("Places autocomplete error:", error);
+      res.status(500).json({ error: "Places search failed" });
+    }
+  });
+
+  app.get("/api/places/:placeId", async (req, res) => {
+    try {
+      const { placeId } = req.params;
+      
+      const apiKey = process.env.GOOGLE_PLACES_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "Places API not configured" });
+      }
+
+      const response = await fetch(`https://places.googleapis.com/v1/places/${placeId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask': 'id,displayName,formattedAddress,websiteUri,googleMapsUri,internationalPhoneNumber,regularOpeningHours,primaryType',
+        },
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Google Places Details API error:', errorText);
+        return res.status(500).json({ error: "Failed to get place details" });
+      }
+
+      const place = await response.json();
+      
+      res.json({
+        placeId: place.id,
+        name: place.displayName?.text || '',
+        address: place.formattedAddress || '',
+        website: place.websiteUri || '',
+        phone: place.internationalPhoneNumber || '',
+        googleMapsUrl: place.googleMapsUri || '',
+        type: place.primaryType || '',
+      });
+    } catch (error: any) {
+      console.error("Places details error:", error);
+      res.status(500).json({ error: "Failed to get place details" });
+    }
+  });
+
+  // Apply authentication middleware to all /api routes except auth routes and places routes
   app.use('/api', authenticate);
 
   // Register other routes
