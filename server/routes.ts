@@ -318,9 +318,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post(
     "/api/visits/analyze",
     upload.fields([
-      { name: "foodMenu", maxCount: 1 },
-      { name: "cocktailMenu", maxCount: 1 },
-      { name: "additionalDocs", maxCount: 1 },
+      { name: "foodMenu", maxCount: 10 },
+      { name: "cocktailMenu", maxCount: 10 },
+      { name: "additionalDocs", maxCount: 10 },
     ]),
     async (req, res) => {
       try {
@@ -341,26 +341,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         const files = req.files as { [fieldname: string]: Express.Multer.File[] };
 
-        const foodMenuFile = files?.foodMenu?.[0];
-        const cocktailMenuFile = files?.cocktailMenu?.[0];
-        const additionalDocsFile = files?.additionalDocs?.[0];
+        // Get all uploaded files for each category (supports multi-page menus)
+        const foodMenuFiles = files?.foodMenu || [];
+        const cocktailMenuFiles = files?.cocktailMenu || [];
+        const additionalDocsFiles = files?.additionalDocs || [];
 
-        let foodMenuText = null;
-        let cocktailMenuText = null;
+        let foodMenuText: string | null = null;
+        let cocktailMenuText: string | null = null;
+        let additionalDocsText: string | null = null;
 
         try {
-          if (foodMenuFile) {
-            const buffer = fs.readFileSync(
-              path.join(uploadsDir, foodMenuFile.filename)
-            );
-            foodMenuText = await extractTextFromFile(buffer, foodMenuFile.filename);
+          // Process all food menu pages and combine their text
+          if (foodMenuFiles.length > 0) {
+            const textParts: string[] = [];
+            for (let i = 0; i < foodMenuFiles.length; i++) {
+              const file = foodMenuFiles[i];
+              const buffer = fs.readFileSync(path.join(uploadsDir, file.filename));
+              const extractedText = await extractTextFromFile(buffer, file.filename);
+              if (extractedText) {
+                textParts.push(`[Page ${i + 1}]\n${extractedText}`);
+              }
+            }
+            foodMenuText = textParts.length > 0 ? textParts.join('\n\n') : null;
+            console.log(`Extracted text from ${foodMenuFiles.length} food menu page(s)`);
           }
 
-          if (cocktailMenuFile) {
-            const buffer = fs.readFileSync(
-              path.join(uploadsDir, cocktailMenuFile.filename)
-            );
-            cocktailMenuText = await extractTextFromFile(buffer, cocktailMenuFile.filename);
+          // Process all cocktail menu pages and combine their text
+          if (cocktailMenuFiles.length > 0) {
+            const textParts: string[] = [];
+            for (let i = 0; i < cocktailMenuFiles.length; i++) {
+              const file = cocktailMenuFiles[i];
+              const buffer = fs.readFileSync(path.join(uploadsDir, file.filename));
+              const extractedText = await extractTextFromFile(buffer, file.filename);
+              if (extractedText) {
+                textParts.push(`[Page ${i + 1}]\n${extractedText}`);
+              }
+            }
+            cocktailMenuText = textParts.length > 0 ? textParts.join('\n\n') : null;
+            console.log(`Extracted text from ${cocktailMenuFiles.length} cocktail menu page(s)`);
+          }
+
+          // Process all additional docs pages and combine their text
+          if (additionalDocsFiles.length > 0) {
+            const textParts: string[] = [];
+            for (let i = 0; i < additionalDocsFiles.length; i++) {
+              const file = additionalDocsFiles[i];
+              const buffer = fs.readFileSync(path.join(uploadsDir, file.filename));
+              const extractedText = await extractTextFromFile(buffer, file.filename);
+              if (extractedText) {
+                textParts.push(`[Additional Doc ${i + 1}]\n${extractedText}`);
+              }
+            }
+            additionalDocsText = textParts.length > 0 ? textParts.join('\n\n') : null;
+            console.log(`Extracted text from ${additionalDocsFiles.length} additional doc(s)`);
           }
         } catch (fileError: any) {
           console.error("File extraction error:", fileError);
@@ -433,7 +466,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         // Extract structured product information from company documents
         const productList = extractProductsFromText(fullCompanyText);
-        const fullContext = `COMPANY PORTFOLIO:\n${productList}\n\nDETAILED INFORMATION:\n${fullCompanyText || "No detailed documents"}`;
+        
+        // Build context including company docs and any uploaded additional docs
+        let fullContext = `COMPANY PORTFOLIO:\n${productList}\n\nDETAILED INFORMATION:\n${fullCompanyText || "No detailed documents"}`;
+        
+        // Include additional uploaded documents in the context
+        if (additionalDocsText) {
+          fullContext += `\n\nADDITIONAL UPLOADED DOCUMENTS:\n${additionalDocsText}`;
+        }
 
         // Determine which zone to use for brand filtering
         let accountZone = zone; // Zone from form submission (new or updated)
@@ -660,12 +700,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.log(`AI analysis completed successfully for account: ${accountName}`);
 
           // Store complete BARSCAN analysis as JSON, linked to logged-in user
+          // For multiple files, store first filename with count indicator
+          const getFinalFilename = (files: Express.Multer.File[]): string | null => {
+            if (files.length === 0) return null;
+            if (files.length === 1) return files[0].filename;
+            return `${files[0].filename} (+${files.length - 1} more)`;
+          };
+
           const visit = await storage.createVisit({
             accountId: validAccountId,
             accountName,
-            foodMenuFilename: foodMenuFile?.filename || null,
-            cocktailMenuFilename: cocktailMenuFile?.filename || null,
-            additionalDocsFilename: additionalDocsFile?.filename || null,
+            foodMenuFilename: getFinalFilename(foodMenuFiles),
+            cocktailMenuFilename: getFinalFilename(cocktailMenuFiles),
+            additionalDocsFilename: getFinalFilename(additionalDocsFiles),
             pitchSummary: analysis.accountSnapshot,
             barscanAnalysis: JSON.stringify(analysis),
           }, userId, companyId);
