@@ -1017,3 +1017,110 @@ Rules:
     return name;
   }
 }
+
+// Generate Data Collection Insights for reports
+// This function analyzes report data and generates two separate summaries:
+// 1. Distributor Insights - Information valuable to distributors
+// 2. Brand Insights - Trends and brand performance data
+export interface DataCollectionInsights {
+  distributorInsights: string;
+  brandInsights: string;
+}
+
+export async function generateDataCollectionInsights(
+  reportData: {
+    accountName: string;
+    accountType?: string;
+    zone?: string;
+    reportType: 'premeeting' | 'action' | 'intelligence';
+    analysisContent: string; // The full report content/analysis
+    brandsRecommended?: string[]; // List of brands mentioned in report
+    menuData?: string; // Menu analysis data if available
+  }
+): Promise<DataCollectionInsights> {
+  const openai = getOpenAIClient();
+  
+  const systemPrompt = `You are a data analyst for a beverage distribution company. Your job is to extract valuable business intelligence from sales reports.
+
+You will receive report data from a sales visit and need to generate TWO separate insights:
+
+1. DISTRIBUTOR INSIGHTS (for the distributor company):
+   - Market trends observed at this account
+   - Pricing patterns and opportunities
+   - Competitive intelligence (what competitor brands are present)
+   - Account potential and growth opportunities
+   - Territory/zone-specific observations
+   - Seasonal or timing-based opportunities
+   
+2. BRAND INSIGHTS (for brand partners):
+   - Which brands were recommended and why
+   - How brands are positioned in the market
+   - Brand performance indicators
+   - Consumer/venue preferences affecting brand selection
+   - Opportunities for specific brands
+   - Competitive positioning vs other brands
+
+IMPORTANT RULES:
+- Be concise but comprehensive (2-4 paragraphs each)
+- Focus on actionable intelligence, not just descriptions
+- Include specific details from the report when available
+- If data is limited, note what additional data would be valuable
+- Never fabricate data - only analyze what's provided
+
+Return JSON format:
+{
+  "distributorInsights": "Multi-paragraph summary of distributor-valuable insights...",
+  "brandInsights": "Multi-paragraph summary of brand-valuable insights..."
+}`;
+
+  const userPrompt = `Analyze this ${reportData.reportType} report and generate insights:
+
+Account: ${reportData.accountName}
+Type: ${reportData.accountType || 'Restaurant/Bar'}
+Zone/Territory: ${reportData.zone || 'Not specified'}
+
+Report Content:
+${reportData.analysisContent.slice(0, 8000)}
+
+${reportData.brandsRecommended && reportData.brandsRecommended.length > 0 ? 
+  `Brands Mentioned: ${reportData.brandsRecommended.join(', ')}` : ''}
+
+${reportData.menuData ? `Menu Analysis: ${reportData.menuData.slice(0, 2000)}` : ''}
+
+Generate both Distributor Insights and Brand Insights from this data.`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.5,
+      max_tokens: 1500,
+    });
+
+    const content = response.choices[0]?.message?.content;
+    if (!content) {
+      return {
+        distributorInsights: "Unable to generate insights - no response from analysis.",
+        brandInsights: "Unable to generate insights - no response from analysis."
+      };
+    }
+
+    const result = JSON.parse(content) as DataCollectionInsights;
+    console.log(`[AI] Generated data collection insights for ${reportData.accountName}`);
+    
+    return {
+      distributorInsights: result.distributorInsights || "No distributor insights available.",
+      brandInsights: result.brandInsights || "No brand insights available."
+    };
+  } catch (error: any) {
+    console.error("Error generating data collection insights:", error.message);
+    return {
+      distributorInsights: `Insight generation failed: ${error.message}`,
+      brandInsights: `Insight generation failed: ${error.message}`
+    };
+  }
+}

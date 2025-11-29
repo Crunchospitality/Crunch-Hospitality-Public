@@ -2192,6 +2192,64 @@ export class AirtableStorage implements IStorage {
       return null;
     }
   }
+
+  // Data Collection & Trend Insights - Create record for every report generated
+  async createDataCollectionInsight(data: {
+    reportType: 'premeeting' | 'action' | 'intelligence';
+    reportId: string;
+    distributorInsights: string;
+    brandInsights: string;
+    accountId?: string;
+    companyId?: string;
+  }): Promise<{ id: string } | null> {
+    try {
+      // Map report type to display name
+      const reportTypeDisplay = {
+        'premeeting': 'Premeeting',
+        'action': 'Action',
+        'intelligence': 'Intelligence'
+      }[data.reportType] || data.reportType;
+
+      const fields: any = {
+        'Report Type': reportTypeDisplay,
+        'Report ID': data.reportId,
+        'Distributor Insights': data.distributorInsights,
+        'Brand Insights': data.brandInsights,
+      };
+
+      // Link to appropriate report table based on type
+      if (data.reportType === 'premeeting' && data.reportId) {
+        fields['Premeeting Report'] = [data.reportId];
+      } else if (data.reportType === 'action' && data.reportId) {
+        fields['Action Report'] = [data.reportId];
+      } else if (data.reportType === 'intelligence' && data.reportId) {
+        fields['Intelligence Report'] = [data.reportId];
+      }
+
+      // Link to Account if provided (single link field)
+      if (data.accountId) {
+        fields['Account Link'] = [data.accountId];
+      }
+
+      // Link to Company if provided (single link field)
+      if (data.companyId) {
+        fields['Company Link'] = [data.companyId];
+      }
+
+      const record = await this.base('Data Collection & Trend Insights').create(fields);
+      console.log(`✅ Created Data Collection & Trend Insights record: ${(record as any).id}`);
+      
+      return { id: (record as any).id };
+    } catch (error: any) {
+      // Handle case where table doesn't exist yet
+      if (error.message?.includes('Could not find table') || error.message?.includes('NOT_FOUND')) {
+        console.warn('⚠️ Data Collection & Trend Insights table not found in Airtable. Skipping insight creation.');
+        return null;
+      }
+      console.error(`❌ Failed to create Data Collection insight: ${error.message}`);
+      return null;
+    }
+  }
 }
 
 export const storage = new AirtableStorage();

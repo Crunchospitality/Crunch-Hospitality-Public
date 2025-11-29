@@ -4,7 +4,7 @@ import { storage } from "./airtable-storage";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { analyzeMenusAndGeneratePitch, extractTextFromFile, extractTextFromAttachmentURL, correctAccountName } from "./ai";
+import { analyzeMenusAndGeneratePitch, extractTextFromFile, extractTextFromAttachmentURL, correctAccountName, generateDataCollectionInsights } from "./ai";
 import {
   insertAccountSchema,
   insertCompanyDocumentSchema,
@@ -783,6 +783,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.log(`Created ${analysis.brandSpecials.brands.length} Brand Feedback records for visit ${visit.id}`);
           }
 
+          // Generate and store Data Collection & Trend Insights
+          try {
+            console.log(`📊 [DATA INSIGHTS] Generating insights for Premeeting Report ${visit.id}...`);
+            
+            // Extract brands mentioned in recommendations
+            const brandsRecommended: string[] = [];
+            if (analysis.recommendedProducts) {
+              for (const prod of analysis.recommendedProducts) {
+                if (prod.skuName) brandsRecommended.push(prod.skuName);
+              }
+            }
+            if (analysis.brandSpecials?.brands) {
+              for (const brand of analysis.brandSpecials.brands) {
+                if (brand.name && !brandsRecommended.includes(brand.name)) {
+                  brandsRecommended.push(brand.name);
+                }
+              }
+            }
+            
+            const insights = await generateDataCollectionInsights({
+              accountName,
+              accountType: accountDetails?.type || 'Restaurant/Bar',
+              zone: accountZone || undefined,
+              reportType: 'premeeting',
+              analysisContent: JSON.stringify(analysis),
+              brandsRecommended,
+              menuData: cocktailMenuText || wineListText || foodMenuText || undefined,
+            });
+            
+            await storage.createDataCollectionInsight({
+              reportType: 'premeeting',
+              reportId: visit.id,
+              distributorInsights: insights.distributorInsights,
+              brandInsights: insights.brandInsights,
+              accountId: validAccountId,
+              companyId: companyId,
+            });
+            
+            console.log(`✅ [DATA INSIGHTS] Insights created for Premeeting Report ${visit.id}`);
+          } catch (insightError: any) {
+            // Log error but don't fail the entire request
+            console.error(`❌ [DATA INSIGHTS] Failed to generate insights: ${insightError.message}`);
+          }
+
           await storage.updateAccountLastVisit(validAccountId);
 
           // Compute brand priorities using new system
@@ -1104,6 +1148,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       } catch (reportError) {
         console.error('Failed to generate/upload Action Report:', reportError);
+      }
+
+      // Generate and store Data Collection & Trend Insights for Action Report
+      try {
+        console.log(`📊 [DATA INSIGHTS] Generating insights for Action Report ${visitId}...`);
+        
+        // Extract brands mentioned in action items
+        const brandsRecommended: string[] = [];
+        if (actionReport.actionItems) {
+          for (const item of actionReport.actionItems) {
+            // Extract brand mentions from action item descriptions
+            if (item.description) {
+              const brandMatches = item.description.match(/\b[A-Z][a-z]+(?:\s[A-Z][a-z]+)*\b/g);
+              if (brandMatches) {
+                for (const match of brandMatches.slice(0, 5)) {
+                  if (!brandsRecommended.includes(match)) brandsRecommended.push(match);
+                }
+              }
+            }
+          }
+        }
+        
+        const insights = await generateDataCollectionInsights({
+          accountName: visit.accountName,
+          accountType: 'Restaurant/Bar',
+          zone: accountZone || undefined,
+          reportType: 'action',
+          analysisContent: JSON.stringify(actionReport),
+          brandsRecommended,
+          menuData: meetingNotes,
+        });
+        
+        await storage.createDataCollectionInsight({
+          reportType: 'action',
+          reportId: visitId,
+          distributorInsights: insights.distributorInsights,
+          brandInsights: insights.brandInsights,
+          accountId: visit.accountId,
+          companyId: companyId || undefined,
+        });
+        
+        console.log(`✅ [DATA INSIGHTS] Insights created for Action Report ${visitId}`);
+      } catch (insightError: any) {
+        // Log error but don't fail the entire request
+        console.error(`❌ [DATA INSIGHTS] Failed to generate Action Report insights: ${insightError.message}`);
       }
 
       // Compute brand priorities and fetch post-meeting phase data
@@ -1464,6 +1553,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
             } catch (uploadError: any) {
               console.error(`❌ Failed to upload report: ${uploadError.message}`);
             }
+          }
+
+          // Generate and store Data Collection & Trend Insights for Intelligence Report
+          try {
+            console.log(`📊 [DATA INSIGHTS] Generating insights for Intelligence Report ${recordId}...`);
+            
+            const insights = await generateDataCollectionInsights({
+              accountName: `Intelligence Report - ${result.rawData?.accountCount || 0} accounts`,
+              accountType: 'Intelligence Scan',
+              zone: undefined,
+              reportType: 'intelligence',
+              analysisContent: result.summary + '\n\n' + result.updatedData,
+              brandsRecommended: [],
+              menuData: undefined,
+            });
+            
+            await storage.createDataCollectionInsight({
+              reportType: 'intelligence',
+              reportId: recordId,
+              distributorInsights: insights.distributorInsights,
+              brandInsights: insights.brandInsights,
+              companyId: reportRecord.companyId,
+            });
+            
+            console.log(`✅ [DATA INSIGHTS] Insights created for Intelligence Report ${recordId}`);
+          } catch (insightError: any) {
+            console.error(`❌ [DATA INSIGHTS] Failed to generate Intelligence Report insights: ${insightError.message}`);
           }
 
           // Uncheck the "Produce Report" checkbox
