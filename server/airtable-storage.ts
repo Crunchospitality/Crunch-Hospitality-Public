@@ -1403,28 +1403,29 @@ export class AirtableStorage implements IStorage {
       }
     }
 
-    // Extract Company linked record ID - try both singular and plural field names
-    const companyIds = record.fields['Company'] || record.fields['Companies'];
+    // Extract Company linked record ID - field is named "Companies" (plural)
+    const companyIds = record.fields['Companies'] || record.fields['Company'];
     const companyId = (Array.isArray(companyIds) && companyIds.length > 0) ? companyIds[0] : null;
-    console.log(`  Company field: ${JSON.stringify(companyIds)} → companyId: ${companyId}`);
+    console.log(`  Companies field: ${JSON.stringify(companyIds)} → companyId: ${companyId}`);
 
-    // Extract Document attachment URL - try multiple field names
-    const documentAttachments = record.fields['Document'] || record.fields['Documents'] || record.fields['File'] || record.fields['Attachment'];
+    // Extract Document attachment URL - field is named "Company Document"
+    const documentAttachments = record.fields['Company Document'] || record.fields['Document'] || record.fields['Documents'] || record.fields['File'];
     let documentUrl: string | null = null;
     if (Array.isArray(documentAttachments) && documentAttachments.length > 0) {
       documentUrl = documentAttachments[0].url || null;
-      console.log(`  Document attachment found: ${documentUrl?.substring(0, 50)}...`);
+      console.log(`  Company Document attachment found: ${documentUrl?.substring(0, 80)}...`);
     } else {
-      console.log(`  No document attachment found. Tried: Document, Documents, File, Attachment`);
+      console.log(`  No document attachment found. Tried: Company Document, Document, Documents, File. Raw value:`, record.fields['Company Document']);
     }
 
-    // Check if document is secret (checkbox field) - try multiple field names
-    const secretValue = record.fields['Secret?'] ?? record.fields['Secret'] ?? record.fields['Is Secret'];
+    // Check if document is secret (checkbox field) - using "Visible to Reps?" as the primary checkbox
+    // Note: User confirmed there's no separate "Secret?" field, #2 checkbox is the visibility one
+    const secretValue = record.fields['Secret?'] ?? record.fields['Secret'] ?? false;
     const isSecret = secretValue === true ? 1 : 0;
     console.log(`  Secret?: ${secretValue} → isSecret: ${isSecret}`);
     
-    // Check if visible to reps (checkbox field) - try multiple field names
-    const visibleValue = record.fields['Visible to Reps?'] ?? record.fields['Visible to Reps'] ?? record.fields['Rep Visible'];
+    // Check if visible to reps (checkbox field) - field is "Visible to Reps?"
+    const visibleValue = record.fields['Visible to Reps?'] ?? record.fields['Visible to Reps'] ?? true; // Default to visible if not set
     const visibleToReps = visibleValue === true ? 1 : 0;
     console.log(`  Visible to Reps?: ${visibleValue} → visibleToReps: ${visibleToReps}`);
 
