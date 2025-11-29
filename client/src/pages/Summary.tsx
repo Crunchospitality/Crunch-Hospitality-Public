@@ -737,7 +737,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               onClick={() => {
                 const accountId = visitData?.visit?.accountId;
                 if (accountId) {
-                  setLocation(`/accounts/${accountId}`);
+                  setLocation(`/account/${accountId}`);
                 } else {
                   setLocation("/");
                 }
