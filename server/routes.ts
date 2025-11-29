@@ -1147,12 +1147,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
             return `${files[0].filename} (+${files.length - 1} more)`;
           };
 
+          // Upload menu files to object storage and collect URLs
+          const menuUrls: string[] = [];
+          const allMenuFiles = [
+            ...cocktailMenuFiles,
+            ...wineListFiles,
+            ...foodMenuFiles,
+            ...additionalDocsFiles,
+          ];
+          
+          for (const file of allMenuFiles) {
+            try {
+              const { ObjectStorageService } = await import('./objectStorage');
+              const objectStorage = new ObjectStorageService();
+              const uploadedUrl = await objectStorage.uploadFile(
+                file.path,
+                `menus/${validAccountId}/${file.filename}`,
+                file.mimetype
+              );
+              menuUrls.push(uploadedUrl);
+              console.log(`✅ Uploaded menu file: ${file.filename}`);
+            } catch (uploadError: any) {
+              console.error(`Failed to upload menu file ${file.filename}:`, uploadError.message);
+              // Store local path as fallback
+              menuUrls.push(`/uploads/${file.filename}`);
+            }
+          }
+
           const visit = await storage.createVisit({
             accountId: validAccountId,
             accountName,
             foodMenuFilename: getFinalFilename(foodMenuFiles),
             cocktailMenuFilename: getFinalFilename(cocktailMenuFiles),
             additionalDocsFilename: getFinalFilename(additionalDocsFiles),
+            menuUrls: menuUrls.length > 0 ? JSON.stringify(menuUrls) : null,
             pitchSummary: analysis.accountSnapshot,
             barscanAnalysis: JSON.stringify(analysis),
           }, userId, companyId);
@@ -1537,6 +1565,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
 
+        // Upload menu files to object storage and collect URLs
+        const menuUrls: string[] = [];
+        const allMenuFiles = [
+          ...cocktailMenuFiles,
+          ...wineListFiles,
+          ...foodMenuFiles,
+          ...additionalDocsFiles,
+        ];
+        
+        for (const file of allMenuFiles) {
+          try {
+            const { ObjectStorageService } = await import('./objectStorage');
+            const objectStorage = new ObjectStorageService();
+            const uploadedUrl = await objectStorage.uploadFile(
+              file.path,
+              `menus/${validAccountId}/${file.filename}`,
+              file.mimetype
+            );
+            menuUrls.push(uploadedUrl);
+            console.log(`✅ Uploaded menu file: ${file.filename}`);
+          } catch (uploadError: any) {
+            console.error(`Failed to upload menu file ${file.filename}:`, uploadError.message);
+            menuUrls.push(`/uploads/${file.filename}`);
+          }
+        }
+
         // Create visit with Stage 1 results and context stored for next stages
         const stageContext = {
           stageOptions,
@@ -1550,6 +1604,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           cocktailMenuFilename: cocktailMenuFiles[0]?.filename || null,
           foodMenuFilename: foodMenuFiles[0]?.filename || null,
           additionalDocsFilename: additionalDocsFiles[0]?.filename || null,
+          menuUrls: menuUrls.length > 0 ? JSON.stringify(menuUrls) : null,
           barscanAnalysis: JSON.stringify({
             ...stage1Result,
             _stageContext: stageContext,

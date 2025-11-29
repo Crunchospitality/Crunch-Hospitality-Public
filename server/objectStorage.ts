@@ -162,6 +162,38 @@ export class ObjectStorageService {
     };
   }
 
+  async uploadFile(
+    localPath: string,
+    objectPath: string,
+    contentType: string
+  ): Promise<string> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    const fullPath = `${privateObjectDir}/${objectPath}`;
+    
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+    const bucket = objectStorageClient.bucket(bucketName);
+    const file = bucket.file(objectName);
+    
+    const fs = await import('fs');
+    const content = fs.readFileSync(localPath);
+    
+    await file.save(content, {
+      contentType,
+      metadata: {
+        cacheControl: 'public, max-age=31536000',
+      },
+    });
+    
+    const publicUrl = await signObjectURL({
+      bucketName,
+      objectName,
+      method: "GET",
+      ttlSec: 60 * 60 * 24 * 365,
+    });
+    
+    return publicUrl;
+  }
+
   async searchPublicObject(filePath: string): Promise<File | null> {
     for (const searchPath of this.getPublicObjectSearchPaths()) {
       const fullPath = `${searchPath}/${filePath}`;

@@ -78,6 +78,7 @@ export const visits = pgTable("visits", {
   foodMenuFilename: text("food_menu_filename"),
   cocktailMenuFilename: text("cocktail_menu_filename"),
   additionalDocsFilename: text("additional_docs_filename"),
+  menuUrls: text("menu_urls"), // JSON array of uploaded menu file URLs
   pitchSummary: text("pitch_summary"),
   barscanAnalysis: text("barscan_analysis"), // Stores complete BARSCAN JSON analysis
   meetingNotes: text("meeting_notes"), // Sales rep's notes from the meeting

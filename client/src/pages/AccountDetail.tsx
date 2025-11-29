@@ -196,6 +196,9 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
   const googleTypes = parseJsonField(account.googleTypes);
   const googlePhotos = parseJsonField(account.googlePhotos);
   const mediaUrls = parseJsonField(account.mediaUrls);
+  
+  // Collect menu URLs from all visits
+  const visitMenuUrls = visits.flatMap((visit: any) => parseJsonField(visit.menuUrls));
 
   return (
     <div className="flex flex-col h-screen pb-16 bg-background">
@@ -438,34 +441,78 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
           </TabsContent>
 
           <TabsContent value="media" className="p-4 mt-0">
-            {mediaUrls.length > 0 || googlePhotos.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3">
-                {mediaUrls.slice(0, 8).map((url, i) => (
-                  <div
-                    key={`media-${i}`}
-                    className="aspect-square rounded-xl overflow-hidden bg-card"
-                    data-testid={`media-image-${i}`}
-                  >
-                    <img
-                      src={url}
-                      alt={`Account media ${i + 1}`}
-                      className="w-full h-full object-cover"
-                    />
+            {mediaUrls.length > 0 || visitMenuUrls.length > 0 || googlePhotos.length > 0 ? (
+              <div className="space-y-4">
+                {/* Account Media */}
+                {mediaUrls.length > 0 && (
+                  <div>
+                    <h3 className="text-sm font-medium text-muted-foreground mb-2">Account Media</h3>
+                    <div className="grid grid-cols-2 gap-3">
+                      {mediaUrls.slice(0, 8).map((url, i) => (
+                        <div
+                          key={`media-${i}`}
+                          className="aspect-square rounded-xl overflow-hidden bg-card"
+                          data-testid={`media-image-${i}`}
+                        >
+                          <img
+                            src={url}
+                            alt={`Account media ${i + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                ))}
-                {googlePhotos.slice(0, Math.max(0, 8 - Math.min(mediaUrls.length, 8))).map((url, i) => (
-                  <div
-                    key={`google-${i}`}
-                    className="aspect-square rounded-xl overflow-hidden bg-card"
-                    data-testid={`google-photo-${i}`}
-                  >
-                    <img
-                      src={url}
-                      alt={`Google photo ${i + 1}`}
-                      className="w-full h-full object-cover"
-                    />
+                )}
+
+                {/* Uploaded Menus */}
+                {visitMenuUrls.length > 0 && (
+                  <div>
+                    <h3 className="text-sm font-medium text-muted-foreground mb-2">Uploaded Menus</h3>
+                    <div className="grid grid-cols-2 gap-3">
+                      {visitMenuUrls.slice(0, 8).map((url, i) => (
+                        <div
+                          key={`menu-${i}`}
+                          className="aspect-square rounded-xl overflow-hidden bg-card"
+                          data-testid={`menu-image-${i}`}
+                        >
+                          <img
+                            src={url}
+                            alt={`Menu ${i + 1}`}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.style.display = 'none';
+                              target.parentElement!.innerHTML = '<div class="flex items-center justify-center h-full text-muted-foreground"><span class="text-xs">PDF/Doc</span></div>';
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                ))}
+                )}
+
+                {/* Google Photos */}
+                {googlePhotos.length > 0 && (
+                  <div>
+                    <h3 className="text-sm font-medium text-muted-foreground mb-2">Google Photos</h3>
+                    <div className="grid grid-cols-2 gap-3">
+                      {googlePhotos.slice(0, 8).map((url, i) => (
+                        <div
+                          key={`google-${i}`}
+                          className="aspect-square rounded-xl overflow-hidden bg-card"
+                          data-testid={`google-photo-${i}`}
+                        >
+                          <img
+                            src={url}
+                            alt={`Google photo ${i + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center py-12" data-testid="empty-media">
