@@ -2200,6 +2200,7 @@ export class AirtableStorage implements IStorage {
     distributorInsights: string;
     brandInsights: string;
     accountId?: string;
+    accountIds?: string[]; // Multiple accounts for Intelligence Reports
     companyId?: string;
   }): Promise<{ id: string } | null> {
     try {
@@ -2226,12 +2227,16 @@ export class AirtableStorage implements IStorage {
         fields['Intelligence Report'] = [data.reportId];
       }
 
-      // Link to Account if provided (single link field)
-      if (data.accountId) {
+      // Link to Account(s) - single for Premeeting/Action, multiple for Intelligence
+      if (data.accountIds && data.accountIds.length > 0) {
+        // Intelligence Reports can link to multiple accounts
+        fields['Account Link'] = data.accountIds;
+      } else if (data.accountId) {
+        // Single account for Premeeting/Action reports
         fields['Account Link'] = [data.accountId];
       }
 
-      // Link to Company if provided (single link field)
+      // Link to Company if provided
       if (data.companyId) {
         fields['Company Link'] = [data.companyId];
       }

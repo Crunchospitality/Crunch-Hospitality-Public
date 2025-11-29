@@ -1559,6 +1559,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
           try {
             console.log(`📊 [DATA INSIGHTS] Generating insights for Intelligence Report ${recordId}...`);
             
+            // Extract account IDs from the raw data (multiple accounts in Intelligence Reports)
+            const accountIds: string[] = [];
+            if (result.rawData?.userData) {
+              for (const userData of result.rawData.userData) {
+                if (userData.accounts) {
+                  for (const account of userData.accounts) {
+                    if (account.id && !accountIds.includes(account.id)) {
+                      accountIds.push(account.id);
+                    }
+                  }
+                }
+              }
+            }
+            
             const insights = await generateDataCollectionInsights({
               accountName: `Intelligence Report - ${result.rawData?.accountCount || 0} accounts`,
               accountType: 'Intelligence Scan',
@@ -1574,10 +1588,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
               reportId: recordId,
               distributorInsights: insights.distributorInsights,
               brandInsights: insights.brandInsights,
+              accountIds, // Multiple accounts for Intelligence Reports
               companyId: reportRecord.companyId,
             });
             
-            console.log(`✅ [DATA INSIGHTS] Insights created for Intelligence Report ${recordId}`);
+            console.log(`✅ [DATA INSIGHTS] Insights created for Intelligence Report ${recordId} with ${accountIds.length} linked accounts`);
           } catch (insightError: any) {
             console.error(`❌ [DATA INSIGHTS] Failed to generate Intelligence Report insights: ${insightError.message}`);
           }
