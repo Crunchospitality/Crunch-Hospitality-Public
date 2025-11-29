@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Search, Tag, Megaphone, TrendingUp, Gift, FileText, ExternalLink, DollarSign, Presentation, BookOpen, Video, FileImage, Sparkles, Clock, FolderOpen } from "lucide-react";
+import { Search, Tag, Megaphone, TrendingUp, Gift, FileText, ExternalLink, DollarSign, Presentation, BookOpen, Video, FileImage, Sparkles, Clock, FolderOpen, ChevronDown, ChevronUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import EmptyState from "@/components/EmptyState";
 import { useQuery } from "@tanstack/react-query";
 import type { Brand, BrandDocument } from "@shared/schema";
@@ -43,6 +44,7 @@ interface BrandLibraryResponse {
 export default function Brands() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("all");
+  const [expandedBrands, setExpandedBrands] = useState<Set<string>>(new Set());
 
   const { data: brands = [], isLoading: isLoadingBrands } = useQuery<Brand[]>({
     queryKey: ["/api/brands"],
@@ -69,6 +71,23 @@ export default function Brands() {
   const brandDocuments = brandLibraryData?.brands || [];
   const totalBrandDocs = brandDocuments.reduce((sum, b) => sum + b.documents.length, 0);
 
+  const getDocsForBrand = (brandId: string): BrandDocument[] => {
+    const brandLib = brandDocuments.find(b => b.brandId === brandId);
+    return brandLib?.documents || [];
+  };
+
+  const toggleBrandExpanded = (brandId: string) => {
+    setExpandedBrands(prev => {
+      const next = new Set(prev);
+      if (next.has(brandId)) {
+        next.delete(brandId);
+      } else {
+        next.add(brandId);
+      }
+      return next;
+    });
+  };
+
   const filteredBrands = brands.filter((brand) => {
     const matchesSearch = brand.name.toLowerCase().includes(searchQuery.toLowerCase());
     if (activeTab === "all") return matchesSearch;
@@ -86,7 +105,8 @@ export default function Brands() {
     )
   })).filter(brand => brand.documents.length > 0);
 
-  const handleBrandDocClick = (doc: BrandDocument) => {
+  const handleBrandDocClick = (doc: BrandDocument, e: React.MouseEvent) => {
+    e.stopPropagation();
     if (doc.fileUrl) {
       window.open(doc.fileUrl, '_blank', 'noopener,noreferrer');
     }
@@ -151,9 +171,124 @@ export default function Brands() {
           <TabsContent value="all" className="p-4 mt-0">
             {filteredBrands.length > 0 ? (
               <div className="space-y-4">
-                {filteredBrands.map((brand) => (
-                  <BrandCard key={brand.id} brand={brand} />
-                ))}
+                {filteredBrands.map((brand) => {
+                  const brandDocs = getDocsForBrand(brand.id);
+                  const isExpanded = expandedBrands.has(brand.id);
+                  
+                  return (
+                    <Card 
+                      key={brand.id}
+                      className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl overflow-hidden"
+                      data-testid={`card-brand-${brand.id}`}
+                    >
+                      <div className="p-4">
+                        <div className="flex items-start gap-3">
+                          <div className={`h-12 w-12 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                            brand.paidIntensity > 75 
+                              ? "bg-[#F59E0B]/20" 
+                              : brand.paidIntensity > 50 
+                              ? "bg-[#0EA5E9]/20" 
+                              : "bg-[#1a1a1a] border border-[#2a2a2a]"
+                          }`}>
+                            {brand.paidIntensity > 75 ? (
+                              <Gift className="h-6 w-6 text-[#F59E0B]" />
+                            ) : brand.paidIntensity > 50 ? (
+                              <Megaphone className="h-6 w-6 text-[#0EA5E9]" />
+                            ) : (
+                              <Tag className="h-6 w-6 text-[#6B7280]" />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <h3 className="font-semibold text-white truncate" data-testid="text-brand-name">
+                                {brand.name}
+                              </h3>
+                              {brand.paidIntensity > 75 && (
+                                <span className="px-2 py-0.5 bg-[#F59E0B]/20 text-[#F59E0B] text-xs rounded-full">
+                                  Featured
+                                </span>
+                              )}
+                              {brand.paidIntensity > 50 && brand.paidIntensity <= 75 && (
+                                <span className="px-2 py-0.5 bg-[#0EA5E9]/20 text-[#0EA5E9] text-xs rounded-full">
+                                  Promo
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-sm text-[#9CA3AF] mt-1">
+                              {brand.category || "Spirits"}
+                            </p>
+                            {brand.zone && brand.zone.length > 0 && (
+                              <div className="flex flex-wrap gap-1 mt-2">
+                                {brand.zone.map((z, i) => (
+                                  <span 
+                                    key={i} 
+                                    className="px-2 py-0.5 bg-[#2a2a2a] text-[#6B7280] text-xs rounded"
+                                  >
+                                    {z}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            {brand.paidIntensity > 50 && (
+                              <div className="flex items-center gap-1 mt-2 text-xs text-[#0EA5E9]">
+                                <TrendingUp className="h-3 w-3" />
+                                <span>Featured Brand</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {brandDocs.length > 0 && (
+                        <Collapsible open={isExpanded} onOpenChange={() => toggleBrandExpanded(brand.id)}>
+                          <CollapsibleTrigger className="w-full px-4 py-2 border-t border-[#2a2a2a] flex items-center justify-between bg-[#0a0a0a] hover:bg-[#1a1a1a] transition-colors">
+                            <div className="flex items-center gap-2">
+                              <FileText className="h-4 w-4 text-[#0EA5E9]" />
+                              <span className="text-sm text-[#9CA3AF]">
+                                {brandDocs.length} document{brandDocs.length !== 1 ? 's' : ''}
+                              </span>
+                            </div>
+                            {isExpanded ? (
+                              <ChevronUp className="h-4 w-4 text-[#6B7280]" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4 text-[#6B7280]" />
+                            )}
+                          </CollapsibleTrigger>
+                          <CollapsibleContent>
+                            <div className="px-4 pb-3 pt-2 space-y-2 bg-[#0a0a0a]">
+                              {brandDocs.map((doc) => {
+                                const CategoryIcon = categoryIcons[doc.category] || FileText;
+                                const colorClass = categoryColors[doc.category] || categoryColors["Other"];
+                                
+                                return (
+                                  <div
+                                    key={doc.id}
+                                    onClick={(e) => handleBrandDocClick(doc, e)}
+                                    className="flex items-center gap-3 p-2 rounded-lg hover:bg-[#1a1a1a] cursor-pointer transition-colors group"
+                                    data-testid={`doc-inline-${doc.id}`}
+                                  >
+                                    <div className={`h-8 w-8 rounded-md flex items-center justify-center flex-shrink-0 ${colorClass.split(' ')[0]}`}>
+                                      <CategoryIcon className={`h-4 w-4 ${colorClass.split(' ')[1]}`} />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-sm font-medium text-white truncate">
+                                        {doc.name}
+                                      </p>
+                                      <Badge variant="secondary" className={`text-xs px-1.5 py-0 mt-0.5 ${colorClass}`}>
+                                        {doc.category}
+                                      </Badge>
+                                    </div>
+                                    <ExternalLink className="h-4 w-4 text-[#6B7280] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </CollapsibleContent>
+                        </Collapsible>
+                      )}
+                    </Card>
+                  );
+                })}
               </div>
             ) : brands.length === 0 ? (
               <EmptyState
@@ -225,7 +360,7 @@ export default function Brands() {
                         return (
                           <Card
                             key={doc.id}
-                            onClick={() => handleBrandDocClick(doc)}
+                            onClick={(e) => handleBrandDocClick(doc, e)}
                             className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-3 cursor-pointer hover:bg-[#2a2a2a]/50 transition-colors group"
                             data-testid={`doc-brand-${doc.id}`}
                           >
