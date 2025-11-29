@@ -2291,9 +2291,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json({ brands: [] });
       }
 
-      // Get filtered brand library
+      // Get filtered brand library (includes documents directly assigned to company)
       const brandLibrary = await storage.getBrandLibrary({
         companyBrandIds,
+        companyId,
         territory,
       });
 

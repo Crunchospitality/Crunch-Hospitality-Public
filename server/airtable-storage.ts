@@ -782,12 +782,13 @@ export class AirtableStorage implements IStorage {
   // Brand Library - unified document library with smart filtering
   async getBrandLibrary(options: {
     companyBrandIds: string[];
+    companyId?: string; // Company ID to check for directly assigned documents
     territory?: string | null;
     intendedUseFilter?: string[]; // Filter by specific intended uses
   }): Promise<{ brandName: string; brandId: string; documents: BrandDocument[] }[]> {
-    const { companyBrandIds, territory, intendedUseFilter } = options;
+    const { companyBrandIds, companyId, territory, intendedUseFilter } = options;
     
-    console.log(`[getBrandLibrary] Starting with ${companyBrandIds.length} company brand IDs, territory=${territory}`);
+    console.log(`[getBrandLibrary] Starting with ${companyBrandIds.length} company brand IDs, companyId=${companyId}, territory=${territory}`);
     console.log(`[getBrandLibrary] Company brand IDs: ${companyBrandIds.join(', ')}`);
     
     // Get brand names for display - fetch all brands and create a lookup map
@@ -821,23 +822,32 @@ export class AirtableStorage implements IStorage {
     
     // Debug: Log first few documents to see their structure
     if (allDocuments.length > 0) {
-      console.log(`[getBrandLibrary] Sample document: name="${allDocuments[0].name}", brandId="${allDocuments[0].brandId}", visibleToReps=${allDocuments[0].visibleToReps}, category="${allDocuments[0].category}"`);
+      console.log(`[getBrandLibrary] Sample document: name="${allDocuments[0].name}", brandId="${allDocuments[0].brandId}", companyIds=[${allDocuments[0].companyIds.join(', ')}], visibleToReps=${allDocuments[0].visibleToReps}, category="${allDocuments[0].category}"`);
     }
 
     // Filter documents based on criteria with detailed logging
-    let filteredOutByBrand = 0;
+    let filteredOutByBrandAndCompany = 0;
     let filteredOutByVisibility = 0;
     let filteredOutByTerritory = 0;
     let filteredOutByIntendedUse = 0;
+    let includedByCompanyDirect = 0;
     
     const filteredDocs = allDocuments.filter(doc => {
-      // 1. Must belong to one of the company's brands
-      if (!companyBrandIds.includes(doc.brandId)) {
-        filteredOutByBrand++;
-        if (filteredOutByBrand <= 3) {
-          console.log(`[getBrandLibrary] Doc "${doc.name}" filtered out: brandId "${doc.brandId}" not in company brands`);
+      // 1. Must belong to one of the company's brands OR be directly assigned to the company
+      const belongsToCompanyBrand = companyBrandIds.includes(doc.brandId);
+      const directlyAssignedToCompany = companyId && doc.companyIds.includes(companyId);
+      
+      if (!belongsToCompanyBrand && !directlyAssignedToCompany) {
+        filteredOutByBrandAndCompany++;
+        if (filteredOutByBrandAndCompany <= 3) {
+          console.log(`[getBrandLibrary] Doc "${doc.name}" filtered out: brandId "${doc.brandId}" not in company brands and not directly assigned to company`);
         }
         return false;
+      }
+      
+      if (directlyAssignedToCompany && !belongsToCompanyBrand) {
+        includedByCompanyDirect++;
+        console.log(`[getBrandLibrary] Doc "${doc.name}" included via direct company assignment (companyIds=[${doc.companyIds.join(', ')}])`);
       }
       
       // 2. Must be visible to reps
@@ -872,7 +882,7 @@ export class AirtableStorage implements IStorage {
       return true;
     });
     
-    console.log(`[getBrandLibrary] Filtering results: ${filteredDocs.length} passed, filtered out: brand=${filteredOutByBrand}, visibility=${filteredOutByVisibility}, territory=${filteredOutByTerritory}, intendedUse=${filteredOutByIntendedUse}`);
+    console.log(`[getBrandLibrary] Filtering results: ${filteredDocs.length} passed (${includedByCompanyDirect} via direct company assignment), filtered out: brand/company=${filteredOutByBrandAndCompany}, visibility=${filteredOutByVisibility}, territory=${filteredOutByTerritory}, intendedUse=${filteredOutByIntendedUse}`);
 
     // Resolve brand names
     filteredDocs.forEach(doc => {
@@ -895,11 +905,13 @@ export class AirtableStorage implements IStorage {
     ];
 
     // Group by brand and sort
+    // Documents without a brandId (directly assigned to company) go under 'company-direct' key
     const groupedByBrand = new Map<string, BrandDocument[]>();
     for (const doc of filteredDocs) {
-      const existing = groupedByBrand.get(doc.brandId) || [];
+      const groupKey = doc.brandId || 'company-direct';
+      const existing = groupedByBrand.get(groupKey) || [];
       existing.push(doc);
-      groupedByBrand.set(doc.brandId, existing);
+      groupedByBrand.set(groupKey, existing);
     }
 
     // Sort documents within each brand
@@ -919,11 +931,14 @@ export class AirtableStorage implements IStorage {
 
     // Convert to array format with brand info
     const result: { brandName: string; brandId: string; documents: BrandDocument[] }[] = [];
-    groupedByBrand.forEach((docs: BrandDocument[], brandId: string) => {
-      const brandName = brandMap.get(brandId) || 'Unknown Brand';
+    groupedByBrand.forEach((docs: BrandDocument[], groupKey: string) => {
+      // Handle documents directly assigned to company (no brandId)
+      const brandName = groupKey === 'company-direct' 
+        ? 'Company Documents' 
+        : (brandMap.get(groupKey) || 'Unknown Brand');
       result.push({
         brandName,
-        brandId,
+        brandId: groupKey,
         documents: docs,
       });
     });
@@ -937,6 +952,7 @@ export class AirtableStorage implements IStorage {
   // Get workflow-specific documents (pre-meeting, pitch, follow-up)
   async getWorkflowDocuments(options: {
     companyBrandIds: string[];
+    companyId?: string;
     territory?: string | null;
     relevantBrandIds?: string[]; // Specific brands for this account/visit
   }): Promise<{
@@ -944,7 +960,7 @@ export class AirtableStorage implements IStorage {
     pitchDocuments: BrandDocument[];
     followUpDocuments: BrandDocument[];
   }> {
-    const { companyBrandIds, territory, relevantBrandIds } = options;
+    const { companyBrandIds, companyId, territory, relevantBrandIds } = options;
     const targetBrandIds = relevantBrandIds && relevantBrandIds.length > 0 
       ? relevantBrandIds 
       : companyBrandIds;
@@ -952,6 +968,7 @@ export class AirtableStorage implements IStorage {
     // Pre-meeting: Pre-Meeting Prep, Product Knowledge, Brand Story
     const preMeetingLibrary = await this.getBrandLibrary({
       companyBrandIds: targetBrandIds,
+      companyId,
       territory,
       intendedUseFilter: ['Pre-Meeting Prep', 'Product Knowledge', 'Brand Story'],
     });
@@ -959,6 +976,7 @@ export class AirtableStorage implements IStorage {
     // Pitch: Pitch Support, Sales Activation Tools
     const pitchLibrary = await this.getBrandLibrary({
       companyBrandIds: targetBrandIds,
+      companyId,
       territory,
       intendedUseFilter: ['Pitch Support', 'Sales Activation Tools'],
     });
@@ -966,6 +984,7 @@ export class AirtableStorage implements IStorage {
     // Follow-up: Follow-Up Material, Incentive Education
     const followUpLibrary = await this.getBrandLibrary({
       companyBrandIds: targetBrandIds,
+      companyId,
       territory,
       intendedUseFilter: ['Follow-Up Material', 'Incentive Education'],
     });
@@ -1022,6 +1041,10 @@ export class AirtableStorage implements IStorage {
     const brandIds = record.fields['Brands'];
     const brandId = (Array.isArray(brandIds) && brandIds.length > 0) ? brandIds[0] : '';
 
+    // Extract linked Company IDs (documents can be directly assigned to companies)
+    const companyIdsField = record.fields['Companies'];
+    const companyIds: string[] = Array.isArray(companyIdsField) ? companyIdsField : [];
+
     // Extract File attachment URL (try multiple possible field names)
     let fileUrl: string | null = null;
     const fileAttachments = record.fields['File / Link'] || record.fields['File'] || record.fields['Training Document'] || record.fields['Document'] || record.fields['Attachment'];
@@ -1046,6 +1069,7 @@ export class AirtableStorage implements IStorage {
       name: record.fields['Name'] || 'Untitled Document',
       brandId: brandId,
       brandName: null, // Will be resolved when needed
+      companyIds: companyIds,
       category: record.fields['Document Category'] || record.fields['Type of Document'] || 'Other',
       intendedUse: intendedUseArray,
       territoryVisibility: territoryVisibilityArray,

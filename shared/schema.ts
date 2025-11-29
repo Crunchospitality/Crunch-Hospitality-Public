@@ -219,6 +219,7 @@ export type BrandDocument = {
   name: string; // Document name/title
   brandId: string; // Link to Brands table (single record)
   brandName: string | null; // Resolved brand name for display
+  companyIds: string[]; // Link to Companies table (can be directly assigned to companies)
   category: string; // Document Category (single select)
   intendedUse: string[]; // Intended Use (multi-select array)
   territoryVisibility: string[]; // Territory Visibility (multi-select, optional)
