@@ -2267,6 +2267,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // BRAND LIBRARY ENDPOINTS
   // ===========================================
 
+  // Get all brands for the user's company
+  app.get("/api/brands", async (req, res) => {
+    try {
+      const companyId = req.session.user?.companyId;
+      const territory = req.session.user?.territory;
+
+      if (!companyId) {
+        return res.status(403).json({ error: "No company affiliation found" });
+      }
+
+      const brands = await storage.getAllBrandsByCompany(companyId, territory || undefined);
+      res.json(brands);
+    } catch (error: any) {
+      console.error("Error fetching brands:", error);
+      res.status(500).json({ error: "Failed to fetch brands" });
+    }
+  });
+
   // Get brand library - all brand documents for the user's company
   app.get("/api/brand-library", async (req, res) => {
     try {
