@@ -20,6 +20,7 @@ import SetPassword from "@/pages/SetPassword";
 import ForgotPassword from "@/pages/ForgotPassword";
 import AdminTools from "@/pages/AdminTools";
 import Profile from "@/pages/Profile";
+import AccountDetail from "@/pages/AccountDetail";
 import BottomNav from "@/components/BottomNav";
 
 function ProtectedRoute({ component: Component, ...rest }: any) {
@@ -54,6 +55,12 @@ function Router() {
         </Route>
         <Route path="/accounts">
           {() => <ProtectedRoute component={Accounts} />}
+        </Route>
+        <Route path="/account/:id">
+          {(params) => <ProtectedRoute component={AccountDetail} accountId={params.id} />}
+        </Route>
+        <Route path="/account/:id/report/:reportType">
+          {(params) => <ProtectedRoute component={AccountDetail} accountId={params.id} />}
         </Route>
         <Route path="/upload">
           {() => <ProtectedRoute component={Upload} />}

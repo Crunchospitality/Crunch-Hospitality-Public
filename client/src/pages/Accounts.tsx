@@ -76,8 +76,7 @@ export default function Accounts() {
   };
 
   const handleAccountClick = (account: Account) => {
-    setSelectedAccount(account);
-    setIsVisitsDialogOpen(true);
+    setLocation(`/account/${account.id}`);
   };
 
   const handleViewVisit = (visitId: string) => {
