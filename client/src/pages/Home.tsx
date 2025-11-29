@@ -62,6 +62,20 @@ export default function Home() {
     },
   });
 
+  // Fetch all visits to count completed ones
+  const { data: allVisits = [] } = useQuery<Visit[]>({
+    queryKey: ["/api/visits/all"],
+    queryFn: async () => {
+      const response = await fetch("/api/visits", {
+        credentials: "include",
+      });
+      if (!response.ok) return [];
+      return response.json();
+    },
+  });
+
+  const completedVisitsCount = allVisits.filter(v => v.isCompleted === 1).length;
+
   const toggleItemMutation = useMutation({
     mutationFn: async ({ itemId, status }: { itemId: string; status: string }) => {
       const newStatus = status === "open" ? "complete" : "open";
@@ -223,15 +237,15 @@ export default function Home() {
               <div className="w-px h-12 bg-[#2a2a2a]" />
               <div className="flex flex-col items-center gap-1">
                 <div className="flex items-center gap-2">
-                  <FileText className="h-5 w-5 text-[#F59E0B]" />
-                  <span className="text-white text-2xl font-bold" data-testid="text-visits-count">{accounts.filter((a) => a.lastVisit).length}</span>
+                  <CheckCircle2 className="h-5 w-5 text-[#22C55E]" />
+                  <span className="text-white text-2xl font-bold" data-testid="text-completed-visits-count">{completedVisitsCount}</span>
                 </div>
-                <span className="text-[#9CA3AF] text-sm">Visited</span>
+                <span className="text-[#9CA3AF] text-sm">Completed</span>
               </div>
               <div className="w-px h-12 bg-[#2a2a2a]" />
               <div className="flex flex-col items-center gap-1">
                 <div className="flex items-center gap-2">
-                  <ClipboardList className="h-5 w-5 text-[#22C55E]" />
+                  <ClipboardList className="h-5 w-5 text-[#F59E0B]" />
                   <span className="text-white text-2xl font-bold" data-testid="text-action-items-count">{openActionItems.length}</span>
                 </div>
                 <span className="text-[#9CA3AF] text-sm">To-Dos</span>
