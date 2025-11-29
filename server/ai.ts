@@ -308,7 +308,7 @@ INCENTIVE RULES:
     // NON-NEGOTIABLE: If no brands with Paid Intensity, show blank message
     brandSpotlightInstructions = `
 BRAND SPOTLIGHT SECTION:
-**IMPORTANT: There are NO brands with Paid Intensity configured for this company.**
+**No featured brands are currently configured for Brand Spotlight.**
 
 For the brandSpotlightByCategory output, return this EXACT structure:
 {
@@ -317,63 +317,63 @@ For the brandSpotlightByCategory output, return this EXACT structure:
   "beer": "NO BRAND SPONSORED",
   "rtd": "NO BRAND SPONSORED",
   "na": "NO BRAND SPONSORED",
-  "blankMessage": "We're currently working with your company to bring incentives and promotions here. We'll keep you updated!"
+  "blankMessage": "We're currently working with your company to bring brand spotlights here. We'll keep you updated!"
 }
 
-This is a NON-NEGOTIABLE rule: No paid brands = blank Brand Spotlight section with this message.
+When no spotlight brands are configured, return the blank structure above.
 `;
   } else if (brandSpotlightData) {
     // We have paid brands - use the detailed Brand Spotlight data
     brandSpotlightInstructions = `
-BRAND SPOTLIGHT SECTION (PAID PLACEMENT):
-This is a SEPARATE section where brands PAY to appear and are pushed strategically.
-Brand Spotlight does NOT follow Preferred Brand logic - paid brands have absolute priority here.
+BRAND SPOTLIGHT SECTION:
+This section highlights featured brands from the company's portfolio.
+Use the BRAND DATA below as your PRIMARY and ONLY source for Brand Spotlight content.
 
-PAID BRAND DATA (ONLY use these brands for Brand Spotlight):
+BRAND DATA FOR SPOTLIGHT (Source: Brands table and Brand Documents):
 ${brandSpotlightData}
 
 BRAND SPOTLIGHT RULES:
-1. ONLY include brands with Paid Intensity > 0 (listed above)
-2. Only include brands the distributor REPRESENTS in this zone (${accountZone || 'current market'})
+1. ONLY include brands listed in the BRAND DATA above
+2. Only include brands available in this zone: ${accountZone || 'current market'}
 3. Organize by category: Spirits, Wine, Beer, RTD, N/A
 4. Maximum of 5 brands per category
-5. If a category has NO paid brands for this zone, output: "NO BRAND SPONSORED"
-6. Use Brand Documents as the PRIMARY data source for brand reasoning and placement
+5. If a category has NO spotlight brands for this zone, output: "NO BRAND SPONSORED"
 
-FOR EACH SPOTLIGHT ENTRY, YOU MUST INCLUDE:
-A. Why this brand fits the venue's concept & clientele
-   - Analyze the account's style, target demographic, and positioning
-   - Explain how the brand aligns with their identity
-B. How it improves the current menu or guest experience
-   - Identify gaps or opportunities in their current offerings
-   - Explain the value-add for their guests
+FOR EACH SPOTLIGHT ENTRY, USE BRAND DATA TO PROVIDE:
+A. Brand Overview & Key Selling Points
+   - Use information from Brand Documents and Training Docs
+   - Highlight unique brand story, heritage, or positioning
+B. Why this brand fits the venue
+   - Match brand attributes to the account's style and clientele
+   - Explain how it complements or enhances their current offerings
+C. Product Details
+   - Include relevant SKUs and pricing from Brand Documents
+   - Mention any current promotions from Incentives data if available
 
-7. All incentives MUST come from the Incentives table data provided
-8. Include relevant SKUs and pricing from Brand Documents
-9. Higher Paid Intensity = more prominent placement and emphasis
+IMPORTANT: All information must come from the provided Brand Data above. Do not fabricate brand details.
 `;
   } else if (brandInformation) {
     // Fallback: use general brand information
     brandSpotlightInstructions = `
-BRAND SPOTLIGHT SECTION (PAID PLACEMENT):
-This is a SEPARATE section that does NOT follow Preferred Brand logic.
-Brand Spotlight exists because brands PAY to be displayed.
+BRAND SPOTLIGHT SECTION:
+This section highlights featured brands from the company's portfolio.
 
-BRAND DATA PROVIDED:
+BRAND DATA PROVIDED (Source: Brands table):
 ${brandInformation}
 
 BRAND SPOTLIGHT RULES:
-1. ONLY include brands with Paid Intensity > 0
-2. Only include brands the distributor REPRESENTS in this zone (${accountZone || 'current market'})
+1. ONLY include brands from the BRAND DATA above that are featured spotlight brands
+2. Only include brands available in this zone: ${accountZone || 'current market'}
 3. Organize by category: Spirits, Wine, Beer, RTD, N/A
 4. Maximum of 5 brands per category
-5. If a category has NO paid brands for this zone, output: "NO BRAND SPONSORED"
+5. If a category has NO spotlight brands for this zone, output: "NO BRAND SPONSORED"
 6. For each brand include:
+   - Brand overview and key selling points from Brand Documents
    - Why this brand fits the venue's concept & clientele
-   - How it improves the current menu or guest experience
-   - Brand overview from Brand Documents
-   - Relevant SKUs and pricing
-7. Brand Spotlight does NOT follow Preferred Brand logic - paid brands have priority here
+   - How it complements their current menu
+   - Relevant SKUs and pricing from Brand Documents
+
+IMPORTANT: All information must come from the provided Brand Data. Do not fabricate brand details.
 `;
   }
 

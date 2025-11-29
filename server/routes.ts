@@ -531,10 +531,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const sortedPaidBrands = [...paidBrands].sort((a, b) => b.paidIntensity - a.paidIntensity);
           
           for (const brand of sortedPaidBrands) {
-            brandSpotlightInfo += `\n\n=== PAID BRAND: ${brand.name} ===\n`;
-            brandSpotlightInfo += `Paid Intensity: ${brand.paidIntensity}% (${brand.paidIntensity > 70 ? 'HIGH' : brand.paidIntensity > 40 ? 'MEDIUM' : 'LOW'} priority)\n`;
+            brandSpotlightInfo += `\n\n=== SPOTLIGHT BRAND: ${brand.name} ===\n`;
             brandSpotlightInfo += `Category: ${brand.category || 'Spirits'}\n`;
-            brandSpotlightInfo += `Zones: ${brand.zone.join(', ')}\n`;
+            brandSpotlightInfo += `Available Zones: ${brand.zone.join(', ')}\n`;
             
             // Extract training docs for paid brands
             if (brand.brandTrainingDocs && brand.brandTrainingDocs.length > 0) {
@@ -584,15 +583,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Extract text from brand attachments and Brand Documents (for general recommendations)
         let brandInformation = "";
         for (const brand of sortedBrands) {
-          const priority = priorityMap.get(brand.id);
-          const priorityScore = priority?.totalScore || 0;
-          const hasIncentiveBoost = priority && priority.incentiveBoost > 0;
-          
           brandInformation += `\n\n=== BRAND: ${brand.name} ===\n`;
-          brandInformation += `Priority Score: ${priorityScore}${hasIncentiveBoost ? ' (BOOSTED by active incentive!)' : ''}\n`;
-          brandInformation += `Paid Intensity: ${brand.paidIntensity} (Priority level: ${priorityScore >= 4 ? 'DISTRIBUTOR PRIORITY' : priorityScore >= 3 ? 'HIGH' : priorityScore >= 2 ? 'MEDIUM' : 'LOW'})\n`;
-          brandInformation += `Category: ${brand.category || 'N/A'}\n`;
-          brandInformation += `Zones: ${brand.zone.join(', ')}\n`;
+          brandInformation += `Category: ${brand.category || 'Spirits'}\n`;
+          brandInformation += `Available Zones: ${brand.zone.join(', ')}\n`;
           
           // Extract training docs
           if (brand.brandTrainingDocs && brand.brandTrainingDocs.length > 0) {
