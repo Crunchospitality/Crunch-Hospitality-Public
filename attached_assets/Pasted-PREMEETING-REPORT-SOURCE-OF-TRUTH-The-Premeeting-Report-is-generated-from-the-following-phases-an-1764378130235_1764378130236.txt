@@ -1,0 +1,262 @@
+PREMEETING REPORT – SOURCE OF TRUTH
+The Premeeting Report is generated from the following phases and data sources:
+1.	User Inputs (App Flow)
+2.	Report Generation Inputs (Data Sources)
+3.	Brand Spotlight
+4.	Report Format (Output Structure)
+ 
+APP ORGANIZATION
+These are the app icons and their functions:
+•	HOME – User dashboard
+•	ACCOUNTS – List of all accounts the rep has added
+•	LIBRARY – All Company Documents available to the user
+•	BRANDS – The documents of the brands that are represented by the distributor
+•	NEWS – Latest industry news
+•	ACCOUNT PROFILE – Profile section of the user
+ 
+1. USER INPUTS (APP FLOW)
+Flow
+1.	The sales rep opens the app and adds a new account.
+2.	The rep searches for the business using the Google API.
+3.	Google API retrieves all available listing information used to feed AI analysis, including (but not limited to):
+o	Website
+o	Address
+o	Phone number
+o	Business hours
+o	Google reviews
+o	Facebook page
+o	Instagram page
+o	Ownership details (if available)
+o	Industry news / related articles
+o	Any other relevant public data tied to the listing
+4.	After confirming the account, the rep taps Next and can upload menu-related content:
+o	Cocktail menus (photos or PDFs)
+o	Wine lists (photos or PDFs)
+o	Dinner/Food menus (photos or PDFs)
+o	Back-bar photos
+o	Additional menus (e.g., happy hour menus)
+Non-Negotatiable Requirement
+•	The system must support multiple images or files per menu type (arrays, not single upload fields).
+5.	Once all inputs are added, the rep taps Generate Report to create the Premeeting Report.
+ 
+2. REPORT GENERATION – INPUT DATA SOURCES
+The Premeeting Report is generated using the following input groups:
+1.	Google API Inputs
+2.	User Inputs (Media Uploads)
+3.	Company Documents (Hard Constraint)
+4.	Brand Documents & Brand Priority Logic
+5.	Crunch Training Data (“Crunch Training Data table” in airtable)
+ 
+2.1 GOOGLE API INPUTS
+Data pulled from Google for the selected account includes:
+•	account_name
+•	website_url
+•	instagram_url
+•	facebook_url
+•	google_reviews (rating, count, review snippets if available)
+•	business_hours
+•	address
+•	phone_number
+•	news_articles / industry news
+•	background_information
+•	any other available online or industry-related content
+All of the above is passed into the AI as context for analysis.
+ 
+2.2 USER INPUTS
+These are manually uploaded by the sales rep:
+•	cocktail_menu_media (images/PDFs)
+•	wine_menu_media (images/PDFs)
+•	dinner_menu_media (images/PDFs)
+•	back_bar_photos (images)
+•	additional_menus_media (e.g., happy hour menus)
+System requirement:
+•	Must support multiple uploads per menu field.
+ 
+2.3 COMPANY DOCUMENTS (HARD CONSTRAINT)
+Source: “Company Documents” table in Airtable
+These represent the sales rep's company’s official price list, product catalog, and related documents.
+Purpose
+•	Defines which products/brands can be recommended to the buyer.
+•	Overrides and takes priority over all brand-related content.
+•	Gives structure to the sales rep offer
+•	Provides company protocols, values and rules
+Non-Negotiable Rule
+DO NOT OFFER OR RECOMMEND ANY BRAND THAT IS NOT LISTED IN THIS COMPANY’S PRICE LIST.
+If a brand is not inside the Company Documents, it is ineligible for recommendation.
+Fields to Map
+•	Title – Concatenated file name
+•	File Name – Original name of file
+•	Type – Type of document
+•	Companies – Linked to Companies table
+•	Uploaded Date – Timestamp the document was uploaded
+•	Visible to Reps? – Checkbox; if true, visible in-app
+•	Company Document – The training/price list document used for recommendations
+ 
+2.4 BRAND DOCUMENTS & BRAND PRIORITY LOGIC
+Brand Documents determine which brands appear in the report and in what order.
+This system consists of two components:
+1.	Preferred Brands → Located in “Companies” table
+2.	Priority Rules → Located in “Preferred Brand Settings” table
+ 
+2.4.1 “Companies” Table – Preferred Brands
+Fields:
+•	Preferred Brands – Linked to Brands
+o	Brands the company wants to naturally appear in the rep’s report (EXCEPT FOR BRAND SPOTLIGHT)
+•	Preferred Brand Config Enabled – Checkbox
+o	Enables advanced brand-priority configuration
+ 
+2.4.2 “Preferred Brand Settings” Table – Priority Rules
+Each record defines how a specific brand is prioritized for a specific company.
+Fields:
+•	Company – Link to specific company
+•	Brand – Link to brand
+•	Priority – Ranking (Priority Push, High, Medium, Low)
+•	Seasonal Program – Quarter or season (Q1, Q2, Q3, OND, etc.)
+o	DO NOT APPLY SEASONAL PROGRAMING WHEN SELECTION IS “NOT ENABLED”
+•	Active – Checkbox to activate/deactivate the rule
+•	Start Date
+•	End Date
+Behavior When Preferred Brand Config Enabled = true
+1.	Start with allowed brands only (those in Company Documents and the brands linked in the Brands field).
+2.	Apply Preferred Brand Settings rules where:
+o	Active = true
+o	current date is between Start Date and End Date (if set)
+o	current quarter/season matches Seasonal Program (if used)
+These determine brand order and emphasis.
+ 
+3. REPORT FORMAT (OUTPUT STRUCTURE)
+The Premeeting Report always follows this structure:
+1.	General Information – bottom of page NEXT button go to Tactics
+2.	Tactics – bottom of page NEXT button – Go to Analysis
+3.	Analysis – bottom of page NEXT button – Go to Prep
+4.	Prep – bottom of page NEXT button – Go to Brand Spotlight
+5.	Brand Spotlight – bottom of page “Continue to Meeting Mode” or “Complete Visit”
+REMEMBER: Conplete visit can only be tapped once in the lifetime of the report then the button must be grayed out. 
+
+ 
+3.1 GENERAL INFORMATION
+Contains:
+Account Snapshot
+•	High-level summary of venue and concept
+•	Cuisine style, bar program style, notable themes
+Venue Profile
+•	Venue type (cocktail bar, fine dining, hotel bar, etc.)
+•	Price tier (casual, mid-range, premium, luxury)
+•	Clientele/demographic (tourists, locals, corporate, etc.)
+•	Seating characteristics (bar seats, tables, patio, capacity if known)
+•	Atmosphere (lively, intimate, family-friendly, upscale, etc.)
+ 
+3.2 TACTICS
+Actionable premeeting tactics based on:
+•	Current menu structure
+•	Opportunity gaps
+•	Competitive set (if identifiable from spirits/wine lists)
+•	Company Document brand eligibilities
+•	Preferred Brand Settings priorities
+ 
+3.3 ANALYSIS
+AI-driven evaluation including:
+•	Strengths of the current beverage program
+•	Weaknesses / missed opportunities
+•	Alignment with venue type, clientele, price tier
+•	Signals from reviews, social media, online presence
+ 
+3.4 PREP
+Premeeting preparation checklist:
+•	Key questions to ask the buyer
+•	Important data points to highlight
+•	Suggested meeting structure (intro → discovery → pitch → next steps)
+ 
+3.5 BRAND SPOTLIGHT
+This is the section where brands pay to appear and are pushed strategically.
+Only list brands that are linked to distributors.
+Rules & Logic
+•	In the Brands table, there is a field called % Paid Intensity.
+o	This determines how aggressively the brand should appear in this section.
+•	Use Brand Documents as the data source for brand reasoning and placement.
+The Brand Spotlight has two sections:
+NON NEGOTIABLES: IF THERE ARE NO BRANDS WITH PAID INTENSITY THEN THE REPORT IS BLANK. 
+-	On the blank page say “We’re currently working with your company to bring incentives and promotions here. We’ll keep you updated!”
+ 
+A. RECOMMENDED BRANDS & PRODUCTS
+Includes:
+•	Brands/products with the highest intensity
+•	Incentives tailored to the account
+•	All incentives must come from the Incentives table
+Incentives Table Fields:
+•	Name
+•	Incentive Type
+•	Brands (linked to brands)
+•	Brand Documents (reference files)
+•	Description
+•	SKUs (products to recommend)
+•	Bonus Amount
+•	Start Date
+•	End Date
+•	Territories
+•	Active (checkbox)
+•	Priority
+•	Visibility (premeeting, postmeeting, etc.)
+•	Required Priority Boost (forced placement)
+•	Eligible Reps (assigned reps only)
+ 
+Each spotlight entry should show:
+•	Why this brand fits the venue’s concept & clientele
+•	How it improves the current menu or guest experience
+ 
+
+
+4.CONTINUE TO MEETING MODE AND COMPLETE VISIT
+
+1.	COMPLETE VISIT BUTTON
+a.	Once complete visit mode is tapped. The visit counter is increase by one in the home page. The button can only be tapped once per report and never tapped again, once completed the report is locked and can only be seen.
+b.	If Complete Visit button is tapped it redirects you to the accounts page
+
+2.	MEETING MODE
+a.	Include notes like
+i.	Ask what are your well spirits?
+ii.	When do you plan to change your menu?
+iii.	How can we support you and your business?
+iv.	Once the notes are written the user can tap a generate action report. 
+
+-	DO NOT CREATE FALSE INFORMATION. DO NOT USE AI GENERATED RECOMMENDATION FROM THE FIRST REPORT AS PROGRESS IN THE ACTION REPORT
+ 
+
+5.ARCHIVING
+
+1.	THE INITIAL REPORT must be uploaded to the “Reports” table, the Sales Rep, Company, Account, Report Data, Meeting Notes, Report Content (All the text of the report), Initial Report (the field where the PDF of the report must be uploaded), Uploaded Content (the images, PDF of the content that was uploaded, menus, images), 
+
+2.	BRAND FEEDBACK table – If brands are mentioned in any of the reports, I need it to be reported back to the brand to prove value to the brand and of the company
+-	Fields to map
+o	Name
+o	Brands (Linked to Brands table
+o	Paid Intensity (linked to Paid Intensity)
+o	Reports (Linked to reports)
+o	Accounts (Linked to accounts table)
+o	Zone (zone that the report was taken)
+o	Country (the country the report was taken in)
+o	# Position in the Report (What position was the brand shown in the report)
+o	Description of the Feedback (How was the brand presented, give an AI summary) **MOST IMPORTANT ITEM**
+3.	USAGE table - 1 credit is charged when right when the first analyze button is tapped. This is NONEGOTIABLE and needs to be controlled and recorded.
+o	All fields must be maps
+	Usage Event – Name of the event
+	Companies – Linked to companies
+	Users – sales rep
+	Action Type – the type of usage of credits used
+	Credit Used – Number of credits used due to the report
+	Usage date – the date the action was done and the credit was use
+6.DATA TO COLLECT:
+
+
+DATA COLLECTION & TREND INSIGHT table
+-	I have created a new table called Data Collection & Trend Insights
+o	This table is populated by every report that’s ever produced. All 3 types of reports
+	Premeeting Report (linked field  to the table)
+	Action Report (linked field  to the table)
+	Intelligence Report (linked field  to the table)
+	These reports will combine and generate insights and will be deposited into 2 fields
+•	Distributor insights – Information most relevant to distributors that can be sold back to the distributor
+•	Brand Insights – What brands are moving, what brands are the most popular, what is trendy. Information must relvent to distributors to be most relevant
+
+
+
