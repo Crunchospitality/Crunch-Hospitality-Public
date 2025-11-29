@@ -2399,6 +2399,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get all active incentives for the user's company
+  app.get("/api/incentives", async (req, res) => {
+    try {
+      const companyId = req.session.user?.companyId;
+      const territory = req.session.user?.territory;
+      const userId = req.session.user?.userId;
+
+      if (!companyId) {
+        return res.status(403).json({ error: "No company affiliation found" });
+      }
+
+      const incentives = await storage.getIncentives({
+        companyId,
+        territory,
+        userId,
+      });
+
+      res.json(incentives);
+    } catch (error: any) {
+      console.error("Error fetching incentives:", error);
+      res.status(500).json({ error: "Failed to fetch incentives" });
+    }
+  });
+
   // Get documents linked to a specific incentive
   app.get("/api/incentives/:id/documents", async (req, res) => {
     try {

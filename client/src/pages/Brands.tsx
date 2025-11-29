@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Search, Tag, Megaphone, TrendingUp, Gift, FileText, ExternalLink, DollarSign, Presentation, BookOpen, Video, FileImage, Sparkles, Clock, FolderOpen, ChevronDown, ChevronUp } from "lucide-react";
+import { Search, Tag, Megaphone, TrendingUp, Gift, FileText, ExternalLink, DollarSign, Presentation, BookOpen, Video, FileImage, Sparkles, Clock, FolderOpen, ChevronDown, ChevronUp, Calendar, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import EmptyState from "@/components/EmptyState";
 import { useQuery } from "@tanstack/react-query";
-import type { Brand, BrandDocument } from "@shared/schema";
+import type { Brand, BrandDocument, Incentive } from "@shared/schema";
 
 const categoryIcons: Record<string, typeof FileText> = {
   "Price List": DollarSign,
@@ -68,6 +68,17 @@ export default function Brands() {
     },
   });
 
+  const { data: incentives = [], isLoading: isLoadingIncentives } = useQuery<Incentive[]>({
+    queryKey: ["/api/incentives"],
+    queryFn: async () => {
+      const response = await fetch("/api/incentives", {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Failed to fetch incentives");
+      return response.json();
+    },
+  });
+
   const brandDocuments = brandLibraryData?.brands || [];
   const totalBrandDocs = brandDocuments.reduce((sum, b) => sum + b.documents.length, 0);
 
@@ -105,6 +116,12 @@ export default function Brands() {
     )
   })).filter(brand => brand.documents.length > 0);
 
+  const filteredIncentives = incentives.filter(incentive =>
+    incentive.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (incentive.description && incentive.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
+    (incentive.brandName && incentive.brandName.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
   const handleBrandDocClick = (doc: BrandDocument, e: React.MouseEvent) => {
     e.stopPropagation();
     if (doc.fileUrl) {
@@ -112,7 +129,13 @@ export default function Brands() {
     }
   };
 
-  const isLoading = isLoadingBrands || isLoadingDocs;
+  const formatDate = (date: Date | string | null): string => {
+    if (!date) return '';
+    const d = new Date(date);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const isLoading = isLoadingBrands || isLoadingDocs || isLoadingIncentives;
 
   if (isLoading) {
     return (
@@ -131,7 +154,7 @@ export default function Brands() {
               Brands
             </h1>
             <p className="text-sm text-[#9CA3AF]">
-              Promotions, updates & documents
+              Promotions, incentives & documents
             </p>
           </div>
         </div>
@@ -152,15 +175,12 @@ export default function Brands() {
       <main className="flex-1 overflow-auto">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="sticky top-0 bg-black z-10 border-b border-[#1a1a1a]">
-            <TabsList className="w-full justify-start rounded-none h-12 bg-transparent px-4">
+            <TabsList className="w-full justify-start rounded-none h-12 bg-transparent px-4 overflow-x-auto">
               <TabsTrigger value="all" className="text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none" data-testid="tab-all">
                 All
               </TabsTrigger>
-              <TabsTrigger value="promotions" className="text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none" data-testid="tab-promotions">
-                Promotions
-              </TabsTrigger>
-              <TabsTrigger value="featured" className="text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none" data-testid="tab-featured">
-                Featured
+              <TabsTrigger value="incentives" className="text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none" data-testid="tab-incentives">
+                Incentives ({incentives.length})
               </TabsTrigger>
               <TabsTrigger value="documents" className="text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none" data-testid="tab-documents">
                 Docs ({totalBrandDocs})
@@ -305,34 +325,99 @@ export default function Brands() {
             )}
           </TabsContent>
 
-          <TabsContent value="promotions" className="p-4 mt-0">
-            {filteredBrands.length > 0 ? (
+          <TabsContent value="incentives" className="p-4 mt-0">
+            {filteredIncentives.length > 0 ? (
               <div className="space-y-4">
-                {filteredBrands.map((brand) => (
-                  <BrandCard key={brand.id} brand={brand} />
+                {filteredIncentives.map((incentive) => (
+                  <Card 
+                    key={incentive.id}
+                    className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-4"
+                    data-testid={`card-incentive-${incentive.id}`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="h-12 w-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-[#F59E0B]/20">
+                        <Zap className="h-6 w-6 text-[#F59E0B]" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-semibold text-white" data-testid="text-incentive-name">
+                            {incentive.name}
+                          </h3>
+                          {incentive.requiredPriorityBoost && (
+                            <Badge className="bg-[#10B981]/20 text-[#10B981] text-xs">
+                              Priority Boost
+                            </Badge>
+                          )}
+                        </div>
+                        
+                        {incentive.brandName && (
+                          <div className="flex items-center gap-1 mt-1">
+                            <Tag className="h-3 w-3 text-[#0EA5E9]" />
+                            <span className="text-sm text-[#0EA5E9]">{incentive.brandName}</span>
+                          </div>
+                        )}
+                        
+                        {incentive.description && (
+                          <p className="text-sm text-[#9CA3AF] mt-2">
+                            {incentive.description}
+                          </p>
+                        )}
+                        
+                        <div className="flex flex-wrap items-center gap-3 mt-3">
+                          {(incentive.startDate || incentive.endDate) && (
+                            <div className="flex items-center gap-1 text-xs text-[#6B7280]">
+                              <Calendar className="h-3 w-3" />
+                              <span>
+                                {incentive.startDate && formatDate(incentive.startDate)}
+                                {incentive.startDate && incentive.endDate && ' - '}
+                                {incentive.endDate && formatDate(incentive.endDate)}
+                              </span>
+                            </div>
+                          )}
+                          
+                          {incentive.territories && incentive.territories.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {incentive.territories.map((territory, i) => (
+                                <span 
+                                  key={i}
+                                  className="px-2 py-0.5 bg-[#2a2a2a] text-[#6B7280] text-xs rounded"
+                                >
+                                  {territory}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        
+                        {incentive.visibilityMode && incentive.visibilityMode.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-2">
+                            {incentive.visibilityMode.map((mode, i) => (
+                              <Badge 
+                                key={i}
+                                variant="outline"
+                                className="text-xs text-[#9CA3AF] border-[#2a2a2a]"
+                              >
+                                {mode}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
                 ))}
               </div>
-            ) : (
+            ) : incentives.length === 0 ? (
               <EmptyState
-                icon={Megaphone}
-                title="No promotions found"
-                description="Check back later for brand promotions"
+                icon={Zap}
+                title="No Active Incentives"
+                description="Incentive programs will appear here when available."
               />
-            )}
-          </TabsContent>
-
-          <TabsContent value="featured" className="p-4 mt-0">
-            {filteredBrands.length > 0 ? (
-              <div className="space-y-4">
-                {filteredBrands.map((brand) => (
-                  <BrandCard key={brand.id} brand={brand} />
-                ))}
-              </div>
             ) : (
               <EmptyState
-                icon={Gift}
-                title="No featured brands"
-                description="Featured brands will appear here"
+                icon={Search}
+                title="No Incentives Found"
+                description="Try adjusting your search terms"
               />
             )}
           </TabsContent>
@@ -409,70 +494,5 @@ export default function Brands() {
         </Tabs>
       </main>
     </div>
-  );
-}
-
-function BrandCard({ brand }: { brand: Brand }) {
-  return (
-    <Card 
-      className="p-4 bg-[#1a1a1a] border-[#2a2a2a] rounded-xl"
-      data-testid={`card-brand-${brand.id}`}
-    >
-      <div className="flex items-start gap-3">
-        <div className={`h-12 w-12 rounded-lg flex items-center justify-center flex-shrink-0 ${
-          brand.paidIntensity > 75 
-            ? "bg-[#F59E0B]/20" 
-            : brand.paidIntensity > 50 
-            ? "bg-[#0EA5E9]/20" 
-            : "bg-[#1a1a1a] border border-[#2a2a2a]"
-        }`}>
-          {brand.paidIntensity > 75 ? (
-            <Gift className="h-6 w-6 text-[#F59E0B]" />
-          ) : brand.paidIntensity > 50 ? (
-            <Megaphone className="h-6 w-6 text-[#0EA5E9]" />
-          ) : (
-            <Tag className="h-6 w-6 text-[#6B7280]" />
-          )}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h3 className="font-semibold text-white truncate" data-testid="text-brand-name">
-              {brand.name}
-            </h3>
-            {brand.paidIntensity > 75 && (
-              <span className="px-2 py-0.5 bg-[#F59E0B]/20 text-[#F59E0B] text-xs rounded-full">
-                Featured
-              </span>
-            )}
-            {brand.paidIntensity > 50 && brand.paidIntensity <= 75 && (
-              <span className="px-2 py-0.5 bg-[#0EA5E9]/20 text-[#0EA5E9] text-xs rounded-full">
-                Promo
-              </span>
-            )}
-          </div>
-          <p className="text-sm text-[#9CA3AF] mt-1">
-            {brand.category || "Spirits"}
-          </p>
-          {brand.zone && brand.zone.length > 0 && (
-            <div className="flex flex-wrap gap-1 mt-2">
-              {brand.zone.map((z, i) => (
-                <span 
-                  key={i} 
-                  className="px-2 py-0.5 bg-[#2a2a2a] text-[#6B7280] text-xs rounded"
-                >
-                  {z}
-                </span>
-              ))}
-            </div>
-          )}
-          {brand.paidIntensity > 50 && (
-            <div className="flex items-center gap-1 mt-2 text-xs text-[#0EA5E9]">
-              <TrendingUp className="h-3 w-3" />
-              <span>Featured Brand</span>
-            </div>
-          )}
-        </div>
-      </div>
-    </Card>
   );
 }
