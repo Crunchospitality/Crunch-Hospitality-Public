@@ -36,6 +36,10 @@ export default function Upload() {
   const [zone, setZone] = useState("");
   const [step, setStep] = useState(1);
   
+  // Pre-selected account state (when coming from Account Detail page)
+  const [preSelectedAccountId, setPreSelectedAccountId] = useState<string | null>(null);
+  const [preSelectedAccountName, setPreSelectedAccountName] = useState<string | null>(null);
+  
   // Google Places autocomplete state
   const [searchQuery, setSearchQuery] = useState("");
   const [predictions, setPredictions] = useState<PlacePrediction[]>([]);
@@ -45,6 +49,24 @@ export default function Upload() {
   const [manualEntry, setManualEntry] = useState(false);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Check for pre-selected account on mount
+  useEffect(() => {
+    const storedAccountId = sessionStorage.getItem("selectedAccountId");
+    const storedAccountName = sessionStorage.getItem("selectedAccountName");
+    
+    if (storedAccountId && storedAccountName) {
+      setPreSelectedAccountId(storedAccountId);
+      setPreSelectedAccountName(storedAccountName);
+      setAccountName(storedAccountName);
+      setManualEntry(true); // Skip search since we already have the account
+      // Step remains at 1, which will show "Upload Menus" in the modified step array
+      
+      // Clear session storage after using
+      sessionStorage.removeItem("selectedAccountId");
+      sessionStorage.removeItem("selectedAccountName");
+    }
+  }, []);
 
   // Debounced search for places
   useEffect(() => {
@@ -144,6 +166,11 @@ export default function Upload() {
       const formData = new FormData();
       formData.append("accountName", accountName);
       
+      // Pass pre-selected account ID if this is a new visit for an existing account
+      if (preSelectedAccountId) {
+        formData.append("accountId", preSelectedAccountId);
+      }
+      
       // Optional fields for enhanced BARSCAN V2 analysis
       if (website.trim()) {
         formData.append("website", website.trim());
@@ -214,7 +241,7 @@ export default function Upload() {
     <div className="flex flex-col h-screen pb-16 bg-black">
       <header className="bg-black p-4 sticky top-0 z-10">
         <div className="flex items-center gap-3 mb-4">
-          <Link href="/">
+          <Link href={preSelectedAccountId ? `/account/${preSelectedAccountId}` : "/"}>
             <Button variant="ghost" size="icon" className="text-white hover:bg-white/10" data-testid="button-back">
               <ChevronLeft className="h-5 w-5" />
             </Button>
@@ -223,20 +250,23 @@ export default function Upload() {
             <h1 className="text-xl font-bold text-white" data-testid="text-page-title">
               New Visit
             </h1>
-            <p className="text-sm text-[#9CA3AF]">Upload Menus</p>
+            <p className="text-sm text-[#9CA3AF]">
+              {preSelectedAccountName ? `for ${preSelectedAccountName}` : "Upload Menus"}
+            </p>
           </div>
         </div>
 
         <StepIndicator
           currentStep={step}
-          totalSteps={3}
-          steps={["Account Info", "Upload Menus", "Generate"]}
+          totalSteps={preSelectedAccountId ? 2 : 3}
+          steps={preSelectedAccountId ? ["Upload Menus", "Generate"] : ["Account Info", "Upload Menus", "Generate"]}
         />
       </header>
 
       <main className="flex-1 overflow-auto">
         <div className="p-4 space-y-4">
-          {step === 1 && (
+          {/* Account Info step - only shown if no pre-selected account */}
+          {step === 1 && !preSelectedAccountId && (
             <Card className="p-6 space-y-4 bg-[#1a1a1a] border-[#2a2a2a] rounded-xl">
               {/* Google Places Search or Manual Entry */}
               {!manualEntry ? (
@@ -417,7 +447,8 @@ export default function Upload() {
             </Card>
           )}
 
-          {step === 2 && (
+          {/* Upload Menus step - step 2 for normal flow, step 1 for pre-selected account */}
+          {(step === 2 || (step === 1 && preSelectedAccountId)) && (
             <>
               <DocumentUploadZone
                 title="Cocktail Menu"
@@ -448,18 +479,20 @@ export default function Upload() {
               />
 
               <div className="flex gap-3">
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => setStep(1)}
-                  data-testid="button-back-step2"
-                >
-                  Back
-                </Button>
+                {!preSelectedAccountId && (
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => setStep(1)}
+                    data-testid="button-back-step2"
+                  >
+                    Back
+                  </Button>
+                )}
                 <Button
                   className="flex-1"
                   disabled={!canProceed}
-                  onClick={() => setStep(3)}
+                  onClick={() => setStep(preSelectedAccountId ? 2 : 3)}
                   data-testid="button-continue-step2"
                 >
                   Continue
@@ -468,7 +501,8 @@ export default function Upload() {
             </>
           )}
 
-          {step === 3 && (
+          {/* Generate step - step 3 for normal flow, step 2 for pre-selected account */}
+          {(step === 3 || (step === 2 && preSelectedAccountId)) && (
             <Card className="p-6 bg-[#1a1a1a] border-[#2a2a2a] rounded-xl">
               <div className="text-center mb-6">
                 <div className="h-16 w-16 rounded-full bg-[#0EA5E9]/10 flex items-center justify-center mx-auto mb-4">
@@ -518,7 +552,7 @@ export default function Upload() {
                 <Button
                   variant="outline"
                   className="flex-1 h-12 border-[#2a2a2a] text-white hover:bg-white/10"
-                  onClick={() => setStep(2)}
+                  onClick={() => setStep(preSelectedAccountId ? 1 : 2)}
                   disabled={analyzeMutation.isPending}
                   data-testid="button-back-step3"
                 >

@@ -95,7 +95,21 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
   });
 
   const handleReportClick = (reportType: string) => {
-    setLocation(`/account/${accountId}/report/${reportType}`);
+    // Find the most recent visit for this account
+    if (visits.length > 0) {
+      // Sort visits by createdAt descending to get the latest
+      const sortedVisits = [...visits].sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return dateB - dateA;
+      });
+      const latestVisit = sortedVisits[0];
+      // Navigate to the visit summary page
+      setLocation(`/visit/${latestVisit.id}`);
+    } else {
+      // No visits yet - redirect to create new visit
+      handleNewVisit();
+    }
   };
 
   const handleViewVisit = (visitId: string) => {

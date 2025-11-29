@@ -157,9 +157,7 @@ export default function Home() {
   };
 
   const handleAccountClick = (account: Account) => {
-    setSelectedAccount(account);
-    setIsVisitsDialogOpen(true);
-    queryClient.invalidateQueries({ queryKey: ["/api/action-items"] });
+    setLocation(`/account/${account.id}`);
   };
 
   const handleViewVisit = (visitId: string) => {
