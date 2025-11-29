@@ -502,11 +502,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
         
+        // BRAND SPOTLIGHT: Filter brands that have Paid Intensity > 0 (these are paid placements)
+        // NON-NEGOTIABLE: If no brands have Paid Intensity, Brand Spotlight will be blank
+        const paidBrands = brands.filter(b => b.paidIntensity > 0);
+        const hasPaidBrands = paidBrands.length > 0;
+        
+        console.log(`Brand Spotlight: Found ${paidBrands.length} brands with Paid Intensity > 0`);
+        
         // Fetch Brand Documents for all brands in one query
         const brandIds = sortedBrands.map(b => b.id);
         const brandDocumentsByBrand = await storage.getBrandDocumentsForBrands(brandIds);
         
-        // Extract text from brand attachments and Brand Documents
+        // Also fetch Brand Documents for paid brands (for Brand Spotlight)
+        const paidBrandIds = paidBrands.map(b => b.id);
+        const paidBrandDocsByBrand = await storage.getBrandDocumentsForBrands(paidBrandIds);
+        
+        // Build Brand Spotlight information (ONLY for brands with Paid Intensity > 0)
+        let brandSpotlightInfo = "";
+        if (hasPaidBrands) {
+          // Sort paid brands by paid intensity (highest first)
+          const sortedPaidBrands = [...paidBrands].sort((a, b) => b.paidIntensity - a.paidIntensity);
+          
+          for (const brand of sortedPaidBrands) {
+            brandSpotlightInfo += `\n\n=== PAID BRAND: ${brand.name} ===\n`;
+            brandSpotlightInfo += `Paid Intensity: ${brand.paidIntensity}% (${brand.paidIntensity > 70 ? 'HIGH' : brand.paidIntensity > 40 ? 'MEDIUM' : 'LOW'} priority)\n`;
+            brandSpotlightInfo += `Category: ${brand.category || 'Spirits'}\n`;
+            brandSpotlightInfo += `Zones: ${brand.zone.join(', ')}\n`;
+            
+            // Extract training docs for paid brands
+            if (brand.brandTrainingDocs && brand.brandTrainingDocs.length > 0) {
+              for (const doc of brand.brandTrainingDocs) {
+                const docText = await extractTextFromAttachmentURL(doc.url, doc.filename);
+                if (docText) {
+                  brandSpotlightInfo += `\n[Training Doc: ${doc.filename}]\n${docText}\n`;
+                }
+              }
+            }
+            
+            // Extract Brand Documents for paid brands
+            const brandDocs = paidBrandDocsByBrand.get(brand.id) || [];
+            if (brandDocs.length > 0) {
+              brandSpotlightInfo += `\n--- Brand Documents ---\n`;
+              for (const brandDoc of brandDocs) {
+                if (brandDoc.fileUrl) {
+                  const docText = await extractTextFromAttachmentURL(brandDoc.fileUrl, brandDoc.name);
+                  if (docText) {
+                    brandSpotlightInfo += `\n[${brandDoc.category || 'Document'}: ${brandDoc.name}]\n${docText}\n`;
+                  }
+                }
+              }
+            }
+          }
+        }
+        
+        // Build detailed incentives info for Brand Spotlight
+        let incentivesDetailedInfo = "";
+        if (activeIncentives.length > 0) {
+          incentivesDetailedInfo = "\n\n=== ACTIVE INCENTIVES FROM INCENTIVES TABLE ===\n";
+          for (const incentive of activeIncentives) {
+            incentivesDetailedInfo += `\n--- ${incentive.name} ---\n`;
+            incentivesDetailedInfo += `Brand: ${incentive.brandName || 'General'}\n`;
+            if (incentive.description) incentivesDetailedInfo += `Description: ${incentive.description}\n`;
+            if (incentive.startDate) incentivesDetailedInfo += `Start Date: ${incentive.startDate.toISOString().split('T')[0]}\n`;
+            if (incentive.endDate) incentivesDetailedInfo += `End Date: ${incentive.endDate.toISOString().split('T')[0]}\n`;
+            if (incentive.requiredPriorityBoost) incentivesDetailedInfo += `*** REQUIRED PRIORITY BOOST - Must include this incentive! ***\n`;
+          }
+        }
+        
+        // Combine Brand Spotlight info with incentives
+        if (hasPaidBrands) {
+          brandSpotlightInfo += incentivesDetailedInfo;
+        }
+        
+        // Extract text from brand attachments and Brand Documents (for general recommendations)
         let brandInformation = "";
         for (const brand of sortedBrands) {
           const priority = priorityMap.get(brand.id);
@@ -668,6 +736,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         try {
           console.log(`Starting AI analysis for account: ${accountName}`);
+          console.log(`Brand Spotlight: hasPaidBrands=${hasPaidBrands}, brandSpotlightInfo length=${brandSpotlightInfo.length}`);
           const analysis = await analyzeMenusAndGeneratePitch(
             accountName,
             accountDetails?.website || null,
@@ -687,6 +756,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               incentives: activeIncentives,
               accountZone,
               approvedBrandsList,
+              hasPaidBrands,
+              brandSpotlightInfo,
             }
           );
           console.log(`AI analysis completed successfully for account: ${accountName}`);

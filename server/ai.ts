@@ -80,6 +80,10 @@ interface BrandSpotlightPairing {
 interface BrandSpotlightItem {
   brandName: string;
   paidIntensity: number;
+  overview?: string;
+  venueFit: string; // Why this brand fits the venue's concept & clientele
+  menuImprovement: string; // How it improves the current menu or guest experience
+  accountFit?: string; // Legacy field, mapped to venueFit
   productCatalog: BrandSpotlightProduct[];
   menuPairings: BrandSpotlightPairing[];
   pitchStrategy: string;
@@ -91,6 +95,7 @@ interface CategoryBrandSpotlight {
   beer: BrandSpotlightItem[] | "NO BRAND SPONSORED";
   rtd: BrandSpotlightItem[] | "NO BRAND SPONSORED";
   na: BrandSpotlightItem[] | "NO BRAND SPONSORED";
+  blankMessage?: string; // NON-NEGOTIABLE: Message when no paid brands
 }
 
 interface IncentiveItem {
@@ -223,6 +228,8 @@ export async function analyzeMenusAndGeneratePitch(
     incentives?: Incentive[];
     accountZone?: string | null;
     approvedBrandsList?: ApprovedBrand[];
+    hasPaidBrands?: boolean;
+    brandSpotlightInfo?: string;
   }
 ): Promise<AnalysisResult> {
   const openai = getOpenAIClient();
@@ -291,7 +298,63 @@ INCENTIVE RULES:
   }
   
   // Build Brand Spotlight section with category instructions
-  const brandSpotlightInstructions = brandInformation ? `
+  // Check if we have paid brands (passed via options or derived from brandInformation)
+  const hasPaidBrands = options?.hasPaidBrands ?? (brandInformation && brandInformation.includes('PAID BRAND:'));
+  const brandSpotlightData = options?.brandSpotlightInfo || '';
+  
+  let brandSpotlightInstructions = '';
+  
+  if (!hasPaidBrands) {
+    // NON-NEGOTIABLE: If no brands with Paid Intensity, show blank message
+    brandSpotlightInstructions = `
+BRAND SPOTLIGHT SECTION:
+**IMPORTANT: There are NO brands with Paid Intensity configured for this company.**
+
+For the brandSpotlightByCategory output, return this EXACT structure:
+{
+  "spirits": "NO BRAND SPONSORED",
+  "wine": "NO BRAND SPONSORED",
+  "beer": "NO BRAND SPONSORED",
+  "rtd": "NO BRAND SPONSORED",
+  "na": "NO BRAND SPONSORED",
+  "blankMessage": "We're currently working with your company to bring incentives and promotions here. We'll keep you updated!"
+}
+
+This is a NON-NEGOTIABLE rule: No paid brands = blank Brand Spotlight section with this message.
+`;
+  } else if (brandSpotlightData) {
+    // We have paid brands - use the detailed Brand Spotlight data
+    brandSpotlightInstructions = `
+BRAND SPOTLIGHT SECTION (PAID PLACEMENT):
+This is a SEPARATE section where brands PAY to appear and are pushed strategically.
+Brand Spotlight does NOT follow Preferred Brand logic - paid brands have absolute priority here.
+
+PAID BRAND DATA (ONLY use these brands for Brand Spotlight):
+${brandSpotlightData}
+
+BRAND SPOTLIGHT RULES:
+1. ONLY include brands with Paid Intensity > 0 (listed above)
+2. Only include brands the distributor REPRESENTS in this zone (${accountZone || 'current market'})
+3. Organize by category: Spirits, Wine, Beer, RTD, N/A
+4. Maximum of 5 brands per category
+5. If a category has NO paid brands for this zone, output: "NO BRAND SPONSORED"
+6. Use Brand Documents as the PRIMARY data source for brand reasoning and placement
+
+FOR EACH SPOTLIGHT ENTRY, YOU MUST INCLUDE:
+A. Why this brand fits the venue's concept & clientele
+   - Analyze the account's style, target demographic, and positioning
+   - Explain how the brand aligns with their identity
+B. How it improves the current menu or guest experience
+   - Identify gaps or opportunities in their current offerings
+   - Explain the value-add for their guests
+
+7. All incentives MUST come from the Incentives table data provided
+8. Include relevant SKUs and pricing from Brand Documents
+9. Higher Paid Intensity = more prominent placement and emphasis
+`;
+  } else if (brandInformation) {
+    // Fallback: use general brand information
+    brandSpotlightInstructions = `
 BRAND SPOTLIGHT SECTION (PAID PLACEMENT):
 This is a SEPARATE section that does NOT follow Preferred Brand logic.
 Brand Spotlight exists because brands PAY to be displayed.
@@ -300,18 +363,19 @@ BRAND DATA PROVIDED:
 ${brandInformation}
 
 BRAND SPOTLIGHT RULES:
-1. Only include brands the distributor REPRESENTS in this zone (${accountZone || 'current market'})
-2. Organize by category: Spirits, Wine, Beer, RTD, N/A
-3. Maximum of 5 brands per category
-4. If a category has NO paid brands for this zone, output: "NO BRAND SPONSORED"
-5. For each brand include:
+1. ONLY include brands with Paid Intensity > 0
+2. Only include brands the distributor REPRESENTS in this zone (${accountZone || 'current market'})
+3. Organize by category: Spirits, Wine, Beer, RTD, N/A
+4. Maximum of 5 brands per category
+5. If a category has NO paid brands for this zone, output: "NO BRAND SPONSORED"
+6. For each brand include:
+   - Why this brand fits the venue's concept & clientele
+   - How it improves the current menu or guest experience
    - Brand overview from Brand Documents
    - Relevant SKUs and pricing
-   - How brand fits this specific Account
-   - What it adds to their program
-   - Why the rep should pitch it
-6. Brand Spotlight does NOT follow Preferred Brand logic - paid brands have priority here
-` : '';
+7. Brand Spotlight does NOT follow Preferred Brand logic - paid brands have priority here
+`;
+  }
 
   const systemPrompt = `# CRUNCH HOSPITALITY — MASTER SYSTEM PROMPT
 ### (Pre-Meeting Report Generator – Full Logic Specification)
@@ -550,11 +614,23 @@ VALIDATION CHECK (Ask yourself before each recommendation):
   ],
   
   "brandSpotlightByCategory": {
-    "spirits": [/* Up to 5 brands or "NO BRAND SPONSORED" */],
-    "wine": [/* Up to 5 brands or "NO BRAND SPONSORED" */],
-    "beer": [/* Up to 5 brands or "NO BRAND SPONSORED" */],
-    "rtd": [/* Up to 5 brands or "NO BRAND SPONSORED" */],
-    "na": [/* Up to 5 brands or "NO BRAND SPONSORED" */]
+    "spirits": [
+      {
+        "brandName": "Brand with Paid Intensity",
+        "paidIntensity": 75,
+        "overview": "Brief brand overview from Brand Documents",
+        "venueFit": "Why this brand fits the venue's concept & clientele",
+        "menuImprovement": "How it improves the current menu or guest experience",
+        "productCatalog": [{"sku": "SKU code", "name": "Product name", "size": "750ml", "price": "$XX.XX"}],
+        "menuPairings": [{"menuItem": "Menu item", "pairing": "How to pair", "talkingPoint": "Sales angle"}],
+        "pitchStrategy": "Key pitch points for this brand at this venue"
+      }
+    ],
+    "wine": [/* Same structure or "NO BRAND SPONSORED" */],
+    "beer": [/* Same structure or "NO BRAND SPONSORED" */],
+    "rtd": [/* Same structure or "NO BRAND SPONSORED" */],
+    "na": [/* Same structure or "NO BRAND SPONSORED" */],
+    "blankMessage": "Only include if ALL categories are NO BRAND SPONSORED - use message: We're currently working with your company to bring incentives and promotions here. We'll keep you updated!"
   },
   
   "incentivesSection": [

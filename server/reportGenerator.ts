@@ -422,7 +422,8 @@ export function generateInitialReportHTML(analysis: any, accountName: string): s
 `;
   }
 
-  if (analysis.brandSpotlight) {
+  if (analysis.brandSpotlightByCategory || analysis.brandSpotlight) {
+    const spotlight = analysis.brandSpotlightByCategory || analysis.brandSpotlight;
     const categories = ['spirits', 'wine', 'beer', 'rtd', 'na'] as const;
     const categoryLabels: Record<string, string> = {
       spirits: 'Spirits',
@@ -432,23 +433,74 @@ export function generateInitialReportHTML(analysis: any, accountName: string): s
       na: 'Non-Alcoholic'
     };
 
-    for (const cat of categories) {
-      const items = analysis.brandSpotlight[cat];
-      if (items && items.length > 0) {
-        html += `
+    // Check if we have a blank message (no paid brands)
+    const blankMessage = (spotlight as any)?.blankMessage;
+    const allEmpty = categories.every(cat => {
+      const items = (spotlight as any)?.[cat];
+      return !items || items === "NO BRAND SPONSORED" || (Array.isArray(items) && items.length === 0);
+    });
+
+    if (blankMessage || allEmpty) {
+      // NON-NEGOTIABLE: Show blank message when no paid brands
+      html += `
+    <div class="section">
+      <h2 class="section-title">Brand Spotlight</h2>
+      <div class="snapshot-box" style="text-align: center; padding: 30px; background: #f8f9fa; border-radius: 8px;">
+        <p style="font-size: 16px; color: #666; margin: 0;">
+          ${escapeHtml(blankMessage || "We're currently working with your company to bring incentives and promotions here. We'll keep you updated!")}
+        </p>
+      </div>
+    </div>
+`;
+    } else {
+      // Render paid brand spotlight entries
+      for (const cat of categories) {
+        const items = (spotlight as any)?.[cat];
+        if (items && items !== "NO BRAND SPONSORED" && Array.isArray(items) && items.length > 0) {
+          html += `
     <div class="section">
       <h2 class="section-title">Brand Spotlight: ${categoryLabels[cat]}</h2>
-      ${items.map(item => `
-        <div class="brand-spotlight-item">
-          <h4>${escapeHtml(item.brandName)}</h4>
-          ${item.overview ? `<p>${escapeHtml(item.overview)}</p>` : ''}
-          ${item.accountFit ? `<p><strong>Account Fit:</strong> ${escapeHtml(item.accountFit)}</p>` : ''}
-          ${item.menuPairings && item.menuPairings.length > 0 ? `<p><strong>Menu Pairings:</strong> ${item.menuPairings.map(p => escapeHtml(p)).join(', ')}</p>` : ''}
-          ${item.pitchStrategy ? `<p><strong>Pitch Strategy:</strong> ${escapeHtml(item.pitchStrategy)}</p>` : ''}
+      ${items.map((item: any) => `
+        <div class="brand-spotlight-item" style="background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; margin-bottom: 12px;">
+          <h4 style="margin: 0 0 12px 0; color: #333;">${escapeHtml(item.brandName || '')}</h4>
+          ${item.overview ? `<p style="margin: 8px 0;">${escapeHtml(item.overview)}</p>` : ''}
+          ${item.venueFit || item.accountFit ? `
+            <div style="background: #f0f7ff; padding: 12px; border-radius: 6px; margin: 8px 0;">
+              <strong style="color: #1a73e8;">Why This Brand Fits:</strong>
+              <p style="margin: 4px 0 0 0;">${escapeHtml(item.venueFit || item.accountFit)}</p>
+            </div>
+          ` : ''}
+          ${item.menuImprovement ? `
+            <div style="background: #f0fff4; padding: 12px; border-radius: 6px; margin: 8px 0;">
+              <strong style="color: #0d8a4a;">How It Improves the Menu:</strong>
+              <p style="margin: 4px 0 0 0;">${escapeHtml(item.menuImprovement)}</p>
+            </div>
+          ` : ''}
+          ${item.productCatalog && item.productCatalog.length > 0 ? `
+            <div style="margin: 8px 0;">
+              <strong>Recommended Products:</strong>
+              <ul style="margin: 4px 0; padding-left: 20px;">
+                ${item.productCatalog.map((p: any) => `<li>${escapeHtml(p.name || p)}${p.price ? ` - ${escapeHtml(p.price)}` : ''}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+          ${item.menuPairings && item.menuPairings.length > 0 ? `
+            <div style="margin: 8px 0;">
+              <strong>Menu Pairings:</strong>
+              <p style="margin: 4px 0;">${item.menuPairings.map((p: any) => escapeHtml(typeof p === 'string' ? p : p.menuItem || '')).join(', ')}</p>
+            </div>
+          ` : ''}
+          ${item.pitchStrategy ? `
+            <div style="background: #fff8e6; padding: 12px; border-radius: 6px; margin: 8px 0;">
+              <strong style="color: #b8860b;">Pitch Strategy:</strong>
+              <p style="margin: 4px 0 0 0;">${escapeHtml(item.pitchStrategy)}</p>
+            </div>
+          ` : ''}
         </div>
       `).join('')}
     </div>
 `;
+        }
       }
     }
   }
