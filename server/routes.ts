@@ -410,7 +410,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`Credit check passed for company ${companyId}: ${creditCheck.remainingCredits} credits remaining`);
 
         // Fetch company documents filtered by logged-in user's company
+        console.log(`[BARSCAN] Fetching company documents for companyId: ${companyId}`);
         const companyDocs = await storage.getCompanyDocuments(companyId);
+        console.log(`[BARSCAN] Found ${companyDocs.length} company documents with visibleToReps=true`);
+        if (companyDocs.length > 0) {
+          console.log(`[BARSCAN] Document titles: ${companyDocs.map(d => d.title).join(', ')}`);
+        }
         let fullCompanyText = "";
         
         for (const doc of companyDocs) {
@@ -445,6 +450,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         // Extract structured product information from company documents
         const productList = extractProductsFromText(fullCompanyText);
+        console.log(`[BARSCAN] Extracted product list (${productList.length} chars): ${productList.substring(0, 200)}...`);
+        console.log(`[BARSCAN] Full company text length: ${fullCompanyText.length} chars`);
         
         // Build context including company docs and any uploaded additional docs
         let fullContext = `COMPANY PORTFOLIO:\n${productList}\n\nDETAILED INFORMATION:\n${fullCompanyText || "No detailed documents"}`;

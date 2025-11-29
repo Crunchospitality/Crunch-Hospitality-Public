@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, Download, Share2, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, ChefHat, Gift, ExternalLink, Loader2 } from "lucide-react";
+import { ChevronLeft, Download, Share2, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, ChefHat, Gift, ExternalLink, Loader2, Star, DollarSign, Utensils } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -65,6 +65,27 @@ interface BrandSpecial {
   howToLeverage: string;
 }
 
+interface BrandSpotlightItem {
+  brandName: string;
+  paidIntensity: number;
+  overview?: string;
+  venueFit?: string;
+  accountFit?: string; // Legacy field, mapped to venueFit
+  menuImprovement?: string;
+  productCatalog?: Array<{ sku?: string; name?: string; productName?: string; size?: string; price?: string; wholesalePrice?: string; description?: string; category?: string }>;
+  menuPairings?: Array<{ menuItem: string; pairing: string; talkingPoint?: string }>;
+  pitchStrategy?: string;
+}
+
+interface CategoryBrandSpotlight {
+  spirits: BrandSpotlightItem[] | "NO BRAND SPONSORED";
+  wine: BrandSpotlightItem[] | "NO BRAND SPONSORED";
+  beer: BrandSpotlightItem[] | "NO BRAND SPONSORED";
+  rtd: BrandSpotlightItem[] | "NO BRAND SPONSORED";
+  na: BrandSpotlightItem[] | "NO BRAND SPONSORED";
+  blankMessage?: string;
+}
+
 interface BarScanAnalysisV2 {
   metadata: {
     accountName: string;
@@ -125,6 +146,8 @@ interface BarScanAnalysisV2 {
   brandSpecials?: {
     brands: BrandSpecial[];
   };
+  brandSpotlightByCategory?: CategoryBrandSpotlight;
+  brandSpotlight?: BrandSpotlightItem[]; // Legacy format - flat array
 }
 
 interface VisitData {
@@ -617,6 +640,30 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
                   Brands
                 </TabsTrigger>
               )}
+              {/* Show Spotlight tab if we have legacy brandSpotlight OR brandSpotlightByCategory with actual data */}
+              {(() => {
+                // Check for legacy brandSpotlight data
+                const hasLegacySpotlight = analysis.brandSpotlight && analysis.brandSpotlight.length > 0;
+                
+                // Check for category-based data (at least one category has actual brand entries)
+                const hasCategorySpotlight = analysis.brandSpotlightByCategory && 
+                  !analysis.brandSpotlightByCategory.blankMessage &&
+                  (["spirits", "wine", "beer", "rtd", "na"] as const).some(cat => {
+                    const data = analysis.brandSpotlightByCategory?.[cat];
+                    return data && data !== "NO BRAND SPONSORED" && Array.isArray(data) && data.length > 0;
+                  });
+                
+                return (hasLegacySpotlight || hasCategorySpotlight) ? (
+                  <TabsTrigger
+                    value="spotlight"
+                    className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                    data-testid="tab-spotlight"
+                  >
+                    <Star className="h-4 w-4 mr-1" />
+                    Spotlight
+                  </TabsTrigger>
+                ) : null;
+              })()}
             </TabsList>
           </div>
 
@@ -1197,6 +1244,200 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
               ))}
             </TabsContent>
           )}
+
+          {/* BRAND SPOTLIGHT TAB */}
+          {(() => {
+            const hasLegacySpotlight = analysis.brandSpotlight && analysis.brandSpotlight.length > 0;
+            const hasCategorySpotlight = analysis.brandSpotlightByCategory && 
+              !analysis.brandSpotlightByCategory.blankMessage &&
+              (["spirits", "wine", "beer", "rtd", "na"] as const).some(cat => {
+                const data = analysis.brandSpotlightByCategory?.[cat];
+                return data && data !== "NO BRAND SPONSORED" && Array.isArray(data) && data.length > 0;
+              });
+            
+            return (hasLegacySpotlight || hasCategorySpotlight) ? (
+              <TabsContent value="spotlight" className="p-4 mt-0 space-y-4">
+                {/* Render legacy brandSpotlight (flat array) */}
+                {hasLegacySpotlight && (
+                <div className="space-y-3">
+                  <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                    <Star className="h-5 w-5 text-[#F59E0B]" />
+                    Brand Spotlight
+                  </h3>
+                  {analysis.brandSpotlight.map((brand, idx) => (
+                    <Card key={idx} className="bg-[#1a1a1a] border-[#2a2a2a]" data-testid={`card-spotlight-legacy-${idx}`}>
+                      <CardHeader className="pb-2">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="text-lg text-white flex items-center gap-2">
+                            {brand.brandName}
+                          </CardTitle>
+                          <Badge variant="secondary" className="bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/30">
+                            Priority: {brand.paidIntensity}%
+                          </Badge>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        {brand.overview && (
+                          <div>
+                            <p className="text-sm font-medium text-[#9CA3AF] mb-1">Overview</p>
+                            <p className="text-sm text-white">{brand.overview}</p>
+                          </div>
+                        )}
+                        {(brand.venueFit || brand.accountFit) && (
+                          <div className="bg-[#0EA5E9]/10 rounded-lg p-3">
+                            <p className="text-sm font-medium text-[#0EA5E9] mb-1 flex items-center gap-1">
+                              <Target className="h-4 w-4" />
+                              Why It Fits This Venue
+                            </p>
+                            <p className="text-sm text-white">{brand.venueFit || brand.accountFit}</p>
+                          </div>
+                        )}
+                        {brand.pitchStrategy && (
+                          <div className="bg-[#F59E0B]/10 rounded-lg p-3">
+                            <p className="text-sm font-medium text-[#F59E0B] mb-1 flex items-center gap-1">
+                              <Lightbulb className="h-4 w-4" />
+                              Pitch Strategy
+                            </p>
+                            <p className="text-sm text-white">{brand.pitchStrategy}</p>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+              
+              {/* Render category-based brandSpotlightByCategory */}
+              {analysis.brandSpotlightByCategory && (["spirits", "wine", "beer", "rtd", "na"] as const).map((category) => {
+                const categoryData = analysis.brandSpotlightByCategory?.[category];
+                if (!categoryData || categoryData === "NO BRAND SPONSORED") return null;
+                if (!Array.isArray(categoryData) || categoryData.length === 0) return null;
+                
+                const categoryLabels = {
+                  spirits: "Spirits",
+                  wine: "Wine",
+                  beer: "Beer",
+                  rtd: "RTD",
+                  na: "Non-Alcoholic"
+                };
+                
+                return (
+                  <div key={category} className="space-y-3">
+                    <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                      <Star className="h-5 w-5 text-[#F59E0B]" />
+                      {categoryLabels[category]}
+                    </h3>
+                    {categoryData.map((brand, idx) => (
+                      <Card key={idx} className="bg-[#1a1a1a] border-[#2a2a2a]" data-testid={`card-spotlight-${category}-${idx}`}>
+                        <CardHeader className="pb-2">
+                          <div className="flex items-center justify-between">
+                            <CardTitle className="text-lg text-white flex items-center gap-2">
+                              {brand.brandName}
+                            </CardTitle>
+                            <Badge variant="secondary" className="bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/30">
+                              Priority: {brand.paidIntensity}%
+                            </Badge>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                          {/* Overview */}
+                          {brand.overview && (
+                            <div>
+                              <p className="text-sm font-medium text-[#9CA3AF] mb-1">Overview</p>
+                              <p className="text-sm text-white">{brand.overview}</p>
+                            </div>
+                          )}
+                          
+                          {/* Venue Fit (also check legacy accountFit field) */}
+                          {(brand.venueFit || brand.accountFit) && (
+                            <div className="bg-[#0EA5E9]/10 rounded-lg p-3">
+                              <p className="text-sm font-medium text-[#0EA5E9] mb-1 flex items-center gap-1">
+                                <Target className="h-4 w-4" />
+                                Why It Fits This Venue
+                              </p>
+                              <p className="text-sm text-white">{brand.venueFit || brand.accountFit}</p>
+                            </div>
+                          )}
+                          
+                          {/* Menu Improvement */}
+                          {brand.menuImprovement && (
+                            <div className="bg-[#10B981]/10 rounded-lg p-3">
+                              <p className="text-sm font-medium text-[#10B981] mb-1 flex items-center gap-1">
+                                <Utensils className="h-4 w-4" />
+                                Menu Improvement
+                              </p>
+                              <p className="text-sm text-white">{brand.menuImprovement}</p>
+                            </div>
+                          )}
+                          
+                          {/* Product Catalog */}
+                          {brand.productCatalog && brand.productCatalog.length > 0 && (
+                            <div>
+                              <p className="text-sm font-medium text-[#9CA3AF] mb-2 flex items-center gap-1">
+                                <DollarSign className="h-4 w-4" />
+                                Product Catalog
+                              </p>
+                              <div className="space-y-1">
+                                {brand.productCatalog.map((product, pIdx) => (
+                                  <div key={pIdx} className="flex items-center justify-between text-sm bg-[#2a2a2a] rounded p-2">
+                                    <div className="flex-1">
+                                      <span className="text-white">{product.name || product.productName}</span>
+                                      {product.description && (
+                                        <p className="text-xs text-[#9CA3AF] mt-0.5">{product.description}</p>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-2 text-[#9CA3AF]">
+                                      {product.size && <span>{product.size}</span>}
+                                      {product.category && <span className="text-xs">{product.category}</span>}
+                                      {(product.price || product.wholesalePrice) && (
+                                        <Badge variant="outline" className="text-[#10B981] border-[#10B981]/30">
+                                          {product.price || product.wholesalePrice}
+                                        </Badge>
+                                      )}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* Menu Pairings */}
+                          {brand.menuPairings && brand.menuPairings.length > 0 && (
+                            <div>
+                              <p className="text-sm font-medium text-[#9CA3AF] mb-2">Menu Pairings</p>
+                              <div className="space-y-2">
+                                {brand.menuPairings.map((pairing, pIdx) => (
+                                  <div key={pIdx} className="bg-[#2a2a2a] rounded-lg p-3">
+                                    <p className="text-sm font-medium text-white">{pairing.menuItem}</p>
+                                    <p className="text-xs text-[#9CA3AF] mt-1">{pairing.pairing}</p>
+                                    {pairing.talkingPoint && (
+                                      <p className="text-xs text-[#F59E0B] mt-1 italic">"{pairing.talkingPoint}"</p>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* Pitch Strategy */}
+                          {brand.pitchStrategy && (
+                            <div className="bg-[#F59E0B]/10 rounded-lg p-3">
+                              <p className="text-sm font-medium text-[#F59E0B] mb-1 flex items-center gap-1">
+                                <Lightbulb className="h-4 w-4" />
+                                Pitch Strategy
+                              </p>
+                              <p className="text-sm text-white">{brand.pitchStrategy}</p>
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                );
+              })}
+            </TabsContent>
+          ) : null;
+          })()}
         </Tabs>
 
         <div className="p-4 space-y-3">
