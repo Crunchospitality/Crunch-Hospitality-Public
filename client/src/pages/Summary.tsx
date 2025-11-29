@@ -165,10 +165,11 @@ interface VisitData {
 
 interface SummaryProps {
   visitId?: string;
+  initialTab?: string;
 }
 
-export default function Summary({ visitId: propVisitId }: SummaryProps) {
-  const [activeTab, setActiveTab] = useState("overview");
+export default function Summary({ visitId: propVisitId, initialTab }: SummaryProps) {
+  const [activeTab, setActiveTab] = useState(initialTab || "overview");
   const [visitData, setVisitData] = useState<VisitData | null>(null);
   const [analysis, setAnalysis] = useState<BarScanAnalysisV2 | null>(null);
   const [isCompleted, setIsCompleted] = useState(false);

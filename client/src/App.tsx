@@ -71,6 +71,9 @@ function Router() {
         <Route path="/visit/:id">
           {(params) => <ProtectedRoute component={Summary} visitId={params.id} />}
         </Route>
+        <Route path="/visit/:id/:tab">
+          {(params) => <ProtectedRoute component={Summary} visitId={params.id} initialTab={params.tab} />}
+        </Route>
         <Route path="/meeting/:id">
           {(params) => <ProtectedRoute component={MeetingNotes} visitId={params.id} />}
         </Route>

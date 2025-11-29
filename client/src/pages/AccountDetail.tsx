@@ -104,8 +104,8 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
         return dateB - dateA;
       });
       const latestVisit = sortedVisits[0];
-      // Navigate to the visit summary page
-      setLocation(`/visit/${latestVisit.id}`);
+      // Navigate to the visit summary page with specific tab
+      setLocation(`/visit/${latestVisit.id}/${reportType}`);
     } else {
       // No visits yet - redirect to create new visit
       handleNewVisit();
