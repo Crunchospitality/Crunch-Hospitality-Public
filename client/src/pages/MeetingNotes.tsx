@@ -144,8 +144,27 @@ export default function MeetingNotes({ visitId }: MeetingNotesProps) {
               Enter your notes from the meeting. Include what was discussed, decisions made, 
               products shown, buyer reactions, objections, and any commitments or next steps.
             </p>
+            
+            <div className="space-y-3 mb-4">
+              <p className="font-medium text-[#F59E0B] text-sm">Key Questions to Ask:</p>
+              <div className="space-y-2">
+                <div className="flex items-start gap-2 bg-[#0a0a0a] p-3 rounded-lg border border-[#2a2a2a]">
+                  <span className="text-[#0EA5E9] font-medium">1.</span>
+                  <span className="text-white text-sm">What are your well spirits?</span>
+                </div>
+                <div className="flex items-start gap-2 bg-[#0a0a0a] p-3 rounded-lg border border-[#2a2a2a]">
+                  <span className="text-[#0EA5E9] font-medium">2.</span>
+                  <span className="text-white text-sm">When do you plan to change your menu?</span>
+                </div>
+                <div className="flex items-start gap-2 bg-[#0a0a0a] p-3 rounded-lg border border-[#2a2a2a]">
+                  <span className="text-[#0EA5E9] font-medium">3.</span>
+                  <span className="text-white text-sm">How can we support you and your business?</span>
+                </div>
+              </div>
+            </div>
+            
             <div className="space-y-2 text-xs text-[#9CA3AF]">
-              <p className="font-medium text-white">Tips for great notes:</p>
+              <p className="font-medium text-white">Additional notes to capture:</p>
               <ul className="list-disc list-inside space-y-1">
                 <li>Who did you meet with? (name, role)</li>
                 <li>What products did you present?</li>
