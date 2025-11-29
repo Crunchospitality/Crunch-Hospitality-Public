@@ -29,6 +29,13 @@ Preferred communication style: Simple, everyday language.
 ### Multi-Region Support
 Supports Costa Rica (Spanish UI) and Florida (English UI) with distinct spirit portfolios. Location is managed via localStorage and React Context, with location-specific data filtering at the database level and AI localization.
 
+### Account-Centric Architecture (NEW)
+Accounts now capture comprehensive Google Places API data on creation for rich AI-powered reports:
+- **Duplicate Prevention:** Unique accounts enforced via Google Place ID. POST `/api/accounts/check` verifies before creation.
+- **Google Places Data:** Full address components, coordinates, phone, business hours, rating, review count, price level, business status, categories, and photos stored per account.
+- **Account Media:** Files uploaded via POST `/api/accounts/:id/upload-media` are stored in object storage and linked to accounts for use in all reports.
+- **Airtable Fields:** Google Place ID, Formatted Address, Street Address, City, State, Zip Code, Country, Latitude, Longitude, Phone, Business Hours, Google Rating, Google Review Count, Price Level, Business Status, Google Types, Google Photos, Media URLs.
+
 ### BARSCAN V2 Methodology
 Enhanced AI analysis for pitch generation, including account profiling, comprehensive sections covering report metadata, beverage program analysis, opportunity mapping, product recommendations, and pour cost analysis. Integrates Brand Analytics (zone-based filtering, Paid Intensity) and Brand Documents (Airtable) for accurate Brand Spotlight sections. Features a redesigned 4-tab summary page with share functionality.
 

@@ -26,9 +26,11 @@ export interface IStorage {
   // Accounts
   getAccounts(): Promise<Account[]>;
   getAccount(id: string): Promise<Account | undefined>;
+  getAccountByPlaceId(placeId: string): Promise<Account | undefined>; // For duplicate prevention
   createAccount(account: InsertAccount): Promise<Account>;
   updateAccount(id: string, updates: Partial<Omit<Account, 'id'>>): Promise<void>;
   updateAccountLastVisit(id: string): Promise<void>;
+  updateAccountMedia(id: string, mediaUrls: string[]): Promise<void>; // For media uploads
 
   // Company Documents
   getCompanyDocuments(companyId?: string, includeSecret?: boolean): Promise<CompanyDocument[]>;
@@ -146,12 +148,23 @@ export class MemStorage implements IStorage {
     return this.accounts.get(id);
   }
 
+  async getAccountByPlaceId(placeId: string): Promise<Account | undefined> {
+    const accounts = Array.from(this.accounts.values());
+    for (const account of accounts) {
+      if (account.googlePlaceId === placeId) {
+        return account;
+      }
+    }
+    return undefined;
+  }
+
   async createAccount(insertAccount: InsertAccount): Promise<Account> {
     const id = randomUUID();
     const now = new Date();
     const account: Account = { 
-      ...insertAccount, 
       id, 
+      name: insertAccount.name,
+      type: insertAccount.type,
       lastVisit: null,
       createdAt: now,
       updatedAt: now,
@@ -161,6 +174,26 @@ export class MemStorage implements IStorage {
       zone: insertAccount.zone || null,
       companyId: insertAccount.companyId || null,
       userId: insertAccount.userId || null,
+      // Google Places API Data
+      googlePlaceId: insertAccount.googlePlaceId || null,
+      googleMapsUrl: insertAccount.googleMapsUrl || null,
+      formattedAddress: insertAccount.formattedAddress || null,
+      streetAddress: insertAccount.streetAddress || null,
+      city: insertAccount.city || null,
+      state: insertAccount.state || null,
+      zipCode: insertAccount.zipCode || null,
+      country: insertAccount.country || null,
+      latitude: insertAccount.latitude || null,
+      longitude: insertAccount.longitude || null,
+      phone: insertAccount.phone || null,
+      businessHours: insertAccount.businessHours || null,
+      googleRating: insertAccount.googleRating || null,
+      googleReviewCount: insertAccount.googleReviewCount || null,
+      priceLevel: insertAccount.priceLevel || null,
+      businessStatus: insertAccount.businessStatus || null,
+      googleTypes: insertAccount.googleTypes || null,
+      googlePhotos: insertAccount.googlePhotos || null,
+      mediaUrls: insertAccount.mediaUrls || null,
     };
     this.accounts.set(id, account);
     return account;
@@ -178,6 +211,14 @@ export class MemStorage implements IStorage {
     const account = this.accounts.get(id);
     if (account) {
       account.lastVisit = new Date();
+      this.accounts.set(id, account);
+    }
+  }
+
+  async updateAccountMedia(id: string, mediaUrls: string[]): Promise<void> {
+    const account = this.accounts.get(id);
+    if (account) {
+      account.mediaUrls = JSON.stringify(mediaUrls);
       this.accounts.set(id, account);
     }
   }

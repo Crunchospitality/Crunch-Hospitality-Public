@@ -127,21 +127,72 @@ export class AirtableStorage implements IStorage {
       fields['User'] = [account.userId];
     }
     
-    // Try to create with Zone field, fall back without it if the field doesn't exist
+    // Zone field
     if (account.zone) {
       fields['Zone'] = account.zone;
     }
     
+    // Google Places API Data - all new fields for rich account data
+    if (account.googlePlaceId) fields['Google Place ID'] = account.googlePlaceId;
+    if (account.googleMapsUrl) fields['Google Maps URL'] = account.googleMapsUrl;
+    
+    // Address Components
+    if (account.formattedAddress) fields['Formatted Address'] = account.formattedAddress;
+    if (account.streetAddress) fields['Street Address'] = account.streetAddress;
+    if (account.city) fields['City'] = account.city;
+    if (account.state) fields['State'] = account.state;
+    if (account.zipCode) fields['Zip Code'] = account.zipCode;
+    if (account.country) fields['Country'] = account.country;
+    if (account.latitude) fields['Latitude'] = parseFloat(String(account.latitude));
+    if (account.longitude) fields['Longitude'] = parseFloat(String(account.longitude));
+    
+    // Contact & Hours
+    if (account.phone) fields['Phone'] = account.phone;
+    if (account.businessHours) fields['Business Hours'] = account.businessHours;
+    
+    // Business Info
+    if (account.googleRating) fields['Google Rating'] = parseFloat(String(account.googleRating));
+    if (account.googleReviewCount) fields['Google Review Count'] = account.googleReviewCount;
+    if (account.priceLevel) fields['Price Level'] = account.priceLevel;
+    if (account.businessStatus) fields['Business Status'] = account.businessStatus;
+    
+    // Categories & Photos (stored as JSON strings)
+    if (account.googleTypes) fields['Google Types'] = account.googleTypes;
+    if (account.googlePhotos) fields['Google Photos'] = account.googlePhotos;
+    
+    // Account Media
+    if (account.mediaUrls) fields['Media URLs'] = account.mediaUrls;
+    
     try {
       const record = await this.base('Accounts').create(fields);
+      console.log(`✅ Created account with Google data: ${account.name} (Place ID: ${account.googlePlaceId || 'none'})`);
       return this.mapAirtableRecordToAccount(record);
     } catch (error: any) {
-      // If Zone field doesn't exist, retry without it
-      if (error.message?.includes('Zone')) {
-        console.warn('Zone field not found in Accounts table, creating without it');
-        delete fields['Zone'];
-        const record = await this.base('Accounts').create(fields);
-        return this.mapAirtableRecordToAccount(record);
+      // Handle unknown fields gracefully - remove them and retry
+      if (error.message?.includes('Unknown field name')) {
+        const unknownFieldMatch = error.message.match(/"([^"]+)"/);
+        const unknownField = unknownFieldMatch ? unknownFieldMatch[1] : null;
+        console.warn(`⚠️ Unknown field "${unknownField}" in Accounts table, removing and retrying`);
+        
+        // Remove the problematic field and retry
+        if (unknownField) {
+          delete fields[unknownField];
+          try {
+            const record = await this.base('Accounts').create(fields);
+            return this.mapAirtableRecordToAccount(record);
+          } catch (retryError: any) {
+            // If still failing, try with minimal fields
+            console.warn('Retrying with minimal fields only');
+            const minimalFields: any = {
+              'Name': account.name,
+              'Type of Est': account.type,
+            };
+            if (account.companyId) minimalFields['Company'] = [account.companyId];
+            if (account.userId) minimalFields['User'] = [account.userId];
+            const record = await this.base('Accounts').create(minimalFields);
+            return this.mapAirtableRecordToAccount(record);
+          }
+        }
       }
       throw error;
     }
@@ -186,6 +237,41 @@ export class AirtableStorage implements IStorage {
       // If the field doesn't exist, log a warning but don't fail
       // This allows the app to work even without the Last Visit field
       console.warn('Could not update Last Visit field:', error.message);
+    }
+  }
+
+  async getAccountByPlaceId(placeId: string): Promise<Account | undefined> {
+    try {
+      const records = await this.base('Accounts')
+        .select({
+          filterByFormula: `{Google Place ID} = "${placeId}"`,
+          maxRecords: 1,
+        })
+        .firstPage();
+
+      if (records.length > 0) {
+        return this.mapAirtableRecordToAccount(records[0]);
+      }
+      return undefined;
+    } catch (error: any) {
+      console.warn('Error checking for duplicate account by Place ID:', error.message);
+      return undefined;
+    }
+  }
+
+  async updateAccountMedia(id: string, mediaUrls: string[]): Promise<void> {
+    try {
+      await this.base('Accounts').update(id, {
+        'Media URLs': JSON.stringify(mediaUrls),
+      });
+      console.log(`✅ Updated media URLs for account ${id}`);
+    } catch (error: any) {
+      if (error.message?.includes('Unknown field name')) {
+        console.warn('⚠️ "Media URLs" field not found in Accounts table. Skipping media update.');
+      } else {
+        console.error('Error updating account media:', error.message);
+        throw error;
+      }
     }
   }
 
@@ -1388,6 +1474,37 @@ export class AirtableStorage implements IStorage {
       updatedAt: updatedAt,
       companyId: companyId,
       userId: userId,
+      
+      // Google Places API Data
+      googlePlaceId: record.fields['Google Place ID'] || null,
+      googleMapsUrl: record.fields['Google Maps URL'] || null,
+      
+      // Address Components
+      formattedAddress: record.fields['Formatted Address'] || null,
+      streetAddress: record.fields['Street Address'] || null,
+      city: record.fields['City'] || null,
+      state: record.fields['State'] || null,
+      zipCode: record.fields['Zip Code'] || null,
+      country: record.fields['Country'] || null,
+      latitude: record.fields['Latitude'] || null,
+      longitude: record.fields['Longitude'] || null,
+      
+      // Contact & Hours
+      phone: record.fields['Phone'] || null,
+      businessHours: record.fields['Business Hours'] || null,
+      
+      // Business Info
+      googleRating: record.fields['Google Rating'] || null,
+      googleReviewCount: record.fields['Google Review Count'] || null,
+      priceLevel: record.fields['Price Level'] || null,
+      businessStatus: record.fields['Business Status'] || null,
+      
+      // Categories & Photos
+      googleTypes: record.fields['Google Types'] || null,
+      googlePhotos: record.fields['Google Photos'] || null,
+      
+      // Account Media
+      mediaUrls: record.fields['Media URLs'] || null,
     };
   }
 

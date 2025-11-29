@@ -292,9 +292,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Check for duplicate accounts by Google Place ID
+  app.post("/api/accounts/check", async (req, res) => {
+    try {
+      const { placeId, accountName } = req.body;
+      
+      if (!placeId) {
+        return res.status(400).json({ error: "placeId is required" });
+      }
+      
+      // Check if an account with this Place ID already exists
+      const existingAccount = await storage.getAccountByPlaceId(placeId);
+      
+      if (existingAccount) {
+        console.log(`Duplicate account check: Found existing account "${existingAccount.name}" with Place ID ${placeId}`);
+        return res.json({ 
+          exists: true, 
+          recordId: existingAccount.id,
+          accountName: existingAccount.name,
+        });
+      }
+      
+      res.json({ exists: false });
+    } catch (error: any) {
+      console.error("Account duplicate check error:", error);
+      res.status(500).json({ error: error.message || "Failed to check for duplicate" });
+    }
+  });
+
   app.post("/api/accounts", async (req, res) => {
     try {
       const validatedData = insertAccountSchema.parse(req.body);
+      
+      // Check for duplicate by Place ID before creating
+      if (validatedData.googlePlaceId) {
+        const existingAccount = await storage.getAccountByPlaceId(validatedData.googlePlaceId);
+        if (existingAccount) {
+          console.log(`Duplicate account prevented: "${validatedData.name}" already exists as "${existingAccount.name}"`);
+          return res.status(409).json({ 
+            error: "DUPLICATE_ACCOUNT",
+            message: "An account with this location already exists",
+            existingAccountId: existingAccount.id,
+            existingAccountName: existingAccount.name,
+          });
+        }
+      }
       
       // Use AI to correct any spelling mistakes in the account name
       const correctedName = await correctAccountName(validatedData.name);
@@ -309,10 +351,93 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (companyId) accountData.companyId = companyId;
       
       const account = await storage.createAccount(accountData);
+      console.log(`✅ Created new account: ${account.name} (Place ID: ${account.googlePlaceId || 'none'})`);
       res.json(account);
     } catch (error: any) {
       console.error("Account creation error:", error);
       res.status(400).json({ error: error.message || "Invalid account data" });
+    }
+  });
+
+  // Get single account by ID
+  app.get("/api/accounts/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const account = await storage.getAccount(id);
+      
+      if (!account) {
+        return res.status(404).json({ error: "Account not found" });
+      }
+      
+      res.json(account);
+    } catch (error: any) {
+      console.error("Error fetching account:", error);
+      res.status(500).json({ error: "Failed to fetch account" });
+    }
+  });
+
+  // Upload media to an account
+  app.post("/api/accounts/:id/upload-media", upload.array("media", 10), async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Verify account exists
+      const account = await storage.getAccount(id);
+      if (!account) {
+        return res.status(404).json({ error: "Account not found" });
+      }
+      
+      const files = req.files as Express.Multer.File[];
+      if (!files || files.length === 0) {
+        return res.status(400).json({ error: "No files uploaded" });
+      }
+      
+      // Get existing media URLs
+      let existingUrls: string[] = [];
+      if (account.mediaUrls) {
+        try {
+          existingUrls = JSON.parse(account.mediaUrls);
+        } catch (e) {
+          existingUrls = [];
+        }
+      }
+      
+      // Upload each file to object storage and collect URLs
+      const newUrls: string[] = [];
+      for (const file of files) {
+        try {
+          // Upload to object storage
+          const { ObjectStorageService } = await import('./objectStorage');
+          const objectStorage = new ObjectStorageService();
+          const uploadedUrl = await objectStorage.uploadFile(
+            file.path,
+            `accounts/${id}/${file.filename}`,
+            file.mimetype
+          );
+          newUrls.push(uploadedUrl);
+          console.log(`✅ Uploaded media for account ${id}: ${uploadedUrl}`);
+        } catch (uploadError: any) {
+          console.error(`Failed to upload file ${file.filename}:`, uploadError);
+          // If object storage fails, store local path as fallback
+          newUrls.push(`/uploads/${file.filename}`);
+        }
+      }
+      
+      // Combine existing and new URLs
+      const allUrls = [...existingUrls, ...newUrls];
+      
+      // Update account with new media URLs
+      await storage.updateAccountMedia(id, allUrls);
+      
+      res.json({ 
+        success: true,
+        uploadedCount: newUrls.length,
+        totalMedia: allUrls.length,
+        mediaUrls: allUrls,
+      });
+    } catch (error: any) {
+      console.error("Media upload error:", error);
+      res.status(500).json({ error: error.message || "Failed to upload media" });
     }
   });
 

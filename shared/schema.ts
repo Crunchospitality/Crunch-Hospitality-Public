@@ -26,6 +26,37 @@ export const accounts = pgTable("accounts", {
   updatedAt: timestamp("updated_at"), // Airtable "Last Modified" automatic field
   companyId: text("company_id"), // Airtable linked record ID to Companies table
   userId: text("user_id"), // Airtable linked record ID to Users table (sales rep)
+  
+  // Google Places API Data - captured on account creation for AI reports
+  googlePlaceId: text("google_place_id"), // Unique Google Place ID for duplicate prevention
+  googleMapsUrl: text("google_maps_url"), // Direct link to Google Maps
+  
+  // Address Components
+  formattedAddress: text("formatted_address"), // Full address string
+  streetAddress: text("street_address"),
+  city: text("city"),
+  state: text("state"),
+  zipCode: text("zip_code"),
+  country: text("country"),
+  latitude: decimal("latitude", { precision: 10, scale: 7 }),
+  longitude: decimal("longitude", { precision: 10, scale: 7 }),
+  
+  // Contact & Hours
+  phone: text("phone"),
+  businessHours: text("business_hours"), // JSON string of hours per day
+  
+  // Business Info
+  googleRating: decimal("google_rating", { precision: 2, scale: 1 }), // e.g., 4.5
+  googleReviewCount: integer("google_review_count"),
+  priceLevel: integer("price_level"), // 1-4 scale from Google
+  businessStatus: text("business_status"), // OPERATIONAL, CLOSED_TEMPORARILY, CLOSED_PERMANENTLY
+  
+  // Categories & Photos
+  googleTypes: text("google_types"), // JSON array of Google place types (bar, restaurant, etc.)
+  googlePhotos: text("google_photos"), // JSON array of photo references/URLs
+  
+  // Account Media (user uploads)
+  mediaUrls: text("media_urls"), // JSON array of uploaded media URLs for reports
 });
 
 export const companyDocuments = pgTable("company_documents", {
