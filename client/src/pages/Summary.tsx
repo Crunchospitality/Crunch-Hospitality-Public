@@ -142,13 +142,16 @@ interface SummaryProps {
   visitId?: string;
 }
 
-export default function Summary({ visitId }: SummaryProps) {
+export default function Summary({ visitId: propVisitId }: SummaryProps) {
   const [activeTab, setActiveTab] = useState("overview");
   const [visitData, setVisitData] = useState<VisitData | null>(null);
   const [analysis, setAnalysis] = useState<BarScanAnalysisV2 | null>(null);
   const [isCompleted, setIsCompleted] = useState(false);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  
+  // Use prop visitId or fall back to visitData's visit.id (from sessionStorage)
+  const visitId = propVisitId || visitData?.visit?.id;
 
   // Mutation for completing the visit
   const completeVisitMutation = useMutation({
@@ -183,17 +186,17 @@ export default function Summary({ visitId }: SummaryProps) {
     },
   });
 
-  // Fetch visit from API if visitId is provided
+  // Fetch visit from API if propVisitId is provided
   const { data: fetchedVisit, isLoading: isFetchingVisit, isError } = useQuery<any>({
-    queryKey: ['/api/visits', visitId],
+    queryKey: ['/api/visits', propVisitId],
     queryFn: async () => {
-      const response = await fetch(`/api/visits/${visitId}`, {
+      const response = await fetch(`/api/visits/${propVisitId}`, {
         credentials: "include",
       });
       if (!response.ok) throw new Error("Failed to fetch visit");
       return response.json();
     },
-    enabled: !!visitId,
+    enabled: !!propVisitId,
   });
 
   // Fetch workflow documents and incentives for this visit
@@ -205,21 +208,21 @@ export default function Summary({ visitId }: SummaryProps) {
     incentivesMeeting?: Incentive[];
     incentivesPostMeeting?: Incentive[];
   }>({
-    queryKey: ['/api/visits', visitId, 'documents'],
+    queryKey: ['/api/visits', propVisitId, 'documents'],
     queryFn: async () => {
-      const response = await fetch(`/api/visits/${visitId}/documents`, {
+      const response = await fetch(`/api/visits/${propVisitId}/documents`, {
         credentials: "include",
       });
       if (!response.ok) throw new Error("Failed to fetch workflow documents");
       return response.json();
     },
-    enabled: !!visitId,
+    enabled: !!propVisitId,
     staleTime: 5 * 60 * 1000,
   });
 
   useEffect(() => {
-    // If visitId is provided, load from API
-    if (visitId && fetchedVisit) {
+    // If propVisitId is provided, load from API
+    if (propVisitId && fetchedVisit) {
       const visit = fetchedVisit.visit;
       const data: VisitData = {
         visit: visit,
@@ -243,7 +246,7 @@ export default function Summary({ visitId }: SummaryProps) {
           // Leave analysis as null but still show other data if available
         }
       }
-    } else if (!visitId) {
+    } else if (!propVisitId) {
       // Load from sessionStorage for new visits
       const storedData = sessionStorage.getItem("latestVisit");
       if (storedData) {
@@ -262,7 +265,7 @@ export default function Summary({ visitId }: SummaryProps) {
         }
       }
     }
-  }, [visitId, fetchedVisit]);
+  }, [propVisitId, fetchedVisit]);
 
   const handleShare = () => {
     if (!analysis) return;
@@ -468,7 +471,7 @@ export default function Summary({ visitId }: SummaryProps) {
     }
   };
 
-  if (isError && visitId) {
+  if (isError && propVisitId) {
     return (
       <div className="flex flex-col items-center justify-center h-screen pb-16 px-4 bg-black">
         <p className="text-red-500 mb-2">Failed to load visit</p>
@@ -481,7 +484,7 @@ export default function Summary({ visitId }: SummaryProps) {
   }
 
   // Show loading state while fetching
-  if (isFetchingVisit && visitId) {
+  if (isFetchingVisit && propVisitId) {
     return (
       <div className="flex items-center justify-center h-screen pb-16 bg-black">
         <p className="text-[#9CA3AF]">Loading analysis...</p>
@@ -495,7 +498,7 @@ export default function Summary({ visitId }: SummaryProps) {
   const hasAnyData = analysis || hasRecommendations || hasPourCost;
 
   // Show legacy message only if no data at all is available
-  if (visitId && visitData && !hasAnyData) {
+  if (propVisitId && visitData && !hasAnyData) {
     return (
       <div className="flex flex-col items-center justify-center h-screen pb-16 px-4 bg-black">
         <FileText className="h-12 w-12 text-[#6B7280] mb-4" />
