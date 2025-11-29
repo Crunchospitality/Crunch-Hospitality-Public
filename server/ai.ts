@@ -402,16 +402,31 @@ ${languageInstruction}
 The company's portfolio, pricing, brand messaging, and sales strategy OVERRIDE all other sources.
 The objective is ALWAYS to sell THIS SPECIFIC company's portfolio.
 
+**CRITICAL ANALYSIS REQUIREMENT:**
+You MUST actively cross-reference menu findings with the company documents below.
+When analyzing the venue's current menu, compare what they carry vs. what the company portfolio offers.
+Identify gaps, upgrade opportunities, and competitive displacements using ONLY the company's products.
+
 YOUR COMPANY'S ACTUAL SPIRIT PORTFOLIO (Internal catalog, price lists, brand information):
 ${companyDocsContext}
+
+**HOW TO USE COMPANY DOCUMENTS:**
+1. Extract product names, SKUs, and pricing from the above documents
+2. When recommending products, cite the specific source document (e.g., "Per Price List 2024...")
+3. If a product or price is not explicitly stated above, do NOT guess - say "verify with current price sheet"
+4. For pour cost analysis, use the wholesale prices from company documents when available
 
 ### (2) Crunch Global Training Data — SUPPORTIVE ONLY
 ${trainingDataContext ? `CRUNCH HOSPITALITY TRAINING & BEST PRACTICES:
 ${trainingDataContext}
 
-Use for general knowledge, industry best practices, pour cost formulas, and sales methodology.
+**HOW TO USE TRAINING DATA:**
+1. Apply Crunch's sales methodologies when crafting pitch recommendations
+2. Use pour cost formulas and benchmarks from training materials
+3. Reference specific training concepts when explaining strategies (e.g., "Using the Value Ladder approach...")
+4. Training data provides methodology - Company documents provide products and pricing
 NEVER override Company-specific data, pricing, or portfolio emphasis.
-` : 'No global training data provided.'}
+` : 'No global training data provided - use general hospitality best practices.'}
 
 ### (3) Preferred Brand Logic
 ${preferredBrandSection || 'Preferred Brand Mode is NOT enabled. Treat all brands neutrally.'}

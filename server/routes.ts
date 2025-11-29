@@ -635,23 +635,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Fetch Crunch Training Data for this zone
         let trainingDataContext = "";
         try {
+          console.log(`[TRAINING DATA] Fetching training data for zone=${accountZone}, country=USA`);
           const trainingData = await storage.getTrainingData(accountZone || undefined, 'USA');
+          console.log(`[TRAINING DATA] Found ${trainingData.length} training documents`);
+          
           if (trainingData.length > 0) {
-            trainingDataContext = "TRAINING MATERIALS:\n";
+            trainingDataContext = "CRUNCH HOSPITALITY TRAINING MATERIALS & SALES METHODOLOGIES:\n";
+            trainingDataContext += "Use these training materials to inform your recommendations and sales approach.\n\n";
+            
             for (const doc of trainingData) {
-              trainingDataContext += `\n--- ${doc.name} (${doc.typeOfDocument || 'General'}) ---\n`;
+              console.log(`[TRAINING DATA] Processing: ${doc.name} (type: ${doc.typeOfDocument}, hasURL: ${!!doc.documentUrl})`);
+              trainingDataContext += `\n=== ${doc.name.toUpperCase()} ===\n`;
+              trainingDataContext += `Type: ${doc.typeOfDocument || 'General Training'}\n`;
+              
               // If document has a URL, try to extract its content
               if (doc.documentUrl) {
                 const docText = await extractTextFromAttachmentURL(doc.documentUrl, doc.filename);
                 if (docText) {
-                  trainingDataContext += docText + "\n";
+                  console.log(`[TRAINING DATA] Extracted ${docText.length} chars from ${doc.name}`);
+                  trainingDataContext += `Content:\n${docText}\n`;
+                } else {
+                  console.warn(`[TRAINING DATA] No text extracted from ${doc.name}`);
+                  trainingDataContext += `(Document content not available)\n`;
                 }
+              } else {
+                console.log(`[TRAINING DATA] No URL for ${doc.name}`);
+                trainingDataContext += `(No document URL available)\n`;
               }
             }
-            console.log(`Loaded ${trainingData.length} training documents for zone=${accountZone}`);
+            console.log(`[TRAINING DATA] Final training context length: ${trainingDataContext.length} chars`);
+          } else {
+            console.log(`[TRAINING DATA] No training documents found for zone=${accountZone}`);
           }
         } catch (trainingError) {
-          console.warn('Failed to load training data:', trainingError);
+          console.error('[TRAINING DATA] Error loading training data:', trainingError);
           // Continue without training data - it's not critical
         }
 
