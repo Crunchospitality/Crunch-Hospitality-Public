@@ -1042,8 +1042,12 @@ export class AirtableStorage implements IStorage {
     const brandId = (Array.isArray(brandIds) && brandIds.length > 0) ? brandIds[0] : '';
 
     // Extract linked Company IDs (documents can be directly assigned to companies)
+    // Airtable linked records return an array of record ID strings directly
     const companyIdsField = record.fields['Companies'];
     const companyIds: string[] = Array.isArray(companyIdsField) ? companyIdsField : [];
+    
+    // Debug logging for brand document mapping
+    console.log(`[mapBrandDoc] ${record.id}: name="${record.fields['Name']}", brandId="${brandId}", Companies field=${JSON.stringify(companyIdsField)}, companyIds=[${companyIds.join(', ')}]`);
 
     // Extract File attachment URL (try multiple possible field names)
     let fileUrl: string | null = null;
