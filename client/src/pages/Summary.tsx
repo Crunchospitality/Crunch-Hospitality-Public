@@ -155,6 +155,7 @@ interface BarScanAnalysisV2 {
 interface VisitData {
   visit: {
     id: string;
+    accountId?: string;
     accountName: string;
     barscanAnalysis: string | null;
   };
@@ -728,11 +729,22 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
       <header className="bg-black p-4 sticky top-0 z-10">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
-            <Link href="/">
-              <Button variant="ghost" size="icon" className="text-white hover:bg-white/10" data-testid="button-back">
-                <ChevronLeft className="h-5 w-5" />
-              </Button>
-            </Link>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="text-white hover:bg-white/10" 
+              data-testid="button-back"
+              onClick={() => {
+                const accountId = visitData?.visit?.accountId;
+                if (accountId) {
+                  setLocation(`/accounts/${accountId}`);
+                } else {
+                  setLocation("/");
+                }
+              }}
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
             <div>
               <h1 className="text-xl font-bold text-white" data-testid="text-page-title">
                 Sales Battle Plan
