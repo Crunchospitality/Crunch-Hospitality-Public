@@ -854,30 +854,17 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
                   Brands
                 </TabsTrigger>
               )}
-              {/* Show Spotlight tab if we have legacy brandSpotlight OR brandSpotlightByCategory with actual data */}
-              {currentStage >= 4 && (() => {
-                // Check for legacy brandSpotlight data
-                const hasLegacySpotlight = analysis.brandSpotlight && analysis.brandSpotlight.length > 0;
-                
-                // Check for category-based data (at least one category has actual brand entries)
-                const hasCategorySpotlight = analysis.brandSpotlightByCategory && 
-                  !analysis.brandSpotlightByCategory.blankMessage &&
-                  (["spirits", "wine", "beer", "rtd", "na"] as const).some(cat => {
-                    const data = analysis.brandSpotlightByCategory?.[cat];
-                    return data && data !== "NO BRAND SPONSORED" && Array.isArray(data) && data.length > 0;
-                  });
-                
-                return (hasLegacySpotlight || hasCategorySpotlight) ? (
-                  <TabsTrigger
-                    value="spotlight"
-                    className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-                    data-testid="tab-spotlight"
-                  >
-                    <Star className="h-4 w-4 mr-1" />
-                    Spotlight
-                  </TabsTrigger>
-                ) : null;
-              })()}
+              {/* Brand Spotlight tab - ALWAYS show after Stage 4 (shows blank message if no paid brands) */}
+              {currentStage >= 4 && (
+                <TabsTrigger
+                  value="spotlight"
+                  className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                  data-testid="tab-spotlight"
+                >
+                  <Star className="h-4 w-4 mr-1" />
+                  Spotlight
+                </TabsTrigger>
+              )}
             </TabsList>
           </div>
 
@@ -1600,26 +1587,45 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
             </TabsContent>
           )}
 
-          {/* BRAND SPOTLIGHT TAB */}
-          {(() => {
-            const hasLegacySpotlight = analysis.brandSpotlight && analysis.brandSpotlight.length > 0;
-            const hasCategorySpotlight = analysis.brandSpotlightByCategory && 
-              !analysis.brandSpotlightByCategory.blankMessage &&
-              (["spirits", "wine", "beer", "rtd", "na"] as const).some(cat => {
-                const data = analysis.brandSpotlightByCategory?.[cat];
-                return data && data !== "NO BRAND SPONSORED" && Array.isArray(data) && data.length > 0;
-              });
-            
-            return (hasLegacySpotlight || hasCategorySpotlight) ? (
-              <TabsContent value="spotlight" className="p-4 mt-0 space-y-4">
-                {/* Render legacy brandSpotlight (flat array) */}
-                {hasLegacySpotlight && analysis.brandSpotlight && (
-                <div className="space-y-3">
-                  <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                    <Star className="h-5 w-5 text-[#F59E0B]" />
-                    Brand Spotlight
-                  </h3>
-                  {analysis.brandSpotlight.map((brand, idx) => (
+          {/* BRAND SPOTLIGHT TAB - Always renders after Stage 4 */}
+          {currentStage >= 4 && (
+            <TabsContent value="spotlight" className="p-4 mt-0 space-y-4">
+              {(() => {
+                const hasLegacySpotlight = analysis.brandSpotlight && analysis.brandSpotlight.length > 0;
+                const hasCategorySpotlight = analysis.brandSpotlightByCategory && 
+                  !analysis.brandSpotlightByCategory.blankMessage &&
+                  (["spirits", "wine", "beer", "rtd", "na"] as const).some(cat => {
+                    const data = analysis.brandSpotlightByCategory?.[cat];
+                    return data && data !== "NO BRAND SPONSORED" && Array.isArray(data) && data.length > 0;
+                  });
+                
+                // NON-NEGOTIABLE: If no brands with Paid Intensity, show blank message
+                if (!hasLegacySpotlight && !hasCategorySpotlight) {
+                  const blankMessage = analysis.brandSpotlightByCategory?.blankMessage || 
+                    "We're currently working with your company to bring incentives and promotions here. We'll keep you updated!";
+                  
+                  return (
+                    <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl">
+                      <CardContent className="py-12 text-center">
+                        <Star className="h-12 w-12 text-[#F59E0B]/30 mx-auto mb-4" />
+                        <p className="text-[#9CA3AF] text-sm leading-relaxed max-w-md mx-auto">
+                          {blankMessage}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  );
+                }
+                
+                return (
+                  <>
+                    {/* Render legacy brandSpotlight (flat array) */}
+                    {hasLegacySpotlight && analysis.brandSpotlight && (
+                      <div className="space-y-3">
+                        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                          <Star className="h-5 w-5 text-[#F59E0B]" />
+                          Brand Spotlight
+                        </h3>
+                        {analysis.brandSpotlight.map((brand, idx) => (
                     <Card key={idx} className="bg-[#1a1a1a] border-[#2a2a2a]" data-testid={`card-spotlight-legacy-${idx}`}>
                       <CardHeader className="pb-2">
                         <div className="flex items-center justify-between">
@@ -1656,25 +1662,25 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
                             <p className="text-sm text-white">{brand.pitchStrategy}</p>
                           </div>
                         )}
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-              
-              {/* Render category-based brandSpotlightByCategory */}
-              {analysis.brandSpotlightByCategory && (["spirits", "wine", "beer", "rtd", "na"] as const).map((category) => {
-                const categoryData = analysis.brandSpotlightByCategory?.[category];
-                if (!categoryData || categoryData === "NO BRAND SPONSORED") return null;
-                if (!Array.isArray(categoryData) || categoryData.length === 0) return null;
-                
-                const categoryLabels = {
-                  spirits: "Spirits",
-                  wine: "Wine",
-                  beer: "Beer",
-                  rtd: "RTD",
-                  na: "Non-Alcoholic"
-                };
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  )}
+                  
+                  {/* Render category-based brandSpotlightByCategory */}
+                  {analysis.brandSpotlightByCategory && (["spirits", "wine", "beer", "rtd", "na"] as const).map((category) => {
+                    const categoryData = analysis.brandSpotlightByCategory?.[category];
+                    if (!categoryData || categoryData === "NO BRAND SPONSORED") return null;
+                    if (!Array.isArray(categoryData) || categoryData.length === 0) return null;
+                    
+                    const categoryLabels = {
+                      spirits: "Spirits",
+                      wine: "Wine",
+                      beer: "Beer",
+                      rtd: "RTD",
+                      na: "Non-Alcoholic"
+                    };
                 
                 return (
                   <div key={category} className="space-y-3">
@@ -1787,12 +1793,14 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
                         </CardContent>
                       </Card>
                     ))}
-                  </div>
-                );
-              })}
+                    </div>
+                  );
+                })}
+                </>
+              );
+            })()}
             </TabsContent>
-          ) : null;
-          })()}
+          )}
         </Tabs>
 
         <div className="p-4 space-y-3">
