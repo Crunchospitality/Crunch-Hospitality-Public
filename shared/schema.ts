@@ -259,8 +259,9 @@ export type Plan = {
 export type Company = {
   id: string;
   name: string;
-  preferredBrandMode: 'Simple' | 'Advanced'; // Which mode the company uses
-  preferredBrandsSimple: string[]; // Linked Brand record IDs for Simple mode
+  preferredBrandConfigEnabled: boolean; // Checkbox: enables advanced brand-priority configuration
+  preferredBrandMode: 'Simple' | 'Advanced'; // Derived: Advanced when preferredBrandConfigEnabled=true
+  preferredBrandsSimple: string[]; // "Preferred Brands" linked to Brands table
   preferredBrandsSimpleNames: string[]; // Resolved brand names for display
   active: boolean;
   country: string | null;

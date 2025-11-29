@@ -985,15 +985,21 @@ export class AirtableStorage implements IStorage {
   }
 
   private mapAirtableRecordToCompany(record: any): Company {
-    const preferredBrandMode = record.fields['Preferred Brand Mode'] || 'Simple';
+    // "Preferred Brand Config Enabled" checkbox determines if Advanced mode is used
+    const preferredBrandConfigEnabled = record.fields['Preferred Brand Config Enabled'] === true;
     
-    const preferredBrandsSimple = record.fields['Preferred Brands (Simple)'] || [];
-    const preferredBrandsSimpleNames = record.fields['Preferred Brands (Simple) Names'] || [];
+    // Derive mode from checkbox - when enabled, use Advanced mode (Preferred Brand Settings table)
+    const preferredBrandMode = preferredBrandConfigEnabled ? 'Advanced' : 'Simple';
+    
+    // "Preferred Brands" linked field - brands that naturally appear in reports (EXCEPT Brand Spotlight)
+    const preferredBrandsSimple = record.fields['Preferred Brands'] || record.fields['Preferred Brands (Simple)'] || [];
+    const preferredBrandsSimpleNames = record.fields['Preferred Brands Names'] || record.fields['Preferred Brands (Simple) Names'] || [];
 
     return {
       id: record.id,
       name: record.fields['Name'] || 'Unknown Company',
-      preferredBrandMode: preferredBrandMode === 'Advanced' ? 'Advanced' : 'Simple',
+      preferredBrandConfigEnabled,
+      preferredBrandMode,
       preferredBrandsSimple: Array.isArray(preferredBrandsSimple) ? preferredBrandsSimple : [],
       preferredBrandsSimpleNames: Array.isArray(preferredBrandsSimpleNames) ? preferredBrandsSimpleNames : [],
       active: record.fields['Active?'] !== false,
@@ -1036,9 +1042,57 @@ export class AirtableStorage implements IStorage {
   }
 
   private isPreferredBrandSettingActive(setting: PreferredBrandSetting, now: Date): boolean {
+    // Check date range if specified
     if (setting.startDate && now < setting.startDate) return false;
     if (setting.endDate && now > setting.endDate) return false;
+    
+    // Check seasonal program if specified
+    // DO NOT APPLY SEASONAL PROGRAMMING WHEN SELECTION IS "NOT ENABLED" or empty
+    if (setting.seasonOrProgram && 
+        setting.seasonOrProgram.toLowerCase() !== 'not enabled' &&
+        setting.seasonOrProgram.toLowerCase() !== 'none' &&
+        setting.seasonOrProgram.trim() !== '') {
+      
+      const currentSeason = this.getCurrentSeasonOrQuarter(now);
+      const settingSeason = setting.seasonOrProgram.toUpperCase().trim();
+      
+      // Match current quarter/season to the setting
+      if (!this.seasonMatches(currentSeason, settingSeason)) {
+        return false;
+      }
+    }
+    
     return true;
+  }
+
+  private getCurrentSeasonOrQuarter(date: Date): string {
+    const month = date.getMonth(); // 0-11
+    
+    // Q1: Jan-Mar (months 0-2)
+    // Q2: Apr-Jun (months 3-5)
+    // Q3: Jul-Sep (months 6-8)
+    // Q4/OND: Oct-Dec (months 9-11)
+    
+    if (month >= 0 && month <= 2) return 'Q1';
+    if (month >= 3 && month <= 5) return 'Q2';
+    if (month >= 6 && month <= 8) return 'Q3';
+    return 'Q4'; // Oct-Dec, also known as OND
+  }
+
+  private seasonMatches(currentSeason: string, settingSeason: string): boolean {
+    // Direct match
+    if (currentSeason === settingSeason) return true;
+    
+    // OND is equivalent to Q4 (October, November, December)
+    if (settingSeason === 'OND' && currentSeason === 'Q4') return true;
+    if (settingSeason === 'Q4' && currentSeason === 'Q4') return true;
+    
+    // Handle multi-quarter settings like "Q1-Q2" or "Q1, Q2"
+    const settingParts = settingSeason.split(/[-,\s]+/).map(s => s.trim().toUpperCase());
+    if (settingParts.includes(currentSeason)) return true;
+    if (currentSeason === 'Q4' && settingParts.includes('OND')) return true;
+    
+    return false;
   }
 
   private mapAirtableRecordToPreferredBrandSetting(record: any): PreferredBrandSetting {

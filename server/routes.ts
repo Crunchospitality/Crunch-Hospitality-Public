@@ -634,22 +634,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
 
-        // Fetch Preferred Brand Settings for this company
+        // Fetch company settings and determine Preferred Brand Mode
         let preferredBrandSettings: any[] = [];
         let preferredBrandMode: "simple" | "advanced" | null = null;
         try {
-          preferredBrandSettings = await storage.getPreferredBrandSettings(companyId);
-          if (preferredBrandSettings.length > 0) {
+          // First check the company's "Preferred Brand Config Enabled" checkbox
+          const company = await storage.getCompanyById(companyId);
+          
+          if (company?.preferredBrandConfigEnabled) {
+            // Advanced mode: Use Preferred Brand Settings table for priority rules
+            preferredBrandSettings = await storage.getPreferredBrandSettings(companyId);
             preferredBrandMode = "advanced";
-            console.log(`Loaded ${preferredBrandSettings.length} preferred brand settings (Advanced Mode)`);
-          } else {
-            // Check if company has simple preferred brands configured
-            const companyBrands = await storage.getBrandsByCompany(companyId);
-            const hasPreferredBrands = companyBrands.some(b => b.paidIntensity > 50);
-            if (hasPreferredBrands) {
-              preferredBrandMode = "simple";
-              console.log('Using Simple Preferred Brand Mode');
-            }
+            console.log(`Preferred Brand Config Enabled = true → Advanced Mode`);
+            console.log(`Loaded ${preferredBrandSettings.length} active preferred brand settings`);
+          } else if (company && company.preferredBrandsSimple && company.preferredBrandsSimple.length > 0) {
+            // Simple mode: Use Preferred Brands linked field (equal priority for all)
+            preferredBrandMode = "simple";
+            console.log(`Using Simple Preferred Brand Mode with ${company.preferredBrandsSimple.length} preferred brands`);
           }
         } catch (prefError) {
           console.warn('Failed to load preferred brand settings:', prefError);
