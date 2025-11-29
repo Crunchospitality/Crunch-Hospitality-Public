@@ -1,14 +1,13 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, CheckCircle2, Circle, FileText, Target, TrendingUp, AlertTriangle, Calendar, Share2, Download } from "lucide-react";
+import { ChevronLeft, CheckCircle2, Circle, FileText, Target, TrendingUp, AlertTriangle, Calendar, Share2, Download, Loader2 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { FollowUpDocuments, IncentiveSection } from "@/components/WorkflowDocuments";
-import { useQuery } from "@tanstack/react-query";
 import type { Incentive } from "@shared/schema";
 
 interface ActionReportProps {
@@ -63,6 +62,40 @@ export default function ActionReport({ visitId }: ActionReportProps) {
   const [actionReport, setActionReport] = useState<ActionReportData | null>(null);
   const [actionItems, setActionItems] = useState<ActionItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isCompleted, setIsCompleted] = useState(false);
+
+  // Mutation for completing the visit
+  const completeVisitMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/visits/${visitId}/complete`, {});
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Visit Completed",
+        description: "The visit has been marked as complete.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/visits/all"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/visits"] });
+      setLocation("/");
+    },
+    onError: (error: any) => {
+      if (error.message?.includes("already completed")) {
+        setIsCompleted(true);
+        toast({
+          title: "Already Completed",
+          description: "This visit was already completed.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to complete visit",
+          variant: "destructive",
+        });
+      }
+    },
+  });
 
   useEffect(() => {
     const fetchVisit = async () => {
@@ -73,6 +106,11 @@ export default function ActionReport({ visitId }: ActionReportProps) {
         if (response.ok) {
           const data = await response.json();
           setVisitData(data);
+          
+          // Check if visit is already completed
+          if (data.visit.isCompleted === 1) {
+            setIsCompleted(true);
+          }
           
           if (data.visit.actionReport) {
             try {
@@ -403,10 +441,16 @@ export default function ActionReport({ visitId }: ActionReportProps) {
         <div className="space-y-3 pt-2">
           <Button
             className="w-full bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white"
-            onClick={() => setLocation("/")}
+            onClick={() => completeVisitMutation.mutate()}
+            disabled={isCompleted || completeVisitMutation.isPending}
             data-testid="button-complete"
           >
-            Complete Visit
+            {completeVisitMutation.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : isCompleted ? (
+              <CheckCircle2 className="h-4 w-4 mr-2" />
+            ) : null}
+            {isCompleted ? "Visit Completed" : "Complete Visit"}
           </Button>
           <Button
             variant="outline"

@@ -1,13 +1,15 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, Download, Share2, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, ChefHat, Gift, ExternalLink } from "lucide-react";
-import { Link } from "wouter";
+import { ChevronLeft, Download, Share2, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, ChefHat, Gift, ExternalLink, Loader2 } from "lucide-react";
+import { Link, useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { PreMeetingDocuments, IncentiveSection } from "@/components/WorkflowDocuments";
 import type { Incentive } from "@shared/schema";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface ProductFocus {
   skuName: string;
@@ -144,6 +146,42 @@ export default function Summary({ visitId }: SummaryProps) {
   const [activeTab, setActiveTab] = useState("overview");
   const [visitData, setVisitData] = useState<VisitData | null>(null);
   const [analysis, setAnalysis] = useState<BarScanAnalysisV2 | null>(null);
+  const [isCompleted, setIsCompleted] = useState(false);
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+
+  // Mutation for completing the visit
+  const completeVisitMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/visits/${visitId}/complete`, {});
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Visit Completed",
+        description: "The visit has been marked as complete.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/visits/all"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/visits"] });
+      setLocation("/");
+    },
+    onError: (error: any) => {
+      if (error.message?.includes("already completed")) {
+        setIsCompleted(true);
+        toast({
+          title: "Already Completed",
+          description: "This visit was already completed.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to complete visit",
+          variant: "destructive",
+        });
+      }
+    },
+  });
 
   // Fetch visit from API if visitId is provided
   const { data: fetchedVisit, isLoading: isFetchingVisit, isError } = useQuery<any>({
@@ -189,6 +227,11 @@ export default function Summary({ visitId }: SummaryProps) {
         pourCostAnalysis: fetchedVisit.pourCostAnalysis || [],
       };
       setVisitData(data);
+      
+      // Check if visit is already completed
+      if (visit.isCompleted === 1) {
+        setIsCompleted(true);
+      }
       
       // Parse BARSCAN analysis if present
       if (visit.barscanAnalysis) {
@@ -1168,9 +1211,15 @@ export default function Summary({ visitId }: SummaryProps) {
             variant="outline"
             className="w-full border-[#2a2a2a] text-white hover:bg-white/10" 
             data-testid="button-complete"
-            onClick={() => window.location.href = '/'}
+            onClick={() => visitId ? completeVisitMutation.mutate() : setLocation("/")}
+            disabled={isCompleted || completeVisitMutation.isPending}
           >
-            Complete Visit
+            {completeVisitMutation.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : isCompleted ? (
+              <CheckCircle2 className="h-4 w-4 mr-2" />
+            ) : null}
+            {isCompleted ? "Visit Completed" : "Complete Visit"}
           </Button>
         </div>
       </main>
