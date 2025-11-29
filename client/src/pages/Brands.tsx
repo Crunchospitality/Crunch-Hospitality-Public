@@ -138,7 +138,7 @@ export default function Brands() {
                         {brand.paidIntensity > 50 && (
                           <div className="flex items-center gap-1 mt-2 text-xs text-[#0EA5E9]">
                             <TrendingUp className="h-3 w-3" />
-                            <span>Priority: {brand.paidIntensity}%</span>
+                            <span>Featured Brand</span>
                           </div>
                         )}
                       </div>

@@ -68,6 +68,7 @@ interface BrandSpecial {
 interface BrandSpotlightItem {
   brandName: string;
   paidIntensity: number;
+  category?: string;
   overview?: string;
   venueFit?: string;
   accountFit?: string; // Legacy field, mapped to venueFit
@@ -1258,7 +1259,7 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
             return (hasLegacySpotlight || hasCategorySpotlight) ? (
               <TabsContent value="spotlight" className="p-4 mt-0 space-y-4">
                 {/* Render legacy brandSpotlight (flat array) */}
-                {hasLegacySpotlight && (
+                {hasLegacySpotlight && analysis.brandSpotlight && (
                 <div className="space-y-3">
                   <h3 className="text-lg font-semibold text-white flex items-center gap-2">
                     <Star className="h-5 w-5 text-[#F59E0B]" />
@@ -1272,7 +1273,7 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
                             {brand.brandName}
                           </CardTitle>
                           <Badge variant="secondary" className="bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/30">
-                            Priority: {brand.paidIntensity}%
+                            {brand.category || 'Spirits'}
                           </Badge>
                         </div>
                       </CardHeader>
@@ -1335,7 +1336,7 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
                               {brand.brandName}
                             </CardTitle>
                             <Badge variant="secondary" className="bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/30">
-                              Priority: {brand.paidIntensity}%
+                              {categoryLabels[category]}
                             </Badge>
                           </div>
                         </CardHeader>
