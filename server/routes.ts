@@ -4,7 +4,7 @@ import { storage } from "./airtable-storage";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { analyzeMenusAndGeneratePitch, extractTextFromFile, extractTextFromAttachmentURL, correctAccountName, generateDataCollectionInsights } from "./ai";
+import { analyzeMenusAndGeneratePitch, extractTextFromFile, extractTextFromAttachmentURL, correctAccountName, generateDataCollectionInsights, generateStage1Overview, generateStage2Tactics, generateStage3Analysis, generateStage4PrepAndBrands, combineStageResults, StageOptions } from "./ai";
 import {
   insertAccountSchema,
   insertCompanyDocumentSchema,
@@ -993,6 +993,424 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     }
   );
+
+  // ========================================================
+  // PROGRESSIVE BARSCAN - Stage-by-Stage Analysis Routes
+  // ========================================================
+  
+  // Stage 1: Overview - Account Profiling & Menu Understanding
+  app.post(
+    "/api/visits/progressive-analyze",
+    upload.fields([
+      { name: "cocktailMenu", maxCount: 10 },
+      { name: "wineList", maxCount: 10 },
+      { name: "foodMenu", maxCount: 10 },
+      { name: "additionalDocs", maxCount: 10 },
+    ]),
+    async (req, res) => {
+      try {
+        let { accountName, accountId, website, instagram, facebook, zone } = req.body;
+        
+        // Normalize FormData fields
+        accountName = Array.isArray(accountName) ? accountName[0] : accountName;
+        accountId = Array.isArray(accountId) ? accountId[0] : accountId;
+        website = Array.isArray(website) ? website[0] : website;
+        instagram = Array.isArray(instagram) ? instagram[0] : instagram;
+        facebook = Array.isArray(facebook) ? facebook[0] : facebook;
+        zone = Array.isArray(zone) ? zone[0] : zone;
+
+        if (!accountName || typeof accountName !== "string" || accountName.trim() === "") {
+          return res.status(400).json({ error: "Account name is required" });
+        }
+
+        const userId = req.session.user?.userId;
+        const companyId = req.session.user?.companyId;
+
+        if (!companyId) {
+          return res.status(403).json({ error: "Access denied: No company affiliation found" });
+        }
+
+        // Check credits
+        const creditCheck = await checkCredits(companyId);
+        if (!creditCheck.hasCredits) {
+          return res.status(402).json({ 
+            error: "No credits remaining",
+            creditsRemaining: creditCheck.remainingCredits
+          });
+        }
+
+        // Extract menu text from uploaded files
+        const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+        const cocktailMenuFiles = files?.cocktailMenu || [];
+        const wineListFiles = files?.wineList || [];
+        const foodMenuFiles = files?.foodMenu || [];
+        const additionalDocsFiles = files?.additionalDocs || [];
+
+        let cocktailMenuText: string | null = null;
+        let wineListText: string | null = null;
+        let foodMenuText: string | null = null;
+        let additionalDocsText: string | null = null;
+
+        // Process menu files
+        for (const file of foodMenuFiles) {
+          const buffer = fs.readFileSync(path.join(uploadsDir, file.filename));
+          const text = await extractTextFromFile(buffer, file.filename);
+          foodMenuText = foodMenuText ? foodMenuText + "\n\n" + text : text;
+        }
+        for (const file of cocktailMenuFiles) {
+          const buffer = fs.readFileSync(path.join(uploadsDir, file.filename));
+          const text = await extractTextFromFile(buffer, file.filename);
+          cocktailMenuText = cocktailMenuText ? cocktailMenuText + "\n\n" + text : text;
+        }
+        for (const file of wineListFiles) {
+          const buffer = fs.readFileSync(path.join(uploadsDir, file.filename));
+          const text = await extractTextFromFile(buffer, file.filename);
+          wineListText = wineListText ? wineListText + "\n\n" + text : text;
+        }
+        for (const file of additionalDocsFiles) {
+          const buffer = fs.readFileSync(path.join(uploadsDir, file.filename));
+          const text = await extractTextFromFile(buffer, file.filename);
+          additionalDocsText = additionalDocsText ? additionalDocsText + "\n\n" + text : text;
+        }
+
+        if (!cocktailMenuText && !wineListText && !foodMenuText) {
+          return res.status(400).json({ error: "At least one menu is required" });
+        }
+
+        // Build company context (same as main analyze route)
+        const companyDocs = await storage.getCompanyDocuments(companyId);
+        let fullCompanyText = "";
+        for (const doc of companyDocs) {
+          if (doc.documentUrl) {
+            const response = await fetch(doc.documentUrl);
+            if (response.ok) {
+              const docBuffer = Buffer.from(await response.arrayBuffer());
+              const docText = await extractTextFromFile(docBuffer, doc.filename || doc.title);
+              fullCompanyText += `\n\n[${doc.title}]\n${docText}`;
+            }
+          }
+        }
+        const fullContext = `COMPANY PORTFOLIO:\n${fullCompanyText}`;
+
+        // Fetch account details if accountId provided
+        let accountDetails = accountId ? await storage.getAccount(accountId) : null;
+        let accountZone = zone || accountDetails?.zone || null;
+
+        // Fetch brands and build brand information
+        const allBrands = await storage.getAllBrandsByCompany(companyId);
+        const approvedBrandsList = allBrands.map(b => ({
+          id: b.id,
+          name: b.name,
+          category: b.category || 'Spirits',
+          zones: b.zone,
+        }));
+
+        const brands = await storage.getBrandsByCompany(companyId, accountZone || undefined);
+        let brandInformation = "";
+        for (const brand of brands.slice(0, 10)) {
+          brandInformation += `\n\n=== BRAND: ${brand.name} ===\n`;
+          brandInformation += `Category: ${brand.category || 'Spirits'}\n`;
+          brandInformation += `Zones: ${brand.zone.join(', ')}\n`;
+        }
+
+        // Fetch training data
+        let trainingDataContext = "";
+        const trainingData = await storage.getTrainingData(accountZone || undefined, 'USA');
+        for (const doc of trainingData) {
+          trainingDataContext += `\n${doc.name}: ${doc.typeOfDocument || ''}\n`;
+          if (doc.documentUrl) {
+            const docText = await extractTextFromAttachmentURL(doc.documentUrl, doc.filename);
+            if (docText) trainingDataContext += docText + "\n";
+          }
+        }
+
+        // Build stage options
+        const stageOptions: StageOptions = {
+          accountName,
+          accountWebsite: website || accountDetails?.website || null,
+          accountInstagram: instagram || accountDetails?.instagram || null,
+          accountFacebook: facebook || accountDetails?.facebook || null,
+          cocktailMenuText,
+          wineListText,
+          foodMenuText,
+          companyDocsContext: fullContext,
+          brandInformation,
+          trainingDataContext,
+          accountZone,
+          approvedBrandsList,
+          brands,
+        };
+
+        // Generate Stage 1: Overview
+        console.log(`[PROGRESSIVE BARSCAN] Starting Stage 1 for ${accountName}`);
+        const stage1Result = await generateStage1Overview(stageOptions);
+        console.log(`[PROGRESSIVE BARSCAN] Stage 1 complete for ${accountName}`);
+
+        // Create or find account
+        let validAccountId = accountId;
+        if (!validAccountId) {
+          const existingAccounts = await storage.getAccounts();
+          const existingAccount = existingAccounts.find(
+            (acc) => acc.name.toLowerCase() === accountName.toLowerCase()
+          );
+          if (existingAccount) {
+            validAccountId = existingAccount.id;
+          } else {
+            const newAccount = await storage.createAccount({
+              name: accountName,
+              type: "Restaurant",
+              website: website || undefined,
+              instagram: instagram || undefined,
+              facebook: facebook || undefined,
+              zone: zone || undefined,
+              userId,
+              companyId,
+            });
+            validAccountId = newAccount.id;
+          }
+        }
+
+        // Create visit with Stage 1 results and context stored for next stages
+        const stageContext = {
+          stageOptions,
+          completedStages: ['stage1'],
+          stage1Result,
+        };
+
+        const visit = await storage.createVisit({
+          accountId: validAccountId,
+          accountName,
+          cocktailMenuFilename: cocktailMenuFiles[0]?.filename || null,
+          foodMenuFilename: foodMenuFiles[0]?.filename || null,
+          additionalDocsFilename: additionalDocsFiles[0]?.filename || null,
+          barscanAnalysis: JSON.stringify({
+            ...stage1Result,
+            _stageContext: stageContext,
+            _currentStage: 1,
+          }),
+        }, userId, companyId);
+
+        res.json({
+          visit,
+          stage: 1,
+          analysis: stage1Result,
+          nextStage: 2,
+        });
+      } catch (error: any) {
+        console.error("Progressive analyze Stage 1 error:", error);
+        res.status(500).json({ error: error.message || "Stage 1 analysis failed" });
+      }
+    }
+  );
+
+  // Stage 2: Tactics - Sales Strategy & Questions
+  app.post("/api/visits/:id/barscan/stage2", async (req, res) => {
+    try {
+      const visitId = req.params.id;
+      const visit = await storage.getVisit(visitId);
+      
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+
+      // Parse existing analysis to get stage context
+      const currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      const stageContext = currentAnalysis._stageContext;
+      
+      if (!stageContext || !stageContext.stage1Result) {
+        return res.status(400).json({ error: "Stage 1 must be completed first" });
+      }
+
+      // Generate Stage 2 with prior stage results
+      const stageOptions = {
+        ...stageContext.stageOptions,
+        priorStages: stageContext.stage1Result,
+      };
+
+      console.log(`[PROGRESSIVE BARSCAN] Starting Stage 2 for visit ${visitId}`);
+      const stage2Result = await generateStage2Tactics(stageOptions);
+      console.log(`[PROGRESSIVE BARSCAN] Stage 2 complete for visit ${visitId}`);
+
+      // Update stage context
+      stageContext.stage2Result = stage2Result;
+      stageContext.completedStages.push('stage2');
+
+      // Combine results and update visit
+      const combinedAnalysis = {
+        ...stageContext.stage1Result,
+        ...stage2Result,
+        _stageContext: stageContext,
+        _currentStage: 2,
+      };
+
+      await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(combinedAnalysis));
+
+      res.json({
+        visitId,
+        stage: 2,
+        analysis: stage2Result,
+        fullAnalysis: combinedAnalysis,
+        nextStage: 3,
+      });
+    } catch (error: any) {
+      console.error("Progressive analyze Stage 2 error:", error);
+      res.status(500).json({ error: error.message || "Stage 2 analysis failed" });
+    }
+  });
+
+  // Stage 3: Analysis - Products, Competition, Pour Cost
+  app.post("/api/visits/:id/barscan/stage3", async (req, res) => {
+    try {
+      const visitId = req.params.id;
+      const visit = await storage.getVisit(visitId);
+      
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+
+      const currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      const stageContext = currentAnalysis._stageContext;
+      
+      if (!stageContext || !stageContext.stage2Result) {
+        return res.status(400).json({ error: "Stage 2 must be completed first" });
+      }
+
+      // Combine prior stages for context
+      const priorStages = {
+        ...stageContext.stage1Result,
+        ...stageContext.stage2Result,
+      };
+
+      const stageOptions = {
+        ...stageContext.stageOptions,
+        priorStages,
+      };
+
+      console.log(`[PROGRESSIVE BARSCAN] Starting Stage 3 for visit ${visitId}`);
+      const stage3Result = await generateStage3Analysis(stageOptions);
+      console.log(`[PROGRESSIVE BARSCAN] Stage 3 complete for visit ${visitId}`);
+
+      // Update stage context
+      stageContext.stage3Result = stage3Result;
+      stageContext.completedStages.push('stage3');
+
+      const combinedAnalysis = {
+        ...stageContext.stage1Result,
+        ...stageContext.stage2Result,
+        ...stage3Result,
+        _stageContext: stageContext,
+        _currentStage: 3,
+      };
+
+      await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(combinedAnalysis));
+
+      res.json({
+        visitId,
+        stage: 3,
+        analysis: stage3Result,
+        fullAnalysis: combinedAnalysis,
+        nextStage: 4,
+      });
+    } catch (error: any) {
+      console.error("Progressive analyze Stage 3 error:", error);
+      res.status(500).json({ error: error.message || "Stage 3 analysis failed" });
+    }
+  });
+
+  // Stage 4: Prep & Brands - Meeting Prep, Custom Cocktails, Brand Spotlight
+  app.post("/api/visits/:id/barscan/stage4", async (req, res) => {
+    try {
+      const visitId = req.params.id;
+      const companyId = req.session.user?.companyId;
+      const userId = req.session.user?.userId;
+      const visit = await storage.getVisit(visitId);
+      
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+
+      const currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      const stageContext = currentAnalysis._stageContext;
+      
+      if (!stageContext || !stageContext.stage3Result) {
+        return res.status(400).json({ error: "Stage 3 must be completed first" });
+      }
+
+      // Combine all prior stages for context
+      const priorStages = {
+        ...stageContext.stage1Result,
+        ...stageContext.stage2Result,
+        ...stageContext.stage3Result,
+      };
+
+      // Fetch incentives and brand spotlight info
+      const accountZone = stageContext.stageOptions.accountZone;
+      const activeIncentives = companyId ? await storage.getIncentives({
+        companyId,
+        territory: accountZone,
+        userId,
+      }) : [];
+
+      // Check for paid brands
+      const paidBrands = stageContext.stageOptions.brands?.filter((b: any) => b.paidIntensity > 1) || [];
+      const hasPaidBrands = paidBrands.length > 0;
+      
+      let brandSpotlightInfo = "";
+      if (hasPaidBrands) {
+        for (const brand of paidBrands) {
+          brandSpotlightInfo += `\n=== SPOTLIGHT: ${brand.name} ===\n`;
+          brandSpotlightInfo += `Category: ${brand.category || 'Spirits'}\n`;
+          brandSpotlightInfo += `Zones: ${brand.zone.join(', ')}\n`;
+        }
+      }
+
+      const stageOptions = {
+        ...stageContext.stageOptions,
+        priorStages,
+        incentives: activeIncentives,
+        hasPaidBrands,
+        brandSpotlightInfo,
+      };
+
+      console.log(`[PROGRESSIVE BARSCAN] Starting Stage 4 for visit ${visitId}`);
+      const stage4Result = await generateStage4PrepAndBrands(stageOptions);
+      console.log(`[PROGRESSIVE BARSCAN] Stage 4 complete for visit ${visitId}`);
+
+      // Build final combined analysis (without internal stage context)
+      const finalAnalysis = combineStageResults(
+        stageContext.stage1Result,
+        stageContext.stage2Result,
+        stageContext.stage3Result,
+        stage4Result
+      );
+
+      // Update visit with final analysis
+      await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(finalAnalysis));
+
+      // Track usage
+      if (companyId && userId) {
+        try {
+          await trackReportGenerated(companyId, userId, visit.accountName, visitId);
+        } catch (e) {
+          console.error("Usage tracking error:", e);
+        }
+      }
+
+      // Update account last visit
+      await storage.updateAccountLastVisit(visit.accountId);
+
+      res.json({
+        visitId,
+        stage: 4,
+        analysis: stage4Result,
+        fullAnalysis: finalAnalysis,
+        complete: true,
+      });
+    } catch (error: any) {
+      console.error("Progressive analyze Stage 4 error:", error);
+      res.status(500).json({ error: error.message || "Stage 4 analysis failed" });
+    }
+  });
 
   // News RSS Feed endpoint - fetches industry news from F&B sources
   app.get("/api/news", async (req, res) => {

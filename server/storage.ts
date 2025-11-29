@@ -71,6 +71,7 @@ export interface IStorage {
   // Visit Updates
   updateVisitMeetingNotes(visitId: string, meetingNotes: string): Promise<void>;
   updateVisitActionReport(visitId: string, actionReport: string): Promise<void>;
+  updateVisitBarscanAnalysis(visitId: string, barscanAnalysis: string): Promise<void>;
   completeVisit(visitId: string): Promise<void>; // Mark visit as completed (locked)
   
   // Report Document Attachments
@@ -384,6 +385,14 @@ export class MemStorage implements IStorage {
     const visit = this.visits.get(visitId);
     if (visit) {
       visit.actionReport = actionReport;
+      this.visits.set(visitId, visit);
+    }
+  }
+
+  async updateVisitBarscanAnalysis(visitId: string, barscanAnalysis: string): Promise<void> {
+    const visit = this.visits.get(visitId);
+    if (visit) {
+      visit.barscanAnalysis = barscanAnalysis;
       this.visits.set(visitId, visit);
     }
   }

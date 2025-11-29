@@ -1215,3 +1215,550 @@ Generate both Distributor Insights and Brand Insights from this data.`;
     };
   }
 }
+
+// =====================================================
+// PROGRESSIVE BARSCAN GENERATION - STAGED AI FUNCTIONS
+// =====================================================
+// These functions generate the BARSCAN report in stages,
+// allowing deeper analysis and better rule adherence.
+
+export interface StageOptions {
+  accountName: string;
+  accountWebsite: string | null;
+  accountInstagram: string | null;
+  accountFacebook: string | null;
+  cocktailMenuText: string | null;
+  wineListText: string | null;
+  foodMenuText: string | null;
+  companyDocsContext: string;
+  brandInformation: string;
+  trainingDataContext: string;
+  accountZone: string | null;
+  approvedBrandsList: ApprovedBrand[];
+  preferredBrandMode?: "simple" | "advanced" | null;
+  preferredBrandSettings?: PreferredBrandSetting[];
+  incentives?: Incentive[];
+  hasPaidBrands?: boolean;
+  brandSpotlightInfo?: string;
+  priorStages?: Partial<AnalysisResult>; // Results from previous stages
+  brands?: Brand[];
+}
+
+// Shared context builder for all stages
+function buildBaseContext(options: StageOptions): string {
+  const pourCostBenchmark = "20%";
+  const countryName = "United States";
+  
+  // Build Preferred Brand section
+  let preferredBrandSection = "";
+  if (options.preferredBrandMode === "simple") {
+    preferredBrandSection = `
+PREFERRED BRAND MODE: SIMPLE
+- Preferred Brands receive a basic bias in recommendations
+- Show them first when they are relevant to the venue
+- Do NOT force them if they are a poor fit for this account
+`;
+  } else if (options.preferredBrandMode === "advanced" && options.preferredBrandSettings && options.preferredBrandSettings.length > 0) {
+    const settingsInfo = options.preferredBrandSettings.map(s => 
+      `  - ${s.brandName}: Score ${s.priorityScore}${s.seasonOrProgram ? `, Program: ${s.seasonOrProgram}` : ''}`
+    ).join('\n');
+    preferredBrandSection = `
+PREFERRED BRAND MODE: ADVANCED
+Active Settings:
+${settingsInfo}
+`;
+  }
+
+  return `# CRUNCH HOSPITALITY — BARSCAN V2 ANALYSIS
+
+You are the AI engine for Crunch Hospitality's field sales application.
+Your analysis MUST be deep, specific, and actionable.
+
+## APPROVED BRANDS LIST (MANDATORY - ONLY USE THESE)
+${options.approvedBrandsList.length > 0 ? JSON.stringify(options.approvedBrandsList, null, 2) : 'No approved brands list provided.'}
+
+CRITICAL RULES:
+1. You may ONLY recommend brands that appear in this list above
+2. If a brand is not in this list, you MUST NOT recommend it
+3. NEVER fabricate brand names, SKUs, or prices
+4. When in doubt, say "No suitable product from our portfolio"
+
+## COMPANY PORTFOLIO & PRICING
+${options.companyDocsContext}
+
+## TRAINING DATA & METHODOLOGIES
+${options.trainingDataContext || 'Use general hospitality best practices.'}
+
+${preferredBrandSection}
+
+## ACCOUNT INFORMATION
+Account: ${options.accountName}
+${options.accountWebsite ? `Website: ${options.accountWebsite}` : ''}
+${options.accountInstagram ? `Instagram: ${options.accountInstagram}` : ''}
+${options.accountFacebook ? `Facebook: ${options.accountFacebook}` : ''}
+Zone: ${options.accountZone || 'Not specified'}
+Country: ${countryName}
+Pour Cost Benchmark: ${pourCostBenchmark}
+
+## MENU DATA
+${options.cocktailMenuText ? `=== COCKTAIL/BEVERAGE MENU ===\n${options.cocktailMenuText}\n` : 'No cocktail menu provided.'}
+${options.wineListText ? `=== WINE LIST ===\n${options.wineListText}\n` : ''}
+${options.foodMenuText ? `=== FOOD MENU ===\n${options.foodMenuText}\n` : ''}
+`;
+}
+
+// STAGE 1: Overview - Account Profiling & Menu Understanding
+export interface Stage1Result {
+  metadata: AnalysisResult['metadata'];
+  accountSnapshot: string;
+  aboutAccount: AnalysisResult['aboutAccount'];
+  menuStyle: AnalysisResult['menuStyle'];
+  reviewsAndFeedback: AnalysisResult['reviewsAndFeedback'];
+  currentBeverageAnalysis: AnalysisResult['currentBeverageAnalysis'];
+}
+
+export async function generateStage1Overview(options: StageOptions): Promise<Stage1Result> {
+  const openai = getOpenAIClient();
+  const baseContext = buildBaseContext(options);
+
+  const systemPrompt = `${baseContext}
+
+## YOUR TASK: STAGE 1 - DEEP VENUE ANALYSIS
+
+You are generating the OVERVIEW section of a sales report. This is the foundation for all subsequent analysis.
+
+FOCUS ON:
+1. **Deep Account Profiling** - Go beyond surface-level observations
+2. **Menu Style Classification** - Understand their beverage philosophy
+3. **Guest Experience Analysis** - What do reviews and social media tell us?
+4. **Current Beverage Program Assessment** - What categories are strong/weak?
+
+BE THOROUGH:
+- Analyze EVERY detail from the menu
+- Consider pricing psychology
+- Identify the venue's unique selling proposition
+- Note any seasonal or trend-based patterns
+- Consider the competitive landscape in their market
+
+OUTPUT JSON:
+{
+  "metadata": {
+    "accountName": "${options.accountName}",
+    "country": "United States",
+    "reportId": "Generate unique ID like 'account-name-date'",
+    "createdAt": "ISO date string",
+    "version": "v2"
+  },
+  "accountSnapshot": "2-3 paragraph deep dive into this venue. Include: venue type, cuisine focus, target demographic, price positioning, unique differentiators, notable features, awards/recognition, chef/bartender credentials if known. This should read like an insider briefing.",
+  "aboutAccount": {
+    "venueType": "Be specific: upscale steakhouse, neighborhood bistro, craft cocktail bar, beach club, etc.",
+    "conceptCuisine": "Detailed description of their culinary identity and beverage philosophy",
+    "clienteleType": "high-volume / moderate-volume / low-volume with context",
+    "priceTier": "luxury / upscale / mid-market / value - with price point references",
+    "demographic": "Specific guest profile: age range, income level, occasion type",
+    "seatingCapacity": "Estimate with reasoning",
+    "atmosphere": "Detailed vibe description with specific elements observed"
+  },
+  "menuStyle": {
+    "classification": "Classic-leaning / Craft-Culinary / Themed / Experiential / Volume-focused",
+    "justification": "3-4 sentences explaining WHY this classification, with specific menu examples"
+  },
+  "reviewsAndFeedback": {
+    "guestPraise": "What guests love (infer from menu/social/website positioning)",
+    "relevantComplaints": "Potential pain points or opportunities based on analysis",
+    "howToUse": "Specific tactics to leverage this intel in the sales meeting"
+  },
+  "currentBeverageAnalysis": {
+    "categories": "Detailed breakdown of spirit categories on menu with counts/emphasis",
+    "cocktailStyle": "Detailed style analysis: are they doing modern classics, chef-driven, low-intervention, high-volume crowd pleasers?",
+    "averagePricing": "Price range analysis with positioning commentary",
+    "gaps": "Specific category gaps and missed opportunities - be detailed and actionable"
+  }
+}`;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-4o",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: "Generate the Stage 1 Overview analysis. Be thorough and specific - this is the foundation for all sales recommendations." },
+    ],
+    response_format: { type: "json_object" },
+    temperature: 0.7,
+  });
+
+  const content = response.choices[0].message.content;
+  if (!content) throw new Error("No response from OpenAI for Stage 1");
+
+  console.log(`[BARSCAN Stage 1] Generated overview for ${options.accountName}`);
+  return JSON.parse(content) as Stage1Result;
+}
+
+// STAGE 2: Tactics - Sales Strategy & Questions
+export interface Stage2Result {
+  salesTactics: AnalysisResult['salesTactics'];
+  strategicQuestions: string[];
+}
+
+export async function generateStage2Tactics(options: StageOptions): Promise<Stage2Result> {
+  const openai = getOpenAIClient();
+  const baseContext = buildBaseContext(options);
+
+  // Include prior stage results for context
+  const priorContext = options.priorStages ? `
+## PRIOR ANALYSIS (from Stage 1):
+Account Snapshot: ${options.priorStages.accountSnapshot}
+Venue Type: ${options.priorStages.aboutAccount?.venueType}
+Concept: ${options.priorStages.aboutAccount?.conceptCuisine}
+Price Tier: ${options.priorStages.aboutAccount?.priceTier}
+Menu Style: ${options.priorStages.menuStyle?.classification}
+Current Gaps: ${options.priorStages.currentBeverageAnalysis?.gaps}
+` : '';
+
+  const systemPrompt = `${baseContext}
+${priorContext}
+
+## YOUR TASK: STAGE 2 - SALES TACTICS & DISCOVERY QUESTIONS
+
+You are generating the TACTICS section. This is about HOW the sales rep should approach this specific account.
+
+FOCUS ON:
+1. **Opening Strategy** - How to start the conversation naturally
+2. **Positioning Angles** - How to frame our brands for THIS venue
+3. **Sample Talk Tracks** - Actual phrases the rep can use
+4. **Discovery Questions** - Questions that reveal opportunities and pain points
+
+BE SPECIFIC TO THIS ACCOUNT:
+- Reference their specific menu items
+- Tailor questions to their venue type
+- Use language appropriate for their price tier
+- Consider their likely pain points based on analysis
+
+OUTPUT JSON:
+{
+  "salesTactics": {
+    "openingLine": "Specific, natural opening that references something about their venue. Not generic.",
+    "referencePreWork": "How to demonstrate you've done homework on their menu/concept",
+    "positioningAngle": "The key angle to position our portfolio - be specific to their style",
+    "sampleLines": [
+      "5-8 specific phrases the rep can say. These should sound natural and reference their actual menu/concept.",
+      "Include objection handlers",
+      "Include value propositions tailored to their price tier"
+    ],
+    "pitchFocus": [
+      "3-5 bullet points on specific pitch adjustments for this venue style",
+      "Reference their menu classification and concept"
+    ]
+  },
+  "strategicQuestions": [
+    "12-18 targeted discovery questions",
+    "Focus on: bar program challenges, inventory pain points, seasonal needs, event opportunities, staff training, supplier relationships",
+    "Questions should reveal opportunities naturally",
+    "Include questions about their decision-making process",
+    "Include questions about their current supplier relationships"
+  ]
+}`;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-4o",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: "Generate Stage 2 Tactics analysis. Create specific, actionable sales strategies for this exact account." },
+    ],
+    response_format: { type: "json_object" },
+    temperature: 0.7,
+  });
+
+  const content = response.choices[0].message.content;
+  if (!content) throw new Error("No response from OpenAI for Stage 2");
+
+  console.log(`[BARSCAN Stage 2] Generated tactics for ${options.accountName}`);
+  return JSON.parse(content) as Stage2Result;
+}
+
+// STAGE 3: Analysis - Products, Competition, Pour Cost
+export interface Stage3Result {
+  opportunityMap: OpportunityItem[];
+  recommendedProducts: ProductFocus[];
+  competitionAnalysis: AnalysisResult['competitionAnalysis'];
+  pourCostAnalysis: AnalysisResult['pourCostAnalysis'];
+}
+
+export async function generateStage3Analysis(options: StageOptions): Promise<Stage3Result> {
+  const openai = getOpenAIClient();
+  const baseContext = buildBaseContext(options);
+
+  const priorContext = options.priorStages ? `
+## PRIOR ANALYSIS:
+Account: ${options.priorStages.accountSnapshot?.substring(0, 500)}
+Venue Type: ${options.priorStages.aboutAccount?.venueType}
+Price Tier: ${options.priorStages.aboutAccount?.priceTier}
+Menu Style: ${options.priorStages.menuStyle?.classification}
+Current Categories: ${options.priorStages.currentBeverageAnalysis?.categories}
+Gaps Identified: ${options.priorStages.currentBeverageAnalysis?.gaps}
+` : '';
+
+  const systemPrompt = `${baseContext}
+${priorContext}
+
+## BRAND INFORMATION (for product recommendations):
+${options.brandInformation}
+
+## YOUR TASK: STAGE 3 - DEEP PRODUCT & COMPETITIVE ANALYSIS
+
+You are generating the ANALYSIS section. This is the data-driven heart of the report.
+
+FOCUS ON:
+1. **Opportunity Mapping** - Specific cocktails where our products can replace/upgrade
+2. **Product Recommendations** - The best 5-10 products from our portfolio for THIS account
+3. **Competition Analysis** - What competitor brands are on their menu and how to displace
+4. **Pour Cost Analysis** - Calculate pour costs for key cocktails
+
+CRITICAL RULES:
+- ONLY recommend products from the APPROVED BRANDS LIST
+- Use EXACT brand names - no paraphrasing
+- If you don't have a suitable product, say "No portfolio match"
+- Base pour cost calculations on menu prices and wholesale estimates
+
+OUTPUT JSON:
+{
+  "opportunityMap": [
+    {
+      "cocktailName": "Existing cocktail from their menu",
+      "currentSpirit": "What they're currently using (if identifiable)",
+      "suggestedProduct": "EXACT product name from our portfolio",
+      "rationale": "Detailed explanation: flavor profile match, price positioning, story fit, differentiation opportunity"
+    }
+    // Include 5-10 specific opportunities
+  ],
+  "recommendedProducts": [
+    {
+      "skuName": "EXACT product name from approved list",
+      "description": "What it is and its positioning",
+      "bestUseCase": "Specific use case for THIS venue",
+      "talkingAngle": "How to present it to THIS buyer"
+    }
+    // Include 5-10 priority products
+  ],
+  "competitionAnalysis": {
+    "topCompetitors": [
+      {
+        "brandName": "Competitor brand seen on menu",
+        "category": "Spirit category",
+        "mentions": 3,
+        "ourSubstitute": "Our product that could replace it",
+        "substitutionRationale": "Why ours is a better fit",
+        "targetCocktails": ["Specific cocktails to target"]
+      }
+    ],
+    "costComparison": "Analysis of where we win on price/value"
+  },
+  "pourCostAnalysis": {
+    "targetBenchmark": "20% (industry standard)",
+    "cocktails": [
+      {
+        "cocktailName": "Cocktail from menu",
+        "menuPrice": "$XX.XX",
+        "estimatedCost": "$X.XX (estimated ingredient cost)",
+        "estimatedPourCost": "X%",
+        "profitabilityTag": "On-target / High-cost / Very profitable"
+      }
+    ],
+    "overallNotes": "Analysis of profitability patterns and switching opportunities"
+  }
+}`;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-4o",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: "Generate Stage 3 Analysis. Be extremely specific with product recommendations - use exact names from the approved list only." },
+    ],
+    response_format: { type: "json_object" },
+    temperature: 0.6,
+  });
+
+  const content = response.choices[0].message.content;
+  if (!content) throw new Error("No response from OpenAI for Stage 3");
+
+  console.log(`[BARSCAN Stage 3] Generated analysis for ${options.accountName}`);
+  return JSON.parse(content) as Stage3Result;
+}
+
+// STAGE 4: Prep & Brands - Meeting Prep, Custom Cocktails, Brand Spotlight
+export interface Stage4Result {
+  preMeetingChecklist: string[];
+  dealStructure: string;
+  followUpPlan: string;
+  customCocktails: CustomCocktail[];
+  shareableSummary: string[];
+  brandSpotlightByCategory?: CategoryBrandSpotlight;
+  incentivesSection?: IncentiveItem[];
+  brandSpecials?: AnalysisResult['brandSpecials'];
+}
+
+export async function generateStage4PrepAndBrands(options: StageOptions): Promise<Stage4Result> {
+  const openai = getOpenAIClient();
+  const baseContext = buildBaseContext(options);
+
+  // Build Brand Spotlight instructions
+  const hasPaidBrands = options.hasPaidBrands ?? false;
+  let brandSpotlightInstructions = '';
+  
+  if (!hasPaidBrands) {
+    brandSpotlightInstructions = `
+BRAND SPOTLIGHT: No featured brands configured.
+Return this structure for brandSpotlightByCategory:
+{
+  "spirits": "NO BRAND SPONSORED",
+  "wine": "NO BRAND SPONSORED",
+  "beer": "NO BRAND SPONSORED",
+  "rtd": "NO BRAND SPONSORED",
+  "na": "NO BRAND SPONSORED",
+  "blankMessage": "We're currently working with your company to bring brand spotlights here. We'll keep you updated!"
+}`;
+  } else if (options.brandSpotlightInfo) {
+    brandSpotlightInstructions = `
+BRAND SPOTLIGHT DATA (Use this for Brand Spotlight section):
+${options.brandSpotlightInfo}
+
+For each spotlight brand, include:
+- Overview from brand documents
+- Why it fits THIS specific venue
+- Product catalog with SKUs
+- Menu pairings specific to their cocktails
+- Pitch strategy for this account`;
+  }
+
+  const priorContext = options.priorStages ? `
+## PRIOR ANALYSIS SUMMARY:
+Account: ${options.priorStages.metadata?.accountName}
+Venue: ${options.priorStages.aboutAccount?.venueType}, ${options.priorStages.aboutAccount?.priceTier}
+Menu Style: ${options.priorStages.menuStyle?.classification}
+Top Products Recommended: ${options.priorStages.recommendedProducts?.slice(0, 5).map(p => p.skuName).join(', ')}
+Key Opportunities: ${options.priorStages.opportunityMap?.slice(0, 3).map(o => o.cocktailName).join(', ')}
+` : '';
+
+  // Build incentives context
+  const incentivesContext = options.incentives && options.incentives.length > 0 ? `
+ACTIVE INCENTIVES:
+${options.incentives.map(inc => `- ${inc.brandName || 'General'}: ${inc.name}${inc.description ? ` - ${inc.description}` : ''}`).join('\n')}
+` : '';
+
+  const systemPrompt = `${baseContext}
+${priorContext}
+${brandSpotlightInstructions}
+${incentivesContext}
+
+## YOUR TASK: STAGE 4 - MEETING PREP, CUSTOM COCKTAILS & BRAND SPOTLIGHT
+
+You are generating the PREP section. This is the action-ready content for the sales meeting.
+
+FOCUS ON:
+1. **Pre-Meeting Checklist** - Specific preparation tasks
+2. **Deal Structure** - Realistic first-step proposal
+3. **Follow-Up Plan** - Post-meeting actions
+4. **Custom Cocktails** - 2-4 signature cocktails designed for THIS venue using OUR products
+5. **Brand Spotlight** - Featured brand content by category
+6. **Shareable Summary** - Key takeaways for quick sharing
+
+CUSTOM COCKTAILS RULES:
+- Use ONLY products from the approved brands list
+- Design cocktails that fit their menu style and price tier
+- Include exact measurements
+- Price suggestions should match their current menu pricing
+
+OUTPUT JSON:
+{
+  "preMeetingChecklist": [
+    "8-12 specific preparation items",
+    "Include: products to review, materials to bring, people to contact, research to complete"
+  ],
+  "dealStructure": "Suggest a realistic first step: trial program, menu feature, staff training, etc. Don't invent pricing.",
+  "followUpPlan": "Detailed post-meeting actions with timing",
+  "customCocktails": [
+    {
+      "name": "Creative name that fits their concept",
+      "concept": "How it fits their style and menu",
+      "glassware": "Glass type",
+      "ingredients": ["1.5 oz OUR PRODUCT NAME", "0.75 oz modifier", "etc."],
+      "method": "build/shake/stir",
+      "garnish": "Garnish description",
+      "suggestedPrice": "$XX-$XX based on their pricing",
+      "notes": "Why this works for their venue and how it features our brand"
+    }
+  ],
+  "shareableSummary": [
+    "5-7 bullet points with the MOST important insights",
+    "Self-contained: readable as-is for email/text sharing",
+    "Include: key opportunities, top products, main angle"
+  ],
+  "brandSpotlightByCategory": {
+    "spirits": [/* spotlight items or "NO BRAND SPONSORED" */],
+    "wine": [/* spotlight items or "NO BRAND SPONSORED" */],
+    "beer": [/* spotlight items or "NO BRAND SPONSORED" */],
+    "rtd": [/* spotlight items or "NO BRAND SPONSORED" */],
+    "na": [/* spotlight items or "NO BRAND SPONSORED" */]
+  },
+  "incentivesSection": [
+    {
+      "brandName": "Brand name",
+      "incentiveName": "Incentive name",
+      "description": "Brief description",
+      "validUntil": "Date or null",
+      "relevanceToAccount": "Why this matters for THIS account"
+    }
+  ]
+}`;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-4o",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: "Generate Stage 4 Prep & Brands. Create actionable meeting prep content and custom cocktails using only approved products." },
+    ],
+    response_format: { type: "json_object" },
+    temperature: 0.7,
+  });
+
+  const content = response.choices[0].message.content;
+  if (!content) throw new Error("No response from OpenAI for Stage 4");
+
+  const result = JSON.parse(content) as Stage4Result;
+
+  // Construct brandSpecials from brands data for backwards compatibility
+  if (options.brands && options.brands.length > 0) {
+    result.brandSpecials = {
+      brands: options.brands.map((brand, index) => ({
+        id: brand.id,
+        name: brand.name,
+        category: brand.category,
+        zones: brand.zone,
+        paidIntensity: brand.paidIntensity,
+        position: index + 1,
+        trainingDocs: brand.brandTrainingDocs || [],
+        promotions: brand.zonePromotions || [],
+        website: brand.website,
+        instagram: brand.instagram,
+        howToLeverage: `This brand has active promotions in the following zones: ${brand.zone.join(', ')}. Review the zone promotions and training documents for specific selling points.`
+      }))
+    };
+  }
+
+  console.log(`[BARSCAN Stage 4] Generated prep & brands for ${options.accountName}`);
+  return result;
+}
+
+// Combine all stages into a complete AnalysisResult
+export function combineStageResults(
+  stage1: Stage1Result,
+  stage2: Stage2Result,
+  stage3: Stage3Result,
+  stage4: Stage4Result
+): AnalysisResult {
+  return {
+    ...stage1,
+    ...stage2,
+    ...stage3,
+    ...stage4,
+  };
+}

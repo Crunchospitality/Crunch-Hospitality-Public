@@ -1693,6 +1693,32 @@ export class AirtableStorage implements IStorage {
     }
   }
 
+  async updateVisitBarscanAnalysis(visitId: string, barscanAnalysis: string): Promise<void> {
+    // Get current Report Data and update the barscanAnalysis field
+    try {
+      const record = await this.base('Reports').find(visitId);
+      let reportData: any = {};
+      
+      if (record.fields['Report Data']) {
+        try {
+          reportData = JSON.parse(record.fields['Report Data'] as string);
+        } catch (e) {
+          console.warn('Failed to parse existing Report Data');
+        }
+      }
+
+      reportData.barscanAnalysis = barscanAnalysis;
+
+      await this.base('Reports').update(visitId, {
+        'Report Data': JSON.stringify(reportData),
+      });
+      console.log(`✅ Updated BARSCAN analysis for visit ${visitId}`);
+    } catch (error) {
+      console.error('Error updating BARSCAN analysis:', error);
+      throw error;
+    }
+  }
+
   async completeVisit(visitId: string): Promise<void> {
     // Mark the visit as completed in Report Data JSON and optionally in a checkbox field
     try {

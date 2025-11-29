@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, Download, Share2, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, ChefHat, Gift, ExternalLink, Loader2, Star, DollarSign, Utensils } from "lucide-react";
+import { ChevronLeft, Download, Share2, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, ChefHat, Gift, ExternalLink, Loader2, Star, DollarSign, Utensils, ArrowRight, Lock } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,7 @@ import { PreMeetingDocuments, IncentiveSection } from "@/components/WorkflowDocu
 import type { Incentive } from "@shared/schema";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { Progress } from "@/components/ui/progress";
 
 interface ProductFocus {
   skuName: string;
@@ -174,6 +175,14 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   
+  // Progressive BARSCAN state: tracks which stage (1-4) has been completed
+  // Stage 1: Overview (auto-completed on initial analysis)
+  // Stage 2: Tactics (salesTactics, strategicQuestions)
+  // Stage 3: Analysis (opportunityMap, recommendedProducts, competition, pourCost)
+  // Stage 4: Prep+Brands (checklist, dealStructure, followUp, cocktails, brandSpotlight, incentives, summary)
+  const [currentStage, setCurrentStage] = useState<number>(4); // Default to 4 for completed analyses
+  const [isGeneratingStage, setIsGeneratingStage] = useState(false);
+  
   // Use prop visitId or fall back to visitData's visit.id (from sessionStorage)
   const visitId = propVisitId || visitData?.visit?.id;
 
@@ -209,6 +218,65 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
       }
     },
   });
+
+  // Progressive BARSCAN stage mutations
+  const generateStageMutation = useMutation({
+    mutationFn: async (stage: number) => {
+      const endpoint = `/api/visits/${visitId}/barscan/stage${stage}`;
+      const response = await apiRequest("POST", endpoint, {});
+      return response.json();
+    },
+    onSuccess: (data, stage) => {
+      // Update analysis with new stage data
+      if (data.fullAnalysis) {
+        setAnalysis(data.fullAnalysis);
+        // Also update sessionStorage if needed
+        const storedData = sessionStorage.getItem("latestVisit");
+        if (storedData) {
+          const parsed = JSON.parse(storedData);
+          parsed.analysis = data.fullAnalysis;
+          parsed.visit.barscanAnalysis = JSON.stringify(data.fullAnalysis);
+          sessionStorage.setItem("latestVisit", JSON.stringify(parsed));
+        }
+      }
+      
+      // Update current stage
+      setCurrentStage(stage);
+      setIsGeneratingStage(false);
+      
+      // Auto-advance to the appropriate tab
+      if (stage === 2) {
+        setActiveTab("tactics");
+      } else if (stage === 3) {
+        setActiveTab("analysis");
+      } else if (stage === 4) {
+        setActiveTab("prep");
+      }
+      
+      toast({
+        title: stage === 4 ? "Analysis Complete" : `Stage ${stage} Complete`,
+        description: stage === 4 
+          ? "Your BARSCAN report is ready. Continue to Meeting Mode when ready."
+          : `Moving to ${stage === 2 ? "Tactics" : stage === 3 ? "Analysis" : "Prep"} section...`,
+      });
+    },
+    onError: (error: any, stage) => {
+      setIsGeneratingStage(false);
+      toast({
+        title: "Generation Failed",
+        description: error.message || `Failed to generate stage ${stage}`,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleNextStage = async () => {
+    const nextStage = currentStage + 1;
+    if (nextStage <= 4) {
+      setIsGeneratingStage(true);
+      generateStageMutation.mutate(nextStage);
+    }
+  };
 
   // Fetch visit from API if propVisitId is provided
   const { data: fetchedVisit, isLoading: isFetchingVisit, isError } = useQuery<any>({
@@ -265,6 +333,14 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
         try {
           const parsedAnalysis = JSON.parse(visit.barscanAnalysis);
           setAnalysis(parsedAnalysis);
+          
+          // Detect current stage from _currentStage field
+          if (parsedAnalysis._currentStage !== undefined) {
+            setCurrentStage(parsedAnalysis._currentStage);
+          } else {
+            // Legacy analysis - assume fully complete
+            setCurrentStage(4);
+          }
         } catch (e) {
           console.error("Failed to parse BARSCAN analysis:", e);
           // Leave analysis as null but still show other data if available
@@ -278,14 +354,25 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
         setVisitData(data);
         
         // Parse BARSCAN analysis from visit or direct analysis
+        let parsedAnalysis: any = null;
         if (data.analysis) {
+          parsedAnalysis = data.analysis;
           setAnalysis(data.analysis);
         } else if (data.visit.barscanAnalysis) {
           try {
-            setAnalysis(JSON.parse(data.visit.barscanAnalysis));
+            parsedAnalysis = JSON.parse(data.visit.barscanAnalysis);
+            setAnalysis(parsedAnalysis);
           } catch (e) {
             console.error("Failed to parse BARSCAN analysis:", e);
           }
+        }
+        
+        // Detect current stage from _currentStage field
+        if (parsedAnalysis && parsedAnalysis._currentStage !== undefined) {
+          setCurrentStage(parsedAnalysis._currentStage);
+        } else if (parsedAnalysis) {
+          // Legacy analysis - assume fully complete
+          setCurrentStage(4);
         }
       }
     }
@@ -294,34 +381,223 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
   const handleShare = () => {
     if (!analysis) return;
     
-    // Create shareable summary text for email
-    const summary = analysis.shareableSummary.join('\n• ');
-    const accountName = analysis.metadata.accountName;
-    const date = new Date(analysis.metadata.createdAt).toLocaleDateString();
+    const accountName = analysis.metadata?.accountName || 'Unknown Account';
+    const date = analysis.metadata?.createdAt 
+      ? new Date(analysis.metadata.createdAt).toLocaleDateString() 
+      : new Date().toLocaleDateString();
     
-    // Build email body with key insights
+    // Build email body based on available data (stage-aware)
+    let emailBodyParts: string[] = [
+      `BARSCAN Analysis for ${accountName}`,
+      `Generated: ${date}`,
+      ''
+    ];
+    
+    // Only include shareable summary if available (Stage 4+)
+    if (currentStage >= 4 && analysis.shareableSummary && analysis.shareableSummary.length > 0) {
+      const summary = analysis.shareableSummary.join('\n• ');
+      emailBodyParts.push(`KEY INSIGHTS:\n• ${summary}`, '');
+    }
+    
+    // Only include venue info if available (Stage 1+)
+    if (analysis.aboutAccount) {
+      emailBodyParts.push(
+        `VENUE: ${analysis.aboutAccount.venueType || 'N/A'} | ${analysis.aboutAccount.priceTier || 'N/A'}`,
+        `CONCEPT: ${analysis.aboutAccount.conceptCuisine || 'N/A'}`,
+        ''
+      );
+    }
+    
+    // Only include recommendations if available (Stage 3+)
+    if (currentStage >= 3 && analysis.recommendedProducts && analysis.recommendedProducts.length > 0) {
+      emailBodyParts.push(
+        `TOP RECOMMENDATIONS:`,
+        ...analysis.recommendedProducts.slice(0, 3).map((p, i) => `${i + 1}. ${p.skuName} - ${p.bestUseCase}`)
+      );
+    }
+    
+    emailBodyParts.push('', '---', 'Generated by Spirit Sales Companion');
+    
     const emailSubject = encodeURIComponent(`Sales Analysis: ${accountName}`);
-    const emailBody = encodeURIComponent(
-      `BARSCAN Analysis for ${accountName}\n` +
-      `Generated: ${date}\n\n` +
-      `KEY INSIGHTS:\n• ${summary}\n\n` +
-      `VENUE: ${analysis.aboutAccount.venueType} | ${analysis.aboutAccount.priceTier}\n` +
-      `CONCEPT: ${analysis.aboutAccount.conceptCuisine}\n\n` +
-      `TOP RECOMMENDATIONS:\n` +
-      analysis.recommendedProducts.slice(0, 3).map((p, i) => `${i + 1}. ${p.skuName} - ${p.bestUseCase}`).join('\n') +
-      `\n\n---\nGenerated by Spirit Sales Companion`
-    );
+    const emailBody = encodeURIComponent(emailBodyParts.join('\n'));
     
-    // Default to email
     window.location.href = `mailto:?subject=${emailSubject}&body=${emailBody}`;
   };
 
   const handleDownload = () => {
     if (!analysis) return;
     
-    // Create formatted HTML for PDF printing
-    const accountName = analysis.metadata.accountName;
-    const date = new Date(analysis.metadata.createdAt).toLocaleDateString();
+    // Create formatted HTML for PDF printing (stage-aware)
+    const accountName = analysis.metadata?.accountName || 'Unknown Account';
+    const date = analysis.metadata?.createdAt 
+      ? new Date(analysis.metadata.createdAt).toLocaleDateString()
+      : new Date().toLocaleDateString();
+    const country = analysis.metadata?.country || '';
+    const reportId = analysis.metadata?.reportId || 'N/A';
+    
+    // Build sections based on available stage data
+    let sectionsHtml = '';
+    
+    // Stage 1: Account info, beverage analysis
+    if (analysis.accountSnapshot) {
+      sectionsHtml += `
+        <div class="section">
+          <h2>Account Snapshot</h2>
+          <p>${analysis.accountSnapshot}</p>
+          ${analysis.aboutAccount ? `
+          <div class="grid">
+            <div class="grid-item"><strong>Venue Type</strong><span>${analysis.aboutAccount.venueType || 'N/A'}</span></div>
+            <div class="grid-item"><strong>Price Tier</strong><span>${analysis.aboutAccount.priceTier || 'N/A'}</span></div>
+            <div class="grid-item"><strong>Clientele</strong><span>${analysis.aboutAccount.clienteleType || 'N/A'}</span></div>
+            <div class="grid-item"><strong>Demographic</strong><span>${analysis.aboutAccount.demographic || 'N/A'}</span></div>
+            <div class="grid-item"><strong>Atmosphere</strong><span>${analysis.aboutAccount.atmosphere || 'N/A'}</span></div>
+            ${analysis.menuStyle ? `<div class="grid-item"><strong>Menu Style</strong><span>${analysis.menuStyle.classification || 'N/A'}</span></div>` : ''}
+          </div>
+          ` : ''}
+        </div>
+      `;
+    }
+    
+    if (analysis.currentBeverageAnalysis) {
+      sectionsHtml += `
+        <div class="section">
+          <h2>Beverage Program Analysis</h2>
+          <p><strong>Categories:</strong> ${analysis.currentBeverageAnalysis.categories || 'N/A'}</p>
+          <p><strong>Cocktail Style:</strong> ${analysis.currentBeverageAnalysis.cocktailStyle || 'N/A'}</p>
+          <p><strong>Pricing:</strong> ${analysis.currentBeverageAnalysis.averagePricing || 'N/A'}</p>
+          <p><strong>Gaps & Opportunities:</strong> ${analysis.currentBeverageAnalysis.gaps || 'N/A'}</p>
+        </div>
+      `;
+    }
+    
+    // Stage 2: Sales tactics, strategic questions
+    if (currentStage >= 2 && analysis.salesTactics) {
+      sectionsHtml += `
+        <div class="section">
+          <h2>Sales Tactics</h2>
+          ${analysis.salesTactics.openingLine ? `<h3>Opening Line</h3><p><em>"${analysis.salesTactics.openingLine}"</em></p>` : ''}
+          ${analysis.salesTactics.positioningAngle ? `<h3>Positioning</h3><p><em>"${analysis.salesTactics.positioningAngle}"</em></p>` : ''}
+          ${analysis.salesTactics.sampleLines && analysis.salesTactics.sampleLines.length > 0 ? `
+            <h3>Sample Lines</h3>
+            <ul>
+              ${analysis.salesTactics.sampleLines.map(line => `<li><em>"${line}"</em></li>`).join('')}
+            </ul>
+          ` : ''}
+        </div>
+      `;
+    }
+    
+    if (currentStage >= 2 && analysis.strategicQuestions && analysis.strategicQuestions.length > 0) {
+      sectionsHtml += `
+        <div class="section">
+          <h2>Strategic Questions</h2>
+          <ul>
+            ${analysis.strategicQuestions.map(q => `<li>${q}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+    }
+    
+    // Stage 3: Opportunity map, products, pour cost
+    if (currentStage >= 3 && analysis.opportunityMap && analysis.opportunityMap.length > 0) {
+      sectionsHtml += `
+        <div class="section">
+          <h2>Opportunity Map</h2>
+          ${analysis.opportunityMap.map(opp => `
+            <div class="opportunity">
+              <h4>${opp.cocktailName}</h4>
+              <p><strong>Current:</strong> ${opp.currentSpirit}</p>
+              <p><strong>Suggested:</strong> ${opp.suggestedProduct}</p>
+              <p><em>${opp.rationale}</em></p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+    
+    if (currentStage >= 3 && analysis.recommendedProducts && analysis.recommendedProducts.length > 0) {
+      sectionsHtml += `
+        <div class="section">
+          <h2>Priority Products</h2>
+          ${analysis.recommendedProducts.map((product, idx) => `
+            <div class="product">
+              <span class="badge">#${idx + 1}</span>
+              <span class="product-name">${product.skuName}</span>
+              <p>${product.description}</p>
+              <p><strong>Best Use:</strong> ${product.bestUseCase}</p>
+              <p><strong>Talking Point:</strong> ${product.talkingAngle}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+    
+    if (currentStage >= 3 && analysis.pourCostAnalysis?.cocktails && analysis.pourCostAnalysis.cocktails.length > 0) {
+      sectionsHtml += `
+        <div class="section">
+          <h2>Pour Cost Analysis</h2>
+          <p><strong>Target Benchmark:</strong> ${analysis.pourCostAnalysis.targetBenchmark}</p>
+          <table style="width:100%; border-collapse: collapse; margin-top: 10px;">
+            <tr style="background: #f5f5f5;">
+              <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Cocktail</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Menu Price</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Pour Cost</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Status</th>
+            </tr>
+            ${analysis.pourCostAnalysis.cocktails.map(c => `
+              <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.cocktailName}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.menuPrice}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.estimatedPourCost}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.profitabilityTag}</td>
+              </tr>
+            `).join('')}
+          </table>
+          ${analysis.pourCostAnalysis.overallNotes ? `<p style="margin-top: 15px;">${analysis.pourCostAnalysis.overallNotes}</p>` : ''}
+        </div>
+      `;
+    }
+    
+    // Stage 4: Checklist, deal structure, follow-up, summary
+    if (currentStage >= 4 && analysis.preMeetingChecklist && analysis.preMeetingChecklist.length > 0) {
+      sectionsHtml += `
+        <div class="section">
+          <h2>Pre-Meeting Checklist</h2>
+          <ul class="checklist">
+            ${analysis.preMeetingChecklist.map(item => `<li>${item}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+    }
+    
+    if (currentStage >= 4 && analysis.dealStructure) {
+      sectionsHtml += `
+        <div class="section">
+          <h2>Deal Structure</h2>
+          <p>${analysis.dealStructure}</p>
+        </div>
+      `;
+    }
+    
+    if (currentStage >= 4 && analysis.followUpPlan) {
+      sectionsHtml += `
+        <div class="section">
+          <h2>Follow-Up Plan</h2>
+          <p>${analysis.followUpPlan}</p>
+        </div>
+      `;
+    }
+    
+    if (currentStage >= 4 && analysis.shareableSummary && analysis.shareableSummary.length > 0) {
+      sectionsHtml += `
+        <div class="summary-box">
+          <h2>Key Takeaways</h2>
+          <ul>
+            ${analysis.shareableSummary.map(item => `<li>${item}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+    }
     
     const htmlContent = `
       <!DOCTYPE html>
@@ -359,125 +635,14 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
       <body>
         <div class="header">
           <h1>Crunch Hospitality - Sales Report</h1>
-          <p>${accountName} • ${analysis.metadata.country} • ${date}</p>
+          <p>${accountName}${country ? ` • ${country}` : ''} • ${date}</p>
         </div>
         
-        <div class="section">
-          <h2>Account Snapshot</h2>
-          <p>${analysis.accountSnapshot}</p>
-          <div class="grid">
-            <div class="grid-item"><strong>Venue Type</strong><span>${analysis.aboutAccount.venueType}</span></div>
-            <div class="grid-item"><strong>Price Tier</strong><span>${analysis.aboutAccount.priceTier}</span></div>
-            <div class="grid-item"><strong>Clientele</strong><span>${analysis.aboutAccount.clienteleType}</span></div>
-            <div class="grid-item"><strong>Demographic</strong><span>${analysis.aboutAccount.demographic}</span></div>
-            <div class="grid-item"><strong>Atmosphere</strong><span>${analysis.aboutAccount.atmosphere}</span></div>
-            <div class="grid-item"><strong>Menu Style</strong><span>${analysis.menuStyle.classification}</span></div>
-          </div>
-        </div>
-
-        <div class="section">
-          <h2>Beverage Program Analysis</h2>
-          <p><strong>Categories:</strong> ${analysis.currentBeverageAnalysis.categories}</p>
-          <p><strong>Cocktail Style:</strong> ${analysis.currentBeverageAnalysis.cocktailStyle}</p>
-          <p><strong>Pricing:</strong> ${analysis.currentBeverageAnalysis.averagePricing}</p>
-          <p><strong>Gaps & Opportunities:</strong> ${analysis.currentBeverageAnalysis.gaps}</p>
-        </div>
-
-        <div class="section">
-          <h2>Opportunity Map</h2>
-          ${analysis.opportunityMap.map(opp => `
-            <div class="opportunity">
-              <h4>${opp.cocktailName}</h4>
-              <p><strong>Current:</strong> ${opp.currentSpirit}</p>
-              <p><strong>Suggested:</strong> ${opp.suggestedProduct}</p>
-              <p><em>${opp.rationale}</em></p>
-            </div>
-          `).join('')}
-        </div>
-
-        <div class="section">
-          <h2>Priority Products</h2>
-          ${analysis.recommendedProducts.map((product, idx) => `
-            <div class="product">
-              <span class="badge">#${idx + 1}</span>
-              <span class="product-name">${product.skuName}</span>
-              <p>${product.description}</p>
-              <p><strong>Best Use:</strong> ${product.bestUseCase}</p>
-              <p><strong>Talking Point:</strong> ${product.talkingAngle}</p>
-            </div>
-          `).join('')}
-        </div>
-
-        <div class="section">
-          <h2>Sales Tactics</h2>
-          <h3>Opening Line</h3>
-          <p><em>"${analysis.salesTactics.openingLine}"</em></p>
-          <h3>Positioning</h3>
-          <p><em>"${analysis.salesTactics.positioningAngle}"</em></p>
-          <h3>Sample Lines</h3>
-          <ul>
-            ${analysis.salesTactics.sampleLines.map(line => `<li><em>"${line}"</em></li>`).join('')}
-          </ul>
-        </div>
-
-        <div class="section">
-          <h2>Strategic Questions</h2>
-          <ul>
-            ${analysis.strategicQuestions.map(q => `<li>${q}</li>`).join('')}
-          </ul>
-        </div>
-
-        <div class="section">
-          <h2>Pre-Meeting Checklist</h2>
-          <ul class="checklist">
-            ${analysis.preMeetingChecklist.map(item => `<li>${item}</li>`).join('')}
-          </ul>
-        </div>
-
-        ${analysis.pourCostAnalysis.cocktails.length > 0 ? `
-        <div class="section">
-          <h2>Pour Cost Analysis</h2>
-          <p><strong>Target Benchmark:</strong> ${analysis.pourCostAnalysis.targetBenchmark}</p>
-          <table style="width:100%; border-collapse: collapse; margin-top: 10px;">
-            <tr style="background: #f5f5f5;">
-              <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Cocktail</th>
-              <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Menu Price</th>
-              <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Pour Cost</th>
-              <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Status</th>
-            </tr>
-            ${analysis.pourCostAnalysis.cocktails.map(c => `
-              <tr>
-                <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.cocktailName}</td>
-                <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.menuPrice}</td>
-                <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.estimatedPourCost}</td>
-                <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.profitabilityTag}</td>
-              </tr>
-            `).join('')}
-          </table>
-          <p style="margin-top: 15px;">${analysis.pourCostAnalysis.overallNotes}</p>
-        </div>
-        ` : ''}
-
-        <div class="section">
-          <h2>Deal Structure</h2>
-          <p>${analysis.dealStructure}</p>
-        </div>
-
-        <div class="section">
-          <h2>Follow-Up Plan</h2>
-          <p>${analysis.followUpPlan}</p>
-        </div>
-
-        <div class="summary-box">
-          <h2>Key Takeaways</h2>
-          <ul>
-            ${analysis.shareableSummary.map(item => `<li>${item}</li>`).join('')}
-          </ul>
-        </div>
+        ${sectionsHtml}
 
         <div class="footer">
           <p>Generated by Spirit Sales Companion • BARSCAN V2</p>
-          <p>Report ID: ${analysis.metadata.reportId}</p>
+          <p>Report ID: ${reportId}</p>
         </div>
       </body>
       </html>
@@ -600,7 +765,49 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
       </header>
 
       <main className="flex-1 overflow-auto">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        {/* Progressive BARSCAN Stepper - Only show if not fully complete */}
+        {currentStage < 4 && (
+          <div className="bg-[#0a0a0a] border-b border-[#1a1a1a] px-4 py-3">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-[#9CA3AF]">Generating Analysis</span>
+              <span className="text-xs text-[#0EA5E9]">Stage {currentStage} of 4</span>
+            </div>
+            <Progress value={(currentStage / 4) * 100} className="h-1 bg-[#1a1a1a]" />
+            <div className="flex justify-between mt-2 text-xs">
+              <span className={currentStage >= 1 ? "text-[#22C55E]" : "text-[#6B7280]"}>
+                {currentStage >= 1 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : null}
+                Overview
+              </span>
+              <span className={currentStage >= 2 ? "text-[#22C55E]" : "text-[#6B7280]"}>
+                {currentStage >= 2 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : currentStage === 1 ? <Lock className="h-3 w-3 inline mr-1" /> : null}
+                Tactics
+              </span>
+              <span className={currentStage >= 3 ? "text-[#22C55E]" : "text-[#6B7280]"}>
+                {currentStage >= 3 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : currentStage < 3 ? <Lock className="h-3 w-3 inline mr-1" /> : null}
+                Analysis
+              </span>
+              <span className={currentStage >= 4 ? "text-[#22C55E]" : "text-[#6B7280]"}>
+                {currentStage >= 4 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : currentStage < 4 ? <Lock className="h-3 w-3 inline mr-1" /> : null}
+                Prep
+              </span>
+            </div>
+          </div>
+        )}
+        
+        <Tabs value={activeTab} onValueChange={(value) => {
+          // Only allow switching to tabs that have been generated
+          const tabStageMap: Record<string, number> = {
+            overview: 1,
+            tactics: 2,
+            analysis: 3,
+            prep: 4,
+            brands: 4,
+            spotlight: 4,
+          };
+          if (tabStageMap[value] <= currentStage) {
+            setActiveTab(value);
+          }
+        }} className="w-full">
           <div className="sticky top-0 bg-black z-10 border-b border-[#1a1a1a]">
             <TabsList className="w-full justify-start rounded-none h-12 bg-transparent px-4">
               <TabsTrigger
@@ -612,26 +819,32 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
               </TabsTrigger>
               <TabsTrigger
                 value="tactics"
-                className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                disabled={currentStage < 2}
+                className={`flex-1 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 2 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
                 data-testid="tab-tactics"
               >
+                {currentStage < 2 && <Lock className="h-3 w-3 mr-1" />}
                 Tactics
               </TabsTrigger>
               <TabsTrigger
                 value="analysis"
-                className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                disabled={currentStage < 3}
+                className={`flex-1 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 3 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
                 data-testid="tab-analysis"
               >
+                {currentStage < 3 && <Lock className="h-3 w-3 mr-1" />}
                 Analysis
               </TabsTrigger>
               <TabsTrigger
                 value="prep"
-                className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                disabled={currentStage < 4}
+                className={`flex-1 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 4 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
                 data-testid="tab-prep"
               >
+                {currentStage < 4 && <Lock className="h-3 w-3 mr-1" />}
                 Prep
               </TabsTrigger>
-              {analysis.brandSpecials && analysis.brandSpecials.brands.length > 0 && (
+              {currentStage >= 4 && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0 && (
                 <TabsTrigger
                   value="brands"
                   className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
@@ -642,7 +855,7 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
                 </TabsTrigger>
               )}
               {/* Show Spotlight tab if we have legacy brandSpotlight OR brandSpotlightByCategory with actual data */}
-              {(() => {
+              {currentStage >= 4 && (() => {
                 // Check for legacy brandSpotlight data
                 const hasLegacySpotlight = analysis.brandSpotlight && analysis.brandSpotlight.length > 0;
                 
@@ -777,51 +990,82 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
               </CardContent>
             </Card>
 
-            {/* Opportunity Map */}
-            <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-opportunity-map">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2 text-white">
-                  <Lightbulb className="h-5 w-5 text-[#F59E0B]" />
-                  Opportunity Map
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {analysis.opportunityMap.map((opp, idx) => (
-                  <div key={idx} className="border-l-2 border-[#0EA5E9] pl-3 py-2" data-testid={`opportunity-${idx}`}>
-                    <h4 className="font-medium text-sm text-white">{opp.cocktailName}</h4>
-                    <div className="mt-1 text-xs text-[#9CA3AF] space-y-1">
-                      <p><span className="font-medium text-white">Currently:</span> {opp.currentSpirit}</p>
-                      <p><span className="font-medium text-white">Suggested:</span> {opp.suggestedProduct}</p>
-                      <p className="italic">{opp.rationale}</p>
+            {/* Opportunity Map - Only shows after Stage 3 */}
+            {currentStage >= 3 && analysis.opportunityMap && analysis.opportunityMap.length > 0 && (
+              <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-opportunity-map">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2 text-white">
+                    <Lightbulb className="h-5 w-5 text-[#F59E0B]" />
+                    Opportunity Map
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {analysis.opportunityMap.map((opp, idx) => (
+                    <div key={idx} className="border-l-2 border-[#0EA5E9] pl-3 py-2" data-testid={`opportunity-${idx}`}>
+                      <h4 className="font-medium text-sm text-white">{opp.cocktailName}</h4>
+                      <div className="mt-1 text-xs text-[#9CA3AF] space-y-1">
+                        <p><span className="font-medium text-white">Currently:</span> {opp.currentSpirit}</p>
+                        <p><span className="font-medium text-white">Suggested:</span> {opp.suggestedProduct}</p>
+                        <p className="italic">{opp.rationale}</p>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
 
-            {/* Recommended Products */}
-            <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-recommended-products">
-              <CardHeader>
-                <CardTitle className="text-lg text-white">Priority Product Focus</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {analysis.recommendedProducts.map((product, idx) => (
-                  <div key={idx} className="bg-[#0a0a0a] rounded-lg p-3" data-testid={`product-${idx}`}>
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <h4 className="font-semibold text-sm text-white">{product.skuName}</h4>
-                      <Badge className="bg-[#0EA5E9]/20 text-[#0EA5E9] text-xs border-0">
-                        #{idx + 1}
-                      </Badge>
+            {/* Recommended Products - Only shows after Stage 3 */}
+            {currentStage >= 3 && analysis.recommendedProducts && analysis.recommendedProducts.length > 0 && (
+              <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-recommended-products">
+                <CardHeader>
+                  <CardTitle className="text-lg text-white">Priority Product Focus</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {analysis.recommendedProducts.map((product, idx) => (
+                    <div key={idx} className="bg-[#0a0a0a] rounded-lg p-3" data-testid={`product-${idx}`}>
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <h4 className="font-semibold text-sm text-white">{product.skuName}</h4>
+                        <Badge className="bg-[#0EA5E9]/20 text-[#0EA5E9] text-xs border-0">
+                          #{idx + 1}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-[#9CA3AF] mb-2">{product.description}</p>
+                      <div className="space-y-1 text-xs text-[#9CA3AF]">
+                        <p><span className="font-medium text-white">Use Case:</span> {product.bestUseCase}</p>
+                        <p><span className="font-medium text-white">Talking Point:</span> {product.talkingAngle}</p>
+                      </div>
                     </div>
-                    <p className="text-xs text-[#9CA3AF] mb-2">{product.description}</p>
-                    <div className="space-y-1 text-xs text-[#9CA3AF]">
-                      <p><span className="font-medium text-white">Use Case:</span> {product.bestUseCase}</p>
-                      <p><span className="font-medium text-white">Talking Point:</span> {product.talkingAngle}</p>
-                    </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Next Stage Button - Only show if stage 1 is current */}
+            {currentStage === 1 && (
+              <div className="mt-6 mb-4">
+                <Button
+                  onClick={handleNextStage}
+                  disabled={isGeneratingStage}
+                  className="w-full h-14 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold text-base"
+                  data-testid="button-next-stage-2"
+                >
+                  {isGeneratingStage ? (
+                    <>
+                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                      Generating Tactics...
+                    </>
+                  ) : (
+                    <>
+                      Generate Tactics
+                      <ArrowRight className="h-5 w-5 ml-2" />
+                    </>
+                  )}
+                </Button>
+                <p className="text-xs text-[#6B7280] text-center mt-2">
+                  Tap to generate sales tactics and strategic questions
+                </p>
+              </div>
+            )}
           </TabsContent>
 
           {/* TACTICS TAB */}
@@ -848,207 +1092,282 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
               </Card>
             )}
 
-            {/* Sales Tactics */}
-            <Card data-testid="card-sales-tactics">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <MessageSquare className="h-5 w-5" />
-                  Talk Tracks & Positioning
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <h4 className="font-medium text-sm mb-2">Opening Line</h4>
-                  <p className="text-sm bg-muted/30 p-3 rounded-lg italic">
-                    "{analysis.salesTactics.openingLine}"
-                  </p>
-                </div>
-                <div>
-                  <h4 className="font-medium text-sm mb-2">Reference Your Pre-Work</h4>
-                  <p className="text-sm bg-muted/30 p-3 rounded-lg italic">
-                    "{analysis.salesTactics.referencePreWork}"
-                  </p>
-                </div>
-                <div>
-                  <h4 className="font-medium text-sm mb-2">Positioning Angle</h4>
-                  <p className="text-sm bg-muted/30 p-3 rounded-lg italic">
-                    "{analysis.salesTactics.positioningAngle}"
-                  </p>
-                </div>
-                <div>
-                  <h4 className="font-medium text-sm mb-2">Sample Lines to Use</h4>
-                  <ul className="space-y-2">
-                    {analysis.salesTactics.sampleLines.map((line, idx) => (
-                      <li key={idx} className="text-sm bg-muted/30 p-3 rounded-lg italic flex gap-2">
-                        <span className="text-primary font-bold">{idx + 1}.</span>
-                        <span>"{line}"</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Strategic Questions */}
-            <Card data-testid="card-strategic-questions">
-              <CardHeader>
-                <CardTitle className="text-lg">Strategic Questions to Ask</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-2">
-                  {analysis.strategicQuestions.map((question, idx) => (
-                    <li key={idx} className="text-sm flex gap-2 items-start" data-testid={`question-${idx}`}>
-                      <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                      <span>{question}</span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-
-            {/* Deal Structure */}
-            <Card data-testid="card-deal-structure">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <FileText className="h-5 w-5" />
-                  Suggested Deal Structure
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  {analysis.dealStructure}
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* Custom Cocktails */}
-            <Card data-testid="card-custom-cocktails">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <ChefHat className="h-5 w-5" />
-                  Signature Cocktail Proposals
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {analysis.customCocktails.map((cocktail, idx) => (
-                  <div key={idx} className="border rounded-lg p-4" data-testid={`cocktail-${idx}`}>
-                    <h4 className="font-bold text-base mb-1">{cocktail.name}</h4>
-                    <p className="text-xs text-muted-foreground italic mb-3">{cocktail.concept}</p>
-                    
-                    <div className="grid grid-cols-2 gap-2 mb-3 text-xs">
-                      <div>
-                        <span className="font-medium">Glassware:</span> {cocktail.glassware}
-                      </div>
-                      <div>
-                        <span className="font-medium">Method:</span> {cocktail.method}
-                      </div>
-                      <div>
-                        <span className="font-medium">Garnish:</span> {cocktail.garnish}
-                      </div>
-                      <div>
-                        <span className="font-medium">Suggested Price:</span> {cocktail.suggestedPrice}
-                      </div>
+            {/* Sales Tactics - Stage 2 data */}
+            {analysis.salesTactics && (
+              <Card data-testid="card-sales-tactics">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <MessageSquare className="h-5 w-5" />
+                    Talk Tracks & Positioning
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {analysis.salesTactics.openingLine && (
+                    <div>
+                      <h4 className="font-medium text-sm mb-2">Opening Line</h4>
+                      <p className="text-sm bg-muted/30 p-3 rounded-lg italic">
+                        "{analysis.salesTactics.openingLine}"
+                      </p>
                     </div>
-                    
-                    <div className="mb-3">
-                      <p className="font-medium text-xs mb-1">Ingredients:</p>
-                      <ul className="text-xs text-muted-foreground space-y-0.5">
-                        {cocktail.ingredients.map((ingredient, i) => (
-                          <li key={i}>• {ingredient}</li>
+                  )}
+                  {analysis.salesTactics.referencePreWork && (
+                    <div>
+                      <h4 className="font-medium text-sm mb-2">Reference Your Pre-Work</h4>
+                      <p className="text-sm bg-muted/30 p-3 rounded-lg italic">
+                        "{analysis.salesTactics.referencePreWork}"
+                      </p>
+                    </div>
+                  )}
+                  {analysis.salesTactics.positioningAngle && (
+                    <div>
+                      <h4 className="font-medium text-sm mb-2">Positioning Angle</h4>
+                      <p className="text-sm bg-muted/30 p-3 rounded-lg italic">
+                        "{analysis.salesTactics.positioningAngle}"
+                      </p>
+                    </div>
+                  )}
+                  {analysis.salesTactics.sampleLines && analysis.salesTactics.sampleLines.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm mb-2">Sample Lines to Use</h4>
+                      <ul className="space-y-2">
+                        {analysis.salesTactics.sampleLines.map((line, idx) => (
+                          <li key={idx} className="text-sm bg-muted/30 p-3 rounded-lg italic flex gap-2">
+                            <span className="text-primary font-bold">{idx + 1}.</span>
+                            <span>"{line}"</span>
+                          </li>
                         ))}
                       </ul>
                     </div>
-                    
-                    <p className="text-xs text-muted-foreground bg-muted/30 p-2 rounded">
-                      <span className="font-medium">Why it works:</span> {cocktail.notes}
-                    </p>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Strategic Questions - Stage 2 data */}
+            {analysis.strategicQuestions && analysis.strategicQuestions.length > 0 && (
+              <Card data-testid="card-strategic-questions">
+                <CardHeader>
+                  <CardTitle className="text-lg">Strategic Questions to Ask</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-2">
+                    {analysis.strategicQuestions.map((question, idx) => (
+                      <li key={idx} className="text-sm flex gap-2 items-start" data-testid={`question-${idx}`}>
+                        <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                        <span>{question}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Deal Structure - Only shows after Stage 4 */}
+            {currentStage >= 4 && analysis.dealStructure && (
+              <Card data-testid="card-deal-structure">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <FileText className="h-5 w-5" />
+                    Suggested Deal Structure
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    {analysis.dealStructure}
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Custom Cocktails - Only shows after Stage 4 */}
+            {currentStage >= 4 && analysis.customCocktails && analysis.customCocktails.length > 0 && (
+              <Card data-testid="card-custom-cocktails">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <ChefHat className="h-5 w-5" />
+                    Signature Cocktail Proposals
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {analysis.customCocktails.map((cocktail, idx) => (
+                    <div key={idx} className="border rounded-lg p-4" data-testid={`cocktail-${idx}`}>
+                      <h4 className="font-bold text-base mb-1">{cocktail.name}</h4>
+                      <p className="text-xs text-muted-foreground italic mb-3">{cocktail.concept}</p>
+                      
+                      <div className="grid grid-cols-2 gap-2 mb-3 text-xs">
+                        <div>
+                          <span className="font-medium">Glassware:</span> {cocktail.glassware}
+                        </div>
+                        <div>
+                          <span className="font-medium">Method:</span> {cocktail.method}
+                        </div>
+                        <div>
+                          <span className="font-medium">Garnish:</span> {cocktail.garnish}
+                        </div>
+                        <div>
+                          <span className="font-medium">Suggested Price:</span> {cocktail.suggestedPrice}
+                        </div>
+                      </div>
+                      
+                      <div className="mb-3">
+                        <p className="font-medium text-xs mb-1">Ingredients:</p>
+                        <ul className="text-xs text-muted-foreground space-y-0.5">
+                          {cocktail.ingredients.map((ingredient, i) => (
+                            <li key={i}>• {ingredient}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      
+                      <p className="text-xs text-muted-foreground bg-muted/30 p-2 rounded">
+                        <span className="font-medium">Why it works:</span> {cocktail.notes}</p>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Next Stage Button - Only show if stage 2 is current */}
+            {currentStage === 2 && (
+              <div className="mt-6 mb-4">
+                <Button
+                  onClick={handleNextStage}
+                  disabled={isGeneratingStage}
+                  className="w-full h-14 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold text-base"
+                  data-testid="button-next-stage-3"
+                >
+                  {isGeneratingStage ? (
+                    <>
+                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                      Generating Analysis...
+                    </>
+                  ) : (
+                    <>
+                      Generate Analysis
+                      <ArrowRight className="h-5 w-5 ml-2" />
+                    </>
+                  )}
+                </Button>
+                <p className="text-xs text-[#6B7280] text-center mt-2">
+                  Tap to generate opportunity map, products, and pour cost analysis
+                </p>
+              </div>
+            )}
           </TabsContent>
 
           {/* ANALYSIS TAB */}
           <TabsContent value="analysis" className="p-4 mt-0 space-y-4">
-            {/* Pour Cost Analysis */}
-            <Card data-testid="card-pour-cost-analysis">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5" />
-                  Pour Cost Analysis
-                </CardTitle>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Target Benchmark: {analysis.pourCostAnalysis.targetBenchmark}
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {analysis.pourCostAnalysis.cocktails.map((item, idx) => (
-                  <div key={idx} className="border rounded-lg p-3" data-testid={`pour-cost-${idx}`}>
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <h4 className="font-medium text-sm">{item.cocktailName}</h4>
-                      <Badge variant="secondary" className={getProfitabilityColor(item.profitabilityTag)}>
-                        {item.profitabilityTag}
-                      </Badge>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 text-xs">
-                      <div>
-                        <p className="text-muted-foreground">Menu Price</p>
-                        <p className="font-medium">{item.menuPrice}</p>
-                      </div>
-                      <div>
-                        <p className="text-muted-foreground">Est. Cost</p>
-                        <p className="font-medium">{item.estimatedCost}</p>
-                      </div>
-                      <div>
-                        <p className="text-muted-foreground">Pour Cost</p>
-                        <p className="font-medium">{item.estimatedPourCost}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-                <div className="bg-muted/30 rounded-lg p-3">
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {analysis.pourCostAnalysis.overallNotes}
+            {/* Pour Cost Analysis - Stage 3 data */}
+            {analysis.pourCostAnalysis && analysis.pourCostAnalysis.cocktails && (
+              <Card data-testid="card-pour-cost-analysis">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5" />
+                    Pour Cost Analysis
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Target Benchmark: {analysis.pourCostAnalysis.targetBenchmark}
                   </p>
-                </div>
-              </CardContent>
-            </Card>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {analysis.pourCostAnalysis.cocktails.map((item, idx) => (
+                    <div key={idx} className="border rounded-lg p-3" data-testid={`pour-cost-${idx}`}>
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <h4 className="font-medium text-sm">{item.cocktailName}</h4>
+                        <Badge variant="secondary" className={getProfitabilityColor(item.profitabilityTag)}>
+                          {item.profitabilityTag}
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-xs">
+                        <div>
+                          <p className="text-muted-foreground">Menu Price</p>
+                          <p className="font-medium">{item.menuPrice}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Est. Cost</p>
+                          <p className="font-medium">{item.estimatedCost}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Pour Cost</p>
+                          <p className="font-medium">{item.estimatedPourCost}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="bg-muted/30 rounded-lg p-3">
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {analysis.pourCostAnalysis.overallNotes}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
-            {/* Competition Analysis */}
-            <Card data-testid="card-competition-analysis">
-              <CardHeader>
-                <CardTitle className="text-lg">Competition Analysis</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {analysis.competitionAnalysis.topCompetitors.map((comp, idx) => (
-                  <div key={idx} className="border-l-2 border-orange-500 pl-3 py-2" data-testid={`competitor-${idx}`}>
-                    <div className="flex items-center justify-between mb-1">
-                      <h4 className="font-medium text-sm">{comp.brandName}</h4>
-                      <Badge variant="outline" className="text-xs">
-                        {comp.mentions} mentions
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground mb-1">{comp.category}</p>
-                    {comp.ourSubstitute && (
-                      <div className="mt-2 bg-muted/30 rounded p-2 text-xs">
-                        <p><span className="font-medium">Our Alternative:</span> {comp.ourSubstitute}</p>
-                        <p className="text-muted-foreground mt-1">{comp.substitutionRationale}</p>
-                        {comp.targetCocktails && comp.targetCocktails.length > 0 && (
-                          <p className="mt-1 text-muted-foreground">
-                            <span className="font-medium">Target cocktails:</span> {comp.targetCocktails.join(', ')}
-                          </p>
-                        )}
+            {/* Competition Analysis - Stage 3 data */}
+            {analysis.competitionAnalysis && analysis.competitionAnalysis.topCompetitors && (
+              <Card data-testid="card-competition-analysis">
+                <CardHeader>
+                  <CardTitle className="text-lg">Competition Analysis</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {analysis.competitionAnalysis.topCompetitors.map((comp, idx) => (
+                    <div key={idx} className="border-l-2 border-orange-500 pl-3 py-2" data-testid={`competitor-${idx}`}>
+                      <div className="flex items-center justify-between mb-1">
+                        <h4 className="font-medium text-sm">{comp.brandName}</h4>
+                        <Badge variant="outline" className="text-xs">
+                          {comp.mentions} mentions
+                        </Badge>
                       </div>
-                    )}
-                  </div>
-                ))}
-                <div className="bg-muted/30 rounded-lg p-3">
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {analysis.competitionAnalysis.costComparison}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+                      <p className="text-xs text-muted-foreground mb-1">{comp.category}</p>
+                      {comp.ourSubstitute && (
+                        <div className="mt-2 bg-muted/30 rounded p-2 text-xs">
+                          <p><span className="font-medium">Our Alternative:</span> {comp.ourSubstitute}</p>
+                          <p className="text-muted-foreground mt-1">{comp.substitutionRationale}</p>
+                          {comp.targetCocktails && comp.targetCocktails.length > 0 && (
+                            <p className="mt-1 text-muted-foreground">
+                              <span className="font-medium">Target cocktails:</span> {comp.targetCocktails.join(', ')}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  {analysis.competitionAnalysis.costComparison && (
+                    <div className="bg-muted/30 rounded-lg p-3">
+                      <p className="text-sm text-muted-foreground leading-relaxed">
+                        {analysis.competitionAnalysis.costComparison}
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Next Stage Button - Only show if stage 3 is current */}
+            {currentStage === 3 && (
+              <div className="mt-6 mb-4">
+                <Button
+                  onClick={handleNextStage}
+                  disabled={isGeneratingStage}
+                  className="w-full h-14 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold text-base"
+                  data-testid="button-next-stage-4"
+                >
+                  {isGeneratingStage ? (
+                    <>
+                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                      Generating Prep & Brands...
+                    </>
+                  ) : (
+                    <>
+                      Generate Prep & Brands
+                      <ArrowRight className="h-5 w-5 ml-2" />
+                    </>
+                  )}
+                </Button>
+                <p className="text-xs text-[#6B7280] text-center mt-2">
+                  Tap to generate meeting prep, cocktail proposals, and brand spotlights
+                </p>
+              </div>
+            )}
           </TabsContent>
 
           {/* PREP TAB */}
@@ -1066,71 +1385,106 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
             {/* Pre-Meeting Documents - Brand Library materials for review */}
             {visitId && <PreMeetingDocuments visitId={visitId} />}
             
-            {/* Pre-Meeting Checklist */}
-            <Card data-testid="card-pre-meeting-checklist">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <CheckCircle2 className="h-5 w-5" />
-                  Pre-Meeting Checklist
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-2">
-                  {analysis.preMeetingChecklist.map((item, idx) => (
-                    <li key={idx} className="text-sm flex gap-2 items-start" data-testid={`checklist-${idx}`}>
-                      <div className="h-4 w-4 border-2 border-primary rounded shrink-0 mt-0.5" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-
-            {/* Follow-Up Plan */}
-            <Card data-testid="card-follow-up-plan">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Calendar className="h-5 w-5" />
-                  Follow-Up Plan
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
-                  {analysis.followUpPlan}
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* Shareable Summary */}
-            <Card data-testid="card-shareable-summary">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Share2 className="h-5 w-5" />
-                  Quick Summary (Ready to Share)
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="bg-muted/30 rounded-lg p-3">
-                  <ul className="space-y-2 text-sm">
-                    {analysis.shareableSummary.map((point, idx) => (
-                      <li key={idx} className="flex gap-2" data-testid={`summary-${idx}`}>
-                        <span className="text-primary font-bold">•</span>
-                        <span>{point}</span>
+            {/* Pre-Meeting Checklist - Stage 4 data */}
+            {analysis.preMeetingChecklist && analysis.preMeetingChecklist.length > 0 && (
+              <Card data-testid="card-pre-meeting-checklist">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <CheckCircle2 className="h-5 w-5" />
+                    Pre-Meeting Checklist
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-2">
+                    {analysis.preMeetingChecklist.map((item, idx) => (
+                      <li key={idx} className="text-sm flex gap-2 items-start" data-testid={`checklist-${idx}`}>
+                        <div className="h-4 w-4 border-2 border-primary rounded shrink-0 mt-0.5" />
+                        <span>{item}</span>
                       </li>
                     ))}
                   </ul>
-                </div>
-                <Button 
-                  variant="outline" 
-                  className="w-full mt-3" 
-                  onClick={handleShare}
-                  data-testid="button-share-summary"
-                >
-                  <Share2 className="h-4 w-4 mr-2" />
-                  Share Summary
-                </Button>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Follow-Up Plan - Stage 4 data */}
+            {analysis.followUpPlan && (
+              <Card data-testid="card-follow-up-plan">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Calendar className="h-5 w-5" />
+                    Follow-Up Plan
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
+                    {analysis.followUpPlan}
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Shareable Summary - Stage 4 data */}
+            {analysis.shareableSummary && analysis.shareableSummary.length > 0 && (
+              <Card data-testid="card-shareable-summary">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Share2 className="h-5 w-5" />
+                    Quick Summary (Ready to Share)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="bg-muted/30 rounded-lg p-3">
+                    <ul className="space-y-2 text-sm">
+                      {analysis.shareableSummary.map((point, idx) => (
+                        <li key={idx} className="flex gap-2" data-testid={`summary-${idx}`}>
+                          <span className="text-primary font-bold">•</span>
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    className="w-full mt-3" 
+                    onClick={handleShare}
+                    data-testid="button-share-summary"
+                  >
+                    <Share2 className="h-4 w-5 mr-2" />
+                    Share Summary
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Continue to Meeting Mode - Only show when all stages complete and not already completed */}
+            {currentStage >= 4 && !isCompleted && (
+              <div className="mt-6 mb-4">
+                <Link href={`/meeting/${visitId}`}>
+                  <Button
+                    className="w-full h-14 bg-[#22C55E] hover:bg-[#22C55E]/90 text-white font-semibold text-base"
+                    data-testid="button-continue-meeting"
+                  >
+                    <CheckCircle2 className="h-5 w-5 mr-2" />
+                    Continue to Meeting Mode
+                  </Button>
+                </Link>
+                <p className="text-xs text-[#6B7280] text-center mt-2">
+                  Ready to document your meeting and generate action items
+                </p>
+              </div>
+            )}
+
+            {/* Visit Already Completed Notice */}
+            {isCompleted && (
+              <div className="mt-6 mb-4 bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4 text-center">
+                <CheckCircle2 className="h-8 w-8 text-[#22C55E] mx-auto mb-2" />
+                <p className="text-white font-medium">Visit Completed</p>
+                <p className="text-xs text-[#9CA3AF] mt-1">
+                  This visit has been marked as complete.
+                </p>
+              </div>
+            )}
           </TabsContent>
 
           {/* BRAND SPECIALS TAB */}
