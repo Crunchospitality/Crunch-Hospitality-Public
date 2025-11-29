@@ -1390,6 +1390,9 @@ export class AirtableStorage implements IStorage {
   }
 
   private mapAirtableRecordToCompanyDocument(record: any): CompanyDocument & { isSecret: number } {
+    // Debug: Log all available fields for this record
+    console.log(`mapAirtableRecordToCompanyDocument: Record ${record.id} fields:`, Object.keys(record.fields));
+    
     // Parse Uploaded Date timestamp (Airtable field name)
     let uploadedAt = new Date();
     if (record.fields['Uploaded Date']) {
@@ -1403,29 +1406,38 @@ export class AirtableStorage implements IStorage {
     // Extract Company linked record ID - try both singular and plural field names
     const companyIds = record.fields['Company'] || record.fields['Companies'];
     const companyId = (Array.isArray(companyIds) && companyIds.length > 0) ? companyIds[0] : null;
+    console.log(`  Company field: ${JSON.stringify(companyIds)} → companyId: ${companyId}`);
 
-    // Extract Document attachment URL
-    const documentAttachments = record.fields['Document'];
+    // Extract Document attachment URL - try multiple field names
+    const documentAttachments = record.fields['Document'] || record.fields['Documents'] || record.fields['File'] || record.fields['Attachment'];
     let documentUrl: string | null = null;
     if (Array.isArray(documentAttachments) && documentAttachments.length > 0) {
       documentUrl = documentAttachments[0].url || null;
+      console.log(`  Document attachment found: ${documentUrl?.substring(0, 50)}...`);
+    } else {
+      console.log(`  No document attachment found. Tried: Document, Documents, File, Attachment`);
     }
 
-    // Check if document is secret (checkbox field)
-    const isSecret = record.fields['Secret?'] === true ? 1 : 0;
+    // Check if document is secret (checkbox field) - try multiple field names
+    const secretValue = record.fields['Secret?'] ?? record.fields['Secret'] ?? record.fields['Is Secret'];
+    const isSecret = secretValue === true ? 1 : 0;
+    console.log(`  Secret?: ${secretValue} → isSecret: ${isSecret}`);
     
-    // Check if visible to reps (checkbox field)
-    const visibleToReps = record.fields['Visible to Reps?'] === true ? 1 : 0;
+    // Check if visible to reps (checkbox field) - try multiple field names
+    const visibleValue = record.fields['Visible to Reps?'] ?? record.fields['Visible to Reps'] ?? record.fields['Rep Visible'];
+    const visibleToReps = visibleValue === true ? 1 : 0;
+    console.log(`  Visible to Reps?: ${visibleValue} → visibleToReps: ${visibleToReps}`);
 
     // Use Filename as the document title (display name)
     // Fall back to Title field if Filename is empty
-    const filename = record.fields['Filename'] || '';
-    const title = filename || record.fields['Title'] || 'Untitled Document';
+    const filename = record.fields['Filename'] || record.fields['File Name'] || '';
+    const title = filename || record.fields['Title'] || record.fields['Name'] || 'Untitled Document';
+    console.log(`  Title: ${title}, Filename: ${filename}`);
 
     return {
       id: record.id,
       title: title,
-      category: record.fields['Type'] || '', // Airtable uses "Type" field for category
+      category: record.fields['Type'] || record.fields['Category'] || '', // Try both field names
       filename: filename,
       companyId: companyId,
       uploadedAt: uploadedAt,
