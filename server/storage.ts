@@ -71,7 +71,7 @@ export interface IStorage {
   // Visit Updates
   updateVisitMeetingNotes(visitId: string, meetingNotes: string): Promise<void>;
   updateVisitActionReport(visitId: string, actionReport: string): Promise<void>;
-  updateVisitBarscanAnalysis(visitId: string, barscanAnalysis: string): Promise<void>;
+  updateVisitBarscanAnalysis(visitId: string, barscanAnalysis: string, reportContent?: string): Promise<void>;
   completeVisit(visitId: string): Promise<void>; // Mark visit as completed (locked)
   
   // Report Document Attachments
@@ -389,10 +389,11 @@ export class MemStorage implements IStorage {
     }
   }
 
-  async updateVisitBarscanAnalysis(visitId: string, barscanAnalysis: string): Promise<void> {
+  async updateVisitBarscanAnalysis(visitId: string, barscanAnalysis: string, reportContent?: string): Promise<void> {
     const visit = this.visits.get(visitId);
     if (visit) {
       visit.barscanAnalysis = barscanAnalysis;
+      // reportContent is stored in Airtable only (not in memory)
       this.visits.set(visitId, visit);
     }
   }

@@ -1109,6 +1109,101 @@ Rules:
   }
 }
 
+// Generate Brand Feedback Description for Brand Feedback Bank
+// Creates an AI summary of how a brand was presented in a BARSCAN report
+export async function generateBrandFeedbackDescription(
+  brandName: string,
+  accountName: string,
+  positionInReport: number,
+  analysisContext: {
+    recommendedProducts?: any[];
+    brandSpotlight?: any[];
+    pitchFocus?: string;
+    openingLines?: string[];
+    opportunityMap?: any;
+    salesTactics?: any;
+  }
+): Promise<string> {
+  const openai = getOpenAIClient();
+  
+  try {
+    // Build context about how the brand appeared in the report
+    let brandContext = "";
+    
+    // Check if brand is in recommended products
+    if (analysisContext.recommendedProducts) {
+      const brandProducts = analysisContext.recommendedProducts.filter(
+        (p: any) => p.skuName?.toLowerCase().includes(brandName.toLowerCase()) ||
+                    p.brandName?.toLowerCase().includes(brandName.toLowerCase())
+      );
+      if (brandProducts.length > 0) {
+        brandContext += `RECOMMENDED PRODUCTS: ${brandProducts.map((p: any) => p.skuName || p.productName).join(', ')}\n`;
+        const pitches = brandProducts.map((p: any) => p.pitch || p.menuPitch).filter(Boolean);
+        if (pitches.length > 0) {
+          brandContext += `PITCH POINTS: ${pitches.join('; ')}\n`;
+        }
+      }
+    }
+    
+    // Check if brand is in spotlight
+    if (analysisContext.brandSpotlight) {
+      const spotlightEntry = analysisContext.brandSpotlight.find(
+        (s: any) => s.brandName?.toLowerCase().includes(brandName.toLowerCase())
+      );
+      if (spotlightEntry) {
+        brandContext += `BRAND SPOTLIGHT: ${spotlightEntry.overview || spotlightEntry.pitchStrategy || ''}\n`;
+        if (spotlightEntry.venueFit) brandContext += `VENUE FIT: ${spotlightEntry.venueFit}\n`;
+      }
+    }
+    
+    // Include general sales context
+    if (analysisContext.pitchFocus) {
+      brandContext += `PITCH FOCUS: ${analysisContext.pitchFocus}\n`;
+    }
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content: `You are a brand analytics specialist. Generate a concise, factual summary of how a brand was presented in a sales BARSCAN report.
+
+RULES:
+- Write 2-3 sentences maximum
+- Be specific about HOW the brand was presented
+- Include the position ranking (#${positionInReport}) and what that means
+- Mention specific products, pitches, or talking points if available
+- Focus on VALUE to the brand partner (prove the brand is being actively promoted)
+- Be professional and data-focused
+- DO NOT use generic phrases like "the brand was mentioned"
+- DO NOT fabricate information not in the context`
+        },
+        {
+          role: "user",
+          content: `Generate a brand feedback summary for:
+BRAND: ${brandName}
+ACCOUNT: ${accountName}
+POSITION IN REPORT: #${positionInReport} (out of top brands shown)
+
+REPORT CONTEXT:
+${brandContext || "Brand was included as a top recommended brand for this account based on menu analysis and account fit."}
+
+Write a 2-3 sentence summary of how ${brandName} was presented to prove value to the brand partner.`
+        }
+      ],
+      temperature: 0.3,
+      max_tokens: 200,
+    });
+
+    return response.choices[0]?.message?.content?.trim() || 
+      `${brandName} was featured as the #${positionInReport} recommended brand for ${accountName}, demonstrating strong account fit and promotional activity.`;
+  } catch (error: any) {
+    console.error("Error generating brand feedback description:", error.message);
+    // Return a basic description if AI fails
+    return `${brandName} was featured as the #${positionInReport} recommended brand for ${accountName}, included in the BARSCAN report based on menu analysis and account-brand fit evaluation.`;
+  }
+}
+
 // Generate Data Collection Insights for reports
 // This function analyzes report data and generates two separate summaries:
 // 1. Distributor Insights - Information valuable to distributors

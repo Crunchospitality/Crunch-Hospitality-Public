@@ -142,6 +142,7 @@ export type Brand = {
 // Brand Feedback Bank type - analytics tracking for brand performance
 export type BrandFeedbackRecord = {
   id: string;
+  name: string; // Auto-generated: "Brand Name - Account Name - Date"
   brandId: string; // Link to Brands table (single record)
   paidIntensity: number; // Copied from Brand at time of report creation
   reportId: string; // Link to Reports table (single record)
@@ -150,6 +151,7 @@ export type BrandFeedbackRecord = {
   country: string; // Country (from account or report)
   wasShownInReport: boolean; // Always true for records we create
   positionInReport: number; // 1-5, position in sorted brand list
+  descriptionOfFeedback: string; // AI-generated summary of how the brand was presented (MOST IMPORTANT)
 };
 
 // Document Category enum - single select in Airtable

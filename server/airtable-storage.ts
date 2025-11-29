@@ -598,6 +598,7 @@ export class AirtableStorage implements IStorage {
   // Brand Feedback Bank
   async createBrandFeedbackRecord(record: Omit<BrandFeedbackRecord, 'id'>): Promise<BrandFeedbackRecord> {
     const fields: any = {
+      'Name': record.name, // "Brand Name - Account Name - Date"
       'Brands': [record.brandId], // Link to Brands table
       'Paid Intensity': record.paidIntensity,
       'Reports': [record.reportId], // Link to Reports table
@@ -605,7 +606,8 @@ export class AirtableStorage implements IStorage {
       'Zone': record.zone,
       'Country': record.country,
       'Was Shown in Report': record.wasShownInReport,
-      'Position in Report': record.positionInReport,
+      '# Position in the Report': record.positionInReport,
+      'Description of the Feedback': record.descriptionOfFeedback, // AI summary - MOST IMPORTANT
     };
 
     const airtableRecord = await this.base('Brand Feedback Bank').create(fields);
@@ -1693,7 +1695,7 @@ export class AirtableStorage implements IStorage {
     }
   }
 
-  async updateVisitBarscanAnalysis(visitId: string, barscanAnalysis: string): Promise<void> {
+  async updateVisitBarscanAnalysis(visitId: string, barscanAnalysis: string, reportContent?: string): Promise<void> {
     // Get current Report Data and update the barscanAnalysis field
     try {
       const record = await this.base('Reports').find(visitId);
@@ -1709,13 +1711,33 @@ export class AirtableStorage implements IStorage {
 
       reportData.barscanAnalysis = barscanAnalysis;
 
-      await this.base('Reports').update(visitId, {
+      const fields: any = {
         'Report Data': JSON.stringify(reportData),
-      });
+      };
+      
+      // Also store Report Content (full text of the report) if provided
+      if (reportContent) {
+        fields['Report Content'] = reportContent;
+      }
+
+      await this.base('Reports').update(visitId, fields);
       console.log(`✅ Updated BARSCAN analysis for visit ${visitId}`);
-    } catch (error) {
-      console.error('Error updating BARSCAN analysis:', error);
-      throw error;
+    } catch (error: any) {
+      // Handle unknown field gracefully
+      if (error.message?.includes('Unknown field name') && error.message?.includes('Report Content')) {
+        console.warn('⚠️ "Report Content" field not found in Reports table. Skipping full text storage.');
+        // Retry without Report Content
+        const record = await this.base('Reports').find(visitId);
+        let reportData: any = {};
+        if (record.fields['Report Data']) {
+          try { reportData = JSON.parse(record.fields['Report Data'] as string); } catch (e) {}
+        }
+        reportData.barscanAnalysis = barscanAnalysis;
+        await this.base('Reports').update(visitId, { 'Report Data': JSON.stringify(reportData) });
+      } else {
+        console.error('Error updating BARSCAN analysis:', error);
+        throw error;
+      }
     }
   }
 
