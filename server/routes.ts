@@ -509,12 +509,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
         
-        // BRAND SPOTLIGHT: Filter brands that have Paid Intensity > 0 (these are paid placements)
-        // NON-NEGOTIABLE: If no brands have Paid Intensity, Brand Spotlight will be blank
-        const paidBrands = brands.filter(b => b.paidIntensity > 0);
+        // BRAND SPOTLIGHT: Filter brands that have Paid Intensity > 1% (these are spotlight placements)
+        // Only brands with more than 1% Paid Intensity qualify for Brand Spotlight
+        const paidBrands = brands.filter(b => b.paidIntensity > 1);
         const hasPaidBrands = paidBrands.length > 0;
         
-        console.log(`Brand Spotlight: Found ${paidBrands.length} brands with Paid Intensity > 0`);
+        console.log(`Brand Spotlight: Found ${paidBrands.length} brands with Paid Intensity > 1%`);
+        if (hasPaidBrands) {
+          // Log the qualifying brands and their paid intensity for debugging
+          const sortedForLog = [...paidBrands].sort((a, b) => b.paidIntensity - a.paidIntensity);
+          console.log(`Brand Spotlight brands (sorted by intensity): ${sortedForLog.map(b => `${b.name} (${b.paidIntensity}%)`).join(', ')}`);
+        }
         
         // Fetch Brand Documents for all brands in one query
         const brandIds = sortedBrands.map(b => b.id);
