@@ -51,6 +51,7 @@ export const visits = pgTable("visits", {
   barscanAnalysis: text("barscan_analysis"), // Stores complete BARSCAN JSON analysis
   meetingNotes: text("meeting_notes"), // Sales rep's notes from the meeting
   actionReport: text("action_report"), // AI-generated action report JSON
+  isCompleted: integer("is_completed").notNull().default(0), // 1 if visit is completed (locked)
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at"), // Airtable "Last Modified Time" field
 });

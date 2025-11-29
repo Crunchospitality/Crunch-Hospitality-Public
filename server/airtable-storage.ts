@@ -1491,6 +1491,7 @@ export class AirtableStorage implements IStorage {
       barscanAnalysis: reportData.barscanAnalysis || null,
       meetingNotes: reportData.meetingNotes || record.fields['Meeting Notes'] || null,
       actionReport: reportData.actionReport || null,
+      isCompleted: reportData.isCompleted === true || record.fields['Visit Completed'] === true ? 1 : 0,
       createdAt: record.fields['Created At'] ? new Date(record.fields['Created At']) : new Date(),
       updatedAt: record.fields['Last Modified Time'] ? new Date(record.fields['Last Modified Time']) : null,
     };
@@ -1688,6 +1689,41 @@ export class AirtableStorage implements IStorage {
       });
     } catch (error) {
       console.error('Error updating action report:', error);
+      throw error;
+    }
+  }
+
+  async completeVisit(visitId: string): Promise<void> {
+    // Mark the visit as completed in Report Data JSON and optionally in a checkbox field
+    try {
+      const record = await this.base('Reports').find(visitId);
+      let reportData: any = {};
+      
+      if (record.fields['Report Data']) {
+        try {
+          reportData = JSON.parse(record.fields['Report Data'] as string);
+        } catch (e) {
+          console.warn('Failed to parse existing Report Data');
+        }
+      }
+
+      reportData.isCompleted = true;
+
+      const fields: any = {
+        'Report Data': JSON.stringify(reportData),
+      };
+
+      // Try to set the checkbox field if it exists
+      try {
+        fields['Visit Completed'] = true;
+      } catch (e) {
+        // Field may not exist, that's ok
+      }
+
+      await this.base('Reports').update(visitId, fields);
+      console.log(`✅ Visit ${visitId} marked as completed`);
+    } catch (error) {
+      console.error('Error completing visit:', error);
       throw error;
     }
   }
