@@ -229,7 +229,7 @@ export default function Summary({ visitId }: SummaryProps) {
       setVisitData(data);
       
       // Check if visit is already completed
-      if (visit.isCompleted === 1) {
+      if (visit.isCompleted) {
         setIsCompleted(true);
       }
       

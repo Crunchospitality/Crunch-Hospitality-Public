@@ -108,7 +108,7 @@ export default function ActionReport({ visitId }: ActionReportProps) {
           setVisitData(data);
           
           // Check if visit is already completed
-          if (data.visit.isCompleted === 1) {
+          if (data.visit.isCompleted) {
             setIsCompleted(true);
           }
           

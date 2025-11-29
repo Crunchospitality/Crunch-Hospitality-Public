@@ -33,6 +33,23 @@ export default function Accounts() {
     },
   });
 
+  // Fetch all visits to count completed ones per account
+  const { data: allVisits = [] } = useQuery<Visit[]>({
+    queryKey: ["/api/visits/all"],
+    queryFn: async () => {
+      const response = await fetch("/api/visits", {
+        credentials: "include",
+      });
+      if (!response.ok) return [];
+      return response.json();
+    },
+  });
+
+  // Helper function to get completed visits count for a specific account
+  const getCompletedVisitsCountForAccount = (accountId: string) => {
+    return allVisits.filter(v => v.accountId === accountId && v.isCompleted).length;
+  };
+
   const { data: accountVisits = [], isLoading: isLoadingVisits, isError: isVisitsError } = useQuery<Visit[]>({
     queryKey: ["/api/visits", { accountId: selectedAccount?.id }],
     queryFn: async () => {
@@ -125,6 +142,7 @@ export default function Accounts() {
                 accountType={account.type}
                 createdAt={formatDate(account.createdAt)}
                 updatedAt={formatDate(account.updatedAt)}
+                completedVisitsCount={getCompletedVisitsCountForAccount(account.id)}
                 onClick={() => handleAccountClick(account)}
               />
             ))}

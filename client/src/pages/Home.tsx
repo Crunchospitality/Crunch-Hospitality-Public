@@ -74,7 +74,12 @@ export default function Home() {
     },
   });
 
-  const completedVisitsCount = allVisits.filter(v => v.isCompleted === 1).length;
+  const completedVisitsCount = allVisits.filter(v => v.isCompleted).length;
+
+  // Helper function to get completed visits count for a specific account
+  const getCompletedVisitsCountForAccount = (accountId: string) => {
+    return allVisits.filter(v => v.accountId === accountId && v.isCompleted).length;
+  };
 
   const toggleItemMutation = useMutation({
     mutationFn: async ({ itemId, status }: { itemId: string; status: string }) => {
@@ -313,6 +318,7 @@ export default function Home() {
                   accountType={account.type}
                   createdAt={formatDate(account.createdAt)}
                   updatedAt={formatDate(account.updatedAt)}
+                  completedVisitsCount={getCompletedVisitsCountForAccount(account.id)}
                   onClick={() => handleAccountClick(account)}
                 />
               ))}

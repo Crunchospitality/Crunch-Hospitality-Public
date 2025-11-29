@@ -1319,7 +1319,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Check if already completed
-      if (visit.isCompleted === 1) {
+      if (visit.isCompleted) {
         return res.status(400).json({ error: "Visit already completed", isCompleted: true });
       }
       

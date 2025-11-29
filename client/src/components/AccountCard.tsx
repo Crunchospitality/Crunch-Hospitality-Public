@@ -1,16 +1,17 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Building2, Calendar, ChevronRight, Clock } from "lucide-react";
+import { Building2, Calendar, ChevronRight, Clock, CheckCircle2 } from "lucide-react";
 
 interface AccountCardProps {
   accountName: string;
   accountType: string;
   createdAt?: string;
   updatedAt?: string;
+  completedVisitsCount?: number;
   onClick: () => void;
 }
 
-export default function AccountCard({ accountName, accountType, createdAt, updatedAt, onClick }: AccountCardProps) {
+export default function AccountCard({ accountName, accountType, createdAt, updatedAt, completedVisitsCount, onClick }: AccountCardProps) {
   return (
     <Card 
       className="p-4 bg-[#1a1a1a] border-[#2a2a2a] hover:bg-[#222222] cursor-pointer rounded-xl transition-colors" 
@@ -30,6 +31,12 @@ export default function AccountCard({ accountName, accountType, createdAt, updat
               <Badge className="bg-[#0EA5E9]/20 text-[#0EA5E9] text-xs border-0 hover:bg-[#0EA5E9]/30" data-testid="badge-account-type">
                 {accountType}
               </Badge>
+              {completedVisitsCount !== undefined && completedVisitsCount > 0 && (
+                <Badge className="bg-[#22C55E]/20 text-[#22C55E] text-xs border-0 hover:bg-[#22C55E]/30" data-testid="badge-completed-visits">
+                  <CheckCircle2 className="h-3 w-3 mr-1" />
+                  {completedVisitsCount} completed
+                </Badge>
+              )}
               {createdAt && (
                 <span className="text-xs text-[#9CA3AF] flex items-center gap-1" data-testid="text-created-date">
                   <Calendar className="h-3 w-3" />
