@@ -1307,6 +1307,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Complete Visit - Marks the visit as completed/locked (can only be done once)
+  app.post("/api/visits/:id/complete", async (req, res) => {
+    try {
+      const visitId = req.params.id;
+      
+      // Get the visit first to check if already completed
+      const visit = await storage.getVisit(visitId);
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+      
+      // Check if already completed
+      if (visit.isCompleted === 1) {
+        return res.status(400).json({ error: "Visit already completed", isCompleted: true });
+      }
+      
+      // Mark the visit as completed
+      await storage.completeVisit(visitId);
+      
+      // Update account's last visit date
+      if (visit.accountId) {
+        await storage.updateAccountLastVisit(visit.accountId);
+      }
+      
+      res.json({ 
+        success: true, 
+        message: "Visit completed successfully",
+        visitId,
+      });
+    } catch (error: any) {
+      console.error("Error completing visit:", error);
+      res.status(500).json({ error: error.message || "Failed to complete visit" });
+    }
+  });
+
   // Training Data Cache Refresh (admin endpoint)
   app.post("/api/admin/refresh-training-data", async (req, res) => {
     try {
