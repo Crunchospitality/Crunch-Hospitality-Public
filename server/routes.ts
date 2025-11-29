@@ -749,14 +749,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
 
         // Build structured approved brands list for AI validation
-        // Use ALL company brands, not just sorted top 5
-        const approvedBrandsList = brands.map(b => ({
+        // CRITICAL FIX: Fetch ALL company brands, not just the top 5 used for prioritization
+        const allCompanyBrands = await storage.getAllBrandsByCompany(companyId, accountZone || undefined);
+        console.log(`[APPROVED BRANDS] Fetched ${allCompanyBrands.length} total brands for company ${companyId}`);
+        
+        const approvedBrandsList = allCompanyBrands.map(b => ({
           id: b.id,
           name: b.name,
           category: b.category || 'Spirits',
           zones: b.zone,
         }));
-        console.log(`Built approved brands list with ${approvedBrandsList.length} brands for AI validation`);
+        
+        // Log brand names for debugging (first 20 to avoid log spam)
+        const brandNamesPreview = approvedBrandsList.slice(0, 20).map(b => b.name).join(', ');
+        console.log(`[APPROVED BRANDS] Brand names: ${brandNamesPreview}${approvedBrandsList.length > 20 ? ` ... and ${approvedBrandsList.length - 20} more` : ''}`);
+        console.log(`[APPROVED BRANDS] AI will validate recommendations against ${approvedBrandsList.length} approved brands`);
 
         try {
           console.log(`Starting AI analysis for account: ${accountName}`);
