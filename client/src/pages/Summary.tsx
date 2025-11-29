@@ -1598,9 +1598,10 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
                     const data = analysis.brandSpotlightByCategory?.[cat];
                     return data && data !== "NO BRAND SPONSORED" && Array.isArray(data) && data.length > 0;
                   });
+                const hasIncentives = workflowData?.incentivesPreMeeting && workflowData.incentivesPreMeeting.length > 0;
                 
-                // NON-NEGOTIABLE: If no brands with Paid Intensity, show blank message
-                if (!hasLegacySpotlight && !hasCategorySpotlight) {
+                // NON-NEGOTIABLE: If no brands with Paid Intensity AND no incentives, show blank message
+                if (!hasLegacySpotlight && !hasCategorySpotlight && !hasIncentives) {
                   const blankMessage = analysis.brandSpotlightByCategory?.blankMessage || 
                     "We're currently working with your company to bring incentives and promotions here. We'll keep you updated!";
                   
@@ -1618,6 +1619,15 @@ export default function Summary({ visitId: propVisitId }: SummaryProps) {
                 
                 return (
                   <>
+                    {/* Active Incentives Section */}
+                    {hasIncentives && workflowData?.incentivesPreMeeting && (
+                      <IncentiveSection
+                        title="Active Incentives & Promotions"
+                        subtitle="Current deals to highlight during your pitch"
+                        incentives={workflowData.incentivesPreMeeting}
+                        defaultOpen={true}
+                      />
+                    )}
                     {/* Render legacy brandSpotlight (flat array) */}
                     {hasLegacySpotlight && analysis.brandSpotlight && (
                       <div className="space-y-3">
