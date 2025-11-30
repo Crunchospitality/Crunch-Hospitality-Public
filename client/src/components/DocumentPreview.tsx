@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { X, Download, ExternalLink, FileText, Maximize2 } from "lucide-react";
+import { X, Download, ExternalLink, FileText, Maximize2, Loader2 } from "lucide-react";
 
 interface DocumentPreviewProps {
   isOpen: boolean;
@@ -17,6 +17,13 @@ export default function DocumentPreview({ isOpen, onClose, document }: DocumentP
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
 
+  useEffect(() => {
+    if (isOpen) {
+      setIsLoading(true);
+      setHasError(false);
+    }
+  }, [isOpen, document?.fileUrl]);
+
   if (!document || !document.fileUrl) return null;
 
   const fileUrl = document.fileUrl;
@@ -30,16 +37,20 @@ export default function DocumentPreview({ isOpen, onClose, document }: DocumentP
 
   const canPreview = isPdf || isImage || isVideo;
 
+  const getGoogleDocsViewerUrl = (url: string) => {
+    return `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
+  };
+
+  const getOfficeViewerUrl = (url: string) => {
+    return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`;
+  };
+
   const handleOpenExternal = () => {
     window.open(fileUrl, '_blank', 'noopener,noreferrer');
   };
 
   const handleDownload = () => {
-    const link = window.document.createElement('a');
-    link.href = fileUrl;
-    link.download = document.name;
-    link.target = '_blank';
-    link.click();
+    window.open(fileUrl, '_blank', 'noopener,noreferrer');
   };
 
   const handleLoad = () => {
@@ -92,9 +103,10 @@ export default function DocumentPreview({ isOpen, onClose, document }: DocumentP
           </div>
         </DialogHeader>
 
-        <div className="flex-1 overflow-hidden relative">
+        <div className="flex-1 overflow-hidden relative bg-[#1a1a1a]">
           {isLoading && canPreview && (
-            <div className="absolute inset-0 flex items-center justify-center bg-[#0a0a0a]">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0a0a0a] z-10">
+              <Loader2 className="h-8 w-8 text-[#0EA5E9] animate-spin mb-3" />
               <div className="text-[#9CA3AF]">Loading preview...</div>
             </div>
           )}
@@ -130,11 +142,12 @@ export default function DocumentPreview({ isOpen, onClose, document }: DocumentP
             </div>
           ) : isPdf ? (
             <iframe
-              src={`${fileUrl}#view=FitH`}
+              src={getGoogleDocsViewerUrl(fileUrl)}
               className="w-full h-full border-0"
               title={document.name}
               onLoad={handleLoad}
               onError={handleError}
+              allow="autoplay"
             />
           ) : isImage ? (
             <div className="w-full h-full flex items-center justify-center p-4 overflow-auto">
