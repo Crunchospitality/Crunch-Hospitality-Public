@@ -177,14 +177,18 @@ export default function Home() {
     <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
       {/* Welcome Hero with City Background */}
       <div 
-        className="relative h-48 bg-cover bg-center"
-        style={{ backgroundImage: `url(${cityBackground})` }}
+        className="relative bg-cover bg-center"
+        style={{ 
+          backgroundImage: `url(${cityBackground})`,
+          paddingTop: 'env(safe-area-inset-top, 0px)',
+          minHeight: 'calc(12rem + env(safe-area-inset-top, 0px))'
+        }}
       >
-        {/* Dark overlay for readability */}
-        <div className="absolute inset-0 bg-black/60" />
+        {/* Dark overlay for readability - extends into safe area */}
+        <div className="absolute inset-0 bg-black/60" style={{ top: 'calc(-1 * env(safe-area-inset-top, 0px))' }} />
         
         {/* Header icons on top */}
-        <header className="relative z-10 p-4 pt-4 safe-area-top flex items-center justify-between" style={{ paddingTop: `calc(1rem + env(safe-area-inset-top, 0px))` }}>
+        <header className="relative z-10 p-4 flex items-center justify-between">
           <h1 className="text-xl font-bold text-white" data-testid="text-app-title">
             Crunch
           </h1>
