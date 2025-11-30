@@ -1290,24 +1290,26 @@ export class AirtableStorage implements IStorage {
             }
             
             // Check company match - field could be "Company", "Companies", or "Companies (from Brands)" (lookup field)
-            // "Companies (from Brands)" is a lookup field that returns company NAMES, not IDs
+            // "Companies (from Brands)" is a lookup field that may return company IDs or names
             const directCompanyIds = record.fields['Company'] || record.fields['Companies'] || [];
-            const lookupCompanyNames = record.fields['Companies (from Brands)'] || [];
+            const lookupCompanyValues = record.fields['Companies (from Brands)'] || [];
             
             const directIdList = Array.isArray(directCompanyIds) ? directCompanyIds : [directCompanyIds];
-            const lookupNameList = Array.isArray(lookupCompanyNames) ? lookupCompanyNames : [lookupCompanyNames];
+            const lookupList = Array.isArray(lookupCompanyValues) ? lookupCompanyValues : [lookupCompanyValues];
             
-            // Check if company matches by ID (direct link) or by name (lookup field)
+            // Check if company matches by ID (direct link) or by lookup field value (could be ID or name)
             const hasDirectMatch = directIdList.length > 0 && directIdList.includes(companyId);
-            const hasLookupMatch = lookupNameList.length > 0 && companyName && 
-              lookupNameList.some((name: string) => 
-                name.toLowerCase() === companyName.toLowerCase()
+            // Lookup field might contain IDs OR names, so check both
+            const hasLookupIdMatch = lookupList.length > 0 && lookupList.includes(companyId);
+            const hasLookupNameMatch = lookupList.length > 0 && companyName && 
+              lookupList.some((val: string) => 
+                val.toLowerCase() === companyName.toLowerCase()
               );
             
             // If any company field exists, require a match
-            if (directIdList.length > 0 || lookupNameList.length > 0) {
-              if (!hasDirectMatch && !hasLookupMatch) {
-                console.log(`[getIncentives] Company mismatch for ${record.fields['Name']}: expected ${companyId}/${companyName}, got IDs: ${directIdList.join(',')}, Names: ${lookupNameList.join(',')}`);
+            if (directIdList.length > 0 || lookupList.length > 0) {
+              if (!hasDirectMatch && !hasLookupIdMatch && !hasLookupNameMatch) {
+                console.log(`[getIncentives] Company mismatch for ${record.fields['Name']}: expected ${companyId}/${companyName}, got IDs: ${directIdList.join(',')}, Lookup: ${lookupList.join(',')}`);
                 return;
               }
             } else {
