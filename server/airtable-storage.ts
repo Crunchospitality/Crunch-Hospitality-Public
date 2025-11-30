@@ -2185,6 +2185,21 @@ export class AirtableStorage implements IStorage {
     }
   }
 
+  async getPremeetingReportUrl(visitId: string): Promise<string | null> {
+    try {
+      const record = await this.base('Reports').find(visitId);
+      const attachments = record.fields['Premeeting Report'];
+      if (Array.isArray(attachments) && attachments.length > 0) {
+        const attachment = attachments[0] as any;
+        return attachment.url || null;
+      }
+      return null;
+    } catch (error: any) {
+      console.warn(`⚠️ Could not fetch Premeeting Report for visit ${visitId}:`, error.message);
+      return null;
+    }
+  }
+
   async attachActionReportToActionItem(actionItemId: string, reportUrl: string): Promise<void> {
     try {
       const fields: any = {

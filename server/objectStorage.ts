@@ -169,21 +169,49 @@ export class ObjectStorageService {
   async convertHtmlToPdf(htmlContent: string): Promise<Buffer> {
     let browser;
     try {
+      console.log(`📄 [PDF] Launching Puppeteer browser...`);
       browser = await puppeteer.launch({
         headless: true,
-        args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-gpu',
+          '--disable-software-rasterizer',
+        ],
+        timeout: 60000,
       });
+      console.log(`✅ [PDF] Browser launched successfully`);
+      
       const page = await browser.newPage();
-      await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
+      console.log(`📄 [PDF] Setting page content (${htmlContent.length} chars)...`);
+      
+      await page.setContent(htmlContent, { 
+        waitUntil: 'networkidle0',
+        timeout: 30000,
+      });
+      console.log(`✅ [PDF] Page content set`);
+      
       const pdfBuffer = await page.pdf({
         format: 'Letter',
         printBackground: true,
         margin: { top: '0.5in', right: '0.5in', bottom: '0.5in', left: '0.5in' },
       });
+      console.log(`✅ [PDF] PDF buffer generated (${pdfBuffer.length} bytes)`);
+      
       return Buffer.from(pdfBuffer);
+    } catch (error: any) {
+      console.error(`❌ [PDF] Puppeteer error: ${error.message}`);
+      console.error(`❌ [PDF] Stack trace:`, error.stack);
+      throw new Error(`PDF generation failed: ${error.message}`);
     } finally {
       if (browser) {
-        await browser.close();
+        try {
+          await browser.close();
+          console.log(`✅ [PDF] Browser closed`);
+        } catch (closeError: any) {
+          console.error(`⚠️ [PDF] Error closing browser: ${closeError.message}`);
+        }
       }
     }
   }

@@ -2709,6 +2709,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Export BARSCAN report as PDF
+  app.get("/api/reports/export/:visitId", async (req, res) => {
+    try {
+      if (!req.session?.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { visitId } = req.params;
+      const companyId = req.session.user?.companyId;
+
+      // Fetch the visit
+      const visit = await storage.getVisit(visitId);
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+
+      // Verify company ownership
+      if (companyId && visit.companyId !== companyId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const sanitizedName = (visit.accountName || 'report').replace(/[^a-zA-Z0-9-_]/g, '_');
+      const filename = `BARSCAN_${sanitizedName}_${new Date().toISOString().split('T')[0]}.pdf`;
+
+      // Strategy 1: Try to get already-stored PDF from Airtable
+      console.log(`📄 [EXPORT] Checking for stored PDF for visit ${visitId}...`);
+      const storedPdfUrl = await storage.getPremeetingReportUrl(visitId);
+      
+      if (storedPdfUrl) {
+        console.log(`✅ [EXPORT] Found stored PDF, redirecting to: ${storedPdfUrl}`);
+        // Redirect to the Airtable-hosted PDF URL
+        return res.redirect(storedPdfUrl);
+      }
+
+      // Strategy 2: Try to regenerate from stored BARSCAN analysis
+      console.log(`📄 [EXPORT] No stored PDF found, attempting regeneration...`);
+      
+      if (!visit.barscanAnalysis) {
+        return res.status(400).json({ 
+          error: "No report available. Please complete the BARSCAN analysis first." 
+        });
+      }
+
+      let analysis: any;
+      try {
+        analysis = JSON.parse(visit.barscanAnalysis);
+      } catch (e) {
+        return res.status(400).json({ error: "Invalid BARSCAN analysis data" });
+      }
+
+      // Generate combined HTML report
+      console.log(`📄 [EXPORT] Generating PDF for visit ${visitId} - ${visit.accountName}...`);
+      const combinedHtml = generateCombinedBarscanReportHTML(analysis, visit.accountName);
+
+      // Convert HTML to PDF
+      try {
+        const pdfBuffer = await objectStorage.convertHtmlToPdf(combinedHtml);
+        console.log(`✅ [EXPORT] PDF generated (${pdfBuffer.length} bytes)`);
+
+        // Set headers for PDF download
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+        res.setHeader('Content-Length', pdfBuffer.length);
+        
+        res.send(pdfBuffer);
+      } catch (pdfError: any) {
+        console.error(`❌ [EXPORT] PDF generation failed: ${pdfError.message}`);
+        // Fallback: Return the HTML as a downloadable file
+        console.log(`📄 [EXPORT] Falling back to HTML export...`);
+        res.setHeader('Content-Type', 'text/html');
+        res.setHeader('Content-Disposition', `attachment; filename="${sanitizedName}_report.html"`);
+        res.send(combinedHtml);
+      }
+    } catch (error: any) {
+      console.error("❌ [EXPORT] Export failed:", error);
+      res.status(500).json({ error: error.message || "Failed to export report" });
+    }
+  });
+
   // Submit a bug report
   app.post("/api/bug-reports", async (req, res) => {
     try {
