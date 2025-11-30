@@ -331,7 +331,19 @@ export async function generateTacticsReport(ctx: ReportContext): Promise<Tactics
     };
   });
 
-  const prompt = `You are an expert liquor sales strategist. Create a concrete TACTICS report that converts venue analysis into a sales plan using the distributor's brands.
+  const brandNames = brandList.map(b => b.name);
+  const hasBrands = brandNames.length > 0;
+  
+  if (!hasBrands) {
+    return {
+      recommendedProducts: [],
+      bestSubstitutions: [],
+      storytellingPositioning: [],
+      catalogNote: "No brand catalog available for this company. Contact your distributor for product recommendations.",
+    } as TacticsReportContent;
+  }
+  
+  const prompt = `You are an expert liquor sales strategist. Create a concrete TACTICS report that converts venue analysis into a sales plan using ONLY the distributor's brands.
 
 VENUE: ${account.name}
 TYPE: ${overviewReport?.venueType || account.type || 'Restaurant/Bar'}
@@ -344,15 +356,21 @@ ANALYSIS INSIGHTS:
 - Over-Reliance: ${JSON.stringify(analysisReport?.brandUsage?.overRelianceWarnings || [])}
 - Opportunities: ${JSON.stringify(analysisReport?.opportunities || {})}
 
-AVAILABLE BRANDS FROM DISTRIBUTOR (with product details):
+=== AUTHORIZED BRAND CATALOG (${brandList.length} brands) ===
+The ONLY brands you may reference are listed below. Do NOT invent, fabricate, or reference any brand not in this list:
 ${JSON.stringify(brandList, null, 2)}
 
-CRITICAL RULES:
-1. Only recommend products from the distributor's brand list above
-2. Prioritize brands with higher paidIntensity
-3. Tie recommendations to venue concept and current gaps
-4. ALWAYS include ABV and pricing information for each recommended product
-5. Include wholesale price and suggested retail if available
+BRAND NAME WHITELIST (you may ONLY use these ${brandNames.length} exact names):
+${brandNames.join(', ')}
+
+=== CRITICAL ANTI-HALLUCINATION RULES ===
+1. ONLY recommend products from the AUTHORIZED BRAND CATALOG above - NO EXCEPTIONS
+2. Every brand name in your response MUST appear exactly as written in the BRAND NAME WHITELIST above
+3. DO NOT invent SKUs, products, or brand names - this is strictly forbidden
+4. If you cannot find a suitable brand in the catalog for a recommendation, skip that recommendation entirely
+5. Use ONLY the ABV, MSRP, and wholesale prices from the catalog - if null, state "Contact for pricing"
+6. Prioritize brands with higher paidIntensity
+7. Tie recommendations to venue concept and current gaps
 
 Generate a detailed JSON tactics report:
 {
@@ -394,13 +412,13 @@ Generate a detailed JSON tactics report:
   ]
 }
 
-Provide 5-10 recommended products, 3-5 substitutions, and 3-5 brand stories. Each MUST include ABV and pricing. Return ONLY valid JSON.`;
+Provide 5-10 recommended products, 3-5 substitutions, and 3-5 brand stories. Each MUST include ABV and pricing from the catalog. DO NOT invent any brand names. Return ONLY valid JSON.`;
 
   const response = await getOpenAI().chat.completions.create({
     model: 'gpt-4o',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
-    temperature: 0.5,
+    temperature: 0.2,
   });
 
   const content = response.choices[0].message.content;
@@ -508,22 +526,43 @@ export async function generateBrandSpotlightReport(ctx: ReportContext): Promise<
     return i.brandId && brandIds.includes(i.brandId) && i.active;
   }) || [];
 
+  const brandNamesAllowed = topBrands.map(b => b.name);
+  const brandDetails = topBrands.map(b => {
+    const bd = b as any;
+    return {
+      name: b.name,
+      category: b.category,
+      abv: bd.abv || null,
+      msrp: bd.msrp || null,
+      wholesalePrice: bd.wholesalePrice || null,
+      size: bd.size || null,
+      skus: bd.skus || [],
+    };
+  });
+  
   const prompt = `You are a brand marketing specialist. Create a BRAND SPOTLIGHT report featuring ONE brand per spirit category for this venue.
 
 VENUE: ${account.name}
 TYPE: ${overviewReport?.venueType || account.type || 'Restaurant/Bar'}
 CONCEPT: ${overviewReport?.concept || 'General establishment'}
 
-FEATURED BRANDS (ONE per category, sorted by Paid Intensity):
-${topBrands.map(b => `- ${b.name} (Category: ${b.category || 'General'})`).join('\n')}
+=== AUTHORIZED BRANDS FOR SPOTLIGHT ===
+You may ONLY feature brands from this list. DO NOT invent or fabricate any brand names:
+${JSON.stringify(brandDetails, null, 2)}
+
+BRAND NAME WHITELIST (ONLY use these exact names):
+${brandNamesAllowed.join(', ')}
 
 ACTIVE INCENTIVES FOR THESE BRANDS:
 ${brandIncentives.map(i => `- ${i.name}: ${i.description || 'Active incentive'} (Valid: ${i.startDate ? new Date(i.startDate).toLocaleDateString() : 'Now'} - ${i.endDate ? new Date(i.endDate).toLocaleDateString() : 'Ongoing'})`).join('\n') || 'None currently'}
 
-CRITICAL RULES:
+=== CRITICAL ANTI-HALLUCINATION RULES ===
 1. Feature ONLY ONE brand per spirit category (Tequila, Vodka, Whiskey, Rum, Gin, etc.)
-2. Each brand is already the top priority for its category - do not add additional brands from the same category
-3. Include specific SKU recommendations with ABV and pricing
+2. ONLY use brand names from the BRAND NAME WHITELIST above - NO EXCEPTIONS
+3. DO NOT invent SKU names, product names, or brand names - strictly forbidden
+4. Use ONLY the ABV, MSRP, and wholesale prices from the brand details above
+5. If a brand doesn't have specific SKU data, use the brand name as the product name
+6. If pricing data is not available, state "Contact for pricing" instead of fabricating prices
 
 Generate a JSON brand spotlight report:
 {
@@ -556,13 +595,13 @@ Generate a JSON brand spotlight report:
   ]
 }
 
-IMPORTANT: Only feature ONE brand per spirit category. Include 2-3 SKUs per brand. Return ONLY valid JSON.`;
+IMPORTANT: Only feature ONE brand per spirit category. Use ONLY brand names from the whitelist. DO NOT invent any products or prices. Return ONLY valid JSON.`;
 
   const response = await getOpenAI().chat.completions.create({
     model: 'gpt-4o',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
-    temperature: 0.7,
+    temperature: 0.2,
   });
 
   const content = response.choices[0].message.content;

@@ -184,6 +184,63 @@ router.post('/generate-all', async (req: Request, res: Response) => {
   }
 });
 
+router.get('/export/:visitId', async (req: Request, res: Response) => {
+  try {
+    const { visitId } = req.params;
+    
+    const visit = await storage.getVisit(visitId);
+    if (!visit) {
+      return res.status(404).json({ error: 'Visit not found' });
+    }
+    
+    const account = await storage.getAccount(visit.accountId);
+    const reports = await storage.getVisitReports(visitId);
+    
+    const exportData = {
+      exportedAt: new Date().toISOString(),
+      visit: {
+        id: visit.id,
+        accountName: visit.accountName,
+        createdAt: visit.createdAt,
+      },
+      account: account ? {
+        name: account.name,
+        address: account.formattedAddress,
+        phone: account.phone,
+        website: account.website,
+        type: account.type,
+        googleRating: account.googleRating,
+        googleReviewCount: account.googleReviewCount,
+      } : null,
+      reports: reports.map(report => {
+        let parsedContent = null;
+        if (report.content) {
+          try {
+            parsedContent = JSON.parse(report.content);
+          } catch (e) {
+            parsedContent = report.content;
+          }
+        }
+        return {
+          type: report.reportType,
+          status: report.status,
+          generatedAt: report.generatedAt,
+          content: parsedContent,
+        };
+      }),
+    };
+    
+    const jsonContent = JSON.stringify(exportData, null, 2);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${(visit.accountName || 'report').replace(/[^a-zA-Z0-9]/g, '_')}-barscan-export.json"`);
+    res.setHeader('Content-Length', Buffer.byteLength(jsonContent));
+    res.send(jsonContent);
+  } catch (error: any) {
+    console.error('Error exporting reports:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.get('/overview', async (req: Request, res: Response) => {
   try {
     const { visitId, accountId, companyId, userId } = req.query;
