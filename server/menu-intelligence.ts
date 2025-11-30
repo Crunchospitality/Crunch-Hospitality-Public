@@ -9,6 +9,171 @@ import type {
   MenuItemChange
 } from "@shared/schema";
 
+// Standard bottle sizes in oz
+const BOTTLE_SIZES: Record<string, number> = {
+  '50ml': 1.69,
+  '100ml': 3.38,
+  '200ml': 6.76,
+  '375ml': 12.68,
+  '500ml': 16.91,
+  '700ml': 23.67,
+  '750ml': 25.36,
+  '1l': 33.81,
+  '1L': 33.81,
+  '1000ml': 33.81,
+  '1.75l': 59.17,
+  '1.75L': 59.17,
+};
+
+// Parsed price entry from price lists
+export type PriceListEntry = {
+  brandName: string;
+  bottlePrice: number;
+  bottleSizeOz: number;
+  costPerOz: number;
+};
+
+// Parse price list text from Company Documents to extract brand pricing
+export function parsePriceListText(priceListText: string): PriceListEntry[] {
+  const entries: PriceListEntry[] = [];
+  if (!priceListText || priceListText.length < 20) {
+    return entries;
+  }
+
+  const lines = priceListText.split('\n');
+  
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.length < 5) continue;
+    
+    // Skip header/footer lines
+    if (/^(brand|product|name|price|size|case|wholesale|description)/i.test(trimmed)) continue;
+    if (/^(total|subtotal|notes|terms|contact)/i.test(trimmed)) continue;
+    
+    // Look for price patterns: $XX.XX or XX.XX
+    const priceMatch = trimmed.match(/\$?\s*(\d{1,4}(?:\.\d{2})?)/);
+    if (!priceMatch) continue;
+    
+    const price = parseFloat(priceMatch[1]);
+    if (isNaN(price) || price <= 0 || price > 5000) continue;
+    
+    // Look for bottle size patterns
+    let sizeOz = 25.36; // Default to 750ml
+    for (const [sizePattern, oz] of Object.entries(BOTTLE_SIZES)) {
+      if (trimmed.toLowerCase().includes(sizePattern.toLowerCase())) {
+        sizeOz = oz;
+        break;
+      }
+    }
+    
+    // Also check for explicit ml patterns
+    const mlMatch = trimmed.match(/(\d+)\s*ml/i);
+    if (mlMatch) {
+      const ml = parseInt(mlMatch[1], 10);
+      sizeOz = ml * 0.033814; // Convert ml to oz
+    }
+    
+    // Extract brand name - take text before the price, clean it up
+    const priceIndex = trimmed.indexOf(priceMatch[0]);
+    let brandPart = trimmed.substring(0, priceIndex).trim();
+    
+    // Remove common prefixes and clean up
+    brandPart = brandPart
+      .replace(/^\d+\s*/, '') // Remove leading numbers (SKU codes)
+      .replace(/\s*-\s*$/, '') // Remove trailing dashes
+      .replace(/\s*\/\s*$/, '') // Remove trailing slashes
+      .replace(/\s{2,}/g, ' ') // Normalize whitespace
+      .trim();
+    
+    // Skip if brand name is too short or too long
+    if (brandPart.length < 3 || brandPart.length > 60) continue;
+    
+    // Skip if it looks like a generic description rather than a brand
+    if (/^(case of|bottle|pack|box|each)/i.test(brandPart)) continue;
+    
+    const costPerOz = price / sizeOz;
+    
+    entries.push({
+      brandName: brandPart,
+      bottlePrice: price,
+      bottleSizeOz: sizeOz,
+      costPerOz: Math.round(costPerOz * 100) / 100 // Round to 2 decimals
+    });
+  }
+  
+  console.log(`[PriceList] Parsed ${entries.length} price entries from text`);
+  
+  return entries;
+}
+
+// Match parsed price list entries to approved brands and return enriched brand data
+export function enrichBrandsWithPricing(
+  brands: ApprovedBrand[],
+  priceEntries: PriceListEntry[]
+): ApprovedBrand[] {
+  if (priceEntries.length === 0) {
+    console.log('[PriceList] No price entries to match, returning original brands');
+    return brands;
+  }
+  
+  // Build a lookup map for price entries
+  const priceMap = new Map<string, PriceListEntry>();
+  for (const entry of priceEntries) {
+    priceMap.set(entry.brandName.toLowerCase(), entry);
+  }
+  
+  let matchCount = 0;
+  const enrichedBrands = brands.map(brand => {
+    const normalizedName = brand.name.toLowerCase();
+    
+    // Try exact match first
+    let priceEntry = priceMap.get(normalizedName);
+    
+    // Try fuzzy matching if no exact match
+    if (!priceEntry) {
+      const priceMapEntries = Array.from(priceMap.entries());
+      for (const [priceBrand, entry] of priceMapEntries) {
+        // Check if price list brand contains our brand name or vice versa
+        if (priceBrand.includes(normalizedName) || normalizedName.includes(priceBrand)) {
+          priceEntry = entry;
+          break;
+        }
+        // Check individual words (for brand names like "Tito's Vodka")
+        const brandWords = normalizedName.split(/\s+/).filter(w => w.length > 3);
+        for (const word of brandWords) {
+          if (priceBrand.includes(word)) {
+            priceEntry = entry;
+            break;
+          }
+        }
+        if (priceEntry) break;
+      }
+    }
+    
+    // Also try matching brand aliases if available
+    if (!priceEntry && brand.aliases) {
+      for (const alias of brand.aliases) {
+        priceEntry = priceMap.get(alias.toLowerCase());
+        if (priceEntry) break;
+      }
+    }
+    
+    if (priceEntry) {
+      matchCount++;
+      return {
+        ...brand,
+        costPerOz: priceEntry.costPerOz
+      };
+    }
+    
+    return brand;
+  });
+  
+  console.log(`[PriceList] Matched pricing for ${matchCount}/${brands.length} brands`);
+  
+  return enrichedBrands;
+}
+
 // GPT-5 function calling schema for menu item extraction
 const menuExtractionFunction = {
   name: "extract_menu_items",

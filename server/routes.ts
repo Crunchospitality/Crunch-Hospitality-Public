@@ -14,7 +14,7 @@ import {
 import { checkCredits, trackReportGenerated } from "./usage-tracking";
 import { ObjectStorageService } from "./objectStorage";
 import { generateInitialReportHTML, generateActionReportHTML } from "./reportGenerator";
-import { buildStructuredMenu, generateMenuDiff, type ApprovedBrand } from "./menu-intelligence";
+import { buildStructuredMenu, generateMenuDiff, parsePriceListText, enrichBrandsWithPricing, type ApprovedBrand } from "./menu-intelligence";
 
 const objectStorage = new ObjectStorageService();
 
@@ -2936,15 +2936,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.warn(`[MenuIntel] ${brandFetchWarning}`);
       }
       
-      const approvedBrands: ApprovedBrand[] = allCompanyBrands.map(b => ({
+      // Fetch Company Documents to extract pricing data
+      let priceListText = "";
+      let pricingNote = "";
+      try {
+        const companyDocs = await storage.getCompanyDocuments(companyId);
+        console.log(`[MenuIntel] Fetching pricing from ${companyDocs.length} company documents`);
+        
+        for (const doc of companyDocs) {
+          // Look for price list documents
+          const isPriceList = /price|pricing|cost|wholesale|distributor/i.test(doc.title || doc.category || '');
+          if (isPriceList && doc.documentUrl) {
+            try {
+              const response = await fetch(doc.documentUrl);
+              if (response.ok) {
+                const docBuffer = Buffer.from(await response.arrayBuffer());
+                const filename = doc.filename || doc.title || 'document.pdf';
+                const docText = await extractTextFromFile(docBuffer, filename);
+                priceListText += docText + '\n';
+                console.log(`[MenuIntel] Extracted ${docText.length} chars from price list: ${doc.title}`);
+              }
+            } catch (err) {
+              console.warn(`[MenuIntel] Failed to extract text from ${doc.title}:`, err);
+            }
+          }
+        }
+        
+        if (priceListText.length > 0) {
+          pricingNote = "Using pricing from company price lists";
+        }
+      } catch (docErr: any) {
+        console.warn(`[MenuIntel] Could not fetch company documents: ${docErr.message}`);
+      }
+      
+      // Parse pricing data and enrich brands
+      const priceEntries = parsePriceListText(priceListText);
+      
+      let baseBrands: ApprovedBrand[] = allCompanyBrands.map(b => ({
         id: b.id,
         name: b.name,
         category: b.category || 'Spirits',
-        costPerOz: undefined, // Future: pull from pricing data in Airtable
+        costPerOz: undefined,
         aliases: []
       }));
+      
+      // Enrich brands with pricing from price lists
+      const approvedBrands = enrichBrandsWithPricing(baseBrands, priceEntries);
+      const brandsWithPricing = approvedBrands.filter(b => b.costPerOz !== undefined).length;
 
-      console.log(`[MenuIntel] Starting analysis for visit ${visitId} with ${approvedBrands.length} approved brands`);
+      console.log(`[MenuIntel] Starting analysis for visit ${visitId} with ${approvedBrands.length} approved brands (${brandsWithPricing} with pricing)`);
 
       // Build structured menu with error handling
       let structuredMenu;
@@ -2999,11 +3039,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         metadata: {
           analyzedAt: new Date().toISOString(),
           approvedBrandsCount: approvedBrands.length,
+          brandsWithPricing,
+          priceEntriesParsed: priceEntries.length,
           rawTextLength: rawMenuText.length,
           warning: brandFetchWarning,
+          pricingSource: priceEntries.length > 0 ? "company_price_lists" : "industry_defaults",
           notes: approvedBrands.length === 0 
             ? "Pour cost calculations use industry-standard estimates. Configure approved brands for accurate SKU matching."
-            : null
+            : brandsWithPricing === 0 
+              ? "Pour costs use industry-standard estimates. Upload a price list document to enable accurate calculations."
+              : `Using pricing data for ${brandsWithPricing} brands from company price lists.`
         }
       });
 
