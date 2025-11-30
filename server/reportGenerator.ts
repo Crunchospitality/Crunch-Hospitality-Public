@@ -969,3 +969,519 @@ export function generateIntelligenceReportHTML(
 
   return html;
 }
+
+/**
+ * Generate a combined BARSCAN report HTML with all 5 report sections:
+ * 1. Overview (Stage 1) - Account Snapshot, Profile, Venue Details, Menu Analysis
+ * 2. Tactics (Stage 2) - Sales Tactics, Pitch Focus, Opening Lines, Strategic Questions
+ * 3. Analysis (Stage 3) - Opportunity Map, Recommended Products, Pour Cost Analysis
+ * 4. Preparation (Stage 4) - Pre-meeting Checklist, Custom Cocktails, Deal Structure
+ * 5. Brand Spotlight (Stage 4) - Paid brand spotlights by category
+ */
+export function generateCombinedBarscanReportHTML(analysis: any, accountName: string): string {
+  const reportDate = formatDate(analysis.metadata?.createdAt);
+  const reportId = analysis.metadata?.reportId || `BARSCAN-${Date.now()}`;
+
+  let html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Complete BARSCAN Report - ${escapeHtml(accountName)}</title>
+  ${baseStyles}
+  <style>
+    .report-section-header {
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: white;
+      padding: 16px 30px;
+      margin-top: 24px;
+      font-size: 20px;
+      font-weight: 600;
+      border-radius: 8px 8px 0 0;
+    }
+    .report-section-header:first-of-type {
+      margin-top: 0;
+    }
+    .stage-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      margin-left: 12px;
+      vertical-align: middle;
+    }
+    .page-break {
+      page-break-before: always;
+    }
+    @media print {
+      .report-section-header {
+        page-break-before: always;
+      }
+      .report-section-header:first-of-type {
+        page-break-before: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="report-container">
+    <div class="report-header">
+      <h1>BARSCAN Complete Report</h1>
+      <div class="subtitle">${escapeHtml(accountName)}</div>
+      <div class="date">Generated: ${reportDate} | Report ID: ${escapeHtml(reportId)}</div>
+    </div>
+
+    <!-- SECTION 1: OVERVIEW -->
+    <div class="report-section-header">
+      1. Overview <span class="stage-badge">Account Analysis</span>
+    </div>
+`;
+
+  // Account Snapshot
+  if (analysis.accountSnapshot) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Account Snapshot</h2>
+      <div class="snapshot-box">${escapeHtml(analysis.accountSnapshot)}</div>
+    </div>
+`;
+  }
+
+  // Account Profile
+  if (analysis.accountProfile) {
+    const profile = analysis.accountProfile;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Account Profile</h2>
+      <div class="profile-grid">
+        ${profile.conceptClassification ? `<div class="profile-item"><label>Concept</label><value>${escapeHtml(profile.conceptClassification)}</value></div>` : ''}
+        ${profile.priceLevel ? `<div class="profile-item"><label>Price Level</label><value>${escapeHtml(profile.priceLevel)}</value></div>` : ''}
+        ${profile.decisionMakers ? `<div class="profile-item"><label>Decision Makers</label><value>${escapeHtml(profile.decisionMakers)}</value></div>` : ''}
+        ${profile.bestTimeToVisit ? `<div class="profile-item"><label>Best Time to Visit</label><value>${escapeHtml(profile.bestTimeToVisit)}</value></div>` : ''}
+      </div>
+      ${profile.beverageProgramStrengths && profile.beverageProgramStrengths.length > 0 ? `
+        <div style="margin-top: 16px;">
+          <strong>Beverage Program Strengths:</strong>
+          ${profile.beverageProgramStrengths.map((s: string) => `<div class="list-item">${escapeHtml(s)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${profile.keyOpportunities && profile.keyOpportunities.length > 0 ? `
+        <div style="margin-top: 16px;">
+          <strong>Key Opportunities:</strong>
+          ${profile.keyOpportunities.map((o: string) => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+  }
+
+  // Venue Details
+  if (analysis.venueDetails) {
+    const venue = analysis.venueDetails;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Venue Details</h2>
+      <div class="profile-grid">
+        ${venue.cuisineType ? `<div class="profile-item"><label>Cuisine Type</label><value>${escapeHtml(venue.cuisineType)}</value></div>` : ''}
+        ${venue.serviceStyle ? `<div class="profile-item"><label>Service Style</label><value>${escapeHtml(venue.serviceStyle)}</value></div>` : ''}
+        ${venue.atmosphereVibe ? `<div class="profile-item"><label>Atmosphere</label><value>${escapeHtml(venue.atmosphereVibe)}</value></div>` : ''}
+        ${venue.targetDemographic ? `<div class="profile-item"><label>Target Demographic</label><value>${escapeHtml(venue.targetDemographic)}</value></div>` : ''}
+      </div>
+    </div>
+`;
+  }
+
+  // Menu Analysis
+  if (analysis.menuStyleAnalysis) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Menu Analysis</h2>
+      <div class="snapshot-box">${escapeHtml(analysis.menuStyleAnalysis)}</div>
+    </div>
+`;
+  }
+
+  // Beverage Program Analysis
+  if (analysis.beverageAnalysis) {
+    const bev = analysis.beverageAnalysis;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Beverage Program Analysis</h2>
+      ${bev.spiritsAssessment ? `<p><strong>Spirits:</strong> ${escapeHtml(bev.spiritsAssessment)}</p>` : ''}
+      ${bev.wineProgram ? `<p><strong>Wine:</strong> ${escapeHtml(bev.wineProgram)}</p>` : ''}
+      ${bev.beerSelection ? `<p><strong>Beer:</strong> ${escapeHtml(bev.beerSelection)}</p>` : ''}
+      ${bev.cocktailProgram ? `<p><strong>Cocktails:</strong> ${escapeHtml(bev.cocktailProgram)}</p>` : ''}
+      ${bev.naOptions ? `<p><strong>Non-Alcoholic:</strong> ${escapeHtml(bev.naOptions)}</p>` : ''}
+    </div>
+`;
+  }
+
+  // SECTION 2: TACTICS
+  html += `
+    <!-- SECTION 2: TACTICS -->
+    <div class="report-section-header page-break">
+      2. Tactics <span class="stage-badge">Sales Strategy</span>
+    </div>
+`;
+
+  // Sales Tactics
+  if (analysis.salesTactics) {
+    const tactics = analysis.salesTactics;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Sales Tactics</h2>
+      ${tactics.pitchFocus && tactics.pitchFocus.length > 0 ? `
+        <div style="margin-bottom: 16px;">
+          <strong>Pitch Focus Areas:</strong>
+          ${tactics.pitchFocus.map((p: string) => `<div class="list-item">${escapeHtml(p)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${tactics.sampleLines && tactics.sampleLines.length > 0 ? `
+        <div style="margin-bottom: 16px;">
+          <strong>Opening Lines:</strong>
+          ${tactics.sampleLines.map((l: string) => `
+            <div style="background: #f0f7ff; padding: 12px; border-radius: 6px; margin: 8px 0; font-style: italic;">
+              "${escapeHtml(l)}"
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${tactics.objectionHandlers && tactics.objectionHandlers.length > 0 ? `
+        <div>
+          <strong>Objection Handlers:</strong>
+          ${tactics.objectionHandlers.map((h: any) => `
+            <div class="product-card">
+              <p><strong>If they say:</strong> "${escapeHtml(h.objection || h)}"</p>
+              ${h.response ? `<p><strong>You respond:</strong> "${escapeHtml(h.response)}"</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+  }
+
+  // Strategic Questions
+  if (analysis.strategicQuestions && analysis.strategicQuestions.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Strategic Questions to Ask</h2>
+      ${analysis.strategicQuestions.map((q: string, i: number) => `
+        <div class="list-item"><strong>${i + 1}.</strong> ${escapeHtml(q)}</div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // SECTION 3: ANALYSIS
+  html += `
+    <!-- SECTION 3: ANALYSIS -->
+    <div class="report-section-header page-break">
+      3. Analysis <span class="stage-badge">Opportunities & Products</span>
+    </div>
+`;
+
+  // Opportunity Map
+  if (analysis.opportunityMap) {
+    const opp = analysis.opportunityMap;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Opportunity Map</h2>
+      ${opp.immediateOpportunities && opp.immediateOpportunities.length > 0 ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #10b981;">Immediate Opportunities:</strong>
+          ${opp.immediateOpportunities.map((o: string) => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${opp.shortTermOpportunities && opp.shortTermOpportunities.length > 0 ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #f59e0b;">Short-Term Opportunities:</strong>
+          ${opp.shortTermOpportunities.map((o: string) => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${opp.longTermOpportunities && opp.longTermOpportunities.length > 0 ? `
+        <div>
+          <strong style="color: #3b82f6;">Long-Term Opportunities:</strong>
+          ${opp.longTermOpportunities.map((o: string) => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+  }
+
+  // Recommended Products
+  if (analysis.recommendedProducts && analysis.recommendedProducts.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Recommended Products</h2>
+      ${analysis.recommendedProducts.map((product: any) => `
+        <div class="product-card">
+          <span class="category">${escapeHtml(product.category)}</span>
+          <h4>${escapeHtml(product.productName)}</h4>
+          ${product.whyRecommend ? `<p><strong>Why:</strong> ${escapeHtml(product.whyRecommend)}</p>` : ''}
+          ${product.suggestedPosition ? `<p><strong>Position:</strong> ${escapeHtml(product.suggestedPosition)}</p>` : ''}
+          ${product.pricingGuidance ? `<p><strong>Pricing:</strong> ${escapeHtml(product.pricingGuidance)}</p>` : ''}
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // Competition Analysis
+  if (analysis.competitionAnalysis) {
+    const comp = analysis.competitionAnalysis;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Competition Analysis</h2>
+      ${comp.currentBrands && comp.currentBrands.length > 0 ? `
+        <p><strong>Current Brands on Menu:</strong> ${comp.currentBrands.map((b: string) => escapeHtml(b)).join(', ')}</p>
+      ` : ''}
+      ${comp.displacementTargets && comp.displacementTargets.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>Displacement Targets:</strong>
+          ${comp.displacementTargets.map((t: any) => `
+            <div class="product-card">
+              <h4>${escapeHtml(t.brand || t)}</h4>
+              ${t.reason ? `<p>${escapeHtml(t.reason)}</p>` : ''}
+              ${t.replacementSuggestion ? `<p><strong>Replace with:</strong> ${escapeHtml(t.replacementSuggestion)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+  }
+
+  // Pour Cost Analysis
+  if (analysis.pourCostAnalysis) {
+    const pour = analysis.pourCostAnalysis;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Pour Cost Analysis</h2>
+      <div class="profile-grid">
+        ${pour.spiritCategory ? `<div class="profile-item"><label>Category</label><value>${escapeHtml(pour.spiritCategory)}</value></div>` : ''}
+        ${pour.currentBrand ? `<div class="profile-item"><label>Current Brand</label><value>${escapeHtml(pour.currentBrand)}</value></div>` : ''}
+        ${pour.suggestedBrand ? `<div class="profile-item"><label>Suggested Brand</label><value>${escapeHtml(pour.suggestedBrand)}</value></div>` : ''}
+        ${pour.pourCostPercentage ? `<div class="profile-item"><label>Pour Cost %</label><value>${pour.pourCostPercentage}%</value></div>` : ''}
+      </div>
+      ${pour.potentialSavings ? `<p style="margin-top: 12px;"><strong>Potential Savings:</strong> ${escapeHtml(pour.potentialSavings)}</p>` : ''}
+      ${pour.recommendations && pour.recommendations.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>Recommendations:</strong>
+          ${pour.recommendations.map((r: string) => `<div class="list-item">${escapeHtml(r)}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+  }
+
+  // SECTION 4: PREPARATION
+  html += `
+    <!-- SECTION 4: PREPARATION -->
+    <div class="report-section-header page-break">
+      4. Preparation <span class="stage-badge">Meeting Prep</span>
+    </div>
+`;
+
+  // Pre-Meeting Checklist
+  if (analysis.preMeetingChecklist && analysis.preMeetingChecklist.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Pre-Meeting Checklist</h2>
+      ${analysis.preMeetingChecklist.map((item: string, i: number) => `
+        <div class="action-item">
+          <p><strong>${i + 1}.</strong> ${escapeHtml(item)}</p>
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // Custom Cocktail Suggestions
+  if (analysis.customCocktails && analysis.customCocktails.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Custom Cocktail Suggestions</h2>
+      ${analysis.customCocktails.map((cocktail: any) => `
+        <div class="cocktail-card">
+          <h4>${escapeHtml(cocktail.name)}</h4>
+          <div class="cocktail-details">
+            ${cocktail.ingredients && cocktail.ingredients.length > 0 ? `<p><strong>Ingredients:</strong> ${cocktail.ingredients.map((i: string) => escapeHtml(i)).join(', ')}</p>` : ''}
+            ${cocktail.method ? `<p><strong>Method:</strong> ${escapeHtml(cocktail.method)}</p>` : ''}
+            ${cocktail.glassware ? `<p><strong>Glassware:</strong> ${escapeHtml(cocktail.glassware)}</p>` : ''}
+            ${cocktail.garnish ? `<p><strong>Garnish:</strong> ${escapeHtml(cocktail.garnish)}</p>` : ''}
+            ${cocktail.suggestedPrice ? `<p><strong>Suggested Price:</strong> ${escapeHtml(cocktail.suggestedPrice)}</p>` : ''}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // Deal Structure
+  if (analysis.dealStructure) {
+    const deal = analysis.dealStructure;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Deal Structure</h2>
+      ${deal.proposedTerms ? `<p><strong>Proposed Terms:</strong> ${escapeHtml(deal.proposedTerms)}</p>` : ''}
+      ${deal.pricingStrategy ? `<p><strong>Pricing Strategy:</strong> ${escapeHtml(deal.pricingStrategy)}</p>` : ''}
+      ${deal.volumeCommitments ? `<p><strong>Volume Commitments:</strong> ${escapeHtml(deal.volumeCommitments)}</p>` : ''}
+      ${deal.incentivesToOffer && deal.incentivesToOffer.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>Incentives to Offer:</strong>
+          ${deal.incentivesToOffer.map((i: string) => `<div class="list-item">${escapeHtml(i)}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+  }
+
+  // Follow-Up Plan
+  if (analysis.followUpPlan && analysis.followUpPlan.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Follow-Up Plan</h2>
+      ${analysis.followUpPlan.map((step: any, i: number) => `
+        <div class="action-item">
+          <p><strong>Step ${i + 1}:</strong> ${escapeHtml(typeof step === 'string' ? step : step.action || step.description || '')}</p>
+          ${step.timeline ? `<p style="font-size: 13px; color: #666;">Timeline: ${escapeHtml(step.timeline)}</p>` : ''}
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // Active Incentives
+  if (analysis.incentives && analysis.incentives.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Active Incentives</h2>
+      <div>
+        ${analysis.incentives.map((inc: any) => `
+          <span class="incentive-badge">${escapeHtml(inc.brandName || '')} - ${escapeHtml(inc.name)}</span>
+        `).join('')}
+      </div>
+    </div>
+`;
+  }
+
+  // SECTION 5: BRAND SPOTLIGHT
+  html += `
+    <!-- SECTION 5: BRAND SPOTLIGHT -->
+    <div class="report-section-header page-break">
+      5. Brand Spotlight <span class="stage-badge">Featured Brands</span>
+    </div>
+`;
+
+  if (analysis.brandSpotlightByCategory || analysis.brandSpotlight) {
+    const spotlight = analysis.brandSpotlightByCategory || analysis.brandSpotlight;
+    const categories = ['spirits', 'wine', 'beer', 'rtd', 'na'] as const;
+    const categoryLabels: Record<string, string> = {
+      spirits: 'Spirits',
+      wine: 'Wine',
+      beer: 'Beer',
+      rtd: 'Ready-to-Drink',
+      na: 'Non-Alcoholic'
+    };
+
+    const blankMessage = (spotlight as any)?.blankMessage;
+    const allEmpty = categories.every(cat => {
+      const items = (spotlight as any)?.[cat];
+      return !items || items === "NO BRAND SPONSORED" || (Array.isArray(items) && items.length === 0);
+    });
+
+    if (blankMessage || allEmpty) {
+      html += `
+    <div class="section">
+      <div class="snapshot-box" style="text-align: center; padding: 30px; background: #f8f9fa; border-radius: 8px;">
+        <p style="font-size: 16px; color: #666; margin: 0;">
+          ${escapeHtml(blankMessage || "We're currently working with your company to bring incentives and promotions here. We'll keep you updated!")}
+        </p>
+      </div>
+    </div>
+`;
+    } else {
+      for (const cat of categories) {
+        const items = (spotlight as any)?.[cat];
+        if (items && items !== "NO BRAND SPONSORED" && Array.isArray(items) && items.length > 0) {
+          html += `
+    <div class="section">
+      <h2 class="section-title">${categoryLabels[cat]}</h2>
+      ${items.map((item: any) => `
+        <div class="brand-spotlight-item" style="background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; margin-bottom: 12px;">
+          <h4 style="margin: 0 0 12px 0; color: #333;">${escapeHtml(item.brandName || '')}</h4>
+          ${item.overview ? `<p style="margin: 8px 0;">${escapeHtml(item.overview)}</p>` : ''}
+          ${item.venueFit || item.accountFit ? `
+            <div style="background: #f0f7ff; padding: 12px; border-radius: 6px; margin: 8px 0;">
+              <strong style="color: #1a73e8;">Why This Brand Fits:</strong>
+              <p style="margin: 4px 0 0 0;">${escapeHtml(item.venueFit || item.accountFit)}</p>
+            </div>
+          ` : ''}
+          ${item.menuImprovement ? `
+            <div style="background: #f0fff4; padding: 12px; border-radius: 6px; margin: 8px 0;">
+              <strong style="color: #0d8a4a;">How It Improves the Menu:</strong>
+              <p style="margin: 4px 0 0 0;">${escapeHtml(item.menuImprovement)}</p>
+            </div>
+          ` : ''}
+          ${item.productCatalog && item.productCatalog.length > 0 ? `
+            <div style="margin: 8px 0;">
+              <strong>Recommended Products:</strong>
+              <ul style="margin: 4px 0; padding-left: 20px;">
+                ${item.productCatalog.map((p: any) => `<li>${escapeHtml(p.name || p)}${p.price ? ` - ${escapeHtml(p.price)}` : ''}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+          ${item.menuPairings && item.menuPairings.length > 0 ? `
+            <div style="margin: 8px 0;">
+              <strong>Menu Pairings:</strong>
+              <p style="margin: 4px 0;">${item.menuPairings.map((p: any) => escapeHtml(typeof p === 'string' ? p : p.menuItem || '')).join(', ')}</p>
+            </div>
+          ` : ''}
+          ${item.pitchStrategy ? `
+            <div style="background: #fff8e6; padding: 12px; border-radius: 6px; margin: 8px 0;">
+              <strong style="color: #b8860b;">Pitch Strategy:</strong>
+              <p style="margin: 4px 0 0 0;">${escapeHtml(item.pitchStrategy)}</p>
+            </div>
+          ` : ''}
+        </div>
+      `).join('')}
+    </div>
+`;
+        }
+      }
+    }
+  } else {
+    html += `
+    <div class="section">
+      <div class="snapshot-box" style="text-align: center; padding: 30px; background: #f8f9fa; border-radius: 8px;">
+        <p style="font-size: 16px; color: #666; margin: 0;">
+          No brand spotlight data available for this report.
+        </p>
+      </div>
+    </div>
+`;
+  }
+
+  // Shareable Summary
+  if (analysis.shareableSummary) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Shareable Summary</h2>
+      <div class="snapshot-box">${escapeHtml(analysis.shareableSummary)}</div>
+    </div>
+`;
+  }
+
+  html += `
+    <div class="footer">
+      <p>Generated by Crunch Hospitality App</p>
+      <p>Complete BARSCAN Report | ${reportDate}</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  return html;
+}

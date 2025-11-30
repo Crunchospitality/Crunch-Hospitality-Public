@@ -13,7 +13,7 @@ import {
 } from "@shared/schema";
 import { checkCredits, trackReportGenerated } from "./usage-tracking";
 import { ObjectStorageService } from "./objectStorage";
-import { generateInitialReportHTML, generateActionReportHTML, generateIntelligenceReportHTML } from "./reportGenerator";
+import { generateInitialReportHTML, generateActionReportHTML, generateIntelligenceReportHTML, generateCombinedBarscanReportHTML } from "./reportGenerator";
 import { generateIntelligenceReport, type IntelligenceReportInput } from "./ai";
 import puppeteer from "puppeteer";
 import { buildStructuredMenu, generateMenuDiff, parsePriceListText, enrichBrandsWithPricing, type ApprovedBrand } from "./menu-intelligence";
@@ -2056,12 +2056,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update account last visit
       await storage.updateAccountLastVisit(visit.accountId);
 
+      // Generate combined PDF with all 5 reports and upload to Airtable
+      let pdfUrl: string | null = null;
+      try {
+        console.log(`📄 [STAGE 4] Generating combined BARSCAN PDF for ${visit.accountName}...`);
+        
+        // Generate combined HTML with all 5 sections
+        const combinedHtml = generateCombinedBarscanReportHTML(finalAnalysis, visit.accountName);
+        
+        // Convert to PDF and upload
+        const pdfFilename = `premeeting-report-${visitId}.pdf`;
+        const { publicUrl: objectPath } = await objectStorage.uploadReportAsPdf(combinedHtml, pdfFilename);
+        
+        // Construct fully qualified URL for Airtable to access
+        const baseUrl = process.env.APP_URL || 
+                       (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
+        
+        if (baseUrl) {
+          pdfUrl = `${baseUrl}${objectPath}`;
+          console.log(`✅ [STAGE 4] Combined PDF uploaded: ${pdfUrl}`);
+        } else {
+          pdfUrl = objectPath;
+          console.warn(`⚠️ [STAGE 4] PDF uploaded but no APP_URL/REPLIT_DEV_DOMAIN for full URL`);
+        }
+        
+        // Attach PDF to Airtable Reports table "Premeeting Report" field
+        await storage.attachPremeetingReportToVisit(visitId, pdfUrl, reportContent);
+        console.log(`✅ [STAGE 4] Premeeting Report attached to Airtable visit ${visitId}`);
+        
+      } catch (pdfError: any) {
+        console.error(`❌ [STAGE 4] PDF generation/upload failed: ${pdfError.message}`);
+        // Don't fail the entire request if PDF upload fails
+      }
+
       res.json({
         visitId,
         stage: 4,
         analysis: stage4Result,
         fullAnalysis: finalAnalysis,
         complete: true,
+        pdfUrl, // Include PDF URL in response if available
       });
     } catch (error: any) {
       console.error("Progressive analyze Stage 4 error:", error);
