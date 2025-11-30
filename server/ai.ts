@@ -725,7 +725,6 @@ TASK: Create a comprehensive Pre-Meeting Sales Report following the complete str
       { role: "user", content: userPrompt },
     ],
     response_format: { type: "json_object" },
-    temperature: 0.7,
   });
 
   const content = response.choices[0].message.content;
@@ -1012,7 +1011,6 @@ Set realistic due dates (within the next 1-2 weeks) for each action item.`;
         { role: "user", content: userPrompt },
       ],
       response_format: { type: "json_object" },
-      temperature: 0.7,
       max_tokens: 2000,
     });
 
@@ -1112,7 +1110,6 @@ Identify any significant changes between the snapshots that would be relevant fo
         { role: "user", content: userPrompt },
       ],
       response_format: { type: "json_object" },
-      temperature: 0.3,
       max_tokens: 1500,
     });
 
@@ -1160,7 +1157,6 @@ Rules:
           content: `Correct any spelling errors in this restaurant/bar name: "${name}"`
         }
       ],
-      temperature: 0,
       max_tokens: 100,
     });
 
@@ -1262,7 +1258,6 @@ ${brandContext || "Brand was included as a top recommended brand for this accoun
 Write a 2-3 sentence summary of how ${brandName} was presented to prove value to the brand partner.`
         }
       ],
-      temperature: 0.3,
       max_tokens: 200,
     });
 
@@ -1354,7 +1349,6 @@ Generate both Distributor Insights and Brand Insights from this data.`;
         { role: "user", content: userPrompt },
       ],
       response_format: { type: "json_object" },
-      temperature: 0.5,
       max_tokens: 1500,
     });
 
@@ -1549,7 +1543,6 @@ OUTPUT JSON:
       { role: "user", content: "Generate the Stage 1 Overview analysis. Be thorough and specific - this is the foundation for all sales recommendations." },
     ],
     response_format: { type: "json_object" },
-    temperature: 0.7,
   });
 
   const content = response.choices[0].message.content;
@@ -1631,7 +1624,6 @@ OUTPUT JSON:
       { role: "user", content: "Generate Stage 2 Tactics analysis. Create specific, actionable sales strategies for this exact account." },
     ],
     response_format: { type: "json_object" },
-    temperature: 0.7,
   });
 
   const content = response.choices[0].message.content;
@@ -1740,7 +1732,6 @@ OUTPUT JSON:
       { role: "user", content: "Generate Stage 3 Analysis. Be extremely specific with product recommendations - use exact names from the approved list only." },
     ],
     response_format: { type: "json_object" },
-    temperature: 0.6,
   });
 
   const content = response.choices[0].message.content;
@@ -1883,7 +1874,6 @@ OUTPUT JSON:
       { role: "user", content: "Generate Stage 4 Prep & Brands. Create actionable meeting prep content and custom cocktails using only approved products." },
     ],
     response_format: { type: "json_object" },
-    temperature: 0.7,
   });
 
   const content = response.choices[0].message.content;

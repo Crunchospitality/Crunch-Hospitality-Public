@@ -187,7 +187,6 @@ Return ONLY valid JSON, no markdown or explanation.`;
     model: 'gpt-5',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
-    temperature: 0.5,
   });
 
   const content = response.choices[0].message.content;
@@ -285,7 +284,6 @@ Return ONLY valid JSON.`;
       model: 'gpt-5',
       messages: [{ role: 'user', content: prompt }],
       response_format: { type: 'json_object' },
-      temperature: 0.3,
     });
 
     const content = response.choices[0].message.content;
@@ -418,7 +416,6 @@ Provide 5-10 recommended products, 3-5 substitutions, and 3-5 brand stories. Eac
     model: 'gpt-5',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
-    temperature: 0.2,
   });
 
   const content = response.choices[0].message.content;
@@ -483,7 +480,6 @@ Include 5-8 questions and 4-6 concrete ideas to offer. Return ONLY valid JSON.`;
     model: 'gpt-5',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
-    temperature: 0.7,
   });
 
   const content = response.choices[0].message.content;
@@ -601,7 +597,6 @@ IMPORTANT: Only feature ONE brand per spirit category. Use ONLY brand names from
     model: 'gpt-5',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
-    temperature: 0.2,
   });
 
   const content = response.choices[0].message.content;
