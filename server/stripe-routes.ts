@@ -345,6 +345,164 @@ router.get('/portal', async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * Self-service signup checkout - no company ID required.
+ * Creates company automatically after checkout via webhook.
+ * 
+ * Usage: GET /api/stripe/signup?plan=standard&interval=monthly
+ * Or: GET /api/stripe/signup?plan=pro&interval=annual&company_name=My%20Company
+ */
+router.get('/signup', async (req: Request, res: Response) => {
+  try {
+    const { 
+      plan = 'standard', 
+      interval = 'monthly',
+      company_name 
+    } = req.query as {
+      plan?: string;
+      interval?: 'monthly' | 'annual';
+      company_name?: string;
+    };
+
+    const stripe = await getStripeClient();
+    
+    // Build lookup key from plan and interval
+    const lookupKey = `${plan}_${interval === 'annual' ? 'annually' : interval}`;
+    
+    let priceId: string;
+    try {
+      priceId = await getPriceByLookupKey(stripe, lookupKey);
+    } catch (err) {
+      // Fallback to standard monthly if lookup fails
+      console.log(`Plan ${lookupKey} not found, falling back to standard_monthly`);
+      priceId = await getPriceByLookupKey(stripe, 'standard_monthly');
+    }
+
+    const appUrl = process.env.APP_URL || 'https://app.crunchospitality.com';
+    
+    // Create checkout session with custom field for company name
+    // Note: Custom fields are collected by Stripe but may not be in webhook events
+    // We use a webhook that watches for completed sessions and extracts the company name
+    // from either the custom_fields (if expanded) or metadata (if pre-filled)
+    const sessionConfig: any = {
+      mode: 'subscription',
+      line_items: [
+        {
+          price: priceId,
+          quantity: 1,
+        },
+      ],
+      success_url: `${appUrl}/set-password?welcome=true`,
+      cancel_url: process.env.FRONTEND_CANCEL_URL || 'https://www.crunchospitality.com/pricing',
+      metadata: {
+        type: 'base',
+        plan_type: plan,
+        plan_interval: interval,
+        // Pre-fill company name if provided in URL params
+        ...(company_name ? { company_name } : {}),
+      },
+      // Collect company name from user if not pre-filled
+      // Note: The value will be available via Stripe Dashboard/API after completion
+      // but webhook receives it in custom_fields only with expansion
+      custom_fields: [
+        {
+          key: 'company_name',
+          label: {
+            type: 'custom',
+            custom: 'Company Name',
+          },
+          type: 'text',
+          optional: false,
+        },
+      ],
+    };
+
+    const session = await stripe.checkout.sessions.create(sessionConfig);
+
+    console.log(`🆕 Self-service checkout created for plan: ${plan} (${interval})`);
+    return res.redirect(session.url!);
+  } catch (err: any) {
+    console.error('Error creating self-service checkout', err);
+    return res.status(500).send('Error creating checkout session');
+  }
+});
+
+/**
+ * POST version of self-service signup for programmatic use
+ */
+router.post('/signup', async (req: Request, res: Response) => {
+  try {
+    const { 
+      plan = 'standard', 
+      interval = 'monthly',
+      company_name,
+      success_url,
+      cancel_url,
+    } = req.body as {
+      plan?: string;
+      interval?: 'monthly' | 'annual';
+      company_name?: string;
+      success_url?: string;
+      cancel_url?: string;
+    };
+
+    const stripe = await getStripeClient();
+    
+    // Build lookup key from plan and interval
+    const lookupKey = `${plan}_${interval === 'annual' ? 'annually' : interval}`;
+    
+    let priceId: string;
+    try {
+      priceId = await getPriceByLookupKey(stripe, lookupKey);
+    } catch (err) {
+      console.log(`Plan ${lookupKey} not found, falling back to standard_monthly`);
+      priceId = await getPriceByLookupKey(stripe, 'standard_monthly');
+    }
+
+    const appUrl = process.env.APP_URL || 'https://app.crunchospitality.com';
+    
+    // Create checkout session - same config as GET but returns JSON
+    const sessionConfig: any = {
+      mode: 'subscription',
+      line_items: [
+        {
+          price: priceId,
+          quantity: 1,
+        },
+      ],
+      success_url: success_url || `${appUrl}/set-password?welcome=true`,
+      cancel_url: cancel_url || process.env.FRONTEND_CANCEL_URL || 'https://www.crunchospitality.com/pricing',
+      metadata: {
+        type: 'base',
+        plan_type: plan,
+        plan_interval: interval,
+        // Pre-fill company name if provided
+        ...(company_name ? { company_name } : {}),
+      },
+      // Collect company name from user during checkout
+      custom_fields: [
+        {
+          key: 'company_name',
+          label: {
+            type: 'custom',
+            custom: 'Company Name',
+          },
+          type: 'text',
+          optional: false,
+        },
+      ],
+    };
+
+    const session = await stripe.checkout.sessions.create(sessionConfig);
+
+    console.log(`🆕 Self-service checkout created (API) for plan: ${plan} (${interval})`);
+    return res.json({ url: session.url });
+  } catch (err: any) {
+    console.error('Error creating self-service checkout', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 router.get('/billing-status', async (req: Request, res: Response) => {
   try {
     const { companyId } = req.query as { companyId?: string };

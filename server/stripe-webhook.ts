@@ -6,6 +6,92 @@ import { getBillingRecord, updateBillingRecord, getPlanByName } from './airtable
 
 const webhookRouter = express.Router();
 
+/**
+ * Creates a new company record in Airtable for self-service signups.
+ * Returns the new company record ID.
+ */
+async function createCompanyInAirtable(
+  companyName: string,
+  adminEmail: string,
+  adminName: string,
+  stripeCustomerId: string
+): Promise<string | null> {
+  const airtableApiKey = process.env.AIRTABLE_PAT;
+  const airtableBaseId = process.env.AIRTABLE_BASE_ID;
+  
+  if (!airtableApiKey || !airtableBaseId) {
+    console.error('❌ Airtable credentials not configured');
+    return null;
+  }
+  
+  // Guard against corrupted/empty company names and sanitize special characters
+  let sanitizedCompanyName = companyName;
+  
+  // Check if name is empty, undefined-containing, or whitespace-only
+  if (!sanitizedCompanyName || sanitizedCompanyName.includes('undefined') || sanitizedCompanyName.trim() === '') {
+    // Derive from email domain or use generic fallback
+    if (adminEmail) {
+      const emailDomain = adminEmail.split('@')[1]?.split('.')[0];
+      sanitizedCompanyName = emailDomain 
+        ? `${emailDomain.charAt(0).toUpperCase()}${emailDomain.slice(1)} Company`
+        : 'New Company';
+      console.log(`📝 Company name fallback to email domain: ${sanitizedCompanyName}`);
+    } else {
+      sanitizedCompanyName = 'New Company';
+      console.log(`📝 Company name fallback to default: ${sanitizedCompanyName}`);
+    }
+  }
+  
+  // Sanitize special characters for clean data storage
+  // Note: Airtable stores apostrophes fine - the formula lookups in this file use email, not company name
+  sanitizedCompanyName = sanitizedCompanyName
+    .replace(/[\u2018\u2019]/g, "'")  // Smart/curly single quotes to straight apostrophe
+    .replace(/[\u201C\u201D]/g, '"')  // Smart/curly double quotes to straight double quote
+    .replace(/\s+/g, ' ')             // Collapse multiple spaces
+    .trim();
+  
+  try {
+    const airtable = new Airtable({ apiKey: airtableApiKey });
+    const base = airtable.base(airtableBaseId);
+    
+    // Check if company already exists by admin email
+    const existingCompanies = await base('Companies').select({
+      filterByFormula: `{Admin Email} = "${adminEmail}"`,
+      maxRecords: 1
+    }).firstPage();
+    
+    if (existingCompanies.length > 0) {
+      console.log(`ℹ️ Company already exists for admin email: ${adminEmail}`);
+      // Update with Stripe customer ID if not set
+      const existingCompany = existingCompanies[0];
+      if (!existingCompany.fields['Stripe Customer ID']) {
+        await base('Companies').update(existingCompany.id, {
+          'Stripe Customer ID': stripeCustomerId,
+        });
+      }
+      return existingCompany.id;
+    }
+    
+    // Create new company record
+    const companyFields: Record<string, any> = {
+      'Company Name': sanitizedCompanyName,
+      'Admin Email': adminEmail,
+      'Admin Name': adminName || '',
+      'Stripe Customer ID': stripeCustomerId,
+      'Setup Status': 'Active - Admin Pending Login',
+      'Active?': true,
+    };
+    
+    const newRecord = await base('Companies').create(companyFields);
+    
+    console.log(`✅ New company created: ${newRecord.id} - "${sanitizedCompanyName}" (Admin: ${adminEmail})`);
+    return newRecord.id;
+  } catch (err: any) {
+    console.error('❌ Error creating Airtable company:', err.message);
+    return null;
+  }
+}
+
 async function createAdminUserInAirtable(email: string, name: string, companyId?: string): Promise<void> {
   const airtableApiKey = process.env.AIRTABLE_PAT;
   const airtableBaseId = process.env.AIRTABLE_BASE_ID;
@@ -87,12 +173,91 @@ webhookRouter.post('/', async (req: Request, res: Response) => {
     switch (event.type) {
       case 'checkout.session.completed': {
         const session = event.data.object as Stripe.Checkout.Session;
-        const companyId = session.metadata?.airtable_company_id;
+        let companyId = session.metadata?.airtable_company_id;
         const type = session.metadata?.type;
         
         const customerEmail = session.customer_details?.email;
         const customerName = session.customer_details?.name;
+        const stripeCustomerId = session.customer as string;
         
+        // Self-service signup: No company ID provided, create company automatically
+        if (!companyId && customerEmail && session.mode === 'subscription') {
+          console.log(`🆕 Self-service signup detected for: ${customerEmail}`);
+          
+          // Get company name - try multiple sources:
+          // 1. Session metadata (if pre-filled in checkout URL)
+          // 2. Custom fields from Stripe (need to fetch session with expansion)
+          // 3. Fallback to customer name
+          let companyName = session.metadata?.company_name;
+          
+          if (!companyName) {
+            // Custom fields aren't included in webhook events by default - fetch session with expansion
+            try {
+              const expandedSession = await stripe.checkout.sessions.retrieve(session.id, {
+                expand: ['custom_fields']
+              });
+              const customFieldValue = expandedSession.custom_fields?.find(f => f.key === 'company_name')?.text?.value;
+              if (customFieldValue) {
+                companyName = customFieldValue;
+                console.log(`📝 Retrieved company name from Stripe custom_fields: ${companyName}`);
+              } else {
+                console.log(`⚠️ No company_name found in Stripe custom_fields`);
+              }
+            } catch (e: any) {
+              console.log(`⚠️ Could not retrieve custom_fields from Stripe: ${e.message}`);
+            }
+          } else {
+            console.log(`📝 Using company name from metadata: ${companyName}`);
+          }
+          
+          // Final fallback - use customer name, email domain, or generic name
+          if (!companyName) {
+            if (customerName) {
+              companyName = `${customerName}'s Company`;
+              console.log(`📝 Company name fallback to customer name: ${companyName}`);
+            } else if (customerEmail) {
+              // Use email domain as company name hint (e.g., "john@acme.com" -> "Acme")
+              const emailDomain = customerEmail.split('@')[1]?.split('.')[0];
+              companyName = emailDomain 
+                ? `${emailDomain.charAt(0).toUpperCase()}${emailDomain.slice(1)} Company`
+                : 'New Company';
+              console.log(`📝 Company name fallback to email domain: ${companyName}`);
+            } else {
+              companyName = 'New Company';
+              console.log(`📝 Company name fallback to default: ${companyName}`);
+            }
+          }
+          
+          // Create company record first
+          const newCompanyId = await createCompanyInAirtable(
+            companyName,
+            customerEmail,
+            customerName || '',
+            stripeCustomerId
+          );
+          
+          if (!newCompanyId) {
+            console.error('❌ Failed to create company for self-service signup');
+            break;
+          }
+          
+          companyId = newCompanyId;
+          console.log(`✅ Self-service company created: ${companyId}`);
+          
+          // Update the Stripe subscription with the new company ID for future webhooks
+          if (session.subscription) {
+            try {
+              await stripe.subscriptions.update(session.subscription as string, {
+                metadata: { airtable_company_id: companyId }
+              });
+              console.log(`📝 Updated subscription metadata with company ID: ${companyId}`);
+            } catch (e: any) {
+              console.error('Failed to update subscription metadata:', e.message);
+            }
+          }
+        }
+        
+        // Create admin user (for both manual and self-service signups)
         if (customerEmail && session.mode === 'subscription') {
           await createAdminUserInAirtable(customerEmail, customerName || '', companyId);
         }
