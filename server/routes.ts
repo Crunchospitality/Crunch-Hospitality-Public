@@ -589,7 +589,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     ]),
     async (req, res) => {
       try {
-        let { accountName, accountId, website, instagram, facebook, zone } = req.body;
+        let { accountName, accountId, website, instagram, facebook, zone, placeId, address, phone, googleMapsUrl, venueType } = req.body;
         
         // Normalize FormData fields
         accountName = Array.isArray(accountName) ? accountName[0] : accountName;
@@ -598,6 +598,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         instagram = Array.isArray(instagram) ? instagram[0] : instagram;
         facebook = Array.isArray(facebook) ? facebook[0] : facebook;
         zone = Array.isArray(zone) ? zone[0] : zone;
+        placeId = Array.isArray(placeId) ? placeId[0] : placeId;
+        address = Array.isArray(address) ? address[0] : address;
+        phone = Array.isArray(phone) ? phone[0] : phone;
+        googleMapsUrl = Array.isArray(googleMapsUrl) ? googleMapsUrl[0] : googleMapsUrl;
+        venueType = Array.isArray(venueType) ? venueType[0] : venueType;
 
         if (!accountName || typeof accountName !== "string" || accountName.trim() === "") {
           return res.status(400).json({ error: "Account name is required" });
@@ -630,22 +635,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           if (existingAccount) {
             validAccountId = existingAccount.id;
-            if (website || instagram || facebook || zone) {
+            if (website || instagram || facebook || zone || address || phone || placeId) {
               await storage.updateAccount(validAccountId, {
                 website: website || existingAccount.website,
                 instagram: instagram || existingAccount.instagram,
                 facebook: facebook || existingAccount.facebook,
                 zone: zone || existingAccount.zone,
+                formattedAddress: address || existingAccount.formattedAddress,
+                phone: phone || existingAccount.phone,
+                googlePlaceId: placeId || existingAccount.googlePlaceId,
+                type: venueType || existingAccount.type,
               });
             }
           } else {
             const validatedAccountData = insertAccountSchema.parse({
               name: accountName,
-              type: "Restaurant",
+              type: venueType || "Restaurant",
               website: website || undefined,
               instagram: instagram || undefined,
               facebook: facebook || undefined,
               zone: zone || undefined,
+              formattedAddress: address || undefined,
+              phone: phone || undefined,
+              googlePlaceId: placeId || undefined,
             });
             const newAccount = await storage.createAccount({
               ...validatedAccountData,

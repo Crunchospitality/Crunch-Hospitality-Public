@@ -184,6 +184,15 @@ export default function Upload() {
       if (zone.trim()) {
         formData.append("zone", zone.trim());
       }
+      
+      // Send Google Places data if available
+      if (selectedPlace) {
+        formData.append("placeId", selectedPlace.placeId || "");
+        formData.append("address", selectedPlace.address || "");
+        formData.append("phone", selectedPlace.phone || "");
+        formData.append("googleMapsUrl", selectedPlace.googleMapsUrl || "");
+        formData.append("venueType", selectedPlace.type || "");
+      }
 
       // Append all cocktail menu files (multiple pages supported)
       cocktailMenu.forEach((file) => {

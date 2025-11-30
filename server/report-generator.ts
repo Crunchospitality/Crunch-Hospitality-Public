@@ -19,13 +19,14 @@ import { ReportType, ReportStatus } from '@shared/schema';
 
 let openaiClient: OpenAI | null = null;
 
+// Using Replit's AI Integrations service for OpenAI-compatible API access
+// the newest OpenAI model is "gpt-5" which was released August 7, 2025
 function getOpenAI(): OpenAI {
   if (!openaiClient) {
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY is not configured. Please add it to your environment secrets.');
-    }
-    openaiClient = new OpenAI({ apiKey });
+    openaiClient = new OpenAI({
+      baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+      apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+    });
   }
   return openaiClient;
 }
