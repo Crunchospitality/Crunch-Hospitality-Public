@@ -156,7 +156,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
   if (isLoadingAccount) {
     return (
       <div className="flex flex-col min-h-dvh pb-nav-safe bg-background">
-        <header className="bg-background p-4 sticky top-0 z-10">
+        <header className="bg-background p-4 safe-area-top sticky top-0 z-10">
           <div className="flex items-center gap-3">
             <Skeleton className="h-10 w-10 rounded-full" />
             <div className="flex-1">
@@ -202,7 +202,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
 
   return (
     <div className="flex flex-col min-h-dvh pb-nav-safe bg-background">
-      <header className="bg-gradient-to-b from-card to-background p-4 sticky top-0 z-10">
+      <header className="bg-gradient-to-b from-card to-background p-4 safe-area-top sticky top-0 z-10">
         <div className="flex items-center gap-3 mb-4">
           <Button
             size="icon"

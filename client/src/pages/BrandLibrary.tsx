@@ -58,7 +58,7 @@ export default function CompanyLibrary() {
   if (isLoading) {
     return (
       <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
-        <header className="bg-black p-4 sticky top-0 z-10">
+        <header className="bg-black p-4 safe-area-top sticky top-0 z-10">
           <Skeleton className="h-8 w-48 mb-2 bg-[#2a2a2a]" />
           <Skeleton className="h-4 w-64 mb-4 bg-[#2a2a2a]" />
           <Skeleton className="h-12 w-full rounded-full bg-[#2a2a2a]" />
@@ -74,7 +74,7 @@ export default function CompanyLibrary() {
 
   return (
     <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
-      <header className="bg-black p-4 sticky top-0 z-10">
+      <header className="bg-black p-4 safe-area-top sticky top-0 z-10">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h1 className="text-xl font-bold text-white" data-testid="text-page-title">

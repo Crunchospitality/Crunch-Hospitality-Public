@@ -239,7 +239,7 @@ export default function Upload() {
 
   return (
     <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
-      <header className="bg-black p-4 sticky top-0 z-10">
+      <header className="bg-black p-4 safe-area-top sticky top-0 z-10">
         <div className="flex items-center gap-3 mb-4">
           <Link href={preSelectedAccountId ? `/account/${preSelectedAccountId}` : "/"}>
             <Button variant="ghost" size="icon" className="text-white hover:bg-white/10" data-testid="button-back">

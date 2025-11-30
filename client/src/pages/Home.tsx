@@ -184,7 +184,7 @@ export default function Home() {
         <div className="absolute inset-0 bg-black/60" />
         
         {/* Header icons on top */}
-        <header className="relative z-10 p-4 flex items-center justify-between">
+        <header className="relative z-10 p-4 pt-4 safe-area-top flex items-center justify-between">
           <h1 className="text-xl font-bold text-white" data-testid="text-app-title">
             Crunch
           </h1>

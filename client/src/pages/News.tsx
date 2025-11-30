@@ -82,7 +82,7 @@ export default function News() {
 
   return (
     <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
-      <header className="bg-black p-4 sticky top-0 z-10">
+      <header className="bg-black p-4 safe-area-top sticky top-0 z-10">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold text-white" data-testid="text-page-title">
