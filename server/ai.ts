@@ -773,7 +773,10 @@ TASK: Create a comprehensive Pre-Meeting Sales Report following the complete str
 
 export async function extractTextFromFile(buffer: Buffer, filename: string): Promise<string> {
   try {
-    if (filename.toLowerCase().endsWith('.pdf')) {
+    const lowerFilename = filename.toLowerCase();
+    
+    // Handle PDF files
+    if (lowerFilename.endsWith('.pdf')) {
       const uint8Array = new Uint8Array(buffer);
       const parser = new PDFParse(uint8Array);
       const result = await parser.getText();
@@ -784,13 +787,66 @@ export async function extractTextFromFile(buffer: Buffer, filename: string): Pro
       
       console.log(`Extracted ${result.text.length} characters from PDF: ${filename}`);
       return result.text.slice(0, 15000);
-    } else {
-      const text = buffer.toString("utf-8");
-      if (!text || text.trim().length === 0) {
-        throw new Error("File is empty or contains no readable text");
-      }
-      return text.slice(0, 15000);
     }
+    
+    // Handle image files (JPEG, PNG, GIF, WEBP) using OpenAI Vision API
+    const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
+    const isImage = imageExtensions.some(ext => lowerFilename.endsWith(ext));
+    
+    if (isImage) {
+      console.log(`Processing image file with OpenAI Vision: ${filename}`);
+      
+      // Determine MIME type
+      let mimeType = 'image/jpeg';
+      if (lowerFilename.endsWith('.png')) mimeType = 'image/png';
+      else if (lowerFilename.endsWith('.gif')) mimeType = 'image/gif';
+      else if (lowerFilename.endsWith('.webp')) mimeType = 'image/webp';
+      
+      // Convert buffer to base64
+      const base64Image = buffer.toString('base64');
+      const dataUrl = `data:${mimeType};base64,${base64Image}`;
+      
+      // Use OpenAI Vision API to extract text from image
+      const client = getOpenAIClient();
+      const response = await client.chat.completions.create({
+        model: "gpt-4o",
+        max_tokens: 4096,
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: `Extract ALL text from this menu image. Include every item name, description, price, and any other text visible. Format as a clean, organized list. If there are sections (like "Appetizers", "Cocktails", "Wine"), preserve that structure. Be thorough - don't miss any items.`
+              },
+              {
+                type: "image_url",
+                image_url: {
+                  url: dataUrl,
+                  detail: "high"
+                }
+              }
+            ]
+          }
+        ]
+      });
+      
+      const extractedText = response.choices[0]?.message?.content || '';
+      
+      if (!extractedText || extractedText.trim().length === 0) {
+        throw new Error("Could not extract text from image");
+      }
+      
+      console.log(`Extracted ${extractedText.length} characters from image: ${filename}`);
+      return extractedText.slice(0, 15000);
+    }
+    
+    // Handle plain text files
+    const text = buffer.toString("utf-8");
+    if (!text || text.trim().length === 0) {
+      throw new Error("File is empty or contains no readable text");
+    }
+    return text.slice(0, 15000);
   } catch (error: any) {
     console.error(`Error extracting text from ${filename}:`, error);
     throw new Error(`Failed to extract text from ${filename}: ${error.message}`);
