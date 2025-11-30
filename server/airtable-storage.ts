@@ -1269,29 +1269,58 @@ export class AirtableStorage implements IStorage {
     const now = new Date();
 
     try {
-      let filterFormula = `AND(
-        FIND("${companyId}", ARRAYJOIN({Company})),
-        {Active} = TRUE()
-      )`;
-
+      // Fetch all incentives and filter in code to handle varying field names
       await this.base('Incentives')
         .select({
           view: 'Grid view',
-          filterByFormula: filterFormula,
         })
         .eachPage((records, fetchNextPage) => {
+          if (records.length > 0) {
+            console.log('[getIncentives] First record field names:', Object.keys(records[0].fields));
+          }
+          
           records.forEach((record) => {
+            // Check if Active field is true (handle both "Active" and "Active?" field names)
+            const isActive = record.fields['Active'] === true || record.fields['Active?'] === true;
+            if (!isActive) {
+              console.log(`[getIncentives] Skipping inactive incentive: ${record.fields['Name']}`);
+              return;
+            }
+            
+            // Check company match - field could be "Company" or "Companies"
+            const companyIds = record.fields['Company'] || record.fields['Companies'] || [];
+            const companyIdList = Array.isArray(companyIds) ? companyIds : [companyIds];
+            if (companyIdList.length > 0 && !companyIdList.includes(companyId)) {
+              console.log(`[getIncentives] Company mismatch for ${record.fields['Name']}: expected ${companyId}, got ${companyIdList.join(',')}`);
+              return;
+            }
+            
             const incentive = this.mapAirtableRecordToIncentive(record);
             
-            if (!this.isIncentiveActive(incentive, now)) return;
-            if (territory && !this.incentiveMatchesTerritory(incentive, territory)) return;
-            if (userId && !this.incentiveMatchesRep(incentive, userId)) return;
-            if (visibilityMode && !incentive.visibilityMode.includes(visibilityMode)) return;
+            if (!this.isIncentiveActive(incentive, now)) {
+              console.log(`[getIncentives] Date range inactive for ${incentive.name}`);
+              return;
+            }
+            if (territory && !this.incentiveMatchesTerritory(incentive, territory)) {
+              console.log(`[getIncentives] Territory mismatch for ${incentive.name}`);
+              return;
+            }
+            if (userId && !this.incentiveMatchesRep(incentive, userId)) {
+              console.log(`[getIncentives] Rep mismatch for ${incentive.name}`);
+              return;
+            }
+            if (visibilityMode && !incentive.visibilityMode.includes(visibilityMode)) {
+              console.log(`[getIncentives] Visibility mode mismatch for ${incentive.name}`);
+              return;
+            }
             
+            console.log(`[getIncentives] Including incentive: ${incentive.name}`);
             incentives.push(incentive);
           });
           fetchNextPage();
         });
+        
+      console.log(`[getIncentives] Returning ${incentives.length} incentives for company ${companyId}`);
     } catch (error: any) {
       // Table may not exist yet or fields missing - return empty array
       console.log('Incentives table not configured or fields missing:', error.message);
