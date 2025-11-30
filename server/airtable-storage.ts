@@ -168,31 +168,50 @@ export class AirtableStorage implements IStorage {
       console.log(`✅ Created account with Google data: ${account.name} (Place ID: ${account.googlePlaceId || 'none'})`);
       return this.mapAirtableRecordToAccount(record);
     } catch (error: any) {
-      // Handle unknown fields gracefully - remove them and retry
+      // Handle unknown fields gracefully - keep removing unknown fields until it works
       if (error.message?.includes('Unknown field name')) {
-        const unknownFieldMatch = error.message.match(/"([^"]+)"/);
-        const unknownField = unknownFieldMatch ? unknownFieldMatch[1] : null;
-        console.warn(`⚠️ Unknown field "${unknownField}" in Accounts table, removing and retrying`);
+        let currentFields = { ...fields };
+        let lastError = error;
+        const removedFields: string[] = [];
         
-        // Remove the problematic field and retry
-        if (unknownField) {
-          delete fields[unknownField];
+        // Keep trying to remove unknown fields until it succeeds or we can't find more
+        for (let attempts = 0; attempts < 20; attempts++) {
+          const unknownFieldMatch = lastError.message?.match(/"([^"]+)"/);
+          const unknownField = unknownFieldMatch ? unknownFieldMatch[1] : null;
+          
+          if (!unknownField) break;
+          
+          console.warn(`⚠️ Unknown field "${unknownField}" in Accounts table, removing...`);
+          removedFields.push(unknownField);
+          delete currentFields[unknownField];
+          
           try {
-            const record = await this.base('Accounts').create(fields);
+            const record = await this.base('Accounts').create(currentFields);
+            if (removedFields.length > 0) {
+              console.log(`✅ Account created after removing fields: ${removedFields.join(', ')}`);
+              console.log(`   To enable these fields, add them to your Airtable Accounts table.`);
+            }
             return this.mapAirtableRecordToAccount(record);
           } catch (retryError: any) {
-            // If still failing, try with minimal fields
-            console.warn('Retrying with minimal fields only');
-            const minimalFields: any = {
-              'Name': account.name,
-              'Type of Est': account.type,
-            };
-            if (account.companyId) minimalFields['Company'] = [account.companyId];
-            if (account.userId) minimalFields['User'] = [account.userId];
-            const record = await this.base('Accounts').create(minimalFields);
-            return this.mapAirtableRecordToAccount(record);
+            if (retryError.message?.includes('Unknown field name')) {
+              lastError = retryError;
+              continue;
+            }
+            // Different error, throw it
+            throw retryError;
           }
         }
+        
+        // If we still can't create, try with minimal fields
+        console.warn('Retrying with minimal fields only after removing:', removedFields);
+        const minimalFields: any = {
+          'Name': account.name,
+          'Type of Est': account.type,
+        };
+        if (account.companyId) minimalFields['Company'] = [account.companyId];
+        if (account.userId) minimalFields['User'] = [account.userId];
+        const record = await this.base('Accounts').create(minimalFields);
+        return this.mapAirtableRecordToAccount(record);
       }
       throw error;
     }
