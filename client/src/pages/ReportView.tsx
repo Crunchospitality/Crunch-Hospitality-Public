@@ -454,7 +454,7 @@ function BrandSpotlightContent({ content }: { content: any }) {
           <Sparkles className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
           <h2 className="text-lg font-semibold mb-2" data-testid="text-no-brands-title">No Brand Spotlight</h2>
           <p className="text-muted-foreground" data-testid="text-no-brands-message">
-            No brands currently have paid intensity for this distributor.
+            No featured brands are available for this account.
           </p>
         </CardContent>
       </Card>
@@ -473,7 +473,7 @@ function BrandSpotlightContent({ content }: { content: any }) {
                     <Star className="h-4 w-4 text-amber-500" />
                     {brand.brandName}
                   </CardTitle>
-                  <Badge data-testid={`badge-priority-${i}`}>{brand.paidIntensity}% Priority</Badge>
+                  <Badge variant="secondary" data-testid={`badge-priority-${i}`}>Featured</Badge>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">

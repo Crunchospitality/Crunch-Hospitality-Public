@@ -1,7 +1,17 @@
+import { Client } from "@replit/object-storage";
 import { Storage, File } from "@google-cloud/storage";
 import { randomUUID } from "crypto";
 
 const REPLIT_SIDECAR_ENDPOINT = "http://127.0.0.1:1106";
+
+let _replitStorageClient: Client | null = null;
+
+function getReplitStorageClient(): Client {
+  if (!_replitStorageClient) {
+    _replitStorageClient = new Client();
+  }
+  return _replitStorageClient;
+}
 
 export const objectStorageClient = new Storage({
   credentials: {
@@ -50,42 +60,13 @@ function parseObjectPath(path: string): {
   };
 }
 
-async function signObjectURL({
-  bucketName,
-  objectName,
-  method,
-  ttlSec,
-}: {
-  bucketName: string;
-  objectName: string;
-  method: "GET" | "PUT" | "DELETE" | "HEAD";
-  ttlSec: number;
-}): Promise<string> {
-  const request = {
-    bucket_name: bucketName,
-    object_name: objectName,
-    method,
-    expires_at: new Date(Date.now() + ttlSec * 1000).toISOString(),
-  };
-  const response = await fetch(
-    `${REPLIT_SIDECAR_ENDPOINT}/object-storage/signed-object-url`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(request),
-    }
-  );
-  if (!response.ok) {
-    throw new Error(
-      `Failed to sign object URL, errorcode: ${response.status}, ` +
-        `make sure you're running on Replit`
-    );
+function getObjectNameFromPrivateDir(fullPath: string): string {
+  const privateDir = process.env.PRIVATE_OBJECT_DIR || "";
+  if (fullPath.startsWith(privateDir)) {
+    return fullPath.substring(privateDir.length).replace(/^\//, '');
   }
-
-  const { signed_url: signedURL } = await response.json();
-  return signedURL;
+  const { objectName } = parseObjectPath(fullPath);
+  return objectName;
 }
 
 export class ObjectStorageService {
@@ -136,29 +117,17 @@ export class ObjectStorageService {
 
     const objectId = `${Date.now()}-${randomUUID()}`;
     const sanitizedFilename = filename.replace(/[^a-zA-Z0-9-_\.]/g, '_');
-    const fullPath = `${privateObjectDir}/reports/${objectId}-${sanitizedFilename}`;
+    const objectName = `.private/reports/${objectId}-${sanitizedFilename}`;
 
-    const { bucketName, objectName } = parseObjectPath(fullPath);
-    const bucket = objectStorageClient.bucket(bucketName);
-    const file = bucket.file(objectName);
-
-    await file.save(content, {
-      contentType,
-      metadata: {
-        cacheControl: 'public, max-age=31536000',
-      },
-    });
-
-    const publicUrl = await signObjectURL({
-      bucketName,
-      objectName,
-      method: "GET",
-      ttlSec: 60 * 60 * 24 * 365,
-    });
+    const result = await getReplitStorageClient().uploadFromText(objectName, content);
+    
+    if (!result.ok) {
+      throw new Error(`Failed to upload report document: ${result.error}`);
+    }
 
     return {
-      publicUrl,
-      objectPath: fullPath,
+      publicUrl: `/objects/${objectName}`,
+      objectPath: objectName,
     };
   }
 
@@ -167,31 +136,34 @@ export class ObjectStorageService {
     objectPath: string,
     contentType: string
   ): Promise<string> {
-    const privateObjectDir = this.getPrivateObjectDir();
-    const fullPath = `${privateObjectDir}/${objectPath}`;
-    
-    const { bucketName, objectName } = parseObjectPath(fullPath);
-    const bucket = objectStorageClient.bucket(bucketName);
-    const file = bucket.file(objectName);
-    
     const fs = await import('fs');
     const content = fs.readFileSync(localPath);
     
-    await file.save(content, {
-      contentType,
-      metadata: {
-        cacheControl: 'public, max-age=31536000',
-      },
-    });
+    const objectName = `.private/${objectPath}`;
     
-    const publicUrl = await signObjectURL({
-      bucketName,
-      objectName,
-      method: "GET",
-      ttlSec: 60 * 60 * 24 * 365,
-    });
+    const result = await getReplitStorageClient().uploadFromBytes(objectName, content);
     
-    return publicUrl;
+    if (!result.ok) {
+      throw new Error(`Failed to upload file: ${result.error}`);
+    }
+    
+    return `/objects/${objectName}`;
+  }
+
+  async uploadBuffer(
+    buffer: Buffer,
+    objectPath: string,
+    contentType: string
+  ): Promise<string> {
+    const objectName = `.private/${objectPath}`;
+    
+    const result = await getReplitStorageClient().uploadFromBytes(objectName, buffer);
+    
+    if (!result.ok) {
+      throw new Error(`Failed to upload buffer: ${result.error}`);
+    }
+    
+    return `/objects/${objectName}`;
   }
 
   async searchPublicObject(filePath: string): Promise<File | null> {
@@ -233,5 +205,13 @@ export class ObjectStorageService {
       throw new ObjectNotFoundError();
     }
     return objectFile;
+  }
+
+  async downloadAsBytes(objectPath: string): Promise<Buffer | null> {
+    const result = await getReplitStorageClient().downloadAsBytes(objectPath);
+    if (!result.ok) {
+      return null;
+    }
+    return Buffer.from(result.value as ArrayBuffer);
   }
 }
