@@ -97,20 +97,19 @@ export default function Accounts() {
   }
 
   return (
-    <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
-      <header className="bg-black p-4 sticky-top-safe z-10">
+    <div className="flex flex-col min-h-dvh pb-nav-safe bg-background">
+      <header className="bg-background p-4 sticky-top-safe z-10 border-b border-border">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h1 className="text-xl font-bold text-white" data-testid="text-page-title">
+            <h1 className="text-xl font-bold text-foreground" data-testid="text-page-title">
               Accounts
             </h1>
-            <p className="text-sm text-[#9CA3AF]">
+            <p className="text-sm text-muted-foreground">
               {accounts.length} total accounts
             </p>
           </div>
           <Button
             size="icon"
-            className="bg-[#0EA5E9] hover:bg-[#0EA5E9]/90"
             onClick={handleNewAccount}
             data-testid="button-new-account"
           >
@@ -119,11 +118,11 @@ export default function Accounts() {
         </div>
 
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280]" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
             placeholder="Search accounts..."
-            className="pl-10 h-12 bg-[#1a1a1a] border-[#2a2a2a] rounded-full text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
+            className="pl-10 h-12 rounded-full"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             data-testid="input-search-accounts"

@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient } from "@/lib/queryClient";
 import {
   ArrowLeft,
   MapPin,
@@ -23,6 +26,13 @@ import {
   Camera,
   Plus,
   Eye,
+  Upload,
+  Check,
+  ChevronRight,
+  Loader2,
+  Wine,
+  UtensilsCrossed,
+  BookOpen,
   Calendar as CalendarIcon,
 } from "lucide-react";
 import type { Account, Visit } from "@shared/schema";
@@ -30,6 +40,17 @@ import { format } from "date-fns";
 
 interface AccountDetailProps {
   accountId: string;
+}
+
+type MenuType = "cocktail" | "dinner" | "wine" | "additional";
+
+interface MenuUploadStatus {
+  type: MenuType;
+  label: string;
+  icon: any;
+  required: boolean;
+  uploaded: boolean;
+  url?: string;
 }
 
 const reportTypes = [
@@ -63,7 +84,7 @@ const reportTypes = [
   },
   {
     id: "brands",
-    name: "Brands",
+    name: "Brand Spotlight",
     icon: Sparkles,
     description: "Brand spotlight & incentives",
     color: "bg-chart-4",
@@ -72,7 +93,21 @@ const reportTypes = [
 
 export default function AccountDetail({ accountId }: AccountDetailProps) {
   const [, setLocation] = useLocation();
-  const [activeTab, setActiveTab] = useState("reports");
+  const [activeTab, setActiveTab] = useState("new-visit");
+  const [menuUploads, setMenuUploads] = useState<Record<MenuType, File | null>>({
+    cocktail: null,
+    dinner: null,
+    wine: null,
+    additional: null,
+  });
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const fileInputRefs = {
+    cocktail: useRef<HTMLInputElement>(null),
+    dinner: useRef<HTMLInputElement>(null),
+    wine: useRef<HTMLInputElement>(null),
+    additional: useRef<HTMLInputElement>(null),
+  };
+  const { toast } = useToast();
 
   const { data: account, isLoading: isLoadingAccount, isError: isAccountError } = useQuery<Account>({
     queryKey: ["/api/accounts", accountId],
@@ -94,34 +129,55 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
     },
   });
 
-  const handleReportClick = (reportType: string) => {
-    // Find the most recent visit for this account
-    if (visits.length > 0) {
-      // Sort visits by createdAt descending to get the latest
-      const sortedVisits = [...visits].sort((a, b) => {
-        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return dateB - dateA;
-      });
-      const latestVisit = sortedVisits[0];
-      // Navigate to the visit summary page with specific tab
-      setLocation(`/visit/${latestVisit.id}/${reportType}`);
-    } else {
-      // No visits yet - redirect to create new visit
-      handleNewVisit();
+  const menuTypes: MenuUploadStatus[] = [
+    {
+      type: "cocktail",
+      label: "Cocktail Menu",
+      icon: Wine,
+      required: true,
+      uploaded: !!menuUploads.cocktail,
+    },
+    {
+      type: "dinner",
+      label: "Dinner Menu",
+      icon: UtensilsCrossed,
+      required: true,
+      uploaded: !!menuUploads.dinner,
+    },
+    {
+      type: "wine",
+      label: "Wine Menu",
+      icon: Wine,
+      required: true,
+      uploaded: !!menuUploads.wine,
+    },
+    {
+      type: "additional",
+      label: "Additional Menu",
+      icon: BookOpen,
+      required: false,
+      uploaded: !!menuUploads.additional,
+    },
+  ];
+
+  const requiredMenusUploaded = menuTypes
+    .filter((m) => m.required)
+    .every((m) => m.uploaded);
+
+  const anyMenuUploaded = menuTypes.some((m) => m.uploaded);
+
+  const handleFileSelect = (type: MenuType, file: File | null) => {
+    if (file) {
+      setMenuUploads((prev) => ({ ...prev, [type]: file }));
     }
+  };
+
+  const handleUploadClick = (type: MenuType) => {
+    fileInputRefs[type].current?.click();
   };
 
   const handleViewVisit = (visitId: string) => {
     setLocation(`/visit/${visitId}`);
-  };
-
-  const handleNewVisit = () => {
-    sessionStorage.setItem("selectedAccountId", accountId);
-    if (account) {
-      sessionStorage.setItem("selectedAccountName", account.name);
-    }
-    setLocation("/upload");
   };
 
   const parseJsonField = (field: string | string[] | null | undefined): string[] => {
@@ -153,6 +209,73 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
     return "$".repeat(level);
   };
 
+  const uploadMenusMutation = useMutation({
+    mutationFn: async () => {
+      if (!account) throw new Error("Account not loaded");
+      
+      const formData = new FormData();
+      formData.append("accountId", accountId);
+      formData.append("accountName", account.name);
+
+      if (menuUploads.cocktail) {
+        formData.append("cocktailMenu", menuUploads.cocktail);
+      }
+      if (menuUploads.dinner) {
+        formData.append("foodMenu", menuUploads.dinner);
+      }
+      if (menuUploads.wine) {
+        formData.append("wineList", menuUploads.wine);
+      }
+      if (menuUploads.additional) {
+        formData.append("additionalDocs", menuUploads.additional);
+      }
+
+      setUploadProgress(20);
+
+      const response = await fetch("/api/visits", {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || "Failed to upload menus");
+      }
+
+      setUploadProgress(80);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setUploadProgress(100);
+      sessionStorage.setItem("latestVisit", JSON.stringify(data));
+      queryClient.invalidateQueries({ queryKey: ["/api/visits", { accountId }] });
+
+      toast({
+        title: "Menus Uploaded",
+        description: "Redirecting to report generation...",
+      });
+
+      setTimeout(() => {
+        setLocation(`/visit/${data.visit.id}/reports`);
+      }, 500);
+    },
+    onError: (error: Error) => {
+      setUploadProgress(0);
+      toast({
+        title: "Upload Failed",
+        description: error.message || "Failed to upload menus",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleContinue = () => {
+    if (!anyMenuUploaded || !account) return;
+    setUploadProgress(0);
+    uploadMenusMutation.mutate();
+  };
+
   if (isLoadingAccount) {
     return (
       <div className="flex flex-col min-h-dvh pb-nav-safe bg-background">
@@ -166,9 +289,9 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
           </div>
         </header>
         <main className="flex-1 overflow-auto px-4 py-4">
-          <div className="grid grid-cols-2 gap-3">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Skeleton key={i} className="h-32 rounded-xl" />
+          <div className="space-y-3">
+            {[1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className="h-20 rounded-xl" />
             ))}
           </div>
         </main>
@@ -194,11 +317,52 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
   }
 
   const googleTypes = parseJsonField(account.googleTypes);
-  const googlePhotos = parseJsonField(account.googlePhotos);
-  const mediaUrls = parseJsonField(account.mediaUrls);
-  
-  // Collect menu URLs from all visits
-  const visitMenuUrls = visits.flatMap((visit: any) => parseJsonField(visit.menuUrls));
+
+  if (uploadMenusMutation.isPending) {
+    return (
+      <div className="flex flex-col min-h-dvh pb-nav-safe bg-background">
+        <header className="bg-background p-4 sticky-top-safe z-10">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+              <Loader2 className="h-5 w-5 text-primary animate-spin" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl font-bold text-foreground truncate">
+                Uploading Menus
+              </h1>
+              <p className="text-sm text-muted-foreground">{account.name}</p>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-auto px-4 py-6">
+          <div className="max-w-md mx-auto space-y-6">
+            <div className="text-center mb-8">
+              <p className="text-muted-foreground">
+                Uploading menus and preparing for analysis...
+              </p>
+            </div>
+
+            <Progress value={uploadProgress} className="h-2 mb-6" />
+
+            <Card className="bg-card border-border">
+              <CardContent className="p-6 flex flex-col items-center text-center">
+                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                  <Upload className="h-8 w-8 text-primary" />
+                </div>
+                <p className="font-medium text-foreground mb-2">
+                  {uploadProgress < 50 ? "Uploading files..." : "Preparing reports..."}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  You'll be redirected to the report generation page
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col min-h-dvh pb-nav-safe bg-background">
@@ -225,7 +389,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                 {account.type}
               </Badge>
               {account.googleRating && (
-                <div className="flex items-center gap-1 text-yellow-400 text-xs" data-testid="text-rating">
+                <div className="flex items-center gap-1 text-yellow-500 text-xs" data-testid="text-rating">
                   <Star className="h-3 w-3 fill-current" />
                   <span>{account.googleRating}</span>
                   {account.googleReviewCount && (
@@ -236,7 +400,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                 </div>
               )}
               {account.priceLevel && (
-                <span className="text-green-400 text-xs font-medium" data-testid="text-price-level">
+                <span className="text-green-500 text-xs font-medium" data-testid="text-price-level">
                   {getPriceLevel(account.priceLevel)}
                 </span>
               )}
@@ -287,79 +451,189 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
         </Card>
       </header>
 
-      <main className="flex-1 overflow-auto">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="w-full justify-start bg-transparent border-b border-border rounded-none px-4 h-12">
-            <TabsTrigger
-              value="reports"
-              className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4"
-              data-testid="tab-reports"
-            >
-              <FileText className="h-4 w-4 mr-2" />
-              Reports
-            </TabsTrigger>
-            <TabsTrigger
-              value="history"
-              className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4"
-              data-testid="tab-history"
-            >
-              <History className="h-4 w-4 mr-2" />
-              History
-            </TabsTrigger>
-            <TabsTrigger
-              value="media"
-              className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4"
-              data-testid="tab-media"
-            >
-              <Camera className="h-4 w-4 mr-2" />
-              Media
-            </TabsTrigger>
-          </TabsList>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
+        <TabsList className="w-full justify-start bg-transparent border-b border-border rounded-none px-4 h-12 shrink-0">
+          <TabsTrigger
+            value="new-visit"
+            className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4"
+            data-testid="tab-new-visit"
+          >
+            <Upload className="h-4 w-4 mr-2" />
+            New Visit
+          </TabsTrigger>
+          <TabsTrigger
+            value="reports"
+            className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4"
+            data-testid="tab-reports"
+          >
+            <FileText className="h-4 w-4 mr-2" />
+            Reports
+          </TabsTrigger>
+          <TabsTrigger
+            value="history"
+            className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4"
+            data-testid="tab-history"
+          >
+            <History className="h-4 w-4 mr-2" />
+            History
+          </TabsTrigger>
+        </TabsList>
 
-          <TabsContent value="reports" className="p-4 mt-0">
-            <div className="grid grid-cols-2 gap-3">
-              {reportTypes.map((report) => (
+        <TabsContent value="new-visit" className="flex-1 overflow-auto mt-0">
+          <div className="p-4 space-y-4">
+            <div className="text-center mb-2">
+              <h2 className="text-lg font-semibold text-foreground">Upload Menus</h2>
+              <p className="text-sm text-muted-foreground">
+                Upload menus to generate AI-powered sales reports
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {menuTypes.map((menu) => (
                 <Card
-                  key={report.id}
-                  className="bg-card border-border hover-elevate active-elevate-2 cursor-pointer overflow-visible"
-                  onClick={() => handleReportClick(report.id)}
-                  data-testid={`card-report-${report.id}`}
+                  key={menu.type}
+                  className={`bg-card border-border overflow-visible ${
+                    menu.uploaded ? "border-green-500/30" : ""
+                  }`}
                 >
-                  <CardContent className="p-4 flex flex-col items-center text-center">
-                    <div
-                      className={`w-12 h-12 rounded-xl ${report.color} flex items-center justify-center mb-3`}
-                    >
-                      <report.icon className="h-6 w-6 text-white" />
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-4">
+                      <div
+                        className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                          menu.uploaded
+                            ? "bg-green-500/10"
+                            : "bg-muted"
+                        }`}
+                      >
+                        {menu.uploaded ? (
+                          <Check className="h-6 w-6 text-green-500" />
+                        ) : (
+                          <menu.icon className="h-6 w-6 text-muted-foreground" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-foreground">{menu.label}</p>
+                          {!menu.required && (
+                            <Badge variant="outline" className="text-xs">
+                              Optional
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {menu.uploaded
+                            ? menuUploads[menu.type]?.name || "Uploaded"
+                            : menu.required
+                            ? "Required"
+                            : "Optional"}
+                        </p>
+                      </div>
+                      <Button
+                        variant={menu.uploaded ? "outline" : "default"}
+                        size="sm"
+                        onClick={() => handleUploadClick(menu.type)}
+                        data-testid={`button-upload-${menu.type}`}
+                      >
+                        {menu.uploaded ? "Change" : "Upload"}
+                      </Button>
+                      <input
+                        ref={fileInputRefs[menu.type]}
+                        type="file"
+                        accept="image/*,.pdf"
+                        className="hidden"
+                        onChange={(e) =>
+                          handleFileSelect(menu.type, e.target.files?.[0] || null)
+                        }
+                      />
                     </div>
-                    <h3 className="text-foreground font-medium text-sm mb-1">
-                      {report.name}
-                    </h3>
-                    <p className="text-muted-foreground text-xs line-clamp-2">
-                      {report.description}
-                    </p>
                   </CardContent>
                 </Card>
               ))}
-
-              <Card
-                className="bg-card border-border border-dashed hover-elevate active-elevate-2 cursor-pointer overflow-visible"
-                onClick={handleNewVisit}
-                data-testid="card-new-visit"
-              >
-                <CardContent className="p-4 flex flex-col items-center justify-center text-center h-full">
-                  <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-3">
-                    <Plus className="h-6 w-6 text-muted-foreground" />
-                  </div>
-                  <h3 className="text-muted-foreground font-medium text-sm mb-1">
-                    New Visit
-                  </h3>
-                  <p className="text-muted-foreground text-xs">Upload new menu</p>
-                </CardContent>
-              </Card>
             </div>
-          </TabsContent>
 
-          <TabsContent value="history" className="p-4 mt-0">
+            <div className="pt-4">
+              <Button
+                className="w-full"
+                size="lg"
+                disabled={!anyMenuUploaded}
+                onClick={handleContinue}
+                data-testid="button-continue"
+              >
+                {anyMenuUploaded ? (
+                  <>
+                    Generate Reports
+                    <ChevronRight className="h-4 w-4 ml-2" />
+                  </>
+                ) : (
+                  "Upload at least one menu to continue"
+                )}
+              </Button>
+              {!requiredMenusUploaded && anyMenuUploaded && (
+                <p className="text-xs text-muted-foreground text-center mt-2">
+                  Some required menus are missing, but you can still generate reports
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {view === "reports" && (
+          <div className="p-4">
+            {visits.length > 0 ? (
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground text-center mb-4">
+                  Tap a report type to view the latest analysis
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  {reportTypes.map((report) => (
+                    <Card
+                      key={report.id}
+                      className="bg-card border-border hover-elevate active-elevate-2 cursor-pointer overflow-visible"
+                      onClick={() => {
+                        const sortedVisits = [...visits].sort((a, b) => {
+                          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                          return dateB - dateA;
+                        });
+                        setLocation(`/visit/${sortedVisits[0].id}/${report.id}`);
+                      }}
+                      data-testid={`card-report-${report.id}`}
+                    >
+                      <CardContent className="p-4 flex flex-col items-center text-center">
+                        <div
+                          className={`w-12 h-12 rounded-xl ${report.color} flex items-center justify-center mb-3`}
+                        >
+                          <report.icon className="h-6 w-6 text-white" />
+                        </div>
+                        <h3 className="text-foreground font-medium text-sm mb-1">
+                          {report.name}
+                        </h3>
+                        <p className="text-muted-foreground text-xs line-clamp-2">
+                          {report.description}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-12">
+                <FileText className="h-12 w-12 text-muted mb-4" />
+                <h3 className="text-foreground font-medium mb-2">No reports yet</h3>
+                <p className="text-muted-foreground text-sm text-center mb-4">
+                  Upload menus to generate your first report
+                </p>
+                <Button onClick={() => setView("menu-upload")} data-testid="button-go-upload">
+                  <Upload className="h-4 w-4 mr-2" />
+                  Upload Menus
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {view === "history" && (
+          <div className="p-4">
             {isLoadingVisits ? (
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
@@ -395,7 +669,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                               {visit.isCompleted && (
                                 <Badge
                                   variant="secondary"
-                                  className="text-xs bg-green-500/10 text-green-400"
+                                  className="text-xs bg-green-500/10 text-green-500"
                                 >
                                   Completed
                                 </Badge>
@@ -426,105 +700,16 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                 <History className="h-12 w-12 text-muted mb-4" />
                 <h3 className="text-foreground font-medium mb-2">No visits yet</h3>
                 <p className="text-muted-foreground text-sm text-center mb-4">
-                  Start by creating your first visit for this account
+                  Start by uploading your first menu
                 </p>
-                <Button
-                  onClick={handleNewVisit}
-                  className="bg-primary hover:bg-primary/90"
-                  data-testid="button-create-first-visit"
-                >
+                <Button onClick={() => setView("menu-upload")} data-testid="button-create-first-visit">
                   <Plus className="h-4 w-4 mr-2" />
                   New Visit
                 </Button>
               </div>
             )}
-          </TabsContent>
-
-          <TabsContent value="media" className="p-4 mt-0">
-            {mediaUrls.length > 0 || visitMenuUrls.length > 0 || googlePhotos.length > 0 ? (
-              <div className="space-y-4">
-                {/* Account Media */}
-                {mediaUrls.length > 0 && (
-                  <div>
-                    <h3 className="text-sm font-medium text-muted-foreground mb-2">Account Media</h3>
-                    <div className="grid grid-cols-2 gap-3">
-                      {mediaUrls.slice(0, 8).map((url, i) => (
-                        <div
-                          key={`media-${i}`}
-                          className="aspect-square rounded-xl overflow-hidden bg-card"
-                          data-testid={`media-image-${i}`}
-                        >
-                          <img
-                            src={url}
-                            alt={`Account media ${i + 1}`}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Uploaded Menus */}
-                {visitMenuUrls.length > 0 && (
-                  <div>
-                    <h3 className="text-sm font-medium text-muted-foreground mb-2">Uploaded Menus</h3>
-                    <div className="grid grid-cols-2 gap-3">
-                      {visitMenuUrls.slice(0, 8).map((url, i) => (
-                        <div
-                          key={`menu-${i}`}
-                          className="aspect-square rounded-xl overflow-hidden bg-card"
-                          data-testid={`menu-image-${i}`}
-                        >
-                          <img
-                            src={url}
-                            alt={`Menu ${i + 1}`}
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              const target = e.target as HTMLImageElement;
-                              target.style.display = 'none';
-                              target.parentElement!.innerHTML = '<div class="flex items-center justify-center h-full text-muted-foreground"><span class="text-xs">PDF/Doc</span></div>';
-                            }}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Google Photos */}
-                {googlePhotos.length > 0 && (
-                  <div>
-                    <h3 className="text-sm font-medium text-muted-foreground mb-2">Google Photos</h3>
-                    <div className="grid grid-cols-2 gap-3">
-                      {googlePhotos.slice(0, 8).map((url, i) => (
-                        <div
-                          key={`google-${i}`}
-                          className="aspect-square rounded-xl overflow-hidden bg-card"
-                          data-testid={`google-photo-${i}`}
-                        >
-                          <img
-                            src={url}
-                            alt={`Google photo ${i + 1}`}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center py-12" data-testid="empty-media">
-                <Camera className="h-12 w-12 text-muted mb-4" />
-                <h3 className="text-foreground font-medium mb-2">No media yet</h3>
-                <p className="text-muted-foreground text-sm text-center">
-                  Photos will appear here when added
-                </p>
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
+          </div>
+        )}
       </main>
     </div>
   );

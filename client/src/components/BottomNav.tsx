@@ -7,6 +7,7 @@ export default function BottomNav() {
   const { user } = useAuth();
 
   const navItems = [
+    { icon: Home, label: "Home", path: "/" },
     { icon: Building2, label: "Accounts", path: "/accounts" },
     { icon: FolderOpen, label: "Library", path: "/brand-library" },
     { icon: Tag, label: "Brands", path: "/brands" },
@@ -16,11 +17,11 @@ export default function BottomNav() {
 
   // Add admin tools for admin users (replaces Profile)
   if (user?.role === 'Admin') {
-    navItems[5] = { icon: Settings, label: "Admin", path: "/admin" };
+    navItems[navItems.length - 1] = { icon: Settings, label: "Admin", path: "/admin" };
   }
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-black border-t border-[#1a1a1a] z-50">
+    <nav className="fixed bottom-0 left-0 right-0 bg-background border-t border-border z-50">
       <div className="flex items-center justify-around h-16 px-1 safe-area-bottom">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -34,8 +35,8 @@ export default function BottomNav() {
               href={item.path}
               className={`flex flex-col items-center justify-center flex-1 h-full rounded-lg transition-colors py-1 ${
                 isActive 
-                  ? "text-[#0EA5E9]" 
-                  : "text-[#6B7280] hover:text-[#9CA3AF]"
+                  ? "text-primary" 
+                  : "text-muted-foreground hover:text-foreground"
               }`}
               data-testid={`nav-${item.label.toLowerCase()}`}
             >

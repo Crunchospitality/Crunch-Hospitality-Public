@@ -671,11 +671,14 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
 
   if (isError && propVisitId) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe px-4 bg-black">
-        <p className="text-red-500 mb-2">Failed to load visit</p>
-        <p className="text-sm text-[#9CA3AF] mb-4">Please try again later</p>
+      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe px-4 bg-background">
+        <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
+          <FileText className="h-8 w-8 text-destructive" />
+        </div>
+        <h2 className="text-lg font-semibold text-foreground mb-2">Failed to load visit</h2>
+        <p className="text-sm text-muted-foreground mb-4">Please try again later</p>
         <Link href="/">
-          <Button variant="outline" className="border-[#2a2a2a] text-white hover:bg-white/10">Back to Home</Button>
+          <Button data-testid="button-back-home">Back to Home</Button>
         </Link>
       </div>
     );
@@ -684,8 +687,12 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   // Show loading state while fetching
   if (isFetchingVisit && propVisitId) {
     return (
-      <div className="flex items-center justify-center min-h-dvh pb-nav-safe bg-black">
-        <p className="text-[#9CA3AF]">Loading analysis...</p>
+      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe bg-background">
+        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+          <Loader2 className="h-8 w-8 text-primary animate-spin" />
+        </div>
+        <h2 className="text-lg font-semibold text-foreground mb-2">Loading Report</h2>
+        <p className="text-muted-foreground">Fetching analysis data...</p>
       </div>
     );
   }
@@ -698,20 +705,29 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   // Show legacy message only if no data at all is available
   if (propVisitId && visitData && !hasAnyData) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe px-4 bg-black">
-        <FileText className="h-12 w-12 text-[#6B7280] mb-4" />
-        <h2 className="text-lg font-semibold text-white mb-2">Visit Record Found</h2>
-        <p className="text-sm text-[#9CA3AF] mb-2 text-center">
+      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe px-4 bg-background">
+        <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+          <FileText className="h-8 w-8 text-muted-foreground" />
+        </div>
+        <h2 className="text-lg font-semibold text-foreground mb-2">Visit Record Found</h2>
+        <p className="text-sm text-muted-foreground mb-2 text-center">
           {visitData.visit.accountName}
         </p>
-        <div className="bg-[#1a1a1a] rounded-xl p-4 mb-4 max-w-sm">
-          <p className="text-sm text-[#9CA3AF] text-center">
-            This visit was created before the BARSCAN V2 system. Analysis data is not available for legacy visits.
-          </p>
+        <Card className="mb-4 max-w-sm">
+          <CardContent className="p-4">
+            <p className="text-sm text-muted-foreground text-center">
+              This visit was created before the BARSCAN V2 system. Analysis data is not available for legacy visits.
+            </p>
+          </CardContent>
+        </Card>
+        <div className="flex gap-3">
+          <Link href={visitData.visit.accountId ? `/account/${visitData.visit.accountId}` : "/"}>
+            <Button variant="outline" data-testid="button-back-account">Back to Account</Button>
+          </Link>
+          <Link href="/">
+            <Button data-testid="button-back-home">Home</Button>
+          </Link>
         </div>
-        <Link href="/">
-          <Button className="bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white" data-testid="button-back-home">Back to Home</Button>
-        </Link>
       </div>
     );
   }
@@ -719,8 +735,12 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   // Show loading for new visits from sessionStorage or if no analysis is loaded yet
   if (!visitData || !analysis) {
     return (
-      <div className="flex items-center justify-center min-h-dvh pb-nav-safe bg-black">
-        <p className="text-[#9CA3AF]">Loading analysis...</p>
+      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe bg-background">
+        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+          <Loader2 className="h-8 w-8 text-primary animate-spin" />
+        </div>
+        <h2 className="text-lg font-semibold text-foreground mb-2">Loading Report</h2>
+        <p className="text-muted-foreground">Preparing your analysis...</p>
       </div>
     );
   }
@@ -732,14 +752,13 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   };
 
   return (
-    <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
-      <header className="bg-black p-4 sticky-top-safe z-10">
+    <div className="flex flex-col min-h-dvh pb-nav-safe bg-background">
+      <header className="bg-background p-4 sticky-top-safe z-10 border-b border-border">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
             <Button 
               variant="ghost" 
               size="icon" 
-              className="text-white hover:bg-white/10" 
               data-testid="button-back"
               onClick={() => {
                 const accountId = visitData?.visit?.accountId;
@@ -753,10 +772,10 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               <ChevronLeft className="h-5 w-5" />
             </Button>
             <div>
-              <h1 className="text-xl font-bold text-white" data-testid="text-page-title">
+              <h1 className="text-xl font-bold text-foreground" data-testid="text-page-title">
                 Sales Battle Plan
               </h1>
-              <p className="text-sm text-[#9CA3AF]">
+              <p className="text-sm text-muted-foreground">
                 {analysis?.metadata?.accountName || visitData?.visit?.accountName || 'Account'} • {analysis?.metadata?.country || 'USA'}
               </p>
             </div>
@@ -765,7 +784,6 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
             <Button
               variant="outline"
               size="icon"
-              className="border-[#2a2a2a] text-white hover:bg-white/10"
               onClick={handleShare}
               data-testid="button-share"
             >
@@ -774,7 +792,6 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
             <Button
               variant="outline"
               size="icon"
-              className="border-[#2a2a2a] text-white hover:bg-white/10"
               onClick={handleDownload}
               data-testid="button-download"
             >
