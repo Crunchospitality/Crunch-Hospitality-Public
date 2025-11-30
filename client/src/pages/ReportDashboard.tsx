@@ -77,9 +77,10 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
   const { toast } = useToast();
   const [generatingReports, setGeneratingReports] = useState<Set<string>>(new Set());
 
-  const { data: visit, isLoading: isLoadingVisit } = useQuery<Visit>({
+  const { data: visitData, isLoading: isLoadingVisit } = useQuery<{ visit: Visit }>({
     queryKey: ["/api/visits", visitId],
   });
+  const visit = visitData?.visit;
 
   const { data: account } = useQuery<Account>({
     queryKey: ["/api/accounts", visit?.accountId],
