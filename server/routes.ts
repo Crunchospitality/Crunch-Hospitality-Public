@@ -2330,6 +2330,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const visitId = req.params.id;
       const companyId = req.session.user?.companyId;
+      const companyName = req.session.user?.companyName;
       const userId = req.session.user?.userId;
       const territory = req.session.user?.territory;
 
@@ -2367,6 +2368,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get phase-specific incentives
       const incentivesPreMeeting = await storage.getIncentives({
         companyId,
+        companyName,
         territory: accountZone,
         userId,
         visibilityMode: 'Show in Pre-Meeting',
@@ -2374,6 +2376,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const incentivesMeeting = await storage.getIncentives({
         companyId,
+        companyName,
         territory: accountZone,
         userId,
         visibilityMode: 'Show in Meeting Mode',
@@ -2381,6 +2384,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const incentivesPostMeeting = await storage.getIncentives({
         companyId,
+        companyName,
         territory: accountZone,
         userId,
         visibilityMode: 'Show in Post-Meeting',
@@ -2403,6 +2407,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/incentives", async (req, res) => {
     try {
       const companyId = req.session.user?.companyId;
+      const companyName = req.session.user?.companyName;
       const territory = req.session.user?.territory;
       const userId = req.session.user?.userId;
 
@@ -2412,6 +2417,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const incentives = await storage.getIncentives({
         companyId,
+        companyName,
         territory,
         userId,
       });

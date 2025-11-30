@@ -91,6 +91,7 @@ export interface IStorage {
   // Incentives
   getIncentives(options: {
     companyId: string;
+    companyName?: string | null;
     territory?: string | null;
     userId?: string | null;
     visibilityMode?: string;
@@ -476,6 +477,7 @@ export class MemStorage implements IStorage {
   
   async getIncentives(options: {
     companyId: string;
+    companyName?: string | null;
     territory?: string | null;
     userId?: string | null;
     visibilityMode?: string;

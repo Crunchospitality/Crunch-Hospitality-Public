@@ -1260,11 +1260,12 @@ export class AirtableStorage implements IStorage {
 
   async getIncentives(options: {
     companyId: string;
+    companyName?: string | null;
     territory?: string | null;
     userId?: string | null;
     visibilityMode?: string | null; // Filter by visibility mode
   }): Promise<Incentive[]> {
-    const { companyId, territory, userId, visibilityMode } = options;
+    const { companyId, companyName, territory, userId, visibilityMode } = options;
     const incentives: Incentive[] = [];
     const now = new Date();
 
@@ -1277,6 +1278,7 @@ export class AirtableStorage implements IStorage {
         .eachPage((records, fetchNextPage) => {
           if (records.length > 0) {
             console.log('[getIncentives] First record field names:', Object.keys(records[0].fields));
+            console.log('[getIncentives] Filtering for companyId:', companyId, 'companyName:', companyName);
           }
           
           records.forEach((record) => {
@@ -1288,22 +1290,28 @@ export class AirtableStorage implements IStorage {
             }
             
             // Check company match - field could be "Company", "Companies", or "Companies (from Brands)" (lookup field)
-            const companyIdsRaw = record.fields['Company'] || 
-                                  record.fields['Companies'] || 
-                                  record.fields['Companies (from Brands)'] || 
-                                  [];
-            const companyIdList = Array.isArray(companyIdsRaw) ? companyIdsRaw : [companyIdsRaw];
+            // "Companies (from Brands)" is a lookup field that returns company NAMES, not IDs
+            const directCompanyIds = record.fields['Company'] || record.fields['Companies'] || [];
+            const lookupCompanyNames = record.fields['Companies (from Brands)'] || [];
             
-            // If incentive has company restriction, check if current company matches
-            // If no company field exists, we still need to match via brand's company
-            if (companyIdList.length > 0) {
-              if (!companyIdList.includes(companyId)) {
-                console.log(`[getIncentives] Company mismatch for ${record.fields['Name']}: expected ${companyId}, got ${companyIdList.join(',')}`);
+            const directIdList = Array.isArray(directCompanyIds) ? directCompanyIds : [directCompanyIds];
+            const lookupNameList = Array.isArray(lookupCompanyNames) ? lookupCompanyNames : [lookupCompanyNames];
+            
+            // Check if company matches by ID (direct link) or by name (lookup field)
+            const hasDirectMatch = directIdList.length > 0 && directIdList.includes(companyId);
+            const hasLookupMatch = lookupNameList.length > 0 && companyName && 
+              lookupNameList.some((name: string) => 
+                name.toLowerCase() === companyName.toLowerCase()
+              );
+            
+            // If any company field exists, require a match
+            if (directIdList.length > 0 || lookupNameList.length > 0) {
+              if (!hasDirectMatch && !hasLookupMatch) {
+                console.log(`[getIncentives] Company mismatch for ${record.fields['Name']}: expected ${companyId}/${companyName}, got IDs: ${directIdList.join(',')}, Names: ${lookupNameList.join(',')}`);
                 return;
               }
             } else {
-              // No company field found - check if this incentive's brand belongs to the company
-              // For now, log and skip incentives without company association
+              // No company field found - skip incentives without company association
               console.log(`[getIncentives] No company association found for ${record.fields['Name']}, skipping`);
               return;
             }
