@@ -757,7 +757,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 Sales Battle Plan
               </h1>
               <p className="text-sm text-[#9CA3AF]">
-                {analysis.metadata.accountName} • {analysis.metadata.country}
+                {analysis?.metadata?.accountName || visitData?.visit?.accountName || 'Account'} • {analysis?.metadata?.country || 'USA'}
               </p>
             </div>
           </div>
