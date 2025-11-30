@@ -34,6 +34,9 @@ import {
   UtensilsCrossed,
   BookOpen,
   Calendar as CalendarIcon,
+  Image,
+  X,
+  ImagePlus,
 } from "lucide-react";
 import type { Account, Visit } from "@shared/schema";
 import { format } from "date-fns";
@@ -101,6 +104,8 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
     additional: null,
   });
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [mediaFiles, setMediaFiles] = useState<File[]>([]);
+  const mediaInputRef = useRef<HTMLInputElement>(null);
   const fileInputRefs = {
     cocktail: useRef<HTMLInputElement>(null),
     dinner: useRef<HTMLInputElement>(null),
@@ -274,6 +279,71 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
     if (!anyMenuUploaded || !account) return;
     setUploadProgress(0);
     uploadMenusMutation.mutate();
+  };
+
+  const uploadMediaMutation = useMutation({
+    mutationFn: async (files: File[]) => {
+      const formData = new FormData();
+      files.forEach((file) => {
+        formData.append("media", file);
+      });
+
+      const response = await fetch(`/api/accounts/${accountId}/upload-media`, {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || "Failed to upload media");
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      setMediaFiles([]);
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts", accountId] });
+      toast({
+        title: "Media Uploaded",
+        description: "Your photos have been added to this account.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Upload Failed",
+        description: error.message || "Failed to upload media",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleMediaSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length > 0) {
+      setMediaFiles((prev) => [...prev, ...files]);
+    }
+  };
+
+  const removeMediaFile = (index: number) => {
+    setMediaFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleUploadMedia = () => {
+    if (mediaFiles.length > 0) {
+      uploadMediaMutation.mutate(mediaFiles);
+    }
+  };
+
+  const parseMediaUrls = (urls: string | string[] | null | undefined): string[] => {
+    if (!urls) return [];
+    if (Array.isArray(urls)) return urls;
+    try {
+      const parsed = JSON.parse(urls);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   };
 
   if (isLoadingAccount) {
@@ -549,6 +619,116 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                   </CardContent>
                 </Card>
               ))}
+            </div>
+
+            <div className="mt-6">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-md font-semibold text-foreground flex items-center gap-2">
+                  <Camera className="h-4 w-4 text-primary" />
+                  Account Media
+                </h3>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => mediaInputRef.current?.click()}
+                  disabled={uploadMediaMutation.isPending}
+                  data-testid="button-add-media"
+                >
+                  <ImagePlus className="h-4 w-4 mr-1" />
+                  Add Photos
+                </Button>
+                <input
+                  ref={mediaInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={handleMediaSelect}
+                />
+              </div>
+
+              {parseMediaUrls(account.mediaUrls).length > 0 && (
+                <div className="mb-4">
+                  <p className="text-xs text-muted-foreground mb-2">Existing Media</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {parseMediaUrls(account.mediaUrls).map((url, index) => (
+                      <div
+                        key={index}
+                        className="aspect-square rounded-lg overflow-hidden bg-muted"
+                        data-testid={`media-existing-${index}`}
+                      >
+                        <img
+                          src={url}
+                          alt={`Account media ${index + 1}`}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = "";
+                            (e.target as HTMLImageElement).className = "hidden";
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {mediaFiles.length > 0 && (
+                <div className="mb-4">
+                  <p className="text-xs text-muted-foreground mb-2">New Photos to Upload</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {mediaFiles.map((file, index) => (
+                      <div
+                        key={index}
+                        className="aspect-square rounded-lg overflow-hidden bg-muted relative group"
+                        data-testid={`media-new-${index}`}
+                      >
+                        <img
+                          src={URL.createObjectURL(file)}
+                          alt={`New upload ${index + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          onClick={() => removeMediaFile(index)}
+                          className="absolute top-1 right-1 bg-background/80 rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                          data-testid={`button-remove-media-${index}`}
+                        >
+                          <X className="h-3 w-3 text-foreground" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <Button
+                    className="w-full mt-3"
+                    variant="secondary"
+                    onClick={handleUploadMedia}
+                    disabled={uploadMediaMutation.isPending}
+                    data-testid="button-upload-media"
+                  >
+                    {uploadMediaMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-4 w-4 mr-2" />
+                        Upload {mediaFiles.length} Photo{mediaFiles.length > 1 ? "s" : ""}
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
+
+              {parseMediaUrls(account.mediaUrls).length === 0 && mediaFiles.length === 0 && (
+                <Card className="bg-muted/50 border-dashed">
+                  <CardContent className="p-4 flex flex-col items-center text-center">
+                    <Image className="h-8 w-8 text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground">
+                      Add photos of the venue, bar setup, or previous menus
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
             </div>
 
             <div className="pt-4">
