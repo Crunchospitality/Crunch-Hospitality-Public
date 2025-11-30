@@ -686,6 +686,38 @@ export class AirtableStorage implements IStorage {
     return reports.find(r => r.reportType === reportType) || null;
   }
 
+  async getReportById(reportId: string): Promise<any | null> {
+    for (const [visitId, reports] of this.visitReportsCache.entries()) {
+      const report = reports.find(r => r.id === reportId);
+      if (report) {
+        return report;
+      }
+    }
+    
+    try {
+      const allVisits = await this.getVisits();
+      for (const visit of allVisits) {
+        if (visit.barscanAnalysis) {
+          try {
+            const analysis = JSON.parse(visit.barscanAnalysis);
+            if (analysis._visitReports) {
+              const report = analysis._visitReports.find((r: any) => r.id === reportId);
+              if (report) {
+                this.visitReportsCache.set(visit.id, analysis._visitReports);
+                return report;
+              }
+            }
+          } catch (e) {
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('Could not search visits for report:', e);
+    }
+    
+    return null;
+  }
+
   // Brands - returns top 5 brands for AI analysis
   async getBrandsByCompany(companyId: string, zone?: string): Promise<Brand[]> {
     const brands = await this.getAllBrandsByCompany(companyId, zone);

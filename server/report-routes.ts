@@ -73,6 +73,44 @@ router.get('/visit/:visitId/:reportType', async (req: Request, res: Response) =>
   }
 });
 
+router.get('/:reportType/:reportId', async (req: Request, res: Response) => {
+  try {
+    const { reportType, reportId } = req.params;
+    
+    const validTypes = Object.values(ReportType);
+    if (!validTypes.includes(reportType as ReportTypeValue)) {
+      return res.status(400).json({ error: `Invalid report type. Must be one of: ${validTypes.join(', ')}` });
+    }
+    
+    const report = await storage.getReportById(reportId);
+    
+    if (!report) {
+      return res.status(404).json({ error: 'Report not found' });
+    }
+    
+    if (report.reportType !== reportType) {
+      return res.status(400).json({ error: `Report type mismatch. Expected ${reportType}, got ${report.reportType}` });
+    }
+    
+    let parsedContent = null;
+    if (report.content) {
+      try {
+        parsedContent = JSON.parse(report.content);
+      } catch (e) {
+        parsedContent = report.content;
+      }
+    }
+    
+    res.json({
+      ...report,
+      content: parsedContent,
+    });
+  } catch (error: any) {
+    console.error('Error getting report by ID:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.post('/generate/:reportType', async (req: Request, res: Response) => {
   try {
     const { reportType } = req.params;
