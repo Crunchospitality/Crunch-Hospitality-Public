@@ -1,10 +1,11 @@
-import { FileText, FolderOpen, ExternalLink, Video, BookOpen, Presentation, DollarSign, FileImage, Sparkles, Clock, ChevronDown, ChevronUp, Gift, TrendingUp, Zap } from "lucide-react";
+import { FileText, FolderOpen, ExternalLink, Video, BookOpen, Presentation, DollarSign, FileImage, Sparkles, Clock, ChevronDown, ChevronUp, Gift, TrendingUp, Zap, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import type { BrandDocument, Incentive, BrandPriority } from "@shared/schema";
 
 interface WorkflowDocumentsResponse {
@@ -336,9 +337,16 @@ interface IncentiveCardProps {
 }
 
 function IncentiveCard({ incentive }: IncentiveCardProps) {
+  const [, setLocation] = useLocation();
+
+  const handleClick = () => {
+    setLocation(`/incentive/${incentive.id}`);
+  };
+
   return (
     <div
-      className="flex items-center gap-3 p-3 bg-gradient-to-r from-[#F59E0B]/10 to-[#F59E0B]/5 rounded-lg border border-[#F59E0B]/20"
+      onClick={handleClick}
+      className="flex items-center gap-3 p-3 bg-gradient-to-r from-[#F59E0B]/10 to-[#F59E0B]/5 rounded-lg border border-[#F59E0B]/20 cursor-pointer hover:from-[#F59E0B]/20 hover:to-[#F59E0B]/10 transition-colors group"
       data-testid={`incentive-${incentive.id}`}
     >
       <div className="h-9 w-9 rounded-lg bg-[#F59E0B]/20 flex items-center justify-center flex-shrink-0">
@@ -367,6 +375,7 @@ function IncentiveCard({ incentive }: IncentiveCardProps) {
           )}
         </div>
       </div>
+      <ChevronRight className="h-4 w-4 text-[#6B7280] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
     </div>
   );
 }
