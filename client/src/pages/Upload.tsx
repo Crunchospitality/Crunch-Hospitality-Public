@@ -567,12 +567,12 @@ export default function Upload() {
                   {analyzeMutation.isPending ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Analyzing...
+                      Processing...
                     </>
                   ) : (
                     <>
                       <Sparkles className="h-4 w-4 mr-2" />
-                      Generate Pitch
+                      Continue
                     </>
                   )}
                 </Button>
