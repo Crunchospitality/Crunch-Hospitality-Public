@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { X, Download, ExternalLink, FileText, Maximize2, Loader2 } from "lucide-react";
@@ -16,6 +16,35 @@ interface DocumentPreviewProps {
 export default function DocumentPreview({ isOpen, onClose, document }: DocumentPreviewProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
+
+  // Handle browser back button - close dialog instead of navigating away
+  useEffect(() => {
+    if (isOpen) {
+      // Push a state when dialog opens
+      window.history.pushState({ documentPreview: true }, '');
+      
+      const handlePopState = (event: PopStateEvent) => {
+        // Close the dialog when back is pressed
+        onClose();
+      };
+      
+      window.addEventListener('popstate', handlePopState);
+      
+      return () => {
+        window.removeEventListener('popstate', handlePopState);
+      };
+    }
+  }, [isOpen, onClose]);
+
+  // Clean up history state when dialog closes via X button or other means
+  const handleClose = useCallback(() => {
+    // Go back in history to remove the state we pushed
+    if (window.history.state?.documentPreview) {
+      window.history.back();
+    } else {
+      onClose();
+    }
+  }, [onClose]);
 
   useEffect(() => {
     if (isOpen) {
@@ -64,7 +93,7 @@ export default function DocumentPreview({ isOpen, onClose, document }: DocumentP
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="max-w-4xl w-[95vw] h-[90vh] p-0 bg-[#0a0a0a] border-[#2a2a2a] flex flex-col">
         <DialogHeader className="flex-shrink-0 px-4 py-3 border-b border-[#2a2a2a] flex flex-row items-center justify-between">
           <DialogTitle className="text-white text-lg truncate pr-4 flex-1">
@@ -94,7 +123,7 @@ export default function DocumentPreview({ isOpen, onClose, document }: DocumentP
             <Button
               variant="ghost"
               size="icon"
-              onClick={onClose}
+              onClick={handleClose}
               className="text-[#9CA3AF] hover:text-white"
               data-testid="button-close-preview"
             >
