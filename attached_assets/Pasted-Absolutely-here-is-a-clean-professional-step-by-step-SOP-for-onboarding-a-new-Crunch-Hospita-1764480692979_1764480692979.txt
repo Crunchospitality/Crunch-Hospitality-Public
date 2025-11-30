@@ -1,0 +1,316 @@
+Absolutely — here is a **clean, professional, step-by-step SOP** for onboarding a new Crunch Hospitality client (Distributor or Brand) based on how your system is built: Airtable → Stripe → Replit → App → Email automations.
+
+I’ll give you a **Master SOP** you can copy into Notion, Airtable, Google Docs, or send to staff.
+
+---
+
+# **🔥 CRUNCH HOSPITALITY – NEW CLIENT SETUP SOP**
+
+**Purpose:**
+To correctly onboard a new client (Distributor or Brand), activate their plan, generate their users and seats, assign credits, and ensure the app + dashboard works on day one.
+
+**Systems involved:** Airtable, Stripe, Replit Backend, Crunch App, Email Automations, Softr.
+
+---
+
+# **1. GATHER CLIENT DETAILS (Pre-Setup)**
+
+**Required information:**
+
+* **Company Name**
+* **Primary Admin Name**
+* **Admin Email**
+* **Billing Email** (if different)
+* **Company Type:** Distributor / Brand
+* **Plan Level:** Essentials / Standard / Pro / Enterprise / Titan
+* **# of Sales Reps** they expect to add
+  *(Used to compare vs included seats)*
+* **Any requested Add-ons:**
+
+  * Extra Sales Rep seats
+  * Extra Admin seats
+  * Credit Packs
+
+Optional details:
+
+* Company website
+* Address
+* Phone
+* Preferred Brands (for distributors)
+* Preferred Distributor (for brands)
+
+---
+
+# **2. CREATE THE COMPANY RECORD IN AIRTABLE**
+
+Go to **Airtable → Companies Table → Create New Record**.
+
+Fill the following:
+
+### **Mandatory Fields:**
+
+* **Company Name**
+* **Admin Name**
+* **Admin Email**
+* **Plan Selected**
+* **Stripe Customer ID** — *leave blank, will auto-sync after purchase*
+* **Admin User Check** — *Unchecked for now*
+* **Setup Status** — Set to: **“Pending Stripe Purchase”**
+
+### **Optional fields:**
+
+* Preferred Brands
+* Preferred Distributor
+* Notes
+
+**Do not create users or reps yet.**
+They are generated *after Stripe checkout*.
+
+---
+
+# **3. SEND THE CLIENT THEIR CHECKOUT LINK**
+
+Depending on plan:
+
+### **A) Distributor Checkout Links**
+
+* Essentials – Free
+* Standard
+* Pro
+* Enterprise
+* Titan
+
+### **B) Brand Checkout Links**
+
+* Essentials (Free)
+* Growth
+* Spotlight+
+* Enterprise
+
+You have two options:
+
+### **Option 1:** Pre-made Stripe Product Checkout Link
+
+→ Send directly.
+
+### **Option 2:** Create a Stripe Checkout Session manually
+
+→ Use customer email + metadata.
+
+**Required metadata for Stripe (critical):**
+
+```
+company_record_id: recXXXXXXXXXXXX
+company_name: "Company Name"
+plan_id: "pro"
+source: "onboarding"
+```
+
+---
+
+# **4. CLIENT COMPLETES CHECKOUT (Stripe → Replit → Airtable Auto-Flow)**
+
+Once they pay:
+
+### **Stripe triggers webhook → Replit processes → Airtable updates:**
+
+1. **Stripe Customer ID** is written into the Company record.
+2. **Admin user credentials** are created:
+
+   * Admin user record
+   * Setup code
+   * Autonumber + hashed ID
+3. **Plan seats and credits** are assigned.
+4. **Setup Status** updates automatically to:
+
+   * **“Active – Admin Pending Login”**
+5. Admin receives **Welcome Email + Setup Instructions**.
+
+No manual work needed if the automation is correct.
+
+---
+
+# **5. CONFIRM ADMIN ACCOUNT SYNC**
+
+In **Airtable → Users Table:**
+
+Check:
+
+* Admin user created
+* Admin email matches
+* Setup Code generated
+* Admin = TRUE
+* Company linked properly
+
+If anything is missing, fix manually or re-run the webhook.
+
+---
+
+# **6. FIRST LOGIN VERIFICATION**
+
+Ask the admin to:
+
+1. Download the Crunch Hospitality App.
+2. Enter email.
+3. Enter setup code from email.
+4. Confirm their dashboard loads and:
+
+   * Home
+   * Accounts
+   * Brands
+   * Library
+   * News
+   * Profile
+     all appear correctly.
+
+---
+
+# **7. ADD / IMPORT SALES REPS (If Distributor Plan)**
+
+This can be done in 2 ways:
+
+### **A) Admin Adds Reps Manually (App or Portal)**
+
+They create user accounts inside the app.
+
+### **B) You Bulk Add Reps (Recommended)**
+
+Steps:
+
+1. Go to **Users Table**.
+2. Create new records for each rep:
+
+   * Email
+   * Name
+   * Company
+   * Role = Sales Rep
+3. Setup Code auto-generates.
+4. Reps receive **Welcome Email** automatically.
+
+**Seat Limits:**
+If reps exceed included seats → system flags → suggest add-on seat purchase.
+
+---
+
+# **8. BRAND LIBRARY & PREFERENCES (Distributor Only)**
+
+Inside **Companies Table → Preferred Brands:**
+
+* Select which brands the company prioritizes.
+* These reflect in:
+
+  * Brand Spotlight
+  * Reports
+  * Recommended placements
+  * Meeting flows
+
+Make sure they can see:
+
+* Incentives
+* Recipes
+* Spec sheets
+* POS assets
+
+---
+
+# **9. BRANDS SETUP (If Client is a Brand)**
+
+Inside **Brand Library Table:**
+
+1. Upload:
+
+   * Spec sheets
+   * Recipes
+   * Bottle shots
+   * POS materials
+   * Videos
+   * Brand story
+2. Categorize by:
+
+   * SKU
+   * Category
+   * Seasonality
+   * Incentive program (optional)
+
+Brand users will see their library instantly inside the App/Portal.
+
+---
+
+# **10. TEST CREDITS & REPORT GENERATION**
+
+Have the admin generate:
+
+1. A pre-meeting report
+2. An intelligence report
+3. A brand spotlight
+4. Upload a menu and generate menu analysis
+
+Check **Usage Table** updates:
+
+* Credits used
+* Credits remaining
+* Plan seats
+* Packs purchased
+
+---
+
+# **11. OPTIONAL: ADD CREDIT PACKS OR EXTRA SEATS**
+
+If needed:
+
+* Send Stripe checkout link for:
+
+  * 50-credit pack
+  * 100-credit pack
+  * Extra rep seat
+  * Extra admin seat
+
+Webhook will auto-add credits to Airtable Usage > Extra Credits.
+
+---
+
+# **12. FINAL CHECKLIST BEFORE CLOSING ONBOARDING**
+
+### ✔ Admin account created
+
+### ✔ Plan active in Airtable
+
+### ✔ Stripe customer linked
+
+### ✔ Seats assigned
+
+### ✔ Credits assigned
+
+### ✔ Reps added
+
+### ✔ Brand library visible
+
+### ✔ Reports functional
+
+### ✔ Menu analyzer functional
+
+### ✔ Usage tracking correct
+
+### ✔ Client confirmed everything works
+
+Mark **Setup Status → Completed**.
+
+---
+
+# **13. POST-ONBOARDING TOUCHPOINT (48 hours later)**
+
+Send follow-up:
+
+* “How is the team doing inside the app?”
+* “Do you want us to onboard additional reps?”
+* “Do you want to connect other distributors/brands?”
+
+---
+
+If you want, I can turn this SOP into:
+✅ A printable **PDF**
+✅ A **Notion template**
+✅ An **Airtable interface**
+✅ A **Softr step-by-step onboarding page**
+
+Just tell me the format.
