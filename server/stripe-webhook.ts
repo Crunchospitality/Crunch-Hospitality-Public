@@ -152,14 +152,67 @@ webhookRouter.post('/', async (req: Request, res: Response) => {
         if (type === 'credit_pack') {
           const record = await getBillingRecord(companyId);
           const currentRemaining = Number(record.fields['Credits Remaining'] || 0);
-          const creditsPerPack = 1000;
           const quantity = session.metadata?.quantity ? Number(session.metadata.quantity) : 1;
           
+          // Get credits from the line item's price/product metadata
+          // Note: checkout.session.completed doesn't include line_items, so we need to fetch them
+          let creditsPerPack = 100; // Default fallback
+          try {
+            const lineItems = await stripe.checkout.sessions.listLineItems(session.id, {
+              expand: ['data.price.product']
+            });
+            
+            if (lineItems.data.length > 0) {
+              const lineItem = lineItems.data[0];
+              const price = lineItem.price;
+              const product = price?.product as Stripe.Product;
+              
+              if (product?.metadata?.credits) {
+                creditsPerPack = Number(product.metadata.credits);
+                console.log(`📦 Found credits in product metadata: ${creditsPerPack}`);
+              } else if (price?.metadata?.credits) {
+                creditsPerPack = Number(price.metadata.credits);
+                console.log(`📦 Found credits in price metadata: ${creditsPerPack}`);
+              }
+            }
+          } catch (e: any) {
+            console.log('Could not retrieve line items:', e.message);
+          }
+          
+          // Check session metadata for credits as fallback
+          if (session.metadata?.credits) {
+            creditsPerPack = Number(session.metadata.credits);
+          }
+          
+          const totalCreditsAdded = creditsPerPack * quantity;
+          
           await updateBillingRecord(companyId, {
-            'Credits Remaining': currentRemaining + (creditsPerPack * quantity),
+            'Credits Remaining': currentRemaining + totalCreditsAdded,
           });
 
-          console.log(`✅ Credit pack purchased for company ${companyId}: +${creditsPerPack * quantity} credits`);
+          // Log to Usage table
+          try {
+            const airtableApiKey = process.env.AIRTABLE_PAT;
+            const airtableBaseId = process.env.AIRTABLE_BASE_ID;
+            
+            if (airtableApiKey && airtableBaseId) {
+              const airtable = new Airtable({ apiKey: airtableApiKey });
+              const base = airtable.base(airtableBaseId);
+              
+              await base('Usage').create({
+                'Companies': [companyId],
+                'Action Type': 'Credit Pack Purchased',
+                'Credits Added': totalCreditsAdded,
+                'Credits Used': 0,
+              });
+              
+              console.log(`📊 Usage record created for credit pack purchase: +${totalCreditsAdded} credits`);
+            }
+          } catch (usageErr: any) {
+            console.error('Failed to create Usage record:', usageErr.message);
+          }
+
+          console.log(`✅ Credit pack purchased for company ${companyId}: +${totalCreditsAdded} credits`);
         }
 
         // Handle Sales seat add-on purchases
