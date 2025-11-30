@@ -78,7 +78,7 @@ router.post('/create-checkout-session', async (req: Request, res: Response) => {
         });
       }
 
-      const lookupKey = seatType === 'admin' ? 'admin_seat_addon' : 'seat_addon_monthly';
+      const lookupKey = seatType === 'admin' ? 'admin_seat_addon' : 'salesseat_addon_monthly';
       const priceId = await getPriceByLookupKey(stripe, lookupKey);
 
       const session = await stripe.checkout.sessions.create({
