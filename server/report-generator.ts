@@ -113,7 +113,12 @@ function getPaidIntensityBrands(brands: Brand[]): Brand[] {
 }
 
 export async function generateOverviewReport(ctx: ReportContext): Promise<OverviewReportContent> {
-  const { account } = ctx;
+  const { account, menuText } = ctx;
+  
+  const reviewCount = typeof account.googleReviewCount === 'number' ? account.googleReviewCount : parseInt(account.googleReviewCount || '0', 10);
+  const rating = typeof account.googleRating === 'number' ? account.googleRating : parseFloat(account.googleRating || '0');
+  const hasReviews = reviewCount > 0;
+  const hasRating = rating > 0;
   
   const prompt = `You are an expert sales intelligence analyst for the hospitality industry. Generate a comprehensive OVERVIEW report for a liquor sales representative visiting this venue.
 
@@ -123,10 +128,19 @@ VENUE DATA:
 - Type: ${account.type || 'Restaurant/Bar'}
 - Website: ${account.website || 'Not available'}
 - Instagram: ${account.instagram || 'Not available'}
-- Google Rating: ${account.googleRating || 'N/A'} (${account.googleReviewCount || 0} reviews)
+- Google Rating: ${hasRating ? rating : 'N/A'} (${reviewCount} reviews)
 - Price Level: ${account.priceLevel ? '$'.repeat(account.priceLevel) : 'Unknown'}
 - Business Hours: ${account.businessHours || 'Not available'}
 - Google Types: ${account.googleTypes || 'Not available'}
+
+${menuText ? `MENU OVERVIEW (use this to understand their beverage program):
+${menuText.substring(0, 2000)}` : ''}
+
+CRITICAL RULES:
+1. ${hasRating && hasReviews ? `This venue HAS ${reviewCount} Google reviews with a ${rating} rating - you MUST provide detailed analysis of what this indicates about guest sentiment.` : 'This venue has no Google reviews - note this limitation in your analysis.'}
+2. Base all insights on the provided data - do NOT fabricate information not present in the input.
+3. If information is not available, explicitly state "Information not available" rather than making assumptions.
+4. The guest feedback section MUST reflect the rating and review count provided.
 
 Generate a detailed JSON response with this exact structure:
 {
@@ -134,33 +148,33 @@ Generate a detailed JSON response with this exact structure:
   "address": "${account.formattedAddress || ''}",
   "website": "${account.website || null}",
   "venueType": "the primary type of venue (steakhouse, cocktail bar, hotel bar, etc.)",
-  "concept": "describe the venue's concept and positioning",
+  "concept": "describe the venue's concept and positioning based on available data",
   "cuisine": "primary cuisine type if applicable",
   "priceTier": "price tier description ($, $$, $$$, $$$$)",
-  "operatingHours": "summarized hours",
+  "operatingHours": "${account.businessHours || 'Not available'}",
   "keyPeople": {
-    "owner": "owner name if known or null",
-    "chef": "chef name if known or null",
-    "beverageDirector": "beverage director if known or null",
-    "barManager": "bar manager if known or null",
-    "leadBartender": "lead bartender if known or null"
+    "owner": "owner name if known from provided data or null",
+    "chef": "chef name if known from provided data or null",
+    "beverageDirector": "beverage director if known from provided data or null",
+    "barManager": "bar manager if known from provided data or null",
+    "leadBartender": "lead bartender if known from provided data or null"
   },
-  "latestNews": ["any recent news or press about the venue"],
+  "latestNews": ["based on available data only - do not fabricate"],
   "googleReviews": {
-    "rating": ${account.googleRating || null},
-    "reviewCount": ${account.googleReviewCount || null},
-    "summary": "summary of what guests are saying based on the rating and review count"
+    "rating": ${hasRating ? rating : null},
+    "reviewCount": ${reviewCount || null},
+    "summary": "${hasRating && hasReviews ? `Analyze what a ${rating}-star rating with ${reviewCount} reviews indicates - is this good/average/needs improvement? What does this volume of reviews suggest about the venue's popularity?` : 'No reviews available to analyze'}"
   },
   "socialMedia": {
     "instagram": "${account.instagram || null}",
-    "recentContent": "describe likely recent social media activity based on venue type"
+    "recentContent": "describe likely social media activity based on venue type and concept"
   },
   "aiSummary": {
-    "whoTheyAre": "2-3 sentences on venue identity and concept",
-    "whoRunsIt": "who runs the bar/beverage program",
-    "knownFor": "what the place is known for",
-    "guestFeedback": "what guests are saying",
-    "importantContext": "any important news or context",
+    "whoTheyAre": "2-3 sentences on venue identity and concept based on provided data",
+    "whoRunsIt": "who runs the bar/beverage program - state if unknown",
+    "knownFor": "what the place is known for based on type, rating, and menu if available",
+    "guestFeedback": "${hasRating && hasReviews ? `With ${reviewCount} reviews and a ${rating} rating, provide specific insights on guest sentiment` : 'No guest reviews available to analyze'}",
+    "importantContext": "any important context from the provided data",
     "quickTake": "1-2 sentence quick take for the sales rep: 'Here's the story of this place...'"
   }
 }
@@ -171,7 +185,7 @@ Return ONLY valid JSON, no markdown or explanation.`;
     model: 'gpt-4o',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
-    temperature: 0.7,
+    temperature: 0.5,
   });
 
   const content = response.choices[0].message.content;
@@ -185,74 +199,113 @@ export async function generateAnalysisReport(ctx: ReportContext): Promise<Analys
     ? `Available brands from distributor: ${brands.map(b => `${b.name} (${b.category || 'General'})`).join(', ')}`
     : '';
 
-  const prompt = `You are an expert beverage menu analyst for the hospitality industry. Analyze this venue's menu and provide deep insights on spirit/category usage, brand usage, pour cost profitability, and opportunities.
+  const hasMenuData = menuText && menuText.trim().length > 50;
+
+  const prompt = `You are an expert beverage menu analyst for the hospitality industry. Analyze this venue's menu and provide deep insights.
 
 VENUE: ${account.name}
 VENUE TYPE: ${account.type || 'Restaurant/Bar'}
 CONCEPT: ${account.googleTypes || 'General dining/drinking establishment'}
 
 MENU CONTENT:
-${menuText || 'No menu text available - analyze based on venue type and concept.'}
+${menuText || 'NO MENU DATA PROVIDED'}
 
 ${brandContext}
 
+====================
+CRITICAL RULES - FOLLOW EXACTLY:
+====================
+1. ${hasMenuData ? 'ONLY reference cocktails, drinks, and brands that EXPLICITLY appear in the MENU CONTENT above. Do NOT invent or hallucinate cocktail names.' : 'No menu data provided - you MUST clearly state this limitation. Use ONLY generic venue-type analysis without specific cocktail names.'}
+2. ${hasMenuData ? 'Every cocktail name in your analysis MUST be copy-pasted directly from the menu text above. If a cocktail is not literally written in the menu, DO NOT include it.' : 'Do NOT fabricate specific cocktail names.'}
+3. You MUST provide AT LEAST 10 pour cost calculations total (combining topProfitable and leastProfitable).
+4. ${hasMenuData ? 'For brand substitutions, only suggest replacing brands that ACTUALLY APPEAR on their menu.' : 'Since no menu is available, provide general guidance without specific brand replacement suggestions.'}
+5. If the menu doesn't have enough cocktails for 10 pour cost calculations, include wine and beer items with price analysis.
+
 Generate a detailed JSON analysis with this exact structure:
 {
+  "menuDataAvailable": ${hasMenuData},
   "spiritCategoryUsage": {
     "mostUsed": [
-      {"category": "Tequila", "count": 5, "percentage": 25},
-      {"category": "Whiskey", "count": 4, "percentage": 20}
+      {"category": "Category Name", "count": NUMBER, "percentage": NUMBER}
     ],
     "leastUsed": [
-      {"category": "Mezcal", "count": 1, "percentage": 5}
+      {"category": "Category Name", "count": NUMBER, "percentage": NUMBER}
     ],
-    "missingCategories": ["Amaro", "Vermouth", "Rum"]
+    "missingCategories": ["List categories not represented on the menu"]
   },
   "brandUsage": {
     "mostUsedBrands": [
-      {"brand": "Tito's", "count": 3},
-      {"brand": "Casamigos", "count": 2}
+      {"brand": "Brand Name from menu", "count": NUMBER}
     ],
-    "overRelianceWarnings": ["Heavy reliance on Tito's for vodka cocktails", "Limited tequila variety"]
+    "overRelianceWarnings": ["Specific observations about brand concentration"]
   },
   "pourCostProfitability": {
     "topProfitable": [
       {
-        "cocktailName": "House Margarita",
-        "price": 14,
-        "pourCostPercent": 18,
-        "explanation": "High margin due to house-made mix and efficient spirit usage"
+        "cocktailName": "EXACT name from menu - DO NOT INVENT",
+        "menuPrice": NUMBER,
+        "estimatedCost": NUMBER,
+        "pourCostPercent": NUMBER,
+        "explanation": "Why this item has good margins"
       }
     ],
     "leastProfitable": [
       {
-        "cocktailName": "Premium Old Fashioned",
-        "price": 16,
-        "pourCostPercent": 32,
-        "explanation": "Premium whiskey and heavy pour drives cost up"
+        "cocktailName": "EXACT name from menu - DO NOT INVENT",
+        "menuPrice": NUMBER,
+        "estimatedCost": NUMBER,
+        "pourCostPercent": NUMBER,
+        "explanation": "Why margins are thin"
       }
     ]
   },
   "opportunities": {
-    "marginImprovements": ["Switch to house-made syrups", "Optimize spirit selection in well drinks"],
-    "menuSimplifications": ["Consolidate similar cocktails", "Reduce SKU count in backbar"],
+    "marginImprovements": ["Specific actionable suggestions"],
+    "menuSimplifications": ["Efficiency improvements"],
     "brandSubstitutions": [
-      {"current": "Premium Brand X", "suggested": "Quality Alternative Y", "reason": "Similar profile at 20% lower cost"}
+      {"current": "Brand currently on menu", "suggested": "Alternative brand", "reason": "Why switch", "estimatedSavings": "Savings estimate"}
     ]
   }
 }
 
-Provide realistic analysis based on the venue type even if menu details are limited. Return ONLY valid JSON.`;
+REMINDER: You MUST have at least 10 items total in pourCostProfitability (combining topProfitable and leastProfitable). ${hasMenuData ? 'All cocktail names must be EXACTLY as they appear on the menu.' : 'State "Menu not available" for cocktail names and provide range-based estimates for venue type.'}
 
-  const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o',
-    messages: [{ role: 'user', content: prompt }],
-    response_format: { type: 'json_object' },
-    temperature: 0.7,
-  });
+Return ONLY valid JSON.`;
 
-  const content = response.choices[0].message.content;
-  return JSON.parse(content || '{}');
+  let attempts = 0;
+  const maxAttempts = 2;
+  let parsed: any = {};
+  
+  while (attempts < maxAttempts) {
+    attempts++;
+    
+    const response = await getOpenAI().chat.completions.create({
+      model: 'gpt-4o',
+      messages: [{ role: 'user', content: prompt }],
+      response_format: { type: 'json_object' },
+      temperature: 0.3,
+    });
+
+    const content = response.choices[0].message.content;
+    parsed = JSON.parse(content || '{}');
+    
+    const topCount = parsed.pourCostProfitability?.topProfitable?.length || 0;
+    const bottomCount = parsed.pourCostProfitability?.leastProfitable?.length || 0;
+    const totalPourCosts = topCount + bottomCount;
+    
+    if (totalPourCosts >= 10) {
+      console.log(`Analysis report has ${totalPourCosts} pour cost calculations - requirement met`);
+      break;
+    }
+    
+    if (attempts < maxAttempts) {
+      console.log(`Analysis report only has ${totalPourCosts} pour cost calculations, retrying (attempt ${attempts + 1}/${maxAttempts})...`);
+    } else {
+      console.warn(`Analysis report only has ${totalPourCosts} pour cost calculations after ${maxAttempts} attempts`);
+    }
+  }
+  
+  return parsed;
 }
 
 export async function generateTacticsReport(ctx: ReportContext): Promise<TacticsReportContent> {
@@ -262,11 +315,19 @@ export async function generateTacticsReport(ctx: ReportContext): Promise<Tactics
   const analysisReport = previousReports?.analysis as AnalysisReportContent | undefined;
   
   const narrowedBrands = brands || [];
-  const brandList = narrowedBrands.map(b => ({
-    name: b.name,
-    category: b.category,
-    paidIntensity: b.paidIntensity,
-  }));
+  const brandList = narrowedBrands.map(b => {
+    const brandData = b as any;
+    return {
+      name: b.name,
+      category: b.category,
+      paidIntensity: b.paidIntensity,
+      abv: brandData.abv || null,
+      msrp: brandData.msrp || null,
+      wholesalePrice: brandData.wholesalePrice || null,
+      size: brandData.size || null,
+      tastingNotes: brandData.tastingNotes || null,
+    };
+  });
 
   const prompt = `You are an expert liquor sales strategist. Create a concrete TACTICS report that converts venue analysis into a sales plan using the distributor's brands.
 
@@ -281,13 +342,15 @@ ANALYSIS INSIGHTS:
 - Over-Reliance: ${JSON.stringify(analysisReport?.brandUsage?.overRelianceWarnings || [])}
 - Opportunities: ${JSON.stringify(analysisReport?.opportunities || {})}
 
-AVAILABLE BRANDS FROM DISTRIBUTOR (prioritized):
+AVAILABLE BRANDS FROM DISTRIBUTOR (with product details):
 ${JSON.stringify(brandList, null, 2)}
 
-IMPORTANT RULES:
-- Only recommend products from the distributor's brand list above
-- Prioritize brands with higher paidIntensity
-- Tie recommendations to venue concept and current gaps
+CRITICAL RULES:
+1. Only recommend products from the distributor's brand list above
+2. Prioritize brands with higher paidIntensity
+3. Tie recommendations to venue concept and current gaps
+4. ALWAYS include ABV and pricing information for each recommended product
+5. Include wholesale price and suggested retail if available
 
 Generate a detailed JSON tactics report:
 {
@@ -295,36 +358,47 @@ Generate a detailed JSON tactics report:
     {
       "productName": "Specific SKU/Product Name",
       "brand": "Brand Name",
+      "category": "Spirit Category (Tequila, Vodka, Whiskey, etc.)",
+      "abv": "ABV percentage (e.g., 40%)",
+      "size": "Bottle size (e.g., 750ml)",
+      "wholesalePrice": "Wholesale price or 'Contact for pricing'",
+      "suggestedRetail": "MSRP or estimated retail",
       "whyItFits": "Why this product fits the venue's concept and needs",
       "cocktailPlugins": ["Cocktail 1 it can be used in", "Cocktail 2"],
-      "replacesProduct": "Current product it could replace or null"
+      "replacesProduct": "Current product it could replace or null",
+      "marginOpportunity": "Estimated margin improvement"
     }
   ],
   "bestSubstitutions": [
     {
       "currentProduct": "What they're currently using",
       "suggestedProduct": "Our alternative",
+      "suggestedProductAbv": "ABV of suggested product",
+      "suggestedProductPrice": "Wholesale price of suggested product",
       "conceptFit": "How it fits their concept",
       "flavorProfile": "Why the flavor works",
-      "marginBenefit": "How it improves their margins"
+      "marginBenefit": "Specific margin improvement (e.g., 'Save $3/bottle')"
     }
   ],
   "storytellingPositioning": [
     {
       "brandName": "Brand Name",
+      "category": "Spirit category",
+      "abv": "Product ABV",
       "storyBlurb": "2-3 sentence story the rep can tell about this brand",
-      "keyTalkingPoints": ["Point 1", "Point 2", "Point 3"]
+      "keyTalkingPoints": ["Point 1 with specific detail", "Point 2", "Point 3"],
+      "idealServe": "Best way to serve/present this product"
     }
   ]
 }
 
-Provide 3-10 recommended products, 2-5 substitutions, and 2-4 brand stories. Return ONLY valid JSON.`;
+Provide 5-10 recommended products, 3-5 substitutions, and 3-5 brand stories. Each MUST include ABV and pricing. Return ONLY valid JSON.`;
 
   const response = await getOpenAI().chat.completions.create({
     model: 'gpt-4o',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
-    temperature: 0.7,
+    temperature: 0.5,
   });
 
   const content = response.choices[0].message.content;
@@ -396,6 +470,19 @@ Include 5-8 questions and 4-6 concrete ideas to offer. Return ONLY valid JSON.`;
   return JSON.parse(content || '{}');
 }
 
+function getOnePerCategory(brands: Brand[]): Brand[] {
+  const categoryMap = new Map<string, Brand>();
+  
+  for (const brand of brands) {
+    const category = (brand.category || 'General').toLowerCase();
+    if (!categoryMap.has(category)) {
+      categoryMap.set(category, brand);
+    }
+  }
+  
+  return Array.from(categoryMap.values());
+}
+
 export async function generateBrandSpotlightReport(ctx: ReportContext): Promise<BrandSpotlightReportContent> {
   const { account, brands, incentives, previousReports } = ctx;
   
@@ -411,23 +498,30 @@ export async function generateBrandSpotlightReport(ctx: ReportContext): Promise<
 
   const overviewReport = previousReports?.overview as OverviewReportContent | undefined;
   
-  const topBrands = paidBrands.slice(0, 3);
+  const topBrandsByCategory = getOnePerCategory(paidBrands);
+  const topBrands = topBrandsByCategory.slice(0, 5);
+  
   const brandIncentives = incentives?.filter(i => {
     const brandIds = topBrands.map(b => b.id);
     return i.brandId && brandIds.includes(i.brandId) && i.active;
   }) || [];
 
-  const prompt = `You are a brand marketing specialist. Create a BRAND SPOTLIGHT report featuring paid priority brands for this venue.
+  const prompt = `You are a brand marketing specialist. Create a BRAND SPOTLIGHT report featuring ONE brand per spirit category for this venue.
 
 VENUE: ${account.name}
 TYPE: ${overviewReport?.venueType || account.type || 'Restaurant/Bar'}
 CONCEPT: ${overviewReport?.concept || 'General establishment'}
 
-TOP PAID BRANDS TO FEATURE (sorted by Paid Intensity):
-${topBrands.map(b => `- ${b.name} (Category: ${b.category || 'General'}, Paid Intensity: ${b.paidIntensity}%)`).join('\n')}
+FEATURED BRANDS (ONE per category, sorted by Paid Intensity):
+${topBrands.map(b => `- ${b.name} (Category: ${b.category || 'General'})`).join('\n')}
 
 ACTIVE INCENTIVES FOR THESE BRANDS:
 ${brandIncentives.map(i => `- ${i.name}: ${i.description || 'Active incentive'} (Valid: ${i.startDate ? new Date(i.startDate).toLocaleDateString() : 'Now'} - ${i.endDate ? new Date(i.endDate).toLocaleDateString() : 'Ongoing'})`).join('\n') || 'None currently'}
+
+CRITICAL RULES:
+1. Feature ONLY ONE brand per spirit category (Tequila, Vodka, Whiskey, Rum, Gin, etc.)
+2. Each brand is already the top priority for its category - do not add additional brands from the same category
+3. Include specific SKU recommendations with ABV and pricing
 
 Generate a JSON brand spotlight report:
 {
@@ -435,10 +529,13 @@ Generate a JSON brand spotlight report:
   "featuredBrands": [
     {
       "brandName": "Brand Name",
-      "paidIntensity": 85,
+      "category": "Spirit Category (e.g., Tequila, Vodka)",
       "portfolio": [
         {
           "skuName": "Specific Product/SKU",
+          "abv": "ABV percentage",
+          "size": "Bottle size",
+          "price": "Wholesale price or MSRP",
           "application": "How this SKU applies to this specific venue",
           "cocktailStyles": ["Cocktail styles it works in"],
           "conceptFit": "Why it fits this venue's concept and guest profile"
@@ -457,7 +554,7 @@ Generate a JSON brand spotlight report:
   ]
 }
 
-For each brand, include 2-4 SKUs with specific applications for this venue. Return ONLY valid JSON.`;
+IMPORTANT: Only feature ONE brand per spirit category. Include 2-3 SKUs per brand. Return ONLY valid JSON.`;
 
   const response = await getOpenAI().chat.completions.create({
     model: 'gpt-4o',

@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   ArrowLeft,
+  ArrowRight,
   FileText,
   BarChart3,
   Target,
@@ -19,6 +20,7 @@ import {
   MessageSquare,
   Gift,
   Star,
+  Home,
 } from "lucide-react";
 
 interface ReportViewProps {
@@ -33,6 +35,16 @@ const reportConfig: Record<string, { name: string; icon: any; color: string }> =
   preparation: { name: "Preparation", icon: CheckSquare, color: "bg-violet-500" },
   "brand-spotlight": { name: "Brand Spotlight", icon: Sparkles, color: "bg-rose-500" },
 };
+
+const reportOrder = ["overview", "analysis", "tactics", "preparation", "brand-spotlight"];
+
+function getNextReport(currentReport: string): string | null {
+  const currentIndex = reportOrder.indexOf(currentReport);
+  if (currentIndex === -1 || currentIndex === reportOrder.length - 1) {
+    return null;
+  }
+  return reportOrder[currentIndex + 1];
+}
 
 export default function ReportView({ visitId, reportType }: ReportViewProps) {
   const [, setLocation] = useLocation();
@@ -95,6 +107,8 @@ export default function ReportView({ visitId, reportType }: ReportViewProps) {
   }
 
   const content = report.content;
+  const nextReport = getNextReport(reportType);
+  const nextConfig = nextReport ? reportConfig[nextReport] : null;
 
   return (
     <div className="min-h-screen bg-background" data-testid="report-view">
@@ -120,8 +134,8 @@ export default function ReportView({ visitId, reportType }: ReportViewProps) {
         </div>
       </div>
 
-      <ScrollArea className="h-[calc(100vh-80px)]">
-        <div className="p-4 max-w-lg mx-auto space-y-4 pb-20" data-testid="report-content">
+      <ScrollArea className="h-[calc(100vh-160px)]">
+        <div className="p-4 max-w-lg mx-auto space-y-4 pb-8" data-testid="report-content">
           {reportType === "overview" && <OverviewContent content={content} />}
           {reportType === "analysis" && <AnalysisContent content={content} />}
           {reportType === "tactics" && <TacticsContent content={content} />}
@@ -129,6 +143,30 @@ export default function ReportView({ visitId, reportType }: ReportViewProps) {
           {reportType === "brand-spotlight" && <BrandSpotlightContent content={content} />}
         </div>
       </ScrollArea>
+
+      <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t p-4 z-50">
+        <div className="max-w-lg mx-auto flex gap-3">
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={() => setLocation(`/visit/${visitId}/reports`)}
+            data-testid="button-all-reports"
+          >
+            <Home className="h-4 w-4 mr-2" />
+            All Reports
+          </Button>
+          {nextReport && nextConfig && (
+            <Button
+              className="flex-1"
+              onClick={() => setLocation(`/visit/${visitId}/report/${nextReport}`)}
+              data-testid="button-next-report"
+            >
+              Next: {nextConfig.name}
+              <ArrowRight className="h-4 w-4 ml-2" />
+            </Button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -266,8 +304,10 @@ function AnalysisContent({ content }: { content: any }) {
                   {content.pourCostProfitability.topProfitable.map((item: any, i: number) => (
                     <div key={i} className="text-sm border-l-2 border-emerald-500 pl-3" data-testid={`item-profitable-${i}`}>
                       <div className="font-medium">{item.cocktailName}</div>
-                      <div className="text-muted-foreground">
-                        ${item.price} • {item.pourCostPercent}% pour cost
+                      <div className="text-muted-foreground flex flex-wrap gap-2">
+                        <span>Menu: ${item.menuPrice || item.price}</span>
+                        {item.estimatedCost && <span>Cost: ${item.estimatedCost}</span>}
+                        <span className="text-emerald-600 font-medium">{item.pourCostPercent}% pour cost</span>
                       </div>
                       <div className="text-xs mt-1">{item.explanation}</div>
                     </div>
@@ -282,8 +322,10 @@ function AnalysisContent({ content }: { content: any }) {
                   {content.pourCostProfitability.leastProfitable.map((item: any, i: number) => (
                     <div key={i} className="text-sm border-l-2 border-amber-500 pl-3" data-testid={`item-unprofitable-${i}`}>
                       <div className="font-medium">{item.cocktailName}</div>
-                      <div className="text-muted-foreground">
-                        ${item.price} • {item.pourCostPercent}% pour cost
+                      <div className="text-muted-foreground flex flex-wrap gap-2">
+                        <span>Menu: ${item.menuPrice || item.price}</span>
+                        {item.estimatedCost && <span>Cost: ${item.estimatedCost}</span>}
+                        <span className="text-amber-600 font-medium">{item.pourCostPercent}% pour cost</span>
                       </div>
                       <div className="text-xs mt-1">{item.explanation}</div>
                     </div>
@@ -335,8 +377,30 @@ function TacticsContent({ content }: { content: any }) {
             {content.recommendedProducts.map((product: any, i: number) => (
               <div key={i} className="border-b last:border-0 pb-4 last:pb-0" data-testid={`item-product-${i}`}>
                 <div className="font-medium">{product.productName}</div>
-                <div className="text-sm text-muted-foreground">{product.brand}</div>
+                <div className="flex flex-wrap items-center gap-2 mt-1">
+                  <span className="text-sm text-muted-foreground">{product.brand}</span>
+                  {product.category && (
+                    <Badge variant="outline" className="text-xs">{product.category}</Badge>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-3 mt-2 text-xs">
+                  {product.abv && (
+                    <span className="text-muted-foreground"><span className="font-medium">ABV:</span> {product.abv}</span>
+                  )}
+                  {product.size && (
+                    <span className="text-muted-foreground"><span className="font-medium">Size:</span> {product.size}</span>
+                  )}
+                  {product.wholesalePrice && (
+                    <span className="text-emerald-600"><span className="font-medium">Wholesale:</span> {product.wholesalePrice}</span>
+                  )}
+                  {product.suggestedRetail && (
+                    <span className="text-muted-foreground"><span className="font-medium">MSRP:</span> {product.suggestedRetail}</span>
+                  )}
+                </div>
                 <p className="text-sm mt-2">{product.whyItFits}</p>
+                {product.marginOpportunity && (
+                  <p className="text-xs text-emerald-600 mt-1">{product.marginOpportunity}</p>
+                )}
                 {product.cocktailPlugins?.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-2">
                     {product.cocktailPlugins.map((cocktail: string, j: number) => (
@@ -364,8 +428,15 @@ function TacticsContent({ content }: { content: any }) {
                 <div className="font-medium">
                   {sub.currentProduct} → {sub.suggestedProduct}
                 </div>
+                {(sub.suggestedProductAbv || sub.suggestedProductPrice) && (
+                  <div className="flex gap-3 text-xs mt-1">
+                    {sub.suggestedProductAbv && <span><span className="font-medium">ABV:</span> {sub.suggestedProductAbv}</span>}
+                    {sub.suggestedProductPrice && <span className="text-emerald-600"><span className="font-medium">Price:</span> {sub.suggestedProductPrice}</span>}
+                  </div>
+                )}
                 <div className="text-muted-foreground mt-1">{sub.conceptFit}</div>
-                <div className="text-xs text-emerald-600 mt-1">{sub.marginBenefit}</div>
+                {sub.flavorProfile && <div className="text-muted-foreground text-xs mt-1">{sub.flavorProfile}</div>}
+                <div className="text-xs text-emerald-600 mt-1 font-medium">{sub.marginBenefit}</div>
               </div>
             ))}
           </CardContent>
@@ -383,8 +454,15 @@ function TacticsContent({ content }: { content: any }) {
           <CardContent className="space-y-4">
             {content.storytellingPositioning.map((story: any, i: number) => (
               <div key={i} className="border-l-2 border-primary pl-3" data-testid={`item-story-${i}`}>
-                <div className="font-medium">{story.brandName}</div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{story.brandName}</span>
+                  {story.category && <Badge variant="outline" className="text-xs">{story.category}</Badge>}
+                  {story.abv && <span className="text-xs text-muted-foreground">ABV: {story.abv}</span>}
+                </div>
                 <p className="text-sm mt-1">{story.storyBlurb}</p>
+                {story.idealServe && (
+                  <p className="text-xs text-muted-foreground mt-1 italic">Best served: {story.idealServe}</p>
+                )}
                 <div className="mt-2 space-y-1">
                   {story.keyTalkingPoints?.map((point: string, j: number) => (
                     <div key={j} className="text-xs text-muted-foreground flex gap-1" data-testid={`point-${i}-${j}`}>
@@ -468,19 +546,30 @@ function BrandSpotlightContent({ content }: { content: any }) {
           {content.featuredBrands.map((brand: any, i: number) => (
             <Card key={i} data-testid={`card-brand-${i}`}>
               <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <CardTitle className="text-base flex items-center gap-2">
                     <Star className="h-4 w-4 text-amber-500" />
                     {brand.brandName}
                   </CardTitle>
-                  <Badge variant="secondary" data-testid={`badge-priority-${i}`}>Featured</Badge>
+                  <div className="flex items-center gap-2">
+                    {brand.category && (
+                      <Badge variant="outline" className="text-xs">{brand.category}</Badge>
+                    )}
+                    <Badge variant="secondary" data-testid={`badge-priority-${i}`}>Featured</Badge>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 {brand.portfolio?.map((sku: any, j: number) => (
                   <div key={j} className="border-b last:border-0 pb-3 last:pb-0 text-sm" data-testid={`item-sku-${i}-${j}`}>
                     <div className="font-medium">{sku.skuName}</div>
+                    <div className="flex flex-wrap gap-3 text-xs mt-1">
+                      {sku.abv && <span><span className="font-medium">ABV:</span> {sku.abv}</span>}
+                      {sku.size && <span><span className="font-medium">Size:</span> {sku.size}</span>}
+                      {sku.price && <span className="text-emerald-600"><span className="font-medium">Price:</span> {sku.price}</span>}
+                    </div>
                     <p className="text-muted-foreground mt-1">{sku.application}</p>
+                    {sku.conceptFit && <p className="text-xs text-muted-foreground mt-1">{sku.conceptFit}</p>}
                     {sku.cocktailStyles?.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-2">
                         {sku.cocktailStyles.map((style: string, k: number) => (
