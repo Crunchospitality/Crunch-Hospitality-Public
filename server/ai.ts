@@ -748,7 +748,9 @@ TASK: Create a comprehensive Pre-Meeting Sales Report following the complete str
         promotions: brand.zonePromotions || [],
         website: brand.website,
         instagram: brand.instagram,
-        howToLeverage: `This brand has active promotions in the following zones: ${brand.zone.join(', ')}. Review the zone promotions and training documents for specific incentives and selling points to incorporate into your pitch.`
+        howToLeverage: brand.zone && brand.zone.length > 0 
+          ? `This brand has active promotions in zones: ${brand.zone.join(', ')}. Check training docs for specific incentives and selling points.`
+          : `Featured brand from your portfolio. Use brand training materials to craft your pitch.`
       }))
     };
   }
@@ -1834,7 +1836,9 @@ OUTPUT JSON:
         promotions: brand.zonePromotions || [],
         website: brand.website,
         instagram: brand.instagram,
-        howToLeverage: `This brand has active promotions in the following zones: ${brand.zone.join(', ')}. Review the zone promotions and training documents for specific selling points.`
+        howToLeverage: brand.zone && brand.zone.length > 0 
+          ? `This brand has active promotions in zones: ${brand.zone.join(', ')}. Check training docs for specific selling points.`
+          : `Featured brand from your portfolio. Use brand training materials to craft your pitch.`
       }))
     };
   }
