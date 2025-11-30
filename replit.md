@@ -39,6 +39,13 @@ Accounts now capture comprehensive Google Places API data on creation for rich A
 ### BARSCAN V2 Methodology
 Enhanced AI analysis for pitch generation, including account profiling, comprehensive sections covering report metadata, beverage program analysis, opportunity mapping, product recommendations, and pour cost analysis. Integrates Brand Analytics (zone-based filtering, Paid Intensity) and Brand Documents (Airtable) for accurate Brand Spotlight sections. Features a redesigned 4-tab summary page with share functionality.
 
+### Airtable Report Sync
+When the first pre-meeting report (Stage 1) is generated, it is automatically synced back to Airtable:
+- **Premeeting Report** (attachment field): HTML report file uploaded to object storage
+- **Report Content** (long text field): Summarized text content of the full report
+
+This enables Airtable automations to access report data for workflows, notifications, or integrations.
+
 ### Progressive BARSCAN Generation
 BARSCAN analysis is generated in 4 sequential stages with focused AI prompts for each stage:
 - **Stage 1 (Overview):** Metadata, account snapshot, venue details, menu style, reviews, beverage analysis

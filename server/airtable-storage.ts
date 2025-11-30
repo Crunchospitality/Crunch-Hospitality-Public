@@ -2142,6 +2142,49 @@ export class AirtableStorage implements IStorage {
     }
   }
 
+  async attachPremeetingReportToVisit(visitId: string, reportUrl: string, reportContent: string): Promise<void> {
+    try {
+      const fields: any = {
+        'Premeeting Report': [{ url: reportUrl }],
+        'Report Content': reportContent,
+      };
+      await this.base('Reports').update(visitId, fields);
+      console.log(`✅ Attached Premeeting Report to visit ${visitId} with content (${reportContent.length} chars)`);
+    } catch (error: any) {
+      if (error.message?.includes('Unknown field name')) {
+        // Try with just the attachment if Report Content field doesn't exist
+        if (error.message?.includes('Report Content')) {
+          console.warn('⚠️ "Report Content" field not found in Reports table. Uploading attachment only.');
+          try {
+            await this.base('Reports').update(visitId, {
+              'Premeeting Report': [{ url: reportUrl }],
+            });
+            console.log(`✅ Attached Premeeting Report (attachment only) to visit ${visitId}`);
+          } catch (attachErr: any) {
+            if (attachErr.message?.includes('Premeeting Report')) {
+              console.warn('⚠️ "Premeeting Report" attachment field not found in Reports table. Skipping upload.');
+            } else {
+              console.error('Error attaching Premeeting Report:', attachErr);
+            }
+          }
+        } else if (error.message?.includes('Premeeting Report')) {
+          console.warn('⚠️ "Premeeting Report" attachment field not found in Reports table. Skipping attachment upload.');
+          // Try to at least update Report Content if the attachment field doesn't exist
+          try {
+            await this.base('Reports').update(visitId, {
+              'Report Content': reportContent,
+            });
+            console.log(`✅ Saved Report Content (${reportContent.length} chars) to visit ${visitId}`);
+          } catch (contentErr: any) {
+            console.warn('⚠️ Could not save Report Content either:', contentErr.message);
+          }
+        }
+      } else {
+        console.error('Error attaching Premeeting Report to visit:', error);
+      }
+    }
+  }
+
   async attachActionReportToActionItem(actionItemId: string, reportUrl: string): Promise<void> {
     try {
       const fields: any = {

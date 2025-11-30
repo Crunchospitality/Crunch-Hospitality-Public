@@ -78,6 +78,7 @@ export interface IStorage {
   
   // Report Document Attachments
   attachInitialReportToVisit(visitId: string, reportUrl: string): Promise<void>;
+  attachPremeetingReportToVisit(visitId: string, reportUrl: string, reportContent: string): Promise<void>;
   attachActionReportToVisit(visitId: string, reportUrl: string): Promise<void>;
   attachActionReportToActionItem(actionItemId: string, reportUrl: string): Promise<void>;
   
@@ -451,6 +452,10 @@ export class MemStorage implements IStorage {
 
   async attachInitialReportToVisit(visitId: string, reportUrl: string): Promise<void> {
     console.log(`MemStorage: attachInitialReportToVisit called for ${visitId} (no-op)`);
+  }
+
+  async attachPremeetingReportToVisit(visitId: string, reportUrl: string, reportContent: string): Promise<void> {
+    console.log(`MemStorage: attachPremeetingReportToVisit called for ${visitId} (no-op)`);
   }
 
   async attachActionReportToVisit(visitId: string, reportUrl: string): Promise<void> {

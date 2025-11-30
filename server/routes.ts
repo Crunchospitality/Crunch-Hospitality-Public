@@ -1431,6 +1431,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.log(`📄 [REPORT] Attaching report URL to Airtable Reports table...`);
             await storage.attachInitialReportToVisit(visit.id, publicUrl);
             console.log(`✅ [REPORT] Initial Report attached to visit ${visit.id}`);
+            
+            // Also upload as Premeeting Report with summarized text content
+            console.log(`📄 [PREMEETING] Generating text summary for Premeeting Report...`);
+            const reportContentText = generateReportContentText(analysis, accountName);
+            console.log(`📄 [PREMEETING] Text summary generated (${reportContentText.length} chars)`);
+            
+            await storage.attachPremeetingReportToVisit(visit.id, publicUrl, reportContentText);
+            console.log(`✅ [PREMEETING] Premeeting Report attached to visit ${visit.id}`);
           } catch (reportError: any) {
             console.error('❌ [REPORT] Failed to generate/upload Initial Report:');
             console.error('❌ [REPORT]   - Error message:', reportError.message);
