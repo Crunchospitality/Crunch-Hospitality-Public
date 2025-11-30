@@ -719,7 +719,7 @@ ${foodMenuText ? `=== FOOD MENU ===\n${foodMenuText}\n\n` : ""}
 TASK: Create a comprehensive Pre-Meeting Sales Report following the complete structure above. Include ALL sections: metadata, enhanced account profiling, menu style classification, recommended products (following Preferred Brand rules if enabled), pour cost analysis, competition analysis, custom cocktails, brand spotlight by category, relevant incentives, and shareable summary.`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-4o",
+    model: "gpt-5",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },
@@ -809,7 +809,7 @@ export async function extractTextFromFile(buffer: Buffer, filename: string): Pro
       // Use OpenAI Vision API to extract text from image
       const client = getOpenAIClient();
       const response = await client.chat.completions.create({
-        model: "gpt-4o",
+        model: "gpt-5",
         max_tokens: 4096,
         messages: [
           {
@@ -1006,7 +1006,7 @@ Set realistic due dates (within the next 1-2 weeks) for each action item.`;
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: "gpt-5",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
@@ -1106,7 +1106,7 @@ Identify any significant changes between the snapshots that would be relevant fo
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: "gpt-5-mini",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
@@ -1139,7 +1139,7 @@ export async function correctAccountName(name: string): Promise<string> {
     const openai = getOpenAIClient();
     
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: "gpt-5-mini",
       messages: [
         {
           role: "system",
@@ -1233,7 +1233,7 @@ export async function generateBrandFeedbackDescription(
     }
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: "gpt-5-mini",
       messages: [
         {
           role: "system",
@@ -1348,7 +1348,7 @@ Generate both Distributor Insights and Brand Insights from this data.`;
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: "gpt-5-mini",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
@@ -1543,7 +1543,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-4o",
+    model: "gpt-5",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate the Stage 1 Overview analysis. Be thorough and specific - this is the foundation for all sales recommendations." },
@@ -1625,7 +1625,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-4o",
+    model: "gpt-5",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate Stage 2 Tactics analysis. Create specific, actionable sales strategies for this exact account." },
@@ -1734,7 +1734,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-4o",
+    model: "gpt-5",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate Stage 3 Analysis. Be extremely specific with product recommendations - use exact names from the approved list only." },
@@ -1877,7 +1877,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-4o",
+    model: "gpt-5",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate Stage 4 Prep & Brands. Create actionable meeting prep content and custom cocktails using only approved products." },

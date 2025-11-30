@@ -184,7 +184,7 @@ Generate a detailed JSON response with this exact structure:
 Return ONLY valid JSON, no markdown or explanation.`;
 
   const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o',
+    model: 'gpt-5',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
     temperature: 0.5,
@@ -282,7 +282,7 @@ Return ONLY valid JSON.`;
     attempts++;
     
     const response = await getOpenAI().chat.completions.create({
-      model: 'gpt-4o',
+      model: 'gpt-5',
       messages: [{ role: 'user', content: prompt }],
       response_format: { type: 'json_object' },
       temperature: 0.3,
@@ -415,7 +415,7 @@ Generate a detailed JSON tactics report:
 Provide 5-10 recommended products, 3-5 substitutions, and 3-5 brand stories. Each MUST include ABV and pricing from the catalog. DO NOT invent any brand names. Return ONLY valid JSON.`;
 
   const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o',
+    model: 'gpt-5',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
     temperature: 0.2,
@@ -480,7 +480,7 @@ Generate a detailed JSON preparation report:
 Include 5-8 questions and 4-6 concrete ideas to offer. Return ONLY valid JSON.`;
 
   const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o',
+    model: 'gpt-5',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
     temperature: 0.7,
@@ -598,7 +598,7 @@ Generate a JSON brand spotlight report:
 IMPORTANT: Only feature ONE brand per spirit category. Use ONLY brand names from the whitelist. DO NOT invent any products or prices. Return ONLY valid JSON.`;
 
   const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o',
+    model: 'gpt-5',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
     temperature: 0.2,
