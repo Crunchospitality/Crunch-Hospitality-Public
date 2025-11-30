@@ -1,16 +1,16 @@
-import { Client } from "@replit/object-storage";
 import { Storage, File } from "@google-cloud/storage";
 import { randomUUID } from "crypto";
 
 const REPLIT_SIDECAR_ENDPOINT = "http://127.0.0.1:1106";
 
-let _replitStorageClient: Client | null = null;
-
-function getReplitStorageClient(): Client {
-  if (!_replitStorageClient) {
-    _replitStorageClient = new Client();
+function getDefaultBucketName(): string {
+  const bucketId = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID;
+  if (!bucketId) {
+    throw new Error(
+      "DEFAULT_OBJECT_STORAGE_BUCKET_ID not set. Create a bucket in 'Object Storage' tool."
+    );
   }
-  return _replitStorageClient;
+  return bucketId;
 }
 
 export const objectStorageClient = new Storage({
@@ -107,23 +107,18 @@ export class ObjectStorageService {
     filename: string,
     contentType: string = "text/html"
   ): Promise<{ publicUrl: string; objectPath: string }> {
-    const privateObjectDir = this.getPrivateObjectDir();
-    if (!privateObjectDir) {
-      throw new Error(
-        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
-          "tool and set PRIVATE_OBJECT_DIR env var."
-      );
-    }
-
     const objectId = `${Date.now()}-${randomUUID()}`;
     const sanitizedFilename = filename.replace(/[^a-zA-Z0-9-_\.]/g, '_');
     const objectName = `.private/reports/${objectId}-${sanitizedFilename}`;
 
-    const result = await getReplitStorageClient().uploadFromText(objectName, content);
+    const bucketName = getDefaultBucketName();
+    const bucket = objectStorageClient.bucket(bucketName);
+    const file = bucket.file(objectName);
     
-    if (!result.ok) {
-      throw new Error(`Failed to upload report document: ${result.error}`);
-    }
+    await file.save(content, {
+      contentType,
+      resumable: false,
+    });
 
     return {
       publicUrl: `/objects/${objectName}`,
@@ -140,12 +135,14 @@ export class ObjectStorageService {
     const content = fs.readFileSync(localPath);
     
     const objectName = `.private/${objectPath}`;
+    const bucketName = getDefaultBucketName();
+    const bucket = objectStorageClient.bucket(bucketName);
+    const file = bucket.file(objectName);
     
-    const result = await getReplitStorageClient().uploadFromBytes(objectName, content);
-    
-    if (!result.ok) {
-      throw new Error(`Failed to upload file: ${result.error}`);
-    }
+    await file.save(content, {
+      contentType,
+      resumable: false,
+    });
     
     return `/objects/${objectName}`;
   }
@@ -156,12 +153,14 @@ export class ObjectStorageService {
     contentType: string
   ): Promise<string> {
     const objectName = `.private/${objectPath}`;
+    const bucketName = getDefaultBucketName();
+    const bucket = objectStorageClient.bucket(bucketName);
+    const file = bucket.file(objectName);
     
-    const result = await getReplitStorageClient().uploadFromBytes(objectName, buffer);
-    
-    if (!result.ok) {
-      throw new Error(`Failed to upload buffer: ${result.error}`);
-    }
+    await file.save(buffer, {
+      contentType,
+      resumable: false,
+    });
     
     return `/objects/${objectName}`;
   }
@@ -208,10 +207,21 @@ export class ObjectStorageService {
   }
 
   async downloadAsBytes(objectPath: string): Promise<Buffer | null> {
-    const result = await getReplitStorageClient().downloadAsBytes(objectPath);
-    if (!result.ok) {
+    try {
+      const bucketName = getDefaultBucketName();
+      const bucket = objectStorageClient.bucket(bucketName);
+      const file = bucket.file(objectPath);
+      
+      const [exists] = await file.exists();
+      if (!exists) {
+        return null;
+      }
+      
+      const [content] = await file.download();
+      return content;
+    } catch (error) {
+      console.error('Error downloading object:', error);
       return null;
     }
-    return Buffer.from(result.value as ArrayBuffer);
   }
 }
