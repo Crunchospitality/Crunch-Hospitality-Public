@@ -67,7 +67,7 @@ export default function IncentiveDetails({ incentiveId }: IncentiveDetailsProps)
   if (!incentive) {
     return (
       <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
-        <header className="bg-black p-4 safe-area-top border-b border-[#1a1a1a]">
+        <header className="bg-black p-4 sticky-top-safe border-b border-[#1a1a1a]">
           <Button
             variant="ghost"
             size="icon"
@@ -87,7 +87,7 @@ export default function IncentiveDetails({ incentiveId }: IncentiveDetailsProps)
 
   return (
     <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
-      <header className="bg-black p-4 safe-area-top border-b border-[#1a1a1a] sticky top-0 z-10">
+      <header className="bg-black p-4 sticky-top-safe border-b border-[#1a1a1a] z-10">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"

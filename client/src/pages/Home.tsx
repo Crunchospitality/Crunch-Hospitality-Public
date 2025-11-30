@@ -184,7 +184,7 @@ export default function Home() {
         <div className="absolute inset-0 bg-black/60" />
         
         {/* Header icons on top */}
-        <header className="relative z-10 p-4 pt-4 safe-area-top flex items-center justify-between">
+        <header className="relative z-10 p-4 pt-4 safe-area-top flex items-center justify-between" style={{ paddingTop: `calc(1rem + env(safe-area-inset-top, 0px))` }}>
           <h1 className="text-xl font-bold text-white" data-testid="text-app-title">
             Crunch
           </h1>

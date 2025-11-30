@@ -283,6 +283,25 @@
     padding-top: env(safe-area-inset-top, 0px);
   }
 
+  /* For sticky/fixed headers that need to account for iOS notch */
+  .sticky-top-safe {
+    position: sticky;
+    top: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  /* Background extension to cover the notch area */
+  .sticky-top-safe::before {
+    content: '';
+    position: absolute;
+    top: calc(-1 * env(safe-area-inset-top, 0px));
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top, 0px);
+    background: inherit;
+    z-index: -1;
+  }
+
   /* Page container with bottom nav clearance + safe area */
   .pb-nav-safe {
     padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
