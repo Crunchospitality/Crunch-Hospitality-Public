@@ -1432,13 +1432,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
             await storage.attachInitialReportToVisit(visit.id, publicUrl);
             console.log(`✅ [REPORT] Initial Report attached to visit ${visit.id}`);
             
-            // Also upload as Premeeting Report with summarized text content
-            console.log(`📄 [PREMEETING] Generating text summary for Premeeting Report...`);
+            // Generate PDF version for Premeeting Report attachment
+            console.log(`📄 [PREMEETING] Converting report to PDF for Premeeting Report...`);
+            const pdfFilename = `premeeting-report-${visit.id}.pdf`;
+            const { publicUrl: pdfUrl } = await objectStorage.uploadReportAsPdf(htmlContent, pdfFilename);
+            console.log(`✅ [PREMEETING] PDF generated and uploaded: ${pdfUrl}`);
+            
+            // Generate text summary for Report Content field
             const reportContentText = generateReportContentText(analysis, accountName);
             console.log(`📄 [PREMEETING] Text summary generated (${reportContentText.length} chars)`);
             
-            await storage.attachPremeetingReportToVisit(visit.id, publicUrl, reportContentText);
-            console.log(`✅ [PREMEETING] Premeeting Report attached to visit ${visit.id}`);
+            await storage.attachPremeetingReportToVisit(visit.id, pdfUrl, reportContentText);
+            console.log(`✅ [PREMEETING] Premeeting Report (PDF) attached to visit ${visit.id}`);
           } catch (reportError: any) {
             console.error('❌ [REPORT] Failed to generate/upload Initial Report:');
             console.error('❌ [REPORT]   - Error message:', reportError.message);

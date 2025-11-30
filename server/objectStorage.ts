@@ -1,5 +1,6 @@
 import { Storage, File } from "@google-cloud/storage";
 import { randomUUID } from "crypto";
+import puppeteer from "puppeteer";
 
 const REPLIT_SIDECAR_ENDPOINT = "http://127.0.0.1:1106";
 
@@ -163,6 +164,56 @@ export class ObjectStorageService {
     });
     
     return `/objects/${objectName}`;
+  }
+
+  async convertHtmlToPdf(htmlContent: string): Promise<Buffer> {
+    let browser;
+    try {
+      browser = await puppeteer.launch({
+        headless: true,
+        args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+      });
+      const page = await browser.newPage();
+      await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
+      const pdfBuffer = await page.pdf({
+        format: 'Letter',
+        printBackground: true,
+        margin: { top: '0.5in', right: '0.5in', bottom: '0.5in', left: '0.5in' },
+      });
+      return Buffer.from(pdfBuffer);
+    } finally {
+      if (browser) {
+        await browser.close();
+      }
+    }
+  }
+
+  async uploadReportAsPdf(
+    htmlContent: string,
+    filename: string
+  ): Promise<{ publicUrl: string; objectPath: string }> {
+    const objectId = `${Date.now()}-${randomUUID()}`;
+    const sanitizedFilename = filename.replace(/[^a-zA-Z0-9-_\.]/g, '_').replace(/\.html$/, '.pdf');
+    const objectName = `.private/reports/${objectId}-${sanitizedFilename}`;
+
+    console.log(`📄 [PDF] Converting HTML to PDF for ${filename}...`);
+    const pdfBuffer = await this.convertHtmlToPdf(htmlContent);
+    console.log(`✅ [PDF] PDF generated (${pdfBuffer.length} bytes)`);
+
+    const bucketName = getDefaultBucketName();
+    const bucket = objectStorageClient.bucket(bucketName);
+    const file = bucket.file(objectName);
+    
+    await file.save(pdfBuffer, {
+      contentType: 'application/pdf',
+      resumable: false,
+    });
+    console.log(`✅ [PDF] PDF uploaded to ${objectName}`);
+
+    return {
+      publicUrl: `/objects/${objectName}`,
+      objectPath: objectName,
+    };
   }
 
   async searchPublicObject(filePath: string): Promise<File | null> {

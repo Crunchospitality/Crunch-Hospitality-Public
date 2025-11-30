@@ -41,7 +41,7 @@ Enhanced AI analysis for pitch generation, including account profiling, comprehe
 
 ### Airtable Report Sync
 When the first pre-meeting report (Stage 1) is generated, it is automatically synced back to Airtable:
-- **Premeeting Report** (attachment field): HTML report file uploaded to object storage
+- **Premeeting Report** (attachment field): PDF report file uploaded to object storage (converted from HTML using Puppeteer)
 - **Report Content** (long text field): Summarized text content of the full report
 
 This enables Airtable automations to access report data for workflows, notifications, or integrations.
