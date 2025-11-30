@@ -917,102 +917,110 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-[#9CA3AF] leading-relaxed mb-4">
-                  {analysis.accountSnapshot}
+                  {analysis.accountSnapshot || "No account snapshot available"}
                 </p>
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <p className="font-medium text-white">Venue Type</p>
-                    <p className="text-[#9CA3AF]">{analysis.aboutAccount.venueType}</p>
+                {analysis.aboutAccount && (
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <p className="font-medium text-white">Venue Type</p>
+                      <p className="text-[#9CA3AF]">{analysis.aboutAccount.venueType || "N/A"}</p>
+                    </div>
+                    <div>
+                      <p className="font-medium text-white">Price Tier</p>
+                      <p className="text-[#9CA3AF]">{analysis.aboutAccount.priceTier || "N/A"}</p>
+                    </div>
+                    <div>
+                      <p className="font-medium text-white">Clientele</p>
+                      <p className="text-[#9CA3AF]">{analysis.aboutAccount.clienteleType || "N/A"}</p>
+                    </div>
+                    <div>
+                      <p className="font-medium text-white">Demographic</p>
+                      <p className="text-[#9CA3AF]">{analysis.aboutAccount.demographic || "N/A"}</p>
+                    </div>
+                    <div>
+                      <p className="font-medium text-white">Seating</p>
+                      <p className="text-[#9CA3AF]">{analysis.aboutAccount.seatingCapacity || "N/A"}</p>
+                    </div>
+                    <div>
+                      <p className="font-medium text-white">Atmosphere</p>
+                      <p className="text-[#9CA3AF]">{analysis.aboutAccount.atmosphere || "N/A"}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-medium text-white">Price Tier</p>
-                    <p className="text-[#9CA3AF]">{analysis.aboutAccount.priceTier}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-white">Clientele</p>
-                    <p className="text-[#9CA3AF]">{analysis.aboutAccount.clienteleType}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-white">Demographic</p>
-                    <p className="text-[#9CA3AF]">{analysis.aboutAccount.demographic}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-white">Seating</p>
-                    <p className="text-[#9CA3AF]">{analysis.aboutAccount.seatingCapacity}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-white">Atmosphere</p>
-                    <p className="text-[#9CA3AF]">{analysis.aboutAccount.atmosphere}</p>
-                  </div>
-                </div>
+                )}
               </CardContent>
             </Card>
 
             {/* Menu Style & Reviews */}
             <div className="grid gap-4 md:grid-cols-2">
-              <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-menu-style">
-                <CardHeader>
-                  <CardTitle className="text-base text-white">Menu Style</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <Badge className="bg-[#0EA5E9]/20 text-[#0EA5E9] text-xs border-0">
-                    {analysis.menuStyle.classification}
-                  </Badge>
-                  <p className="text-sm text-[#9CA3AF]">{analysis.menuStyle.justification}</p>
-                </CardContent>
-              </Card>
+              {analysis.menuStyle && (
+                <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-menu-style">
+                  <CardHeader>
+                    <CardTitle className="text-base text-white">Menu Style</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    <Badge className="bg-[#0EA5E9]/20 text-[#0EA5E9] text-xs border-0">
+                      {analysis.menuStyle.classification || "Unknown"}
+                    </Badge>
+                    <p className="text-sm text-[#9CA3AF]">{analysis.menuStyle.justification || "No justification available"}</p>
+                  </CardContent>
+                </Card>
+              )}
 
-              <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-reviews">
-                <CardHeader>
-                  <CardTitle className="text-base flex items-center gap-2 text-white">
-                    <Users className="h-4 w-4 text-[#F59E0B]" />
-                    Guest Feedback
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2 text-xs">
-                  {analysis.reviewsAndFeedback.guestPraise && (
-                    <div>
-                      <p className="font-medium text-white">Praise:</p>
-                      <p className="text-[#9CA3AF]">{analysis.reviewsAndFeedback.guestPraise}</p>
-                    </div>
-                  )}
-                  {analysis.reviewsAndFeedback.relevantComplaints && (
-                    <div>
-                      <p className="font-medium text-white">Concerns:</p>
-                      <p className="text-[#9CA3AF]">{analysis.reviewsAndFeedback.relevantComplaints}</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+              {analysis.reviewsAndFeedback && (
+                <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-reviews">
+                  <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2 text-white">
+                      <Users className="h-4 w-4 text-[#F59E0B]" />
+                      Guest Feedback
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2 text-xs">
+                    {analysis.reviewsAndFeedback.guestPraise && (
+                      <div>
+                        <p className="font-medium text-white">Praise:</p>
+                        <p className="text-[#9CA3AF]">{analysis.reviewsAndFeedback.guestPraise}</p>
+                      </div>
+                    )}
+                    {analysis.reviewsAndFeedback.relevantComplaints && (
+                      <div>
+                        <p className="font-medium text-white">Concerns:</p>
+                        <p className="text-[#9CA3AF]">{analysis.reviewsAndFeedback.relevantComplaints}</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
             </div>
 
             {/* Current Beverage Analysis */}
-            <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-beverage-analysis">
-              <CardHeader>
-                <CardTitle className="text-lg text-white">Current Beverage Program</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm">
-                <div>
-                  <h4 className="font-medium mb-1 text-white">Categories</h4>
-                  <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.categories}</p>
-                </div>
-                <div>
-                  <h4 className="font-medium mb-1 text-white">Cocktail Style</h4>
-                  <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.cocktailStyle}</p>
-                </div>
-                <div>
-                  <h4 className="font-medium mb-1 text-white">Pricing</h4>
-                  <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.averagePricing}</p>
-                </div>
-                <div className="pt-2 border-t border-[#2a2a2a]">
-                  <h4 className="font-medium mb-1 flex items-center gap-2 text-white">
-                    <AlertTriangle className="h-4 w-4 text-[#F59E0B]" />
-                    Gaps & Opportunities
-                  </h4>
-                  <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.gaps}</p>
-                </div>
-              </CardContent>
-            </Card>
+            {analysis.currentBeverageAnalysis && (
+              <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-beverage-analysis">
+                <CardHeader>
+                  <CardTitle className="text-lg text-white">Current Beverage Program</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 text-sm">
+                  <div>
+                    <h4 className="font-medium mb-1 text-white">Categories</h4>
+                    <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.categories || "N/A"}</p>
+                  </div>
+                  <div>
+                    <h4 className="font-medium mb-1 text-white">Cocktail Style</h4>
+                    <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.cocktailStyle || "N/A"}</p>
+                  </div>
+                  <div>
+                    <h4 className="font-medium mb-1 text-white">Pricing</h4>
+                    <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.averagePricing || "N/A"}</p>
+                  </div>
+                  <div className="pt-2 border-t border-[#2a2a2a]">
+                    <h4 className="font-medium mb-1 flex items-center gap-2 text-white">
+                      <AlertTriangle className="h-4 w-4 text-[#F59E0B]" />
+                      Gaps & Opportunities
+                    </h4>
+                    <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.gaps || "No gaps identified"}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Opportunity Map - Only shows after Stage 3 */}
             {currentStage >= 3 && analysis.opportunityMap && analysis.opportunityMap.length > 0 && (
@@ -1095,7 +1103,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
           {/* TACTICS TAB */}
           <TabsContent value="tactics" className="p-4 mt-0 space-y-4">
             {/* Pitch Focus */}
-            {analysis.salesTactics.pitchFocus && analysis.salesTactics.pitchFocus.length > 0 && (
+            {analysis.salesTactics?.pitchFocus && analysis.salesTactics.pitchFocus.length > 0 && (
               <Card data-testid="card-pitch-focus">
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
