@@ -644,13 +644,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 formattedAddress: address || existingAccount.formattedAddress,
                 phone: phone || existingAccount.phone,
                 googlePlaceId: placeId || existingAccount.googlePlaceId,
-                type: venueType || existingAccount.type,
               });
             }
           } else {
             const validatedAccountData = insertAccountSchema.parse({
               name: accountName,
-              type: venueType || "Restaurant",
+              type: "Restaurant",
               website: website || undefined,
               instagram: instagram || undefined,
               facebook: facebook || undefined,
