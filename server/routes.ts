@@ -1729,11 +1729,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
 
+        // Combine menu text for later use in reports - store in stageContext for persistence
+        const combinedMenuText = [cocktailMenuText, wineListText, foodMenuText]
+          .filter(Boolean)
+          .join('\n\n---\n\n');
+        
         // Create visit with Stage 1 results and context stored for next stages
         const stageContext = {
           stageOptions,
           completedStages: ['stage1'],
           stage1Result,
+          menuText: combinedMenuText || undefined, // Store in stageContext for persistence
         };
 
         const visit = await storage.createVisit({
@@ -1745,6 +1751,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           menuUrls: menuUrls.length > 0 ? JSON.stringify(menuUrls) : null,
           barscanAnalysis: JSON.stringify({
             ...stage1Result,
+            menuText: combinedMenuText || undefined,
             _stageContext: stageContext,
             _currentStage: 1,
           }),
@@ -1795,10 +1802,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       stageContext.stage2Result = stage2Result;
       stageContext.completedStages.push('stage2');
 
-      // Combine results and update visit
+      // Combine results and update visit, preserving menu text from stageContext
       const combinedAnalysis = {
         ...stageContext.stage1Result,
         ...stage2Result,
+        menuText: stageContext.menuText || currentAnalysis.menuText || undefined,
         _stageContext: stageContext,
         _currentStage: 2,
       };
@@ -1858,6 +1866,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...stageContext.stage1Result,
         ...stageContext.stage2Result,
         ...stage3Result,
+        menuText: stageContext.menuText || currentAnalysis.menuText || undefined,
         _stageContext: stageContext,
         _currentStage: 3,
       };
@@ -1943,6 +1952,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         stageContext.stage3Result,
         stage4Result
       );
+      
+      // Preserve menu text from stageContext for reports (most reliable source)
+      const persistedMenuText = stageContext.menuText || currentAnalysis.menuText;
+      if (persistedMenuText) {
+        (finalAnalysis as any).menuText = persistedMenuText;
+      }
 
       // Generate full text Report Content for archiving
       const reportContent = generateReportContentText(finalAnalysis, visit.accountName);

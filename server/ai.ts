@@ -114,6 +114,7 @@ interface AnalysisResult {
     createdAt: string;
     version: string;
   };
+  menuText?: string;
   accountSnapshot: string;
   aboutAccount: {
     venueType: string;
@@ -733,6 +734,18 @@ TASK: Create a comprehensive Pre-Meeting Sales Report following the complete str
   }
 
   const analysis = JSON.parse(content) as AnalysisResult;
+  
+  // Store the combined menu text for later use in reports
+  const combinedMenuText = [
+    cocktailMenuText,
+    wineListText,
+    foodMenuText
+  ].filter(Boolean).join('\n\n---\n\n');
+  
+  if (combinedMenuText.trim()) {
+    analysis.menuText = combinedMenuText;
+    console.log(`Stored ${combinedMenuText.length} chars of menu text in analysis`);
+  }
 
   // Construct brandSpecials section from the brands data for backwards compatibility
   if (brands.length > 0) {

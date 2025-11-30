@@ -61,12 +61,14 @@ async function getFilteredBrands(
 async function getValidIncentives(
   companyId: string,
   companyName: string,
-  territory?: string | null
+  territory?: string | null,
+  companyBrandIds?: string[]
 ): Promise<Incentive[]> {
   return storage.getIncentives({
     companyId,
     companyName,
     territory: territory || undefined,
+    companyBrandIds,
   });
 }
 
@@ -583,7 +585,8 @@ export async function generateReport(
   
   const { brands, preferredSettings, company } = await getFilteredBrands(companyId, account.zone);
   const companyName = company?.name || '';
-  const incentives = await getValidIncentives(companyId, companyName, account.zone);
+  const companyBrandIds = brands.map(b => b.id);
+  const incentives = await getValidIncentives(companyId, companyName, account.zone, companyBrandIds);
   
   const narrowedBrands = reportType === ReportType.BRAND_SPOTLIGHT
     ? getPaidIntensityBrands(brands)

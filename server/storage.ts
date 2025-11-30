@@ -95,6 +95,7 @@ export interface IStorage {
     territory?: string | null;
     userId?: string | null;
     visibilityMode?: string;
+    companyBrandIds?: string[];
   }): Promise<Incentive[]>;
   
   // Brand Priority Scoring
@@ -481,6 +482,7 @@ export class MemStorage implements IStorage {
     territory?: string | null;
     userId?: string | null;
     visibilityMode?: string;
+    companyBrandIds?: string[];
   }): Promise<Incentive[]> {
     // MemStorage stub - real implementation in AirtableStorage
     return [];

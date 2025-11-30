@@ -1376,8 +1376,9 @@ export class AirtableStorage implements IStorage {
     territory?: string | null;
     userId?: string | null;
     visibilityMode?: string | null; // Filter by visibility mode
+    companyBrandIds?: string[]; // Optional: brand IDs belonging to company for validation
   }): Promise<Incentive[]> {
-    const { companyId, companyName, territory, userId, visibilityMode } = options;
+    const { companyId, companyName, territory, userId, visibilityMode, companyBrandIds } = options;
     const incentives: Incentive[] = [];
     const now = new Date();
 
@@ -1405,9 +1406,11 @@ export class AirtableStorage implements IStorage {
             // "Companies (from Brands)" is a lookup field that may return company IDs or names
             const directCompanyIds = record.fields['Company'] || record.fields['Companies'] || [];
             const lookupCompanyValues = record.fields['Companies (from Brands)'] || [];
+            const brandLinks = record.fields['Brands'] || [];
             
             const directIdList = Array.isArray(directCompanyIds) ? directCompanyIds : [directCompanyIds];
             const lookupList = Array.isArray(lookupCompanyValues) ? lookupCompanyValues : [lookupCompanyValues];
+            const hasBrandLinks = (Array.isArray(brandLinks) && brandLinks.length > 0) || (brandLinks && !Array.isArray(brandLinks));
             
             // Check if company matches by ID (direct link) or by lookup field value (could be ID or name)
             const hasDirectMatch = directIdList.length > 0 && directIdList.includes(companyId);
@@ -1418,15 +1421,42 @@ export class AirtableStorage implements IStorage {
                 val.toLowerCase() === companyName.toLowerCase()
               );
             
-            // If any company field exists, require a match
-            if (directIdList.length > 0 || lookupList.length > 0) {
-              if (!hasDirectMatch && !hasLookupIdMatch && !hasLookupNameMatch) {
-                console.log(`[getIncentives] Company mismatch for ${record.fields['Name']}: expected ${companyId}/${companyName}, got IDs: ${directIdList.join(',')}, Lookup: ${lookupList.join(',')}`);
+            // Extract brand IDs for validation
+            const incentiveBrandIds = Array.isArray(brandLinks) ? brandLinks : (brandLinks ? [brandLinks] : []);
+            
+            // Secure company matching:
+            // 1. If direct company link matches, include
+            // 2. If lookup matches (by ID or name), include  
+            // 3. If no direct company link but has brand links, validate brand belongs to company
+            if (directIdList.length > 0) {
+              // Has direct company link - require match
+              if (!hasDirectMatch) {
+                console.log(`[getIncentives] Direct company mismatch for ${record.fields['Name']}: expected ${companyId}, got: ${directIdList.join(',')}`);
                 return;
               }
-            } else {
-              // No company field found - skip incentives without company association
-              console.log(`[getIncentives] No company association found for ${record.fields['Name']}, skipping`);
+            } else if (lookupList.length > 0) {
+              // No direct link but has lookup - check lookup OR validate brand belongs to company
+              if (!hasLookupIdMatch && !hasLookupNameMatch) {
+                if (hasBrandLinks && companyBrandIds && companyBrandIds.length > 0) {
+                  // Validate that at least one linked brand belongs to the company
+                  const hasValidBrand = incentiveBrandIds.some((brandId: string) => companyBrandIds.includes(brandId));
+                  if (hasValidBrand) {
+                    console.log(`[getIncentives] Including brand-linked incentive: ${record.fields['Name']} (brand validated against company)`);
+                  } else {
+                    console.log(`[getIncentives] Brand not in company portfolio for ${record.fields['Name']}, skipping`);
+                    return;
+                  }
+                } else if (hasBrandLinks && !companyBrandIds) {
+                  // No brand list to validate against - include but log warning
+                  console.log(`[getIncentives] Including brand-linked incentive: ${record.fields['Name']} (no brand list for validation)`);
+                } else {
+                  console.log(`[getIncentives] Lookup mismatch for ${record.fields['Name']}: expected ${companyId}/${companyName}, got: ${lookupList.join(',')}`);
+                  return;
+                }
+              }
+            } else if (!hasBrandLinks) {
+              // No company field and no brand links found - skip
+              console.log(`[getIncentives] No company/brand association found for ${record.fields['Name']}, skipping`);
               return;
             }
             
@@ -1808,6 +1838,7 @@ export class AirtableStorage implements IStorage {
       foodMenuFilename: reportData.foodMenuFilename || null,
       cocktailMenuFilename: reportData.cocktailMenuFilename || null,
       additionalDocsFilename: reportData.additionalDocsFilename || null,
+      menuUrls: reportData.menuUrls || null,
       pitchSummary: reportData.pitchSummary || null,
       barscanAnalysis: reportData.barscanAnalysis || null,
       meetingNotes: reportData.meetingNotes || record.fields['Meeting Notes'] || null,
