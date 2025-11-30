@@ -685,6 +685,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
 
+        // Extract text from uploaded menu files (supports PDF, JPEG, PNG via OCR)
+        let cocktailMenuText: string | null = null;
+        let wineListText: string | null = null;
+        let foodMenuText: string | null = null;
+        let additionalDocsText: string | null = null;
+
+        console.log(`Extracting text from ${allMenuFiles.length} menu files...`);
+        
+        // Helper to extract text and handle errors per file
+        const extractFromFile = async (file: Express.Multer.File): Promise<string> => {
+          try {
+            const buffer = fs.readFileSync(file.path);
+            const text = await extractTextFromFile(buffer, file.originalname || file.filename);
+            return text;
+          } catch (err: any) {
+            console.error(`Failed to extract text from ${file.originalname}: ${err.message}`);
+            return '';
+          }
+        };
+
+        for (const file of cocktailMenuFiles) {
+          const text = await extractFromFile(file);
+          if (text) cocktailMenuText = cocktailMenuText ? cocktailMenuText + "\n\n" + text : text;
+        }
+        for (const file of wineListFiles) {
+          const text = await extractFromFile(file);
+          if (text) wineListText = wineListText ? wineListText + "\n\n" + text : text;
+        }
+        for (const file of foodMenuFiles) {
+          const text = await extractFromFile(file);
+          if (text) foodMenuText = foodMenuText ? foodMenuText + "\n\n" + text : text;
+        }
+        for (const file of additionalDocsFiles) {
+          const text = await extractFromFile(file);
+          if (text) additionalDocsText = additionalDocsText ? additionalDocsText + "\n\n" + text : text;
+        }
+
+        // Cleanup temp files after extraction
+        for (const file of allMenuFiles) {
+          try {
+            if (fs.existsSync(file.path)) {
+              fs.unlinkSync(file.path);
+            }
+          } catch (cleanupErr) {
+            console.error(`Failed to cleanup temp file ${file.path}`);
+          }
+        }
+
+        // Combine all menu text for storage (limit to 90k chars for Airtable field limits)
+        const MAX_MENU_TEXT_LENGTH = 90000;
+        let combinedMenuText = [cocktailMenuText, wineListText, foodMenuText, additionalDocsText]
+          .filter(Boolean)
+          .join('\n\n---\n\n');
+        
+        if (combinedMenuText.length > MAX_MENU_TEXT_LENGTH) {
+          console.warn(`Menu text truncated from ${combinedMenuText.length} to ${MAX_MENU_TEXT_LENGTH} chars`);
+          combinedMenuText = combinedMenuText.substring(0, MAX_MENU_TEXT_LENGTH);
+        }
+        
+        console.log(`Extracted ${combinedMenuText.length} characters of menu text`);
+
         // Helper for filenames
         const getFinalFilename = (files: Express.Multer.File[]): string | null => {
           if (files.length === 0) return null;
@@ -692,7 +753,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return `${files[0].filename} (+${files.length - 1} more)`;
         };
 
-        // Create visit without AI analysis
+        // Create visit with extracted menu text
+        const initialAnalysis = combinedMenuText ? JSON.stringify({ menuText: combinedMenuText }) : null;
+        
         const visit = await storage.createVisit({
           accountId: validAccountId,
           accountName,
@@ -701,12 +764,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           additionalDocsFilename: getFinalFilename(additionalDocsFiles),
           menuUrls: menuUrls.length > 0 ? JSON.stringify(menuUrls) : null,
           pitchSummary: null,
-          barscanAnalysis: null,
+          barscanAnalysis: initialAnalysis,
         }, userId, companyId);
 
         await storage.updateAccountLastVisit(validAccountId);
 
-        console.log(`Visit created (no AI): ${visit.id} for account ${accountName}`);
+        console.log(`Visit created with menu text: ${visit.id} for account ${accountName}`);
         res.json({ visit });
       } catch (error: any) {
         console.error("Visit creation error:", error);
