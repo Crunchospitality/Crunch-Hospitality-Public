@@ -22,8 +22,6 @@ import {
   type BrandPriority,
   type BugReport,
   type InsertBugReport,
-  type IntelligenceReport,
-  type InsertIntelligenceReport,
 } from "@shared/schema";
 import { IStorage, MemStorage } from "./storage";
 
@@ -2415,336 +2413,13 @@ export class AirtableStorage implements IStorage {
     };
   }
 
-  // Intelligence Reports - Bi-weekly automated scanning reports
-  async createIntelligenceReport(report: InsertIntelligenceReport): Promise<IntelligenceReport> {
-    try {
-      const fields: any = {
-        'Name': report.name,
-        'Change Summary': report.changeSummary,
-        'Produced': new Date().toISOString().split('T')[0],
-      };
-
-      // Link to Account if provided
-      if (report.accountId) {
-        fields['Account'] = [report.accountId];
-      }
-
-      // Link to Company if provided
-      if (report.companyId) {
-        fields['Companies'] = [report.companyId];
-      }
-
-      // Link to User if provided
-      if (report.userId) {
-        fields['Users'] = [report.userId];
-      }
-
-      // Optional fields
-      if (report.oldValue) {
-        fields['Old Value'] = report.oldValue;
-      }
-      if (report.newValue) {
-        fields['New Value'] = report.newValue;
-      }
-      if (report.rawSystemData) {
-        fields['Raw System Data'] = report.rawSystemData;
-      }
-
-      const record = await this.base('Intelligence Report').create(fields) as any;
-      console.log(`✅ Created Intelligence Report: ${record.id}`);
-      
-      return this.mapAirtableRecordToIntelligenceReport(record);
-    } catch (error: any) {
-      console.error('Error creating Intelligence Report:', error.message);
-      throw new Error(`Failed to create Intelligence Report: ${error.message}`);
-    }
-  }
-
-  async attachIntelligenceReportDocument(reportId: string, reportUrl: string): Promise<void> {
-    try {
-      const fields: any = {
-        'Intelligence Report': [{ url: reportUrl }],
-      };
-      await this.base('Intelligence Report').update(reportId, fields);
-      console.log(`✅ Attached Intelligence Report document to ${reportId}`);
-    } catch (error: any) {
-      if (error.message?.includes('Unknown field name')) {
-        console.warn('⚠️ "Intelligence Report" attachment field not found. Skipping attachment upload.');
-      } else {
-        console.error('Error attaching Intelligence Report document:', error);
-      }
-    }
-  }
-
-  async getIntelligenceReports(companyId?: string): Promise<IntelligenceReport[]> {
-    const reports: IntelligenceReport[] = [];
-
-    try {
-      await this.base('Intelligence Report')
-        .select({
-          view: 'Grid view',
-          sort: [{ field: 'Produced', direction: 'desc' }],
-        })
-        .eachPage((records, fetchNextPage) => {
-          records.forEach((record) => {
-            const report = this.mapAirtableRecordToIntelligenceReport(record);
-            
-            // Filter by company if provided
-            if (companyId && report.companyId !== companyId) {
-              return;
-            }
-            
-            reports.push(report);
-          });
-          fetchNextPage();
-        });
-
-      return reports;
-    } catch (error: any) {
-      console.error('Error fetching Intelligence Reports:', error.message);
-      return [];
-    }
-  }
-
-  async getLatestIntelligenceReportForAccount(accountId: string): Promise<IntelligenceReport | null> {
-    try {
-      const reports: IntelligenceReport[] = [];
-      
-      await this.base('Intelligence Report')
-        .select({
-          filterByFormula: `FIND("${accountId}", ARRAYJOIN({Account}))`,
-          sort: [{ field: 'Produced', direction: 'desc' }],
-          maxRecords: 1,
-        })
-        .eachPage((records, fetchNextPage) => {
-          records.forEach((record) => {
-            reports.push(this.mapAirtableRecordToIntelligenceReport(record));
-          });
-          fetchNextPage();
-        });
-
-      return reports.length > 0 ? reports[0] : null;
-    } catch (error: any) {
-      console.error('Error fetching latest Intelligence Report for account:', error.message);
-      return null;
-    }
-  }
-
-  private mapAirtableRecordToIntelligenceReport(record: any): IntelligenceReport {
-    // Get linked record IDs
-    const accountLinks = record.fields['Account'];
-    const accountId = Array.isArray(accountLinks) && accountLinks.length > 0 ? accountLinks[0] : null;
-
-    const companyLinks = record.fields['Companies'];
-    const companyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
-
-    const userLinks = record.fields['Users'];
-    const userId = Array.isArray(userLinks) && userLinks.length > 0 ? userLinks[0] : null;
-
-    // Get report attachment URL if present
-    let reportUrl: string | null = null;
-    const attachments = record.fields['Intelligence Report'];
-    if (Array.isArray(attachments) && attachments.length > 0) {
-      reportUrl = attachments[0].url || null;
-    }
-
-    return {
-      id: record.id,
-      name: record.fields['Name'] || '',
-      accountId: accountId,
-      companyId: companyId,
-      userId: userId,
-      changeSummary: record.fields['Change Summary'] || '',
-      oldValue: record.fields['Old Value'] || null,
-      newValue: record.fields['New Value'] || null,
-      reportUrl: reportUrl,
-      produced: record.fields['Produced'] ? new Date(record.fields['Produced']) : new Date(),
-      rawSystemData: record.fields['Raw System Data'] || null,
-    };
-  }
-
-  // Get all accounts for scanning (with minimal filtering)
-  async getAllAccountsForScanning(): Promise<Account[]> {
-    const accounts: Account[] = [];
-
-    try {
-      await this.base('Accounts')
-        .select({
-          view: 'Grid view',
-        })
-        .eachPage((records, fetchNextPage) => {
-          records.forEach((record) => {
-            const account = this.mapAirtableRecordToAccount(record);
-            accounts.push(account);
-          });
-          fetchNextPage();
-        });
-
-      console.log(`Fetched ${accounts.length} accounts for scanning`);
-      return accounts;
-    } catch (error: any) {
-      console.error('Error fetching accounts for scanning:', error.message);
-      return [];
-    }
-  }
-
-  // Get user by ID
-  async getUserById(userId: string): Promise<{ id: string; name: string; email: string } | null> {
-    try {
-      const record = await this.base('Users').find(userId);
-      return {
-        id: record.id,
-        name: record.fields['Name'] as string || '',
-        email: record.fields['Email'] as string || '',
-      };
-    } catch (error: any) {
-      console.error(`Error fetching user ${userId}:`, error.message);
-      return null;
-    }
-  }
-
-  // Get accounts filtered by user ID
-  async getAccountsByUserId(userId: string): Promise<Account[]> {
-    const accounts: Account[] = [];
-
-    try {
-      await this.base('Accounts')
-        .select({
-          view: 'Grid view',
-          filterByFormula: `FIND("${userId}", ARRAYJOIN({User}))`,
-        })
-        .eachPage((records, fetchNextPage) => {
-          records.forEach((record) => {
-            const account = this.mapAirtableRecordToAccount(record);
-            accounts.push(account);
-          });
-          fetchNextPage();
-        });
-
-      console.log(`Found ${accounts.length} accounts for user ${userId}`);
-      return accounts;
-    } catch (error: any) {
-      console.error('Error fetching accounts by user:', error.message);
-      return [];
-    }
-  }
-
-  // Get accounts filtered by company ID
-  async getAccountsByCompanyId(companyId: string): Promise<Account[]> {
-    const accounts: Account[] = [];
-
-    try {
-      await this.base('Accounts')
-        .select({
-          view: 'Grid view',
-          filterByFormula: `FIND("${companyId}", ARRAYJOIN({Company}))`,
-        })
-        .eachPage((records, fetchNextPage) => {
-          records.forEach((record) => {
-            const account = this.mapAirtableRecordToAccount(record);
-            accounts.push(account);
-          });
-          fetchNextPage();
-        });
-
-      console.log(`Found ${accounts.length} accounts for company ${companyId}`);
-      return accounts;
-    } catch (error: any) {
-      console.error('Error fetching accounts by company:', error.message);
-      return [];
-    }
-  }
-
-  // Uncheck "Produce Report" checkbox on Intelligence Report record
-  async uncheckProduceReport(recordId: string): Promise<void> {
-    try {
-      await this.base('Intelligence Report').update(recordId, {
-        'Produce Report': false,
-      });
-      console.log(`✅ Unchecked 'Produce Report' for record ${recordId}`);
-    } catch (error: any) {
-      console.warn(`⚠️ Could not uncheck 'Produce Report': ${error.message}`);
-    }
-  }
-
-  // Update Intelligence Report with generated data
-  async updateIntelligenceReport(recordId: string, data: { 
-    summary?: string; 
-    updatedData?: string;
-    rawSystemData?: string;
-  }): Promise<void> {
-    try {
-      const fields: any = {
-        'Produced': new Date().toISOString().split('T')[0],
-      };
-      
-      if (data.summary) {
-        fields['Summary'] = data.summary;
-      }
-      if (data.updatedData) {
-        fields['Updated Data'] = data.updatedData;
-      }
-      if (data.rawSystemData) {
-        fields['Raw System Data'] = data.rawSystemData;
-      }
-
-      await this.base('Intelligence Report').update(recordId, fields);
-      console.log(`✅ Updated Intelligence Report for record ${recordId}`);
-    } catch (error: any) {
-      console.error(`❌ Failed to update Intelligence Report: ${error.message}`);
-      throw error;
-    }
-  }
-
-  // Copy Updated Data to Previous Data (for next report cycle)
-  async archivePreviousReportData(recordId: string, updatedData: string): Promise<void> {
-    try {
-      await this.base('Intelligence Report').update(recordId, {
-        'Previous Data': updatedData,
-      });
-      console.log(`✅ Archived previous data for record ${recordId}`);
-    } catch (error: any) {
-      console.error(`❌ Failed to archive previous data: ${error.message}`);
-    }
-  }
-
-  // Get Intelligence Report record by ID with new field structure
-  async getIntelligenceReportById(recordId: string): Promise<any> {
-    try {
-      const record = await this.base('Intelligence Report').find(recordId);
-      
-      // Extract linked record IDs
-      const companyLinks = record.fields['Companies'];
-      const companyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
-
-      // Users for Report - can be multiple users
-      const userLinks = record.fields['Users for Report'];
-      const userIds = Array.isArray(userLinks) ? userLinks : [];
-
-      return {
-        id: record.id,
-        name: record.fields['Name'] || '',
-        companyId,
-        userIds, // Array of user record IDs
-        summary: record.fields['Summary'] || '',
-        previousData: record.fields['Previous Data'] || '',
-        updatedData: record.fields['Updated Data'] || '',
-        produceReport: record.fields['Produce Report'] === true,
-      };
-    } catch (error: any) {
-      console.error('Error fetching Intelligence Report:', error.message);
-      return null;
-    }
-  }
-
   // Data Collection & Trend Insights - Create record for every report generated
   async createDataCollectionInsight(data: {
-    reportType: 'premeeting' | 'action' | 'intelligence';
+    reportType: 'premeeting' | 'action';
     reportId: string;
     distributorInsights: string;
     brandInsights: string;
     accountId?: string;
-    accountIds?: string[]; // Multiple accounts for Intelligence Reports
     companyId?: string;
   }): Promise<{ id: string } | null> {
     try {
@@ -2752,7 +2427,6 @@ export class AirtableStorage implements IStorage {
       const reportTypeDisplay = {
         'premeeting': 'Premeeting',
         'action': 'Action',
-        'intelligence': 'Intelligence'
       }[data.reportType] || data.reportType;
 
       const fields: any = {
@@ -2767,16 +2441,10 @@ export class AirtableStorage implements IStorage {
         fields['Premeeting Report'] = [data.reportId];
       } else if (data.reportType === 'action' && data.reportId) {
         fields['Action Report'] = [data.reportId];
-      } else if (data.reportType === 'intelligence' && data.reportId) {
-        fields['Intelligence Report'] = [data.reportId];
       }
 
-      // Link to Account(s) - single for Premeeting/Action, multiple for Intelligence
-      if (data.accountIds && data.accountIds.length > 0) {
-        // Intelligence Reports can link to multiple accounts
-        fields['Account Link'] = data.accountIds;
-      } else if (data.accountId) {
-        // Single account for Premeeting/Action reports
+      // Link to Account
+      if (data.accountId) {
         fields['Account Link'] = [data.accountId];
       }
 

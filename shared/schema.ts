@@ -593,45 +593,6 @@ export const insertBugReportSchema = z.object({
 
 export type InsertBugReport = z.infer<typeof insertBugReportSchema>;
 
-// Intelligence Report type - for bi-weekly automated scanning reports stored in Airtable
-export type IntelligenceReport = {
-  id: string;
-  name: string;
-  accountId: string | null;
-  companyId: string | null;
-  userId: string | null;
-  changeSummary: string;
-  oldValue: string | null;
-  newValue: string | null;
-  reportUrl: string | null; // URL to the HTML report attachment
-  produced: Date;
-  rawSystemData: string | null; // JSON data storage
-};
-
-export type InsertIntelligenceReport = {
-  name: string;
-  accountId?: string | null;
-  companyId?: string | null;
-  userId?: string | null;
-  changeSummary: string;
-  oldValue?: string | null;
-  newValue?: string | null;
-  reportUrl?: string | null;
-  rawSystemData?: string | null;
-};
-
-// Account Snapshot type - stores the last known state of an account for change detection
-export type AccountSnapshot = {
-  id: string;
-  accountId: string;
-  snapshotData: string; // JSON containing menu info, hours, staff, etc.
-  createdAt: Date;
-};
-
-export type InsertAccountSnapshot = {
-  accountId: string;
-  snapshotData: string;
-};
 
 // =====================================================
 // STRUCTURED MENU INTELLIGENCE TYPES

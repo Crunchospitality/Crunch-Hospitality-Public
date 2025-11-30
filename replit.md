@@ -104,7 +104,7 @@ Example line format: `Tito's Vodka 750ml $19.99` or `Don Julio Blanco - $45.00`
 ### AI Services
 **OpenAI API:** Used for menu text extraction, pitch generation, and pour cost calculations. 
 - **GPT-5:** Primary model for all report generation (Overview, Analysis, Tactics, Preparation, Brand Spotlight), menu analysis, action reports, and meeting analysis. Upgraded from GPT-4o for improved reasoning and accuracy.
-- **GPT-5-mini:** Used for lighter classification tasks and snapshot comparisons. Upgraded from GPT-4o-mini for cost-effective quality.
+- **GPT-5-mini:** Used for lighter classification tasks. Upgraded from GPT-4o-mini for cost-effective quality.
 
 ### Database
 **PostgreSQL:** Primary database, integrated via Neon serverless and Drizzle ORM.
