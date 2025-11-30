@@ -10,7 +10,6 @@ import { Link, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import type { Account, Visit, ActionItem } from "@shared/schema";
-import cityBackground from "@assets/stock_images/night_aerial_city_vi_96a286e5.jpg";
 import {
   Dialog,
   DialogContent,
@@ -175,20 +174,9 @@ export default function Home() {
 
   return (
     <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
-      {/* Welcome Hero with City Background */}
-      <div 
-        className="relative bg-cover bg-center"
-        style={{ 
-          backgroundImage: `url(${cityBackground})`,
-          paddingTop: 'env(safe-area-inset-top, 0px)',
-          minHeight: 'calc(12rem + env(safe-area-inset-top, 0px))'
-        }}
-      >
-        {/* Dark overlay for readability - extends into safe area */}
-        <div className="absolute inset-0 bg-black/60" style={{ top: 'calc(-1 * env(safe-area-inset-top, 0px))' }} />
-        
-        {/* Header icons on top */}
-        <header className="relative z-10 p-4 flex items-center justify-between">
+      {/* Header */}
+      <header className="bg-black p-4 sticky-top-safe z-10">
+        <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold text-white" data-testid="text-app-title">
             Crunch
           </h1>
@@ -200,10 +188,10 @@ export default function Home() {
               <Bell className="h-5 w-5" />
             </Button>
           </div>
-        </header>
+        </div>
         
         {/* Welcome Message */}
-        <div className="relative z-10 px-4 pt-4">
+        <div className="pt-4">
           <p className="text-[#9CA3AF] text-sm mb-1">Welcome,</p>
           <h2 className="text-white text-2xl font-bold" data-testid="text-welcome-name">
             {user?.name || "User"}
@@ -212,16 +200,16 @@ export default function Home() {
             {user?.companyName || "Crunch Hospitality"}
           </p>
         </div>
-      </div>
+      </header>
 
       {/* Search Bar */}
-      <div className="px-4 -mt-6 relative z-20">
+      <div className="px-4 py-4">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280]" />
           <Input
             type="search"
             placeholder="Search accounts..."
-            className="pl-10 h-12 bg-[#1a1a1a] border-[#2a2a2a] rounded-full text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9] shadow-lg"
+            className="pl-10 h-12 bg-[#1a1a1a] border-[#2a2a2a] rounded-full text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             data-testid="input-search-accounts"
