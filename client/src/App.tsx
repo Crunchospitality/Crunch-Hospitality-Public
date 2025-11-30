@@ -21,6 +21,7 @@ import ForgotPassword from "@/pages/ForgotPassword";
 import AdminTools from "@/pages/AdminTools";
 import Profile from "@/pages/Profile";
 import AccountDetail from "@/pages/AccountDetail";
+import IncentiveDetails from "@/pages/IncentiveDetails";
 import BottomNav from "@/components/BottomNav";
 
 function ProtectedRoute({ component: Component, ...rest }: any) {
@@ -85,6 +86,9 @@ function Router() {
         </Route>
         <Route path="/brands">
           {() => <ProtectedRoute component={Brands} />}
+        </Route>
+        <Route path="/incentive/:id">
+          {(params) => <ProtectedRoute component={IncentiveDetails} incentiveId={params.id} />}
         </Route>
         <Route path="/brand-library">
           {() => <ProtectedRoute component={BrandLibrary} />}

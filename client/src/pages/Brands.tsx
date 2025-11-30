@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Search, Tag, Megaphone, TrendingUp, Gift, FileText, ExternalLink, DollarSign, Presentation, BookOpen, Video, FileImage, Sparkles, Clock, FolderOpen, ChevronDown, ChevronUp, Calendar, Zap } from "lucide-react";
+import { Search, Tag, Megaphone, TrendingUp, Gift, FileText, ExternalLink, DollarSign, Presentation, BookOpen, Video, FileImage, Sparkles, Clock, FolderOpen, ChevronDown, ChevronUp, Calendar, Zap, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -42,6 +43,7 @@ interface BrandLibraryResponse {
 }
 
 export default function Brands() {
+  const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("all");
   const [expandedBrands, setExpandedBrands] = useState<Set<string>>(new Set());
@@ -129,10 +131,14 @@ export default function Brands() {
     }
   };
 
+  const handleIncentiveClick = (incentive: Incentive) => {
+    setLocation(`/incentive/${incentive.id}`);
+  };
+
   const formatDate = (date: Date | string | null): string => {
     if (!date) return '';
     const d = new Date(date);
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
 
   const isLoading = isLoadingBrands || isLoadingDocs || isLoadingIncentives;
@@ -144,6 +150,163 @@ export default function Brands() {
       </div>
     );
   }
+
+  const IncentivesSection = () => (
+    <div className="mb-6">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <Zap className="h-5 w-5 text-[#F59E0B]" />
+          <h2 className="text-lg font-semibold text-white">Active Incentives</h2>
+          <Badge className="bg-[#F59E0B]/20 text-[#F59E0B] text-xs">
+            {filteredIncentives.length}
+          </Badge>
+        </div>
+      </div>
+      
+      {filteredIncentives.length > 0 ? (
+        <div className="space-y-3">
+          {filteredIncentives.map((incentive) => (
+            <Card 
+              key={incentive.id}
+              onClick={() => handleIncentiveClick(incentive)}
+              className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-4 cursor-pointer hover:bg-[#2a2a2a]/50 transition-colors group"
+              data-testid={`card-incentive-${incentive.id}`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-12 w-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-[#F59E0B]/20">
+                  <Zap className="h-6 w-6 text-[#F59E0B]" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-semibold text-white truncate" data-testid="text-incentive-name">
+                      {incentive.name}
+                    </h3>
+                    {incentive.requiredPriorityBoost && (
+                      <Badge className="bg-[#10B981]/20 text-[#10B981] text-xs">
+                        Boost
+                      </Badge>
+                    )}
+                  </div>
+                  
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    {incentive.brandName && (
+                      <span className="text-sm text-[#0EA5E9]">{incentive.brandName}</span>
+                    )}
+                    {(incentive.startDate || incentive.endDate) && (
+                      <span className="text-xs text-[#6B7280]">
+                        {incentive.startDate && formatDate(incentive.startDate)}
+                        {incentive.startDate && incentive.endDate && ' - '}
+                        {incentive.endDate && formatDate(incentive.endDate)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <ChevronRight className="h-5 w-5 text-[#6B7280] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : incentives.length === 0 ? (
+        <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-6">
+          <div className="text-center">
+            <Zap className="h-8 w-8 text-[#6B7280] mx-auto mb-2" />
+            <p className="text-[#9CA3AF] text-sm">No active incentives</p>
+          </div>
+        </Card>
+      ) : (
+        <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-6">
+          <div className="text-center">
+            <Search className="h-8 w-8 text-[#6B7280] mx-auto mb-2" />
+            <p className="text-[#9CA3AF] text-sm">No incentives match your search</p>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+
+  const DocumentsSection = () => (
+    <div>
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <FileText className="h-5 w-5 text-[#0EA5E9]" />
+          <h2 className="text-lg font-semibold text-white">Brand Documents</h2>
+          <Badge className="bg-[#0EA5E9]/20 text-[#0EA5E9] text-xs">
+            {totalBrandDocs}
+          </Badge>
+        </div>
+      </div>
+      
+      {filteredBrandDocuments.length > 0 ? (
+        <div className="space-y-4">
+          {filteredBrandDocuments.map((brand) => (
+            <div key={brand.brandId} className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Tag className="h-4 w-4 text-[#0EA5E9]" />
+                <h3 className="text-sm font-semibold text-white">
+                  {brand.brandName}
+                </h3>
+                <Badge variant="outline" className="text-xs text-[#9CA3AF] border-[#2a2a2a]">
+                  {brand.documents.length}
+                </Badge>
+              </div>
+              
+              <div className="space-y-2 pl-6">
+                {brand.documents.map((doc) => {
+                  const CategoryIcon = categoryIcons[doc.category] || FileText;
+                  const colorClass = categoryColors[doc.category] || categoryColors["Other"];
+
+                  return (
+                    <Card
+                      key={doc.id}
+                      onClick={(e) => handleBrandDocClick(doc, e)}
+                      className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-3 cursor-pointer hover:bg-[#2a2a2a]/50 transition-colors group"
+                      data-testid={`doc-brand-${doc.id}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0 ${colorClass.split(' ')[0]}`}>
+                          <CategoryIcon className={`h-5 w-5 ${colorClass.split(' ')[1]}`} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-white truncate">
+                            {doc.name}
+                          </p>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <Badge variant="secondary" className={`text-xs px-2 py-0 ${colorClass}`}>
+                              {doc.category}
+                            </Badge>
+                            {doc.intendedUse && doc.intendedUse.length > 0 && (
+                              <span className="text-xs text-[#6B7280]">
+                                {doc.intendedUse[0]}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <ExternalLink className="h-4 w-4 text-[#6B7280] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : totalBrandDocs === 0 ? (
+        <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-6">
+          <div className="text-center">
+            <FolderOpen className="h-8 w-8 text-[#6B7280] mx-auto mb-2" />
+            <p className="text-[#9CA3AF] text-sm">No brand documents available</p>
+          </div>
+        </Card>
+      ) : (
+        <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-6">
+          <div className="text-center">
+            <Search className="h-8 w-8 text-[#6B7280] mx-auto mb-2" />
+            <p className="text-[#9CA3AF] text-sm">No documents match your search</p>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
 
   return (
     <div className="flex flex-col h-screen pb-16 bg-black">
@@ -179,16 +342,18 @@ export default function Brands() {
               <TabsTrigger value="all" className="text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none" data-testid="tab-all">
                 All
               </TabsTrigger>
-              <TabsTrigger value="incentives" className="text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none" data-testid="tab-incentives">
-                Incentives ({incentives.length})
-              </TabsTrigger>
-              <TabsTrigger value="documents" className="text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none" data-testid="tab-documents">
-                Docs ({totalBrandDocs})
+              <TabsTrigger value="brands" className="text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none" data-testid="tab-brands">
+                Brands ({brands.length})
               </TabsTrigger>
             </TabsList>
           </div>
 
           <TabsContent value="all" className="p-4 mt-0">
+            <IncentivesSection />
+            <DocumentsSection />
+          </TabsContent>
+
+          <TabsContent value="brands" className="p-4 mt-0">
             {filteredBrands.length > 0 ? (
               <div className="space-y-4">
                 {filteredBrands.map((brand) => {
@@ -313,181 +478,14 @@ export default function Brands() {
             ) : brands.length === 0 ? (
               <EmptyState
                 icon={Tag}
-                title="Brand Content & Incentives Coming Soon"
-                description="We're currently working with your company to bring your brand incentives and promotions here. We'll keep you updated!"
+                title="Brand Content Coming Soon"
+                description="We're working with your company to bring brand information here."
               />
             ) : (
               <EmptyState
                 icon={Search}
                 title="No brands found"
                 description="Try adjusting your search"
-              />
-            )}
-          </TabsContent>
-
-          <TabsContent value="incentives" className="p-4 mt-0">
-            {filteredIncentives.length > 0 ? (
-              <div className="space-y-4">
-                {filteredIncentives.map((incentive) => (
-                  <Card 
-                    key={incentive.id}
-                    className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-4"
-                    data-testid={`card-incentive-${incentive.id}`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="h-12 w-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-[#F59E0B]/20">
-                        <Zap className="h-6 w-6 text-[#F59E0B]" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="font-semibold text-white" data-testid="text-incentive-name">
-                            {incentive.name}
-                          </h3>
-                          {incentive.requiredPriorityBoost && (
-                            <Badge className="bg-[#10B981]/20 text-[#10B981] text-xs">
-                              Priority Boost
-                            </Badge>
-                          )}
-                        </div>
-                        
-                        {incentive.brandName && (
-                          <div className="flex items-center gap-1 mt-1">
-                            <Tag className="h-3 w-3 text-[#0EA5E9]" />
-                            <span className="text-sm text-[#0EA5E9]">{incentive.brandName}</span>
-                          </div>
-                        )}
-                        
-                        {incentive.description && (
-                          <p className="text-sm text-[#9CA3AF] mt-2">
-                            {incentive.description}
-                          </p>
-                        )}
-                        
-                        <div className="flex flex-wrap items-center gap-3 mt-3">
-                          {(incentive.startDate || incentive.endDate) && (
-                            <div className="flex items-center gap-1 text-xs text-[#6B7280]">
-                              <Calendar className="h-3 w-3" />
-                              <span>
-                                {incentive.startDate && formatDate(incentive.startDate)}
-                                {incentive.startDate && incentive.endDate && ' - '}
-                                {incentive.endDate && formatDate(incentive.endDate)}
-                              </span>
-                            </div>
-                          )}
-                          
-                          {incentive.territories && incentive.territories.length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                              {incentive.territories.map((territory, i) => (
-                                <span 
-                                  key={i}
-                                  className="px-2 py-0.5 bg-[#2a2a2a] text-[#6B7280] text-xs rounded"
-                                >
-                                  {territory}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                        
-                        {incentive.visibilityMode && incentive.visibilityMode.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-2">
-                            {incentive.visibilityMode.map((mode, i) => (
-                              <Badge 
-                                key={i}
-                                variant="outline"
-                                className="text-xs text-[#9CA3AF] border-[#2a2a2a]"
-                              >
-                                {mode}
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            ) : incentives.length === 0 ? (
-              <EmptyState
-                icon={Zap}
-                title="No Active Incentives"
-                description="Incentive programs will appear here when available."
-              />
-            ) : (
-              <EmptyState
-                icon={Search}
-                title="No Incentives Found"
-                description="Try adjusting your search terms"
-              />
-            )}
-          </TabsContent>
-
-          <TabsContent value="documents" className="p-4 mt-0">
-            {filteredBrandDocuments.length > 0 ? (
-              <div className="space-y-6">
-                {filteredBrandDocuments.map((brand) => (
-                  <div key={brand.brandId} className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Tag className="h-4 w-4 text-[#0EA5E9]" />
-                      <h3 className="text-sm font-semibold text-white">
-                        {brand.brandName}
-                      </h3>
-                      <Badge variant="outline" className="text-xs text-[#9CA3AF] border-[#2a2a2a]">
-                        {brand.documents.length} doc{brand.documents.length !== 1 ? 's' : ''}
-                      </Badge>
-                    </div>
-                    
-                    <div className="space-y-2 pl-6">
-                      {brand.documents.map((doc) => {
-                        const CategoryIcon = categoryIcons[doc.category] || FileText;
-                        const colorClass = categoryColors[doc.category] || categoryColors["Other"];
-
-                        return (
-                          <Card
-                            key={doc.id}
-                            onClick={(e) => handleBrandDocClick(doc, e)}
-                            className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-3 cursor-pointer hover:bg-[#2a2a2a]/50 transition-colors group"
-                            data-testid={`doc-brand-${doc.id}`}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className={`h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0 ${colorClass.split(' ')[0]}`}>
-                                <CategoryIcon className={`h-5 w-5 ${colorClass.split(' ')[1]}`} />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium text-white truncate">
-                                  {doc.name}
-                                </p>
-                                <div className="flex items-center gap-2 mt-0.5">
-                                  <Badge variant="secondary" className={`text-xs px-2 py-0 ${colorClass}`}>
-                                    {doc.category}
-                                  </Badge>
-                                  {doc.intendedUse && doc.intendedUse.length > 0 && (
-                                    <span className="text-xs text-[#6B7280]">
-                                      {doc.intendedUse[0]}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                              <ExternalLink className="h-4 w-4 text-[#6B7280] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
-                            </div>
-                          </Card>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : totalBrandDocs === 0 ? (
-              <EmptyState
-                icon={FolderOpen}
-                title="No Brand Documents"
-                description="Brand-specific sales materials will appear here once they're added."
-              />
-            ) : (
-              <EmptyState
-                icon={Search}
-                title="No Documents Found"
-                description="Try adjusting your search terms"
               />
             )}
           </TabsContent>
