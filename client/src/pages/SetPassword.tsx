@@ -10,14 +10,17 @@ import { queryClient } from "@/lib/queryClient";
 
 export default function SetPassword() {
   const [email, setEmail] = useState("");
+  const [resetCode, setResetCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
-  // Check if this is a welcome flow from Stripe checkout
+  // Check if this is a welcome flow from Stripe checkout (no reset code needed)
   const isWelcome = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('welcome') === 'true';
+  // Check if this is a password reset flow (coming from forgot password page)
+  const isReset = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('reset') === 'true';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,13 +43,29 @@ export default function SetPassword() {
       return;
     }
 
+    // For password reset, require the reset code
+    if ((isReset || resetCode.trim()) && !resetCode.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Reset code required",
+        description: "Please enter the reset code from your email.",
+      });
+      return;
+    }
+
     setIsLoading(true);
 
     try {
-      const response = await fetch('/api/auth/setup', {
+      // Use reset endpoint if reset code is provided, otherwise use setup endpoint
+      const endpoint = resetCode.trim() ? '/api/auth/reset' : '/api/auth/setup';
+      const body = resetCode.trim() 
+        ? { email, password, setupCode: resetCode.trim() }
+        : { email, password };
+
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(body),
       });
 
       if (!response.ok) {
@@ -130,6 +149,26 @@ export default function SetPassword() {
                 }
               </p>
             </div>
+            {!isWelcome && (
+              <div className="space-y-2">
+                <Label htmlFor="reset-code" className="text-[#E5E5E5]" data-testid="label-reset-code">
+                  Reset Code {isReset && <span className="text-[#EF4444]">*</span>}
+                </Label>
+                <Input
+                  id="reset-code"
+                  type="text"
+                  placeholder="12-character code from email"
+                  value={resetCode}
+                  onChange={(e) => setResetCode(e.target.value.toUpperCase())}
+                  maxLength={12}
+                  className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9] font-mono tracking-wider"
+                  data-testid="input-reset-code"
+                />
+                <p className="text-xs text-[#9CA3AF]">
+                  Enter the reset code from your email. Leave blank for first-time setup.
+                </p>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="password" className="text-[#E5E5E5]" data-testid="label-password">New Password</Label>
               <Input

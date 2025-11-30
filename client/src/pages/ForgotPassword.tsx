@@ -106,7 +106,7 @@ export default function ForgotPassword() {
             </div>
 
             <div className="space-y-3">
-              <Link href="/set-password">
+              <Link href="/set-password?reset=true">
                 <Button
                   className="w-full h-12 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold"
                   data-testid="button-enter-code"
@@ -215,7 +215,7 @@ export default function ForgotPassword() {
           <div className="mt-6 pt-4 border-t border-[#2a2a2a]">
             <p className="text-[#9CA3AF] text-sm text-center">
               Already have a reset code?{" "}
-              <Link href="/set-password" className="text-[#0EA5E9] hover:underline">
+              <Link href="/set-password?reset=true" className="text-[#0EA5E9] hover:underline">
                 Enter it here
               </Link>
             </p>
