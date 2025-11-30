@@ -155,7 +155,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
 
   if (isLoadingAccount) {
     return (
-      <div className="flex flex-col h-screen pb-16 bg-background">
+      <div className="flex flex-col min-h-dvh pb-nav-safe bg-background">
         <header className="bg-background p-4 sticky top-0 z-10">
           <div className="flex items-center gap-3">
             <Skeleton className="h-10 w-10 rounded-full" />
@@ -178,7 +178,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
 
   if (isAccountError || !account) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen pb-16 bg-background text-foreground">
+      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe bg-background text-foreground">
         <Building2 className="h-16 w-16 text-muted-foreground mb-4" />
         <h2 className="text-xl font-semibold mb-2" data-testid="text-error-title">
           Account Not Found
@@ -201,7 +201,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
   const visitMenuUrls = visits.flatMap((visit: any) => parseJsonField(visit.menuUrls));
 
   return (
-    <div className="flex flex-col h-screen pb-16 bg-background">
+    <div className="flex flex-col min-h-dvh pb-nav-safe bg-background">
       <header className="bg-gradient-to-b from-card to-background p-4 sticky top-0 z-10">
         <div className="flex items-center gap-3 mb-4">
           <Button

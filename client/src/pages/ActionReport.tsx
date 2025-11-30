@@ -205,7 +205,7 @@ export default function ActionReport({ visitId }: ActionReportProps) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-screen pb-16 bg-black">
+      <div className="flex items-center justify-center min-h-dvh pb-nav-safe bg-black">
         <p className="text-[#9CA3AF]">Loading action report...</p>
       </div>
     );
@@ -213,7 +213,7 @@ export default function ActionReport({ visitId }: ActionReportProps) {
 
   if (!visitData || !actionReport) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen pb-16 px-4 bg-black">
+      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe px-4 bg-black">
         <FileText className="h-12 w-12 text-[#6B7280] mb-4" />
         <p className="text-white mb-2">No Action Report Found</p>
         <p className="text-sm text-[#9CA3AF] mb-4 text-center">
@@ -232,7 +232,7 @@ export default function ActionReport({ visitId }: ActionReportProps) {
   const completeItems = actionItems.filter(i => i.status === "complete").length;
 
   return (
-    <div className="flex flex-col h-screen pb-16 bg-black">
+    <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
       <header className="bg-black p-4 sticky top-0 z-10 border-b border-[#1a1a1a]">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">

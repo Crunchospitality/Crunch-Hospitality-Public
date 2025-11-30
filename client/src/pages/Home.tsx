@@ -167,14 +167,14 @@ export default function Home() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-screen pb-16">
+      <div className="flex items-center justify-center min-h-dvh pb-nav-safe">
         <p className="text-muted-foreground">Loading...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-screen pb-16 bg-black">
+    <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
       {/* Welcome Hero with City Background */}
       <div 
         className="relative h-48 bg-cover bg-center"

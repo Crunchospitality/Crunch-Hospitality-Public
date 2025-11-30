@@ -89,7 +89,7 @@ export default function MeetingNotes({ visitId }: MeetingNotesProps) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-screen pb-16 bg-black">
+      <div className="flex items-center justify-center min-h-dvh pb-nav-safe bg-black">
         <p className="text-[#9CA3AF]">Loading...</p>
       </div>
     );
@@ -97,7 +97,7 @@ export default function MeetingNotes({ visitId }: MeetingNotesProps) {
 
   if (!visitData) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen pb-16 px-4 bg-black">
+      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe px-4 bg-black">
         <p className="text-red-500 mb-2">Visit not found</p>
         <Link href="/">
           <Button variant="outline" className="border-[#2a2a2a] text-white hover:bg-white/10">
@@ -109,7 +109,7 @@ export default function MeetingNotes({ visitId }: MeetingNotesProps) {
   }
 
   return (
-    <div className="flex flex-col h-screen pb-16 bg-black">
+    <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
       <header className="bg-black p-4 sticky top-0 z-10 border-b border-[#1a1a1a]">
         <div className="flex items-center gap-3">
           <Link href={`/visit/${visitId}`}>

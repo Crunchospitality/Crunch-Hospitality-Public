@@ -274,6 +274,31 @@
  */
 @layer utilities {
 
+  /* Mobile safe-area utilities for notch devices (iPhone X+) */
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  /* Page container with bottom nav clearance + safe area */
+  .pb-nav-safe {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Dynamic viewport height - accounts for iOS Safari address bar */
+  .min-h-dvh {
+    min-height: 100dvh;
+    min-height: -webkit-fill-available;
+  }
+
+  .h-dvh {
+    height: 100dvh;
+    height: -webkit-fill-available;
+  }
+
   /* Hide ugly search cancel button in Chrome until we can style it properly */
   input[type="search"]::-webkit-search-cancel-button {
     @apply hidden;

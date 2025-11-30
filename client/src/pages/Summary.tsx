@@ -664,7 +664,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
 
   if (isError && propVisitId) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen pb-16 px-4 bg-black">
+      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe px-4 bg-black">
         <p className="text-red-500 mb-2">Failed to load visit</p>
         <p className="text-sm text-[#9CA3AF] mb-4">Please try again later</p>
         <Link href="/">
@@ -677,7 +677,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   // Show loading state while fetching
   if (isFetchingVisit && propVisitId) {
     return (
-      <div className="flex items-center justify-center h-screen pb-16 bg-black">
+      <div className="flex items-center justify-center min-h-dvh pb-nav-safe bg-black">
         <p className="text-[#9CA3AF]">Loading analysis...</p>
       </div>
     );
@@ -691,7 +691,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   // Show legacy message only if no data at all is available
   if (propVisitId && visitData && !hasAnyData) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen pb-16 px-4 bg-black">
+      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe px-4 bg-black">
         <FileText className="h-12 w-12 text-[#6B7280] mb-4" />
         <h2 className="text-lg font-semibold text-white mb-2">Visit Record Found</h2>
         <p className="text-sm text-[#9CA3AF] mb-2 text-center">
@@ -712,7 +712,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   // Show loading for new visits from sessionStorage or if no analysis is loaded yet
   if (!visitData || !analysis) {
     return (
-      <div className="flex items-center justify-center h-screen pb-16 bg-black">
+      <div className="flex items-center justify-center min-h-dvh pb-nav-safe bg-black">
         <p className="text-[#9CA3AF]">Loading analysis...</p>
       </div>
     );
@@ -725,7 +725,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   };
 
   return (
-    <div className="flex flex-col h-screen pb-16 bg-black">
+    <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
       <header className="bg-black p-4 sticky top-0 z-10">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
