@@ -1287,11 +1287,24 @@ export class AirtableStorage implements IStorage {
               return;
             }
             
-            // Check company match - field could be "Company" or "Companies"
-            const companyIds = record.fields['Company'] || record.fields['Companies'] || [];
-            const companyIdList = Array.isArray(companyIds) ? companyIds : [companyIds];
-            if (companyIdList.length > 0 && !companyIdList.includes(companyId)) {
-              console.log(`[getIncentives] Company mismatch for ${record.fields['Name']}: expected ${companyId}, got ${companyIdList.join(',')}`);
+            // Check company match - field could be "Company", "Companies", or "Companies (from Brands)" (lookup field)
+            const companyIdsRaw = record.fields['Company'] || 
+                                  record.fields['Companies'] || 
+                                  record.fields['Companies (from Brands)'] || 
+                                  [];
+            const companyIdList = Array.isArray(companyIdsRaw) ? companyIdsRaw : [companyIdsRaw];
+            
+            // If incentive has company restriction, check if current company matches
+            // If no company field exists, we still need to match via brand's company
+            if (companyIdList.length > 0) {
+              if (!companyIdList.includes(companyId)) {
+                console.log(`[getIncentives] Company mismatch for ${record.fields['Name']}: expected ${companyId}, got ${companyIdList.join(',')}`);
+                return;
+              }
+            } else {
+              // No company field found - check if this incentive's brand belongs to the company
+              // For now, log and skip incentives without company association
+              console.log(`[getIncentives] No company association found for ${record.fields['Name']}, skipping`);
               return;
             }
             
