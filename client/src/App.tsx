@@ -22,6 +22,8 @@ import AdminTools from "@/pages/AdminTools";
 import Profile from "@/pages/Profile";
 import AccountDetail from "@/pages/AccountDetail";
 import IncentiveDetails from "@/pages/IncentiveDetails";
+import ReportDashboard from "@/pages/ReportDashboard";
+import ReportView from "@/pages/ReportView";
 import BottomNav from "@/components/BottomNav";
 
 function ProtectedRoute({ component: Component, ...rest }: any) {
@@ -69,11 +71,17 @@ function Router() {
         <Route path="/summary">
           {() => <ProtectedRoute component={Summary} />}
         </Route>
-        <Route path="/visit/:id">
-          {(params) => <ProtectedRoute component={Summary} visitId={params.id} />}
+        <Route path="/visit/:id/reports">
+          {(params) => <ProtectedRoute component={ReportDashboard} visitId={params.id} />}
+        </Route>
+        <Route path="/visit/:id/report/:reportType">
+          {(params) => <ProtectedRoute component={ReportView} visitId={params.id} reportType={params.reportType} />}
         </Route>
         <Route path="/visit/:id/:tab">
           {(params) => <ProtectedRoute component={Summary} visitId={params.id} initialTab={params.tab} />}
+        </Route>
+        <Route path="/visit/:id">
+          {(params) => <ProtectedRoute component={Summary} visitId={params.id} />}
         </Route>
         <Route path="/meeting/:id">
           {(params) => <ProtectedRoute component={MeetingNotes} visitId={params.id} />}

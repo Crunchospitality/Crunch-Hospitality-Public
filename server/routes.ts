@@ -1253,7 +1253,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     recommendedProducts: analysis.recommendedProducts,
                     brandSpotlight: analysis.brandSpotlight,
                     pitchFocus: analysis.salesTactics?.pitchFocus?.join(', '),
-                    openingLines: analysis.salesTactics?.openingLines,
+                    openingLines: analysis.salesTactics?.sampleLines,
                     opportunityMap: analysis.opportunityMap,
                     salesTactics: analysis.salesTactics,
                   }

@@ -8,6 +8,7 @@ import { setupVite, serveStatic, log } from "./vite";
 import Airtable from 'airtable';
 import stripeRouter from './stripe-routes';
 import stripeWebhookRouter from './stripe-webhook';
+import reportRouter from './report-routes';
 
 const app = express();
 
@@ -70,6 +71,9 @@ app.use(express.urlencoded({ extended: false }));
 
 // Stripe API routes (checkout, portal, billing status) - after JSON middleware
 app.use('/api/stripe', stripeRouter);
+
+// Report generation routes (5 individual reports: overview, analysis, tactics, preparation, brand-spotlight)
+app.use('/api/reports', reportRouter);
 
 app.use((req, res, next) => {
   const start = Date.now();

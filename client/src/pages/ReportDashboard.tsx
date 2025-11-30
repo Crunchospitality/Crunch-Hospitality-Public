@@ -1,0 +1,344 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Progress } from "@/components/ui/progress";
+import {
+  ArrowLeft,
+  FileText,
+  BarChart3,
+  Target,
+  CheckSquare,
+  Sparkles,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  Clock,
+  RefreshCw,
+} from "lucide-react";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { Visit, Account } from "@shared/schema";
+
+interface ReportDashboardProps {
+  visitId: string;
+}
+
+const reportTypes = [
+  {
+    id: "overview",
+    name: "Overview",
+    icon: FileText,
+    description: "Venue snapshot, key people, reviews, quick take",
+    color: "bg-blue-500",
+  },
+  {
+    id: "analysis",
+    name: "Analysis",
+    icon: BarChart3,
+    description: "Menu analysis, pour costs, profitability insights",
+    color: "bg-emerald-500",
+  },
+  {
+    id: "tactics",
+    name: "Tactics",
+    icon: Target,
+    description: "Recommended products, substitutions, storytelling",
+    color: "bg-amber-500",
+  },
+  {
+    id: "preparation",
+    name: "Preparation",
+    icon: CheckSquare,
+    description: "Questions to ask & ideas to offer",
+    color: "bg-violet-500",
+  },
+  {
+    id: "brand-spotlight",
+    name: "Brand Spotlight",
+    icon: Sparkles,
+    description: "Featured brands & active incentives",
+    color: "bg-rose-500",
+  },
+];
+
+interface ReportStatus {
+  reportType: string;
+  status: "pending" | "generating" | "completed" | "error";
+  generatedAt: string | null;
+  hasContent: boolean;
+}
+
+export default function ReportDashboard({ visitId }: ReportDashboardProps) {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const [generatingReports, setGeneratingReports] = useState<Set<string>>(new Set());
+
+  const { data: visit, isLoading: isLoadingVisit } = useQuery<Visit>({
+    queryKey: ["/api/visits", visitId],
+  });
+
+  const { data: account } = useQuery<Account>({
+    queryKey: ["/api/accounts", visit?.accountId],
+    enabled: !!visit?.accountId,
+  });
+
+  const { data: reportStatuses } = useQuery<{
+    visitId: string;
+    reports: ReportStatus[];
+  }>({
+    queryKey: ["/api/reports/visit", visitId],
+    refetchInterval: generatingReports.size > 0 ? 2000 : false,
+  });
+
+  const generateReportMutation = useMutation({
+    mutationFn: async (reportType: string) => {
+      if (!visit) {
+        throw new Error("Visit data not loaded");
+      }
+      const effectiveCompanyId = visit.companyId || account?.companyId || "";
+      const effectiveUserId = visit.userId || account?.userId || "";
+      
+      const response = await apiRequest("POST", `/api/reports/generate/${reportType}`, {
+        visitId,
+        accountId: visit.accountId,
+        companyId: effectiveCompanyId,
+        userId: effectiveUserId,
+      });
+      return response;
+    },
+    onMutate: (reportType) => {
+      setGeneratingReports(prev => new Set(prev).add(reportType));
+    },
+    onSuccess: (_, reportType) => {
+      setGeneratingReports(prev => {
+        const next = new Set(prev);
+        next.delete(reportType);
+        return next;
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/reports/visit", visitId] });
+      toast({
+        title: "Report Generated",
+        description: `${reportTypes.find(r => r.id === reportType)?.name || reportType} report is ready.`,
+      });
+    },
+    onError: (error: any, reportType) => {
+      setGeneratingReports(prev => {
+        const next = new Set(prev);
+        next.delete(reportType);
+        return next;
+      });
+      toast({
+        title: "Generation Failed",
+        description: error.message || "Failed to generate report",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const generateAllMutation = useMutation({
+    mutationFn: async () => {
+      if (!visit) {
+        throw new Error("Visit data not loaded");
+      }
+      const effectiveCompanyId = visit.companyId || account?.companyId || "";
+      const effectiveUserId = visit.userId || account?.userId || "";
+      
+      const response = await apiRequest("POST", "/api/reports/generate-all", {
+        visitId,
+        accountId: visit.accountId,
+        companyId: effectiveCompanyId,
+        userId: effectiveUserId,
+      });
+      return response;
+    },
+    onMutate: () => {
+      setGeneratingReports(new Set(reportTypes.map(r => r.id)));
+    },
+    onSuccess: () => {
+      setGeneratingReports(new Set());
+      queryClient.invalidateQueries({ queryKey: ["/api/reports/visit", visitId] });
+      toast({
+        title: "All Reports Generated",
+        description: "All 5 reports are now ready to view.",
+      });
+    },
+    onError: (error: any) => {
+      setGeneratingReports(new Set());
+      toast({
+        title: "Generation Failed",
+        description: error.message || "Failed to generate reports",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const getReportStatus = (reportType: string): ReportStatus | undefined => {
+    return reportStatuses?.reports?.find(r => r.reportType === reportType);
+  };
+
+  const handleReportClick = (reportType: string) => {
+    const status = getReportStatus(reportType);
+    
+    if (status?.status === "completed" && status.hasContent) {
+      setLocation(`/visit/${visitId}/report/${reportType}`);
+    } else if (!generatingReports.has(reportType) && visit) {
+      generateReportMutation.mutate(reportType);
+    }
+  };
+
+  const getStatusIcon = (reportType: string) => {
+    if (generatingReports.has(reportType)) {
+      return <Loader2 className="h-5 w-5 animate-spin text-white" data-testid={`icon-generating-${reportType}`} />;
+    }
+    
+    const status = getReportStatus(reportType);
+    
+    if (status?.status === "completed") {
+      return <CheckCircle2 className="h-5 w-5 text-white" data-testid={`icon-completed-${reportType}`} />;
+    }
+    if (status?.status === "error") {
+      return <AlertCircle className="h-5 w-5 text-white" data-testid={`icon-error-${reportType}`} />;
+    }
+    return <Clock className="h-5 w-5 text-white opacity-60" data-testid={`icon-pending-${reportType}`} />;
+  };
+
+  const completedCount = reportStatuses?.reports?.filter(r => r.status === "completed").length || 0;
+  const totalCount = 5;
+  const progressPercent = (completedCount / totalCount) * 100;
+
+  if (isLoadingVisit) {
+    return (
+      <div className="min-h-screen bg-background p-4" data-testid="loading-skeleton">
+        <div className="max-w-lg mx-auto space-y-6">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-32 w-full" />
+          <div className="grid grid-cols-2 gap-4">
+            {[1, 2, 3, 4].map(i => (
+              <Skeleton key={i} className="h-40 w-full" />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background" data-testid="report-dashboard">
+      <div className="sticky top-0 bg-background/95 backdrop-blur-sm border-b z-50">
+        <div className="flex items-center gap-3 p-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setLocation(`/account/${visit?.accountId}`)}
+            data-testid="button-back"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-lg font-semibold truncate" data-testid="text-account-name">
+              {visit?.accountName || "Reports"}
+            </h1>
+            <p className="text-sm text-muted-foreground" data-testid="text-progress">
+              {completedCount} of {totalCount} reports ready
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => generateAllMutation.mutate()}
+            disabled={generateAllMutation.isPending || generatingReports.size > 0 || !visit}
+            data-testid="button-generate-all"
+          >
+            {generateAllMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            ) : (
+              <RefreshCw className="h-4 w-4 mr-2" />
+            )}
+            Generate All
+          </Button>
+        </div>
+        
+        <div className="px-4 pb-4">
+          <Progress value={progressPercent} className="h-2" data-testid="progress-bar" />
+        </div>
+      </div>
+
+      <div className="p-4 max-w-lg mx-auto">
+        <div className="grid grid-cols-2 gap-4" data-testid="report-grid">
+          {reportTypes.map((report) => {
+            const status = getReportStatus(report.id);
+            const isGenerating = generatingReports.has(report.id);
+            const isCompleted = status?.status === "completed" && status.hasContent;
+            const IconComponent = report.icon;
+
+            return (
+              <Card
+                key={report.id}
+                className={`relative overflow-visible cursor-pointer transition-all duration-200 ${
+                  isCompleted ? "ring-2 ring-primary/20" : ""
+                } ${isGenerating ? "opacity-80" : "hover-elevate"}`}
+                onClick={() => handleReportClick(report.id)}
+                data-testid={`card-report-${report.id}`}
+              >
+                <div className={`absolute inset-0 ${report.color} opacity-10 rounded-lg`} />
+                <CardContent className="p-4 relative">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className={`p-2.5 rounded-xl ${report.color}`} data-testid={`icon-wrapper-${report.id}`}>
+                      <IconComponent className="h-6 w-6 text-white" />
+                    </div>
+                    {getStatusIcon(report.id)}
+                  </div>
+                  
+                  <h3 className="font-semibold text-base mb-1" data-testid={`text-report-name-${report.id}`}>
+                    {report.name}
+                  </h3>
+                  <p className="text-xs text-muted-foreground line-clamp-2" data-testid={`text-report-desc-${report.id}`}>
+                    {report.description}
+                  </p>
+
+                  {isGenerating && (
+                    <div className="absolute inset-0 bg-background/50 flex items-center justify-center rounded-lg" data-testid={`overlay-generating-${report.id}`}>
+                      <div className="flex flex-col items-center gap-2">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        <span className="text-xs text-muted-foreground">Generating...</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {isCompleted && (
+                    <Badge 
+                      variant="secondary" 
+                      className="absolute bottom-3 right-3 text-xs bg-primary/10 text-primary"
+                      data-testid={`badge-ready-${report.id}`}
+                    >
+                      Ready
+                    </Badge>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        {account && (
+          <Card className="mt-6" data-testid="card-account-info">
+            <CardContent className="p-4">
+              <h3 className="font-medium mb-2" data-testid="text-account-info-title">Account Info</h3>
+              <div className="space-y-1 text-sm text-muted-foreground">
+                <p data-testid="text-account-address">{account.formattedAddress || account.city || "No address"}</p>
+                {account.phone && <p data-testid="text-account-phone">{account.phone}</p>}
+                {account.googleRating && (
+                  <p data-testid="text-account-rating">Rating: {account.googleRating} ({account.googleReviewCount || 0} reviews)</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

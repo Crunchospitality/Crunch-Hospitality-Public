@@ -75,18 +75,190 @@ export const visits = pgTable("visits", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   accountId: varchar("account_id").notNull().references(() => accounts.id),
   accountName: text("account_name").notNull(),
+  companyId: text("company_id"), // Airtable linked record ID to Companies table
+  userId: text("user_id"), // Airtable linked record ID to Users table (sales rep)
   foodMenuFilename: text("food_menu_filename"),
   cocktailMenuFilename: text("cocktail_menu_filename"),
   additionalDocsFilename: text("additional_docs_filename"),
   menuUrls: text("menu_urls"), // JSON array of uploaded menu file URLs
   pitchSummary: text("pitch_summary"),
-  barscanAnalysis: text("barscan_analysis"), // Stores complete BARSCAN JSON analysis
+  barscanAnalysis: text("barscan_analysis"), // Stores complete BARSCAN JSON analysis (legacy)
   meetingNotes: text("meeting_notes"), // Sales rep's notes from the meeting
   actionReport: text("action_report"), // AI-generated action report JSON
   isCompleted: integer("is_completed").notNull().default(0), // 1 if visit is completed (locked)
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at"), // Airtable "Last Modified Time" field
 });
+
+// Report Type enum - 5 individual deep-analysis reports
+export const ReportType = {
+  OVERVIEW: 'overview',
+  ANALYSIS: 'analysis',
+  TACTICS: 'tactics',
+  PREPARATION: 'preparation',
+  BRAND_SPOTLIGHT: 'brand-spotlight',
+} as const;
+
+export type ReportTypeValue = typeof ReportType[keyof typeof ReportType];
+
+// Report Status enum
+export const ReportStatus = {
+  PENDING: 'pending',
+  GENERATING: 'generating',
+  COMPLETED: 'completed',
+  ERROR: 'error',
+} as const;
+
+export type ReportStatusValue = typeof ReportStatus[keyof typeof ReportStatus];
+
+// Visit Reports - individual deep-analysis reports for each visit
+export type VisitReport = {
+  id: string;
+  visitId: string;
+  accountId: string;
+  reportType: ReportTypeValue;
+  status: ReportStatusValue;
+  content: string | null; // JSON string of report content
+  errorMessage: string | null;
+  generatedAt: Date | null;
+  createdAt: Date;
+};
+
+export type InsertVisitReport = {
+  visitId: string;
+  accountId: string;
+  reportType: ReportTypeValue;
+  status?: ReportStatusValue;
+  content?: string | null;
+  errorMessage?: string | null;
+};
+
+// Overview Report Content Structure
+export type OverviewReportContent = {
+  venueName: string;
+  address: string;
+  website: string | null;
+  venueType: string;
+  concept: string;
+  cuisine: string | null;
+  priceTier: string | null;
+  operatingHours: string | null;
+  keyPeople: {
+    owner: string | null;
+    chef: string | null;
+    beverageDirector: string | null;
+    barManager: string | null;
+    leadBartender: string | null;
+  };
+  latestNews: string[];
+  googleReviews: {
+    rating: number | null;
+    reviewCount: number | null;
+    summary: string;
+  };
+  socialMedia: {
+    instagram: string | null;
+    recentContent: string | null;
+  };
+  aiSummary: {
+    whoTheyAre: string;
+    whoRunsIt: string;
+    knownFor: string;
+    guestFeedback: string;
+    importantContext: string;
+    quickTake: string;
+  };
+};
+
+// Analysis Report Content Structure
+export type AnalysisReportContent = {
+  spiritCategoryUsage: {
+    mostUsed: { category: string; count: number; percentage: number }[];
+    leastUsed: { category: string; count: number; percentage: number }[];
+    missingCategories: string[];
+  };
+  brandUsage: {
+    mostUsedBrands: { brand: string; count: number }[];
+    overRelianceWarnings: string[];
+  };
+  pourCostProfitability: {
+    topProfitable: {
+      cocktailName: string;
+      price: number;
+      pourCostPercent: number;
+      explanation: string;
+    }[];
+    leastProfitable: {
+      cocktailName: string;
+      price: number;
+      pourCostPercent: number;
+      explanation: string;
+    }[];
+  };
+  opportunities: {
+    marginImprovements: string[];
+    menuSimplifications: string[];
+    brandSubstitutions: { current: string; suggested: string; reason: string }[];
+  };
+};
+
+// Tactics Report Content Structure
+export type TacticsReportContent = {
+  recommendedProducts: {
+    productName: string;
+    brand: string;
+    whyItFits: string;
+    cocktailPlugins: string[];
+    replacesProduct: string | null;
+  }[];
+  bestSubstitutions: {
+    currentProduct: string;
+    suggestedProduct: string;
+    conceptFit: string;
+    flavorProfile: string;
+    marginBenefit: string;
+  }[];
+  storytellingPositioning: {
+    brandName: string;
+    storyBlurb: string;
+    keyTalkingPoints: string[];
+  }[];
+};
+
+// Preparation Report Content Structure
+export type PreparationReportContent = {
+  preparationQuestions: {
+    category: string;
+    question: string;
+  }[];
+  ideasToOffer: {
+    category: string;
+    idea: string;
+    details: string;
+  }[];
+};
+
+// Brand Spotlight Report Content Structure
+export type BrandSpotlightReportContent = {
+  hasPaidBrands: boolean;
+  featuredBrands: {
+    brandName: string;
+    paidIntensity: number;
+    portfolio: {
+      skuName: string;
+      application: string;
+      cocktailStyles: string[];
+      conceptFit: string;
+    }[];
+  }[];
+  incentives: {
+    incentiveName: string;
+    brandName: string;
+    summary: string;
+    bonus: string;
+    validityPeriod: string;
+  }[];
+};
 
 // Action Items - to-do items generated from action reports
 export const actionItems = pgTable("action_items", {

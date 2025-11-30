@@ -625,6 +625,67 @@ export class AirtableStorage implements IStorage {
     };
   }
 
+  // Visit Reports - individual deep-analysis reports stored in memory (backed by Airtable Reports table)
+  private visitReportsCache: Map<string, any[]> = new Map();
+
+  async getVisitReports(visitId: string): Promise<any[]> {
+    const cached = this.visitReportsCache.get(visitId);
+    if (cached) return cached;
+    
+    // Try to load from Airtable Reports table's Report Data field
+    try {
+      const visit = await this.getVisit(visitId);
+      if (visit?.barscanAnalysis) {
+        const analysis = JSON.parse(visit.barscanAnalysis);
+        if (analysis._visitReports) {
+          this.visitReportsCache.set(visitId, analysis._visitReports);
+          return analysis._visitReports;
+        }
+      }
+    } catch (e) {
+      console.warn('Could not load visit reports from barscan:', e);
+    }
+    
+    return [];
+  }
+
+  async saveVisitReport(report: any): Promise<void> {
+    const visitId = report.visitId;
+    const existing = await this.getVisitReports(visitId);
+    
+    // Update or add report
+    const index = existing.findIndex(r => r.reportType === report.reportType);
+    if (index >= 0) {
+      existing[index] = report;
+    } else {
+      existing.push(report);
+    }
+    
+    this.visitReportsCache.set(visitId, existing);
+    
+    // Persist to Airtable by updating the barscanAnalysis field
+    try {
+      const visit = await this.getVisit(visitId);
+      if (visit) {
+        let analysis: any = {};
+        if (visit.barscanAnalysis) {
+          try {
+            analysis = JSON.parse(visit.barscanAnalysis);
+          } catch (e) {}
+        }
+        analysis._visitReports = existing;
+        await this.updateVisitBarscanAnalysis(visitId, JSON.stringify(analysis));
+      }
+    } catch (e) {
+      console.warn('Could not persist visit reports to Airtable:', e);
+    }
+  }
+
+  async getVisitReport(visitId: string, reportType: string): Promise<any | null> {
+    const reports = await this.getVisitReports(visitId);
+    return reports.find(r => r.reportType === reportType) || null;
+  }
+
   // Brands - returns top 5 brands for AI analysis
   async getBrandsByCompany(companyId: string, zone?: string): Promise<Brand[]> {
     const brands = await this.getAllBrandsByCompany(companyId, zone);
@@ -1666,6 +1727,14 @@ export class AirtableStorage implements IStorage {
     const accountIds = record.fields['Account'];
     const accountId = (Array.isArray(accountIds) && accountIds.length > 0) ? accountIds[0] : '';
     
+    // Get company ID from the linked Company field
+    const companyIds = record.fields['Company'];
+    const companyId = (Array.isArray(companyIds) && companyIds.length > 0) ? companyIds[0] : null;
+    
+    // Get user ID (sales rep) from the linked Sales Rep field
+    const userIds = record.fields['Sales Rep'];
+    const userId = (Array.isArray(userIds) && userIds.length > 0) ? userIds[0] : null;
+    
     // Get account name from Report Data, or fetch from linked Account as fallback
     let accountName = reportData.accountName || '';
     if (!accountName && accountId) {
@@ -1683,6 +1752,8 @@ export class AirtableStorage implements IStorage {
       id: record.id,
       accountId: accountId,
       accountName: accountName,
+      companyId: companyId,
+      userId: userId,
       foodMenuFilename: reportData.foodMenuFilename || null,
       cocktailMenuFilename: reportData.cocktailMenuFilename || null,
       additionalDocsFilename: reportData.additionalDocsFilename || null,
