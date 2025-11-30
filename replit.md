@@ -76,6 +76,16 @@ A separate feature for paid brand partnerships, organized by category (Spirits, 
 ### Incentives System
 Manages incentive visibility across different sales workflow phases (Pre-Meeting, Meeting Mode, Post-Meeting) and allows AI to highlight incentives in recommendations. Incentives are configured in Airtable with visibility modes, priority boosts, territory filtering, and date ranges, influencing brand priority scoring.
 
+### Intelligence Reports (Progress Assessment)
+On-demand progress assessment reports for distributors and brands, analyzing multiple accounts' performance. Triggered by Airtable automation when "Produce Report" checkbox is checked.
+- **Airtable Table:** Intelligence Reports with fields: Name, Companies, Users for Report, Accounts, Summary, Intelligence Report (attachment), Produced, Raw System Data, Produce Report (checkbox), Usage
+- **Data Aggregated:** Visit history across selected accounts, brand mentions from BARSCAN analyses, cocktail pricing from structured menus, account performance trends
+- **AI Analysis:** GPT-5 generates executive summary, per-account progress, brand performance metrics, cocktail pricing insights, distributor insights, risks/gaps, and recommendations
+- **Output:** PDF report uploaded to Airtable attachment field, summary stored in text field
+- **Trigger:** POST `/api/internal/intelligence-reports/trigger` with `reportId` in body, authenticated via `X-Airtable-Automation-Secret` header
+- **Types:** `IntelligenceReport`, `InsertIntelligenceReport`, `IntelligenceReportContent` in shared/schema.ts
+- **Environment:** Set `APP_URL` (e.g., `https://app.crunchospitality.com`) in production for Airtable PDF attachments; uses `REPLIT_DEV_DOMAIN` in development
+
 ### Structured Menu Intelligence
 Advanced menu parsing and analysis system using GPT-5 function calling:
 - **Structured Extraction:** Parses raw menu OCR text into categorized items (cocktails, wines, beers, spirits, rtd, non-alcoholic, food) with prices and ingredients

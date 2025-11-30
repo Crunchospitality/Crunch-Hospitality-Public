@@ -1920,3 +1920,214 @@ export function combineStageResults(
     ...stage4,
   };
 }
+
+// =====================================================
+// INTELLIGENCE REPORT - PROGRESS ASSESSMENT GENERATION
+// =====================================================
+
+export interface IntelligenceReportInput {
+  reportId: string;
+  reportName: string;
+  companyName: string;
+  accounts: Array<{
+    id: string;
+    name: string;
+    type: string;
+    zone: string | null;
+  }>;
+  users: Array<{
+    id: string;
+    name: string;
+    email: string;
+  }>;
+  visitData: Array<{
+    accountId: string;
+    accountName: string;
+    visitId: string;
+    visitDate: string;
+    userName: string | null;
+    hasMenuAnalysis: boolean;
+    hasBarscanAnalysis: boolean;
+  }>;
+  brandMentions: Array<{
+    brandName: string;
+    category: string;
+    accountId: string;
+    accountName: string;
+  }>;
+  cocktailPrices: Array<{
+    name: string;
+    price: number;
+    accountName: string;
+  }>;
+  menuStats: Array<{
+    accountName: string;
+    cocktailCount: number;
+    wineCount: number;
+    beerCount: number;
+    avgCocktailPrice: number | null;
+  }>;
+}
+
+export interface IntelligenceReportResult {
+  executiveSummary: string;
+  accountProgress: Array<{
+    accountId: string;
+    accountName: string;
+    accountType: string;
+    zone: string | null;
+    visitCount: number;
+    lastVisitDate: string | null;
+    visitingReps: string[];
+    keyFindings: string[];
+    performanceTrend: 'improving' | 'stable' | 'declining' | 'new';
+  }>;
+  brandPerformance: {
+    topBrands: Array<{
+      brandName: string;
+      category: string;
+      mentionCount: number;
+      accountsPresent: number;
+      insights: string;
+    }>;
+    placementWins: string[];
+    opportunities: string[];
+  };
+  cocktailPricingInsights: {
+    averagePrice: number | null;
+    medianPrice: number | null;
+    priceRange: { min: number; max: number } | null;
+    priceTrends: string;
+    highPerformers: Array<{
+      name: string;
+      price: number;
+      accountName: string;
+    }>;
+  };
+  distributorInsights: string[];
+  risksAndGaps: string[];
+  recommendations: string[];
+}
+
+export async function generateIntelligenceReport(
+  input: IntelligenceReportInput
+): Promise<IntelligenceReportResult> {
+  const openai = getOpenAIClient();
+
+  const systemPrompt = `You are a senior beverage industry analyst generating a comprehensive progress assessment report for a liquor distributor.
+
+Your task is to analyze visit data, brand mentions, and pricing information for multiple accounts to provide strategic insights.
+
+CRITICAL RULES:
+1. ONLY use data that is explicitly provided - NEVER fabricate or assume information
+2. Be specific and cite the actual data when making observations
+3. Focus on actionable insights for distributors and brand partners
+4. If data is limited for any section, acknowledge it honestly
+5. Use professional, concise language suitable for executive review
+
+ANALYSIS FOCUS:
+- Account visit frequency and coverage patterns
+- Brand placement trends across accounts
+- Cocktail pricing dynamics and opportunities
+- Territory-level performance insights
+- Gaps and risks in account coverage
+- Strategic recommendations for growth
+
+OUTPUT FORMAT: Return a valid JSON object matching the IntelligenceReportResult structure.`;
+
+  const userPrompt = `Generate a progress assessment report for:
+
+REPORT: "${input.reportName}"
+COMPANY: ${input.companyName}
+DATE: ${new Date().toISOString().split('T')[0]}
+
+ACCOUNTS INCLUDED (${input.accounts.length}):
+${input.accounts.map(a => `- ${a.name} (${a.type}${a.zone ? `, Zone: ${a.zone}` : ''})`).join('\n')}
+
+SALES REPS:
+${input.users.map(u => `- ${u.name} (${u.email})`).join('\n')}
+
+VISIT HISTORY (${input.visitData.length} visits):
+${input.visitData.length > 0 ? input.visitData.map(v => 
+  `- ${v.accountName}: ${v.visitDate}${v.userName ? ` by ${v.userName}` : ''}${v.hasBarscanAnalysis ? ' [Has BARSCAN]' : ''}`
+).join('\n') : 'No visit data available'}
+
+BRAND MENTIONS (${input.brandMentions.length}):
+${input.brandMentions.length > 0 ? input.brandMentions.slice(0, 50).map(b => 
+  `- ${b.brandName} (${b.category}) at ${b.accountName}`
+).join('\n') : 'No brand mentions found'}
+
+COCKTAIL PRICES (${input.cocktailPrices.length} items):
+${input.cocktailPrices.length > 0 ? input.cocktailPrices.slice(0, 30).map(c => 
+  `- ${c.name}: $${c.price.toFixed(2)} (${c.accountName})`
+).join('\n') : 'No cocktail price data'}
+
+MENU STATS BY ACCOUNT:
+${input.menuStats.length > 0 ? input.menuStats.map(m => 
+  `- ${m.accountName}: ${m.cocktailCount} cocktails, ${m.wineCount} wines, ${m.beerCount} beers${m.avgCocktailPrice ? `, avg cocktail $${m.avgCocktailPrice.toFixed(2)}` : ''}`
+).join('\n') : 'No menu statistics available'}
+
+Generate the complete IntelligenceReportResult with:
+1. executiveSummary - 2-3 paragraph overview
+2. accountProgress - Array with entry for each account
+3. brandPerformance - Top brands, wins, opportunities
+4. cocktailPricingInsights - Price analysis
+5. distributorInsights - Array of key insights
+6. risksAndGaps - Array of concerns
+7. recommendations - Array of action items`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-5",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      response_format: { type: "json_object" },
+      max_tokens: 4000,
+    });
+
+    const content = response.choices[0]?.message?.content;
+    if (!content) {
+      throw new Error("No response from OpenAI for Intelligence Report");
+    }
+
+    const result = JSON.parse(content) as IntelligenceReportResult;
+    console.log(`[AI] Generated Intelligence Report for ${input.reportName}`);
+    
+    return result;
+  } catch (error: any) {
+    console.error("Error generating Intelligence Report:", error.message);
+    
+    // Return a minimal valid result on error
+    return {
+      executiveSummary: `Unable to generate full analysis. Error: ${error.message}`,
+      accountProgress: input.accounts.map(a => ({
+        accountId: a.id,
+        accountName: a.name,
+        accountType: a.type,
+        zone: a.zone,
+        visitCount: input.visitData.filter(v => v.accountId === a.id).length,
+        lastVisitDate: null,
+        visitingReps: [],
+        keyFindings: ["Analysis unavailable due to error"],
+        performanceTrend: 'stable' as const,
+      })),
+      brandPerformance: {
+        topBrands: [],
+        placementWins: [],
+        opportunities: ["Analysis unavailable due to error"],
+      },
+      cocktailPricingInsights: {
+        averagePrice: null,
+        medianPrice: null,
+        priceRange: null,
+        priceTrends: "Analysis unavailable",
+        highPerformers: [],
+      },
+      distributorInsights: ["Report generation encountered an error. Please try again."],
+      risksAndGaps: [],
+      recommendations: ["Retry report generation"],
+    };
+  }
+}

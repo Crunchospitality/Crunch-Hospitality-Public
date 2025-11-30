@@ -675,3 +675,297 @@ export function generateActionReportHTML(actionReport: any, accountName: string)
   return html;
 }
 
+// Generate Intelligence Report HTML - Progress assessment for multiple accounts
+export function generateIntelligenceReportHTML(
+  reportData: {
+    metadata: {
+      reportId: string;
+      reportName: string;
+      companyName: string;
+      generatedAt: string;
+      accountCount: number;
+      userCount: number;
+    };
+    executiveSummary: string;
+    accountProgress: Array<{
+      accountId: string;
+      accountName: string;
+      accountType: string;
+      zone: string | null;
+      visitCount: number;
+      lastVisitDate: string | null;
+      visitingReps: string[];
+      keyFindings: string[];
+      performanceTrend: 'improving' | 'stable' | 'declining' | 'new';
+    }>;
+    brandPerformance: {
+      topBrands: Array<{
+        brandName: string;
+        category: string;
+        mentionCount: number;
+        accountsPresent: number;
+        insights: string;
+      }>;
+      placementWins: string[];
+      opportunities: string[];
+    };
+    cocktailPricingInsights: {
+      averagePrice: number | null;
+      medianPrice: number | null;
+      priceRange: { min: number; max: number } | null;
+      priceTrends: string;
+      highPerformers: Array<{
+        name: string;
+        price: number;
+        accountName: string;
+      }>;
+    };
+    distributorInsights: string[];
+    risksAndGaps: string[];
+    recommendations: string[];
+  }
+): string {
+  const reportDate = formatDate(reportData.metadata.generatedAt);
+
+  const getTrendIcon = (trend: string) => {
+    switch (trend) {
+      case 'improving': return '<span style="color: #10b981;">&#8593;</span>';
+      case 'declining': return '<span style="color: #ef4444;">&#8595;</span>';
+      case 'new': return '<span style="color: #6366f1;">&#9733;</span>';
+      default: return '<span style="color: #6b7280;">&#8594;</span>';
+    }
+  };
+
+  const getTrendLabel = (trend: string) => {
+    switch (trend) {
+      case 'improving': return 'Improving';
+      case 'declining': return 'Declining';
+      case 'new': return 'New Account';
+      default: return 'Stable';
+    }
+  };
+
+  let html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intelligence Report - ${escapeHtml(reportData.metadata.reportName)}</title>
+  ${baseStyles}
+  <style>
+    .intel-header { background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 16px 0; }
+    .stat-box { background: #f8fafc; border-radius: 8px; padding: 12px; text-align: center; }
+    .stat-value { font-size: 24px; font-weight: 700; color: #1e293b; }
+    .stat-label { font-size: 12px; color: #64748b; margin-top: 4px; }
+    .trend-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 16px; font-size: 12px; font-weight: 500; }
+    .trend-improving { background: #d1fae5; color: #065f46; }
+    .trend-declining { background: #fee2e2; color: #991b1b; }
+    .trend-stable { background: #e5e7eb; color: #374151; }
+    .trend-new { background: #e0e7ff; color: #3730a3; }
+    .account-card { background: #f8fafc; border-left: 4px solid #6366f1; padding: 16px; margin: 12px 0; border-radius: 0 8px 8px 0; }
+    .brand-row { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #e5e7eb; }
+    .brand-row:last-child { border-bottom: none; }
+    .insight-card { background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); padding: 16px; border-radius: 8px; margin: 8px 0; }
+    .risk-card { background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); padding: 16px; border-radius: 8px; margin: 8px 0; }
+    .rec-card { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); padding: 16px; border-radius: 8px; margin: 8px 0; }
+    .price-table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    .price-table th, .price-table td { padding: 10px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+    .price-table th { background: #f1f5f9; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="report-container">
+    <div class="report-header intel-header">
+      <h1>Intelligence Report</h1>
+      <div class="subtitle">${escapeHtml(reportData.metadata.reportName)}</div>
+      <div class="date">${escapeHtml(reportData.metadata.companyName)} | Generated: ${reportDate}</div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="stat-value">${reportData.metadata.accountCount}</div>
+        <div class="stat-label">Accounts Analyzed</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value">${reportData.metadata.userCount}</div>
+        <div class="stat-label">Sales Reps</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value">${reportData.brandPerformance.topBrands.length}</div>
+        <div class="stat-label">Top Brands</div>
+      </div>
+      ${reportData.cocktailPricingInsights.averagePrice ? `
+      <div class="stat-box">
+        <div class="stat-value">$${reportData.cocktailPricingInsights.averagePrice.toFixed(2)}</div>
+        <div class="stat-label">Avg Cocktail Price</div>
+      </div>` : ''}
+    </div>
+
+    <div class="section">
+      <h2 class="section-title">Executive Summary</h2>
+      <div class="snapshot-box">${escapeHtml(reportData.executiveSummary)}</div>
+    </div>
+`;
+
+  // Account Progress Section
+  if (reportData.accountProgress && reportData.accountProgress.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Account Progress</h2>
+      ${reportData.accountProgress.map((account: any) => `
+        <div class="account-card">
+          <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+            <div>
+              <h3 style="margin: 0; font-size: 16px;">${escapeHtml(account.accountName)}</h3>
+              <p style="margin: 4px 0 0; font-size: 13px; color: #64748b;">${escapeHtml(account.accountType)}${account.zone ? ` | Zone: ${escapeHtml(account.zone)}` : ''}</p>
+            </div>
+            <div class="trend-badge trend-${account.performanceTrend}">
+              ${getTrendIcon(account.performanceTrend)} ${getTrendLabel(account.performanceTrend)}
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+            <div><strong>Visits:</strong> ${account.visitCount}</div>
+            <div><strong>Last Visit:</strong> ${account.lastVisitDate ? formatDate(account.lastVisitDate) : 'N/A'}</div>
+          </div>
+          ${account.visitingReps && account.visitingReps.length > 0 ? `<div style="margin-bottom: 8px;"><strong>Reps:</strong> ${account.visitingReps.map((r: string) => escapeHtml(r)).join(', ')}</div>` : ''}
+          ${account.keyFindings && account.keyFindings.length > 0 ? `
+            <div style="margin-top: 8px;">
+              <strong>Key Findings:</strong>
+              <ul style="margin: 4px 0 0; padding-left: 20px;">
+                ${account.keyFindings.map((f: string) => `<li style="margin: 4px 0;">${escapeHtml(f)}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // Brand Performance Section
+  if (reportData.brandPerformance) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Brand Performance</h2>
+      ${reportData.brandPerformance.topBrands && reportData.brandPerformance.topBrands.length > 0 ? `
+        <h3 style="font-size: 14px; margin-bottom: 8px;">Top Performing Brands</h3>
+        <div style="background: #f8fafc; border-radius: 8px; overflow: hidden;">
+          ${reportData.brandPerformance.topBrands.map((brand: any) => `
+            <div class="brand-row">
+              <div>
+                <strong>${escapeHtml(brand.brandName)}</strong>
+                <span style="font-size: 12px; color: #64748b; margin-left: 8px;">${escapeHtml(brand.category)}</span>
+              </div>
+              <div style="text-align: right;">
+                <span style="font-size: 14px;">${brand.mentionCount} mentions</span>
+                <span style="font-size: 12px; color: #64748b; margin-left: 8px;">${brand.accountsPresent} accounts</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : '<p style="color: #64748b;">No brand performance data available.</p>'}
+      
+      ${reportData.brandPerformance.placementWins && reportData.brandPerformance.placementWins.length > 0 ? `
+        <h3 style="font-size: 14px; margin: 16px 0 8px;">Placement Wins</h3>
+        ${reportData.brandPerformance.placementWins.map((win: string) => `<div class="list-item">${escapeHtml(win)}</div>`).join('')}
+      ` : ''}
+      
+      ${reportData.brandPerformance.opportunities && reportData.brandPerformance.opportunities.length > 0 ? `
+        <h3 style="font-size: 14px; margin: 16px 0 8px;">Opportunities</h3>
+        ${reportData.brandPerformance.opportunities.map((opp: string) => `<div class="list-item">${escapeHtml(opp)}</div>`).join('')}
+      ` : ''}
+    </div>
+`;
+  }
+
+  // Cocktail Pricing Insights Section
+  if (reportData.cocktailPricingInsights) {
+    const pricing = reportData.cocktailPricingInsights;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Cocktail Pricing Insights</h2>
+      <div class="stat-grid">
+        ${pricing.averagePrice ? `
+        <div class="stat-box">
+          <div class="stat-value">$${pricing.averagePrice.toFixed(2)}</div>
+          <div class="stat-label">Average Price</div>
+        </div>` : ''}
+        ${pricing.medianPrice ? `
+        <div class="stat-box">
+          <div class="stat-value">$${pricing.medianPrice.toFixed(2)}</div>
+          <div class="stat-label">Median Price</div>
+        </div>` : ''}
+        ${pricing.priceRange ? `
+        <div class="stat-box">
+          <div class="stat-value">$${pricing.priceRange.min.toFixed(0)} - $${pricing.priceRange.max.toFixed(0)}</div>
+          <div class="stat-label">Price Range</div>
+        </div>` : ''}
+      </div>
+      ${pricing.priceTrends ? `
+        <div class="snapshot-box" style="margin-top: 12px;">${escapeHtml(pricing.priceTrends)}</div>
+      ` : ''}
+      ${pricing.highPerformers && pricing.highPerformers.length > 0 ? `
+        <h3 style="font-size: 14px; margin: 16px 0 8px;">High Performing Cocktails</h3>
+        <table class="price-table">
+          <thead><tr><th>Cocktail</th><th>Price</th><th>Account</th></tr></thead>
+          <tbody>
+            ${pricing.highPerformers.slice(0, 10).map((c: any) => `
+              <tr><td>${escapeHtml(c.name)}</td><td>$${c.price.toFixed(2)}</td><td>${escapeHtml(c.accountName)}</td></tr>
+            `).join('')}
+          </tbody>
+        </table>
+      ` : ''}
+    </div>
+`;
+  }
+
+  // Distributor Insights Section
+  if (reportData.distributorInsights && reportData.distributorInsights.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Distributor Insights</h2>
+      ${reportData.distributorInsights.map((insight: string) => `
+        <div class="insight-card">${escapeHtml(insight)}</div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // Risks and Gaps Section
+  if (reportData.risksAndGaps && reportData.risksAndGaps.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Risks & Gaps</h2>
+      ${reportData.risksAndGaps.map((risk: string) => `
+        <div class="risk-card">${escapeHtml(risk)}</div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // Recommendations Section
+  if (reportData.recommendations && reportData.recommendations.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Recommendations</h2>
+      ${reportData.recommendations.map((rec: string, index: number) => `
+        <div class="rec-card">
+          <strong>${index + 1}.</strong> ${escapeHtml(rec)}
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  html += `
+    <div class="footer">
+      <p>Generated by Crunch Hospitality App</p>
+      <p>Report ID: ${escapeHtml(reportData.metadata.reportId)} | ${reportDate}</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  return html;
+}

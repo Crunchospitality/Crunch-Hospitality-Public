@@ -22,6 +22,8 @@ import {
   type BrandPriority,
   type BugReport,
   type InsertBugReport,
+  type IntelligenceReport,
+  type InsertIntelligenceReport,
 } from "@shared/schema";
 import { IStorage, MemStorage } from "./storage";
 
@@ -2466,6 +2468,204 @@ export class AirtableStorage implements IStorage {
       console.error(`❌ Failed to create Data Collection insight: ${error.message}`);
       return null;
     }
+  }
+
+  // =====================================================
+  // USER LOOKUP METHODS
+  // =====================================================
+
+  async getUserById(userId: string): Promise<{ id: string; name: string | null; email: string } | null> {
+    try {
+      const record = await this.base('Users').find(userId) as any;
+      return {
+        id: record.id,
+        name: record.fields['Name'] || null,
+        email: record.fields['Email'] || '',
+      };
+    } catch (error: any) {
+      if (error.statusCode === 404) {
+        return null;
+      }
+      console.error(`Error fetching user ${userId}:`, error.message);
+      return null;
+    }
+  }
+
+  // =====================================================
+  // INTELLIGENCE REPORT METHODS
+  // Progress assessment reports for selected accounts
+  // =====================================================
+
+  async getIntelligenceReportById(reportId: string): Promise<IntelligenceReport | null> {
+    try {
+      const record = await this.base('Intelligence Reports').find(reportId) as any;
+      return this.mapAirtableRecordToIntelligenceReport(record);
+    } catch (error: any) {
+      if (error.statusCode === 404 || error.message?.includes('NOT_FOUND')) {
+        return null;
+      }
+      console.error(`Error fetching Intelligence Report ${reportId}:`, error.message);
+      throw error;
+    }
+  }
+
+  async getIntelligenceReportsPendingGeneration(): Promise<IntelligenceReport[]> {
+    try {
+      const records = await this.base('Intelligence Reports')
+        .select({
+          filterByFormula: '{Produce Report} = TRUE()',
+          maxRecords: 10,
+        })
+        .firstPage();
+
+      return records.map((record: any) => this.mapAirtableRecordToIntelligenceReport(record));
+    } catch (error: any) {
+      if (error.message?.includes('Could not find table') || error.message?.includes('NOT_FOUND')) {
+        console.warn('⚠️ Intelligence Reports table not found in Airtable.');
+        return [];
+      }
+      console.error('Error fetching pending Intelligence Reports:', error.message);
+      return [];
+    }
+  }
+
+  async updateIntelligenceReport(
+    reportId: string,
+    updates: {
+      summary?: string;
+      rawSystemData?: string;
+      reportUrl?: string;
+      produced?: Date;
+      produceReport?: boolean;
+    }
+  ): Promise<IntelligenceReport | null> {
+    try {
+      const fields: any = {};
+      
+      if (updates.summary !== undefined) {
+        fields['Summary'] = updates.summary;
+      }
+      if (updates.rawSystemData !== undefined) {
+        fields['Raw System Data'] = updates.rawSystemData;
+      }
+      if (updates.produced !== undefined) {
+        fields['Produced'] = updates.produced.toISOString().split('T')[0];
+      }
+      if (updates.produceReport !== undefined) {
+        fields['Produce Report'] = updates.produceReport;
+      }
+
+      const record = await this.base('Intelligence Reports').update(reportId, fields) as any;
+      console.log(`✅ Updated Intelligence Report: ${reportId}`);
+      
+      return this.mapAirtableRecordToIntelligenceReport(record);
+    } catch (error: any) {
+      console.error(`Error updating Intelligence Report ${reportId}:`, error.message);
+      throw error;
+    }
+  }
+
+  async attachIntelligenceReportFile(reportId: string, fileUrl: string): Promise<void> {
+    try {
+      await this.base('Intelligence Reports').update(reportId, {
+        'Intelligence Report': [{ url: fileUrl }] as any,
+      } as any);
+      console.log(`✅ Attached report file to Intelligence Report: ${reportId}`);
+    } catch (error: any) {
+      console.error(`Error attaching file to Intelligence Report ${reportId}:`, error.message);
+      throw error;
+    }
+  }
+
+  async getVisitsForAccounts(accountIds: string[]): Promise<Visit[]> {
+    if (!accountIds || accountIds.length === 0) {
+      return [];
+    }
+
+    try {
+      const allVisits: Visit[] = [];
+      
+      // Build OR formula for multiple accounts
+      const accountFormulas = accountIds.map(id => `FIND('${id}', ARRAYJOIN({Account}))`);
+      const filterFormula = `OR(${accountFormulas.join(', ')})`;
+
+      const records = await this.base('Visits')
+        .select({
+          filterByFormula: filterFormula,
+          sort: [{ field: 'Visit Date', direction: 'desc' }],
+        })
+        .all();
+
+      for (const record of records) {
+        const visit = await this.mapAirtableRecordToVisit(record as any);
+        allVisits.push(visit);
+      }
+
+      return allVisits;
+    } catch (error: any) {
+      console.error('Error fetching visits for accounts:', error.message);
+      return [];
+    }
+  }
+
+  async getRecommendationsForVisits(visitIds: string[]): Promise<PitchRecommendation[]> {
+    if (!visitIds || visitIds.length === 0) {
+      return [];
+    }
+
+    try {
+      const allRecs: PitchRecommendation[] = [];
+
+      // Pitch recommendations are stored in visit's barscanAnalysis JSON
+      // Use existing method to extract them
+      for (const visitId of visitIds) {
+        const recs = await this.getPitchRecommendationsByVisit(visitId);
+        allRecs.push(...recs);
+      }
+
+      return allRecs;
+    } catch (error: any) {
+      console.error('Error fetching recommendations for visits:', error.message);
+      return [];
+    }
+  }
+
+  private mapAirtableRecordToIntelligenceReport(record: any): IntelligenceReport {
+    const fields = record.fields;
+
+    // Get linked company ID
+    const companyLinks = fields['Companies'];
+    const companyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
+
+    // Get linked user IDs
+    const userLinks = fields['Users for Report'];
+    const userIds = Array.isArray(userLinks) ? userLinks : [];
+
+    // Get linked account IDs
+    const accountLinks = fields['Accounts'];
+    const accountIds = Array.isArray(accountLinks) ? accountLinks : [];
+
+    // Get usage link
+    const usageLinks = fields['Usage'];
+    const usageId = Array.isArray(usageLinks) && usageLinks.length > 0 ? usageLinks[0] : null;
+
+    // Get report attachment URL
+    const attachments = fields['Intelligence Report'];
+    const reportUrl = Array.isArray(attachments) && attachments.length > 0 ? attachments[0].url : null;
+
+    return {
+      id: record.id,
+      name: fields['Name'] || '',
+      companyId,
+      userIds,
+      accountIds,
+      summary: fields['Summary'] || null,
+      reportUrl,
+      produced: fields['Produced'] ? new Date(fields['Produced']) : null,
+      rawSystemData: fields['Raw System Data'] || null,
+      produceReport: fields['Produce Report'] === true,
+      usageId,
+    };
   }
 }
 

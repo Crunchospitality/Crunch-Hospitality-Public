@@ -13,7 +13,9 @@ import {
 } from "@shared/schema";
 import { checkCredits, trackReportGenerated } from "./usage-tracking";
 import { ObjectStorageService } from "./objectStorage";
-import { generateInitialReportHTML, generateActionReportHTML } from "./reportGenerator";
+import { generateInitialReportHTML, generateActionReportHTML, generateIntelligenceReportHTML } from "./reportGenerator";
+import { generateIntelligenceReport, type IntelligenceReportInput } from "./ai";
+import puppeteer from "puppeteer";
 import { buildStructuredMenu, generateMenuDiff, parsePriceListText, enrichBrandsWithPricing, type ApprovedBrand } from "./menu-intelligence";
 
 const objectStorage = new ObjectStorageService();
@@ -2939,6 +2941,273 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     } catch (error: any) {
       res.status(500).json({ error: error.message });
+    }
+  });
+
+  // =====================================================
+  // INTELLIGENCE REPORT - WEBHOOK ENDPOINT
+  // Triggered by Airtable automation when "Produce Report" checkbox is checked
+  // =====================================================
+  app.post("/api/internal/intelligence-reports/trigger", async (req, res) => {
+    try {
+      // Validate Airtable automation secret
+      const automationSecret = req.headers['x-airtable-automation-secret'] || req.headers['authorization']?.replace('Bearer ', '');
+      
+      if (!automationSecret || automationSecret !== process.env.AIRTABLE_AUTOMATION_SECRET) {
+        console.warn("[IntelReport] Invalid or missing automation secret");
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { reportId } = req.body;
+      
+      if (!reportId) {
+        return res.status(400).json({ error: "Missing reportId" });
+      }
+
+      console.log(`[IntelReport] Processing Intelligence Report: ${reportId}`);
+
+      // Immediately return 202 - processing continues async
+      res.status(202).json({ 
+        success: true, 
+        message: "Intelligence Report generation started",
+        reportId 
+      });
+
+      // Async processing
+      (async () => {
+        try {
+          // Fetch the Intelligence Report record
+          const report = await storage.getIntelligenceReportById(reportId);
+          
+          if (!report) {
+            console.error(`[IntelReport] Report not found: ${reportId}`);
+            return;
+          }
+
+          if (!report.produceReport) {
+            console.log(`[IntelReport] Produce Report not checked, skipping: ${reportId}`);
+            return;
+          }
+
+          // Get company info
+          let companyName = "Unknown Company";
+          if (report.companyId) {
+            const company = await storage.getCompanyById(report.companyId);
+            if (company) {
+              companyName = company.name;
+            }
+          }
+
+          // Fetch accounts data
+          const accounts: Array<{id: string; name: string; type: string; zone: string | null}> = [];
+          for (const accountId of report.accountIds) {
+            const account = await storage.getAccount(accountId);
+            if (account) {
+              accounts.push({
+                id: account.id,
+                name: account.name,
+                type: account.type || 'Restaurant/Bar',
+                zone: account.zone || null
+              });
+            }
+          }
+
+          if (accounts.length === 0) {
+            console.error(`[IntelReport] No valid accounts found for report: ${reportId}`);
+            await storage.updateIntelligenceReport(reportId, {
+              summary: "Error: No valid accounts found for this report.",
+              produceReport: false,
+              produced: new Date()
+            });
+            return;
+          }
+
+          // Fetch users data
+          const users: Array<{id: string; name: string; email: string}> = [];
+          for (const userId of report.userIds) {
+            const user = await storage.getUserById(userId);
+            if (user) {
+              users.push({
+                id: user.id,
+                name: user.name || user.email.split('@')[0],
+                email: user.email
+              });
+            }
+          }
+
+          // Fetch visits for all accounts
+          const visits = await storage.getVisitsForAccounts(report.accountIds);
+          
+          // Build visit data with user names
+          const visitData: IntelligenceReportInput['visitData'] = [];
+          for (const visit of visits) {
+            let userName: string | null = null;
+            if (visit.userId) {
+              const user = await storage.getUserById(visit.userId);
+              if (user) {
+                userName = user.name || user.email.split('@')[0];
+              }
+            }
+            
+            visitData.push({
+              accountId: visit.accountId,
+              accountName: visit.accountName,
+              visitId: visit.id,
+              visitDate: visit.createdAt?.toISOString().split('T')[0] || 'Unknown',
+              userName,
+              hasMenuAnalysis: !!(visit.menuUrls || visit.foodMenuFilename || visit.cocktailMenuFilename),
+              hasBarscanAnalysis: !!visit.barscanAnalysis
+            });
+          }
+
+          // Extract brand mentions from visits' barscan analyses
+          const brandMentions: IntelligenceReportInput['brandMentions'] = [];
+          const cocktailPrices: IntelligenceReportInput['cocktailPrices'] = [];
+          const menuStats: IntelligenceReportInput['menuStats'] = [];
+
+          for (const visit of visits) {
+            if (visit.barscanAnalysis) {
+              try {
+                const analysis = JSON.parse(visit.barscanAnalysis);
+                
+                // Extract recommended products/brands
+                if (analysis.recommendedProducts && Array.isArray(analysis.recommendedProducts)) {
+                  for (const product of analysis.recommendedProducts) {
+                    if (product.skuName) {
+                      brandMentions.push({
+                        brandName: product.skuName,
+                        category: product.category || 'Unknown',
+                        accountId: visit.accountId,
+                        accountName: visit.accountName
+                      });
+                    }
+                  }
+                }
+
+                // Extract cocktail pricing from structured menu
+                if (analysis._structuredMenu?.items) {
+                  const cocktails = analysis._structuredMenu.items.filter(
+                    (item: any) => item.category === 'cocktail' && item.price
+                  );
+                  for (const cocktail of cocktails) {
+                    cocktailPrices.push({
+                      name: cocktail.name,
+                      price: cocktail.price,
+                      accountName: visit.accountName
+                    });
+                  }
+
+                  // Build menu stats
+                  const items = analysis._structuredMenu.items;
+                  const cocktailItems = items.filter((i: any) => i.category === 'cocktail');
+                  const avgPrice = cocktailItems.length > 0 
+                    ? cocktailItems.reduce((sum: number, i: any) => sum + (i.price || 0), 0) / cocktailItems.length
+                    : null;
+
+                  menuStats.push({
+                    accountName: visit.accountName,
+                    cocktailCount: cocktailItems.length,
+                    wineCount: items.filter((i: any) => i.category === 'wine').length,
+                    beerCount: items.filter((i: any) => i.category === 'beer').length,
+                    avgCocktailPrice: avgPrice
+                  });
+                }
+              } catch (parseErr) {
+                // Ignore parse errors
+              }
+            }
+          }
+
+          console.log(`[IntelReport] Collected data - Accounts: ${accounts.length}, Visits: ${visitData.length}, Brands: ${brandMentions.length}`);
+
+          // Generate the AI report
+          const aiInput: IntelligenceReportInput = {
+            reportId: report.id,
+            reportName: report.name,
+            companyName,
+            accounts,
+            users,
+            visitData,
+            brandMentions,
+            cocktailPrices,
+            menuStats
+          };
+
+          const aiResult = await generateIntelligenceReport(aiInput);
+          console.log(`[IntelReport] AI analysis complete for: ${reportId}`);
+
+          // Build the full report data structure for HTML generation
+          const reportData = {
+            metadata: {
+              reportId: report.id,
+              reportName: report.name,
+              companyName,
+              generatedAt: new Date().toISOString(),
+              accountCount: accounts.length,
+              userCount: users.length
+            },
+            ...aiResult
+          };
+
+          // Generate HTML
+          const html = generateIntelligenceReportHTML(reportData);
+
+          // Convert to PDF using Puppeteer and upload (same method as Premeeting Reports)
+          let pdfUrl: string | null = null;
+          try {
+            const pdfFilename = `intelligence-report-${report.id}.pdf`;
+            const { publicUrl: objectPath } = await objectStorage.uploadReportAsPdf(html, pdfFilename);
+            
+            // Construct fully qualified URL for Airtable to access
+            // Use REPLIT_DEV_DOMAIN in development or a configured APP_URL for production
+            const baseUrl = process.env.APP_URL || 
+                           (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
+            
+            if (baseUrl) {
+              pdfUrl = `${baseUrl}${objectPath}`;
+              console.log(`[IntelReport] PDF generated and uploaded: ${pdfUrl}`);
+            } else {
+              console.warn(`[IntelReport] PDF generated but no APP_URL or REPLIT_DEV_DOMAIN set for full URL`);
+              pdfUrl = objectPath; // Fall back to relative path
+            }
+          } catch (pdfError: any) {
+            console.error(`[IntelReport] PDF generation failed: ${pdfError.message}`);
+          }
+
+          // Update the Intelligence Report record
+          await storage.updateIntelligenceReport(reportId, {
+            summary: aiResult.executiveSummary.slice(0, 5000),
+            rawSystemData: JSON.stringify(reportData).slice(0, 50000),
+            produced: new Date(),
+            produceReport: false // Uncheck so it doesn't re-run
+          });
+
+          // Attach PDF if available
+          if (pdfUrl) {
+            await storage.attachIntelligenceReportFile(reportId, pdfUrl);
+          }
+
+          console.log(`[IntelReport] Successfully completed Intelligence Report: ${reportId}`);
+
+        } catch (asyncError: any) {
+          console.error(`[IntelReport] Async processing error: ${asyncError.message}`);
+          
+          // Try to update the report with error status
+          try {
+            await storage.updateIntelligenceReport(reportId, {
+              summary: `Error generating report: ${asyncError.message}`,
+              produceReport: false,
+              produced: new Date()
+            });
+          } catch (updateErr) {
+            console.error(`[IntelReport] Failed to update error status: ${updateErr}`);
+          }
+        }
+      })();
+
+    } catch (error: any) {
+      console.error("[IntelReport] Webhook error:", error);
+      res.status(500).json({ error: error.message || "Failed to process request" });
     }
   });
 
