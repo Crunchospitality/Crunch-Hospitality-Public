@@ -2,11 +2,12 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Search, Tag, Megaphone, TrendingUp, Gift, FileText, ExternalLink, DollarSign, Presentation, BookOpen, Video, FileImage, Sparkles, Clock, FolderOpen, ChevronDown, ChevronUp, Calendar, Zap, ChevronRight } from "lucide-react";
+import { Search, Tag, Megaphone, TrendingUp, Gift, FileText, ExternalLink, DollarSign, Presentation, BookOpen, Video, FileImage, Sparkles, Clock, FolderOpen, ChevronDown, ChevronUp, Calendar, Zap, ChevronRight, Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import EmptyState from "@/components/EmptyState";
+import DocumentPreview from "@/components/DocumentPreview";
 import { useQuery } from "@tanstack/react-query";
 import type { Brand, BrandDocument, Incentive } from "@shared/schema";
 
@@ -47,6 +48,7 @@ export default function Brands() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("all");
   const [expandedBrands, setExpandedBrands] = useState<Set<string>>(new Set());
+  const [previewDocument, setPreviewDocument] = useState<BrandDocument | null>(null);
 
   const { data: brands = [], isLoading: isLoadingBrands } = useQuery<Brand[]>({
     queryKey: ["/api/brands"],
@@ -127,7 +129,7 @@ export default function Brands() {
   const handleBrandDocClick = (doc: BrandDocument, e: React.MouseEvent) => {
     e.stopPropagation();
     if (doc.fileUrl) {
-      window.open(doc.fileUrl, '_blank', 'noopener,noreferrer');
+      setPreviewDocument(doc);
     }
   };
 
@@ -281,7 +283,7 @@ export default function Brands() {
                             )}
                           </div>
                         </div>
-                        <ExternalLink className="h-4 w-4 text-[#6B7280] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                        <Eye className="h-4 w-4 text-[#6B7280] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
                       </div>
                     </Card>
                   );
@@ -463,7 +465,7 @@ export default function Brands() {
                                         {doc.category}
                                       </Badge>
                                     </div>
-                                    <ExternalLink className="h-4 w-4 text-[#6B7280] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                                    <Eye className="h-4 w-4 text-[#6B7280] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
                                   </div>
                                 );
                               })}
@@ -491,6 +493,12 @@ export default function Brands() {
           </TabsContent>
         </Tabs>
       </main>
+
+      <DocumentPreview
+        isOpen={!!previewDocument}
+        onClose={() => setPreviewDocument(null)}
+        document={previewDocument}
+      />
     </div>
   );
 }
