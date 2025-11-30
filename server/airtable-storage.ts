@@ -2535,7 +2535,6 @@ export class AirtableStorage implements IStorage {
       summary?: string;
       rawSystemData?: string;
       reportUrl?: string;
-      produced?: Date;
       produceReport?: boolean;
     }
   ): Promise<IntelligenceReport | null> {
@@ -2547,9 +2546,6 @@ export class AirtableStorage implements IStorage {
       }
       if (updates.rawSystemData !== undefined) {
         fields['Raw System Data'] = updates.rawSystemData;
-      }
-      if (updates.produced !== undefined) {
-        fields['Produced'] = updates.produced.toISOString().split('T')[0];
       }
       if (updates.produceReport !== undefined) {
         fields['Produce Report'] = updates.produceReport;

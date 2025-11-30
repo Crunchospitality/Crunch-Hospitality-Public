@@ -3016,8 +3016,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.error(`[IntelReport] No valid accounts found for report: ${reportId}`);
             await storage.updateIntelligenceReport(reportId, {
               summary: "Error: No valid accounts found for this report.",
-              produceReport: false,
-              produced: new Date()
+              produceReport: false
             });
             return;
           }
@@ -3178,7 +3177,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           await storage.updateIntelligenceReport(reportId, {
             summary: aiResult.executiveSummary.slice(0, 5000),
             rawSystemData: JSON.stringify(reportData).slice(0, 50000),
-            produced: new Date(),
             produceReport: false // Uncheck so it doesn't re-run
           });
 
@@ -3196,8 +3194,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           try {
             await storage.updateIntelligenceReport(reportId, {
               summary: `Error generating report: ${asyncError.message}`,
-              produceReport: false,
-              produced: new Date()
+              produceReport: false
             });
           } catch (updateErr) {
             console.error(`[IntelReport] Failed to update error status: ${updateErr}`);

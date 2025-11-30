@@ -2084,7 +2084,7 @@ Generate the complete IntelligenceReportResult with:
         { role: "user", content: userPrompt },
       ],
       response_format: { type: "json_object" },
-      max_tokens: 4000,
+      max_completion_tokens: 4000,
     });
 
     const content = response.choices[0]?.message?.content;
