@@ -34,6 +34,8 @@ export type PriceListEntry = {
 };
 
 // Parse price list text from Company Documents to extract brand pricing
+// PRICING RULE: All prices in price sheets represent the wholesale/distributor price
+// given to restaurants and bars. This is the restaurant's cost basis for pour cost calculations.
 export function parsePriceListText(priceListText: string): PriceListEntry[] {
   const entries: PriceListEntry[] = [];
   if (!priceListText || priceListText.length < 20) {

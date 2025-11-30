@@ -94,6 +94,9 @@ For best pour cost accuracy, upload Company Documents with titles containing "pr
 - Prices in $XX.XX format
 - Bottle sizes (750ml, 1L, etc.) - defaults to 750ml if not specified
 - Calculates costPerOz automatically from bottle price / bottle size
+
+**PRICING RULE:** All prices in price sheets represent the wholesale/distributor price given to restaurants and bars. This is the restaurant's cost basis used for pour cost calculations.
+
 Example line format: `Tito's Vodka 750ml $19.99` or `Don Julio Blanco - $45.00`
 
 ## External Dependencies
