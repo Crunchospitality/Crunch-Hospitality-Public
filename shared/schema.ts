@@ -593,6 +593,83 @@ export const insertBugReportSchema = z.object({
 
 export type InsertBugReport = z.infer<typeof insertBugReportSchema>;
 
+// =====================================================
+// INTELLIGENCE REPORT TYPES
+// Progress assessment report for selected accounts
+// =====================================================
+
+export type IntelligenceReport = {
+  id: string;
+  name: string;
+  companyId: string | null;
+  userIds: string[];  // Users for Report - multiple users
+  accountIds: string[];  // Accounts - multiple accounts to assess
+  summary: string | null;
+  reportUrl: string | null;  // URL to the uploaded report attachment
+  produced: Date | null;
+  rawSystemData: string | null;  // JSON storage for raw data
+  produceReport: boolean;
+  usageId: string | null;
+};
+
+export type InsertIntelligenceReport = {
+  name?: string;
+  companyId?: string | null;
+  userIds?: string[];
+  accountIds?: string[];
+  summary?: string | null;
+  reportUrl?: string | null;
+  rawSystemData?: string | null;
+};
+
+// Intelligence Report content structure (AI-generated)
+export type IntelligenceReportContent = {
+  metadata: {
+    reportId: string;
+    reportName: string;
+    companyName: string;
+    generatedAt: string;
+    accountCount: number;
+    userCount: number;
+  };
+  executiveSummary: string;
+  accountProgress: Array<{
+    accountId: string;
+    accountName: string;
+    accountType: string;
+    zone: string | null;
+    visitCount: number;
+    lastVisitDate: string | null;
+    visitingReps: string[];
+    keyFindings: string[];
+    performanceTrend: 'improving' | 'stable' | 'declining' | 'new';
+  }>;
+  brandPerformance: {
+    topBrands: Array<{
+      brandName: string;
+      category: string;
+      mentionCount: number;
+      accountsPresent: number;
+      insights: string;
+    }>;
+    placementWins: string[];
+    opportunities: string[];
+  };
+  cocktailPricingInsights: {
+    averagePrice: number | null;
+    medianPrice: number | null;
+    priceRange: { min: number; max: number } | null;
+    priceTrends: string;
+    highPerformers: Array<{
+      name: string;
+      price: number;
+      accountName: string;
+    }>;
+  };
+  distributorInsights: string[];
+  risksAndGaps: string[];
+  recommendations: string[];
+};
 
 // =====================================================
 // STRUCTURED MENU INTELLIGENCE TYPES
