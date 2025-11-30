@@ -575,9 +575,9 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
               )}
             </div>
           </div>
-        )}
+        </TabsContent>
 
-        {view === "reports" && (
+        <TabsContent value="reports" className="flex-1 overflow-auto mt-0">
           <div className="p-4">
             {visits.length > 0 ? (
               <div className="space-y-4">
@@ -623,16 +623,16 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                 <p className="text-muted-foreground text-sm text-center mb-4">
                   Upload menus to generate your first report
                 </p>
-                <Button onClick={() => setView("menu-upload")} data-testid="button-go-upload">
+                <Button onClick={() => setActiveTab("new-visit")} data-testid="button-go-upload">
                   <Upload className="h-4 w-4 mr-2" />
                   Upload Menus
                 </Button>
               </div>
             )}
           </div>
-        )}
+        </TabsContent>
 
-        {view === "history" && (
+        <TabsContent value="history" className="flex-1 overflow-auto mt-0">
           <div className="p-4">
             {isLoadingVisits ? (
               <div className="space-y-3">
@@ -702,15 +702,15 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                 <p className="text-muted-foreground text-sm text-center mb-4">
                   Start by uploading your first menu
                 </p>
-                <Button onClick={() => setView("menu-upload")} data-testid="button-create-first-visit">
+                <Button onClick={() => setActiveTab("new-visit")} data-testid="button-create-first-visit">
                   <Plus className="h-4 w-4 mr-2" />
                   New Visit
                 </Button>
               </div>
             )}
           </div>
-        )}
-      </main>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
