@@ -7,7 +7,6 @@ export default function BottomNav() {
   const { user } = useAuth();
 
   const navItems = [
-    { icon: Home, label: "Home", path: "/" },
     { icon: Building2, label: "Accounts", path: "/accounts" },
     { icon: FolderOpen, label: "Library", path: "/brand-library" },
     { icon: Tag, label: "Brands", path: "/brands" },

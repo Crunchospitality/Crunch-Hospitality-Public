@@ -54,7 +54,7 @@ function Router() {
         <Route path="/set-password" component={SetPassword} />
         <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/">
-          {() => <ProtectedRoute component={Home} />}
+          {() => <Redirect to="/accounts" />}
         </Route>
         <Route path="/accounts">
           {() => <ProtectedRoute component={Accounts} />}
