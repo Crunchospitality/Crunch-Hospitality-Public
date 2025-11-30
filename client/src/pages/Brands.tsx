@@ -185,6 +185,59 @@ export default function Brands() {
       </header>
 
       <main className="flex-1 overflow-auto">
+        {filteredIncentives.length > 0 && (
+          <div className="p-4 border-b border-[#2a2a2a]">
+            <div className="flex items-center gap-2 mb-3">
+              <Zap className="h-5 w-5 text-[#F59E0B]" />
+              <h2 className="text-lg font-semibold text-white">Active Incentives</h2>
+              <Badge className="bg-[#F59E0B]/20 text-[#F59E0B] text-xs">
+                {filteredIncentives.length}
+              </Badge>
+            </div>
+            <div className="space-y-3">
+              {filteredIncentives.map((incentive) => (
+                <Card 
+                  key={incentive.id}
+                  onClick={() => handleIncentiveClick(incentive)}
+                  className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-4 cursor-pointer hover:bg-[#2a2a2a]/50 transition-colors group"
+                  data-testid={`card-incentive-${incentive.id}`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="h-12 w-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-[#F59E0B]/20">
+                      <Zap className="h-6 w-6 text-[#F59E0B]" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-semibold text-white truncate" data-testid="text-incentive-name">
+                          {incentive.name}
+                        </h3>
+                        {incentive.requiredPriorityBoost && (
+                          <Badge className="bg-[#10B981]/20 text-[#10B981] text-xs">
+                            Boost
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
+                        {incentive.brandName && (
+                          <span className="text-sm text-[#0EA5E9]">{incentive.brandName}</span>
+                        )}
+                        {(incentive.startDate || incentive.endDate) && (
+                          <span className="text-xs text-[#6B7280]">
+                            {incentive.startDate && formatDate(incentive.startDate)}
+                            {incentive.startDate && incentive.endDate && ' - '}
+                            {incentive.endDate && formatDate(incentive.endDate)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <ChevronRight className="h-5 w-5 text-[#6B7280] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </div>
+        )}
+
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="sticky top-0 bg-black z-10 border-b border-[#1a1a1a]">
             <TabsList className="w-full justify-start rounded-none h-12 bg-transparent px-4">
@@ -398,77 +451,6 @@ export default function Brands() {
             )}
           </TabsContent>
         </Tabs>
-
-        <div className="border-t border-[#2a2a2a] mt-4">
-          <div className="p-4">
-            <div className="flex items-center gap-2 mb-4">
-              <Zap className="h-5 w-5 text-[#F59E0B]" />
-              <h2 className="text-lg font-semibold text-white">Active Incentives</h2>
-              <Badge className="bg-[#F59E0B]/20 text-[#F59E0B] text-xs">
-                {filteredIncentives.length}
-              </Badge>
-            </div>
-            
-            {filteredIncentives.length > 0 ? (
-              <div className="space-y-3">
-                {filteredIncentives.map((incentive) => (
-                  <Card 
-                    key={incentive.id}
-                    onClick={() => handleIncentiveClick(incentive)}
-                    className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-4 cursor-pointer hover:bg-[#2a2a2a]/50 transition-colors group"
-                    data-testid={`card-incentive-${incentive.id}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="h-12 w-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-[#F59E0B]/20">
-                        <Zap className="h-6 w-6 text-[#F59E0B]" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="font-semibold text-white truncate" data-testid="text-incentive-name">
-                            {incentive.name}
-                          </h3>
-                          {incentive.requiredPriorityBoost && (
-                            <Badge className="bg-[#10B981]/20 text-[#10B981] text-xs">
-                              Boost
-                            </Badge>
-                          )}
-                        </div>
-                        
-                        <div className="flex items-center gap-2 mt-1 flex-wrap">
-                          {incentive.brandName && (
-                            <span className="text-sm text-[#0EA5E9]">{incentive.brandName}</span>
-                          )}
-                          {(incentive.startDate || incentive.endDate) && (
-                            <span className="text-xs text-[#6B7280]">
-                              {incentive.startDate && formatDate(incentive.startDate)}
-                              {incentive.startDate && incentive.endDate && ' - '}
-                              {incentive.endDate && formatDate(incentive.endDate)}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <ChevronRight className="h-5 w-5 text-[#6B7280] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            ) : incentives.length === 0 ? (
-              <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-6">
-                <div className="text-center">
-                  <Zap className="h-8 w-8 text-[#6B7280] mx-auto mb-2" />
-                  <p className="text-[#9CA3AF] text-sm">No active incentives</p>
-                </div>
-              </Card>
-            ) : (
-              <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-6">
-                <div className="text-center">
-                  <Search className="h-8 w-8 text-[#6B7280] mx-auto mb-2" />
-                  <p className="text-[#9CA3AF] text-sm">No incentives match your search</p>
-                </div>
-              </Card>
-            )}
-          </div>
-        </div>
       </main>
 
       <DocumentPreview
