@@ -71,13 +71,15 @@ Manages incentive visibility across different sales workflow phases (Pre-Meeting
 
 ### Structured Menu Intelligence (NEW)
 Advanced menu parsing and analysis system using GPT-5 function calling:
-- **Structured Extraction:** Parses raw menu OCR text into categorized items (cocktails, wines, beers, spirits, food) with prices and ingredients
+- **Structured Extraction:** Parses raw menu OCR text into categorized items (cocktails, wines, beers, spirits, rtd, non-alcoholic, food) with prices and ingredients
 - **SKU Catalog Matching:** Matches detected spirit ingredients against the company's approved brand catalog with confidence scoring (exact/fuzzy/no_match)
 - **Automated Pour Cost Calculation:** Computes pour cost percentages for cocktails using industry-standard pour sizes and ingredient costs
-- **Visit-to-Visit Diff:** Compares menus across visits to surface price changes, new/removed items, and spirit substitutions
-- **API Endpoints:** POST `/api/visits/:id/menu-intelligence` for full analysis, GET `/api/visits/:id/menu-stats` for cached stats
+- **Visit-to-Visit Diff:** Compares menus across visits with normalized name matching (handles diacritics, whitespace, punctuation) to surface price changes, new/removed items, and spirit substitutions
+- **API Endpoints:** POST `/api/visits/:id/menu-intelligence` for full analysis (auth required), GET `/api/visits/:id/menu-stats` for cached stats
 - **Types:** `StructuredMenuItem`, `SkuMatch`, `PourCostResult`, `StructuredMenu`, `MenuDiff`, `MenuItemChange` in shared/schema.ts
 - **Module:** server/menu-intelligence.ts handles parsing, matching, pour cost calculation, and diff generation
+- **Auth & Security:** Both endpoints verify user authentication and company ownership of visits
+- **Future Enhancement:** Pour cost accuracy will improve when Airtable brand schema includes cost-per-oz and alias fields
 
 ## External Dependencies
 
