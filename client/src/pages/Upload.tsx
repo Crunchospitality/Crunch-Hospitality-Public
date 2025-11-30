@@ -205,7 +205,7 @@ export default function Upload() {
         formData.append("additionalDocs", file);
       });
 
-      const response = await fetch("/api/visits/analyze", {
+      const response = await fetch("/api/visits", {
         method: "POST",
         body: formData,
         credentials: "include",
@@ -213,7 +213,7 @@ export default function Upload() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || "Failed to analyze menus");
+        throw new Error(errorData.error || "Failed to save visit");
       }
 
       return response.json();
@@ -224,8 +224,8 @@ export default function Upload() {
     },
     onError: (error: Error) => {
       toast({
-        title: "Analysis Failed",
-        description: error.message || "There was an error analyzing the menus. Please try again.",
+        title: "Upload Failed",
+        description: error.message || "There was an error saving the visit. Please try again.",
         variant: "destructive",
       });
     },

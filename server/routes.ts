@@ -577,6 +577,133 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Lightweight visit creation - saves menus without AI analysis
+  // Reports are generated on-demand via /api/reports/:visitId/:reportType
+  app.post(
+    "/api/visits",
+    upload.fields([
+      { name: "cocktailMenu", maxCount: 10 },
+      { name: "wineList", maxCount: 10 },
+      { name: "foodMenu", maxCount: 10 },
+      { name: "additionalDocs", maxCount: 10 },
+    ]),
+    async (req, res) => {
+      try {
+        let { accountName, accountId, website, instagram, facebook, zone } = req.body;
+        
+        // Normalize FormData fields
+        accountName = Array.isArray(accountName) ? accountName[0] : accountName;
+        accountId = Array.isArray(accountId) ? accountId[0] : accountId;
+        website = Array.isArray(website) ? website[0] : website;
+        instagram = Array.isArray(instagram) ? instagram[0] : instagram;
+        facebook = Array.isArray(facebook) ? facebook[0] : facebook;
+        zone = Array.isArray(zone) ? zone[0] : zone;
+
+        if (!accountName || typeof accountName !== "string" || accountName.trim() === "") {
+          return res.status(400).json({ error: "Account name is required" });
+        }
+
+        const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+        const cocktailMenuFiles = files?.cocktailMenu || [];
+        const wineListFiles = files?.wineList || [];
+        const foodMenuFiles = files?.foodMenu || [];
+        const additionalDocsFiles = files?.additionalDocs || [];
+
+        if (cocktailMenuFiles.length === 0 && wineListFiles.length === 0 && foodMenuFiles.length === 0) {
+          return res.status(400).json({ error: "At least one menu file is required" });
+        }
+
+        const userId = req.session.user?.userId;
+        const companyId = req.session.user?.companyId;
+
+        if (!companyId) {
+          return res.status(403).json({ error: "Access denied: No company affiliation found" });
+        }
+
+        // Find or create account
+        let validAccountId = accountId;
+        if (!validAccountId) {
+          const existingAccounts = await storage.getAccounts();
+          const existingAccount = existingAccounts.find(
+            (acc) => acc.name.toLowerCase() === accountName.toLowerCase()
+          );
+          
+          if (existingAccount) {
+            validAccountId = existingAccount.id;
+            if (website || instagram || facebook || zone) {
+              await storage.updateAccount(validAccountId, {
+                website: website || existingAccount.website,
+                instagram: instagram || existingAccount.instagram,
+                facebook: facebook || existingAccount.facebook,
+                zone: zone || existingAccount.zone,
+              });
+            }
+          } else {
+            const validatedAccountData = insertAccountSchema.parse({
+              name: accountName,
+              type: "Restaurant",
+              website: website || undefined,
+              instagram: instagram || undefined,
+              facebook: facebook || undefined,
+              zone: zone || undefined,
+            });
+            const newAccount = await storage.createAccount({
+              ...validatedAccountData,
+              userId,
+              companyId,
+            });
+            validAccountId = newAccount.id;
+          }
+        }
+
+        // Upload menu files to object storage
+        const menuUrls: string[] = [];
+        const allMenuFiles = [...cocktailMenuFiles, ...wineListFiles, ...foodMenuFiles, ...additionalDocsFiles];
+        
+        for (const file of allMenuFiles) {
+          try {
+            const uploadedUrl = await objectStorage.uploadFile(
+              file.path,
+              `menus/${validAccountId}/${file.filename}`,
+              file.mimetype
+            );
+            menuUrls.push(uploadedUrl);
+          } catch (uploadError: any) {
+            console.error(`Failed to upload ${file.filename}:`, uploadError.message);
+            menuUrls.push(`/uploads/${file.filename}`);
+          }
+        }
+
+        // Helper for filenames
+        const getFinalFilename = (files: Express.Multer.File[]): string | null => {
+          if (files.length === 0) return null;
+          if (files.length === 1) return files[0].filename;
+          return `${files[0].filename} (+${files.length - 1} more)`;
+        };
+
+        // Create visit without AI analysis
+        const visit = await storage.createVisit({
+          accountId: validAccountId,
+          accountName,
+          foodMenuFilename: getFinalFilename(foodMenuFiles),
+          cocktailMenuFilename: getFinalFilename(cocktailMenuFiles),
+          additionalDocsFilename: getFinalFilename(additionalDocsFiles),
+          menuUrls: menuUrls.length > 0 ? JSON.stringify(menuUrls) : null,
+          pitchSummary: null,
+          barscanAnalysis: null,
+        }, userId, companyId);
+
+        await storage.updateAccountLastVisit(validAccountId);
+
+        console.log(`Visit created (no AI): ${visit.id} for account ${accountName}`);
+        res.json({ visit });
+      } catch (error: any) {
+        console.error("Visit creation error:", error);
+        res.status(500).json({ error: error.message || "Failed to create visit" });
+      }
+    }
+  );
+
   app.get("/api/visits/:id", async (req, res) => {
     try {
       const visit = await storage.getVisit(req.params.id);
