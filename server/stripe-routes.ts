@@ -109,7 +109,7 @@ router.post('/create-checkout-session', async (req: Request, res: Response) => {
         });
       }
 
-      const priceId = await getPriceByLookupKey(stripe, 'credit_pack_1000');
+      const priceId = await getPriceByLookupKey(stripe, 'credit_pack_100');
 
       const session = await stripe.checkout.sessions.create({
         mode: 'payment',
@@ -233,10 +233,7 @@ router.get('/checkout', async (req: Request, res: Response) => {
         return res.status(400).send('No active subscription found. Please subscribe first, then you can buy credits.');
       }
 
-      const priceId = process.env.STRIPE_PRICE_CREDIT_PACK_1000;
-      if (!priceId) {
-        return res.status(500).send('Credit pack price not configured');
-      }
+      const priceId = await getPriceByLookupKey(stripe, 'credit_pack_100');
 
       const session = await stripe.checkout.sessions.create({
         mode: 'payment',
