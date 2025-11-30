@@ -69,6 +69,16 @@ A separate feature for paid brand partnerships, organized by category (Spirits, 
 ### Incentives System
 Manages incentive visibility across different sales workflow phases (Pre-Meeting, Meeting Mode, Post-Meeting) and allows AI to highlight incentives in recommendations. Incentives are configured in Airtable with visibility modes, priority boosts, territory filtering, and date ranges, influencing brand priority scoring.
 
+### Structured Menu Intelligence (NEW)
+Advanced menu parsing and analysis system using GPT-5 function calling:
+- **Structured Extraction:** Parses raw menu OCR text into categorized items (cocktails, wines, beers, spirits, food) with prices and ingredients
+- **SKU Catalog Matching:** Matches detected spirit ingredients against the company's approved brand catalog with confidence scoring (exact/fuzzy/no_match)
+- **Automated Pour Cost Calculation:** Computes pour cost percentages for cocktails using industry-standard pour sizes and ingredient costs
+- **Visit-to-Visit Diff:** Compares menus across visits to surface price changes, new/removed items, and spirit substitutions
+- **API Endpoints:** POST `/api/visits/:id/menu-intelligence` for full analysis, GET `/api/visits/:id/menu-stats` for cached stats
+- **Types:** `StructuredMenuItem`, `SkuMatch`, `PourCostResult`, `StructuredMenu`, `MenuDiff`, `MenuItemChange` in shared/schema.ts
+- **Module:** server/menu-intelligence.ts handles parsing, matching, pour cost calculation, and diff generation
+
 ## External Dependencies
 
 ### AI Services

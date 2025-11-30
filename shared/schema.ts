@@ -632,3 +632,109 @@ export type InsertAccountSnapshot = {
   accountId: string;
   snapshotData: string;
 };
+
+// =====================================================
+// STRUCTURED MENU INTELLIGENCE TYPES
+// =====================================================
+
+// Individual menu item extracted and normalized from menu OCR
+export type StructuredMenuItem = {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number | null;
+  priceFormatted: string | null;
+  category: 'cocktail' | 'wine' | 'beer' | 'spirits' | 'rtd' | 'non-alcoholic' | 'food' | 'other';
+  subcategory: string | null;
+  spiritIngredients: string[];
+  allIngredients: string[];
+  confidence: number;
+};
+
+// SKU match result for a menu item ingredient
+export type SkuMatch = {
+  ingredientName: string;
+  matchedSku: string | null;
+  matchedBrandId: string | null;
+  matchedBrandName: string | null;
+  matchType: 'exact' | 'fuzzy' | 'no_match';
+  confidence: number;
+  costPerOz: number | null;
+};
+
+// Pour cost calculation for a single cocktail
+export type PourCostResult = {
+  cocktailName: string;
+  menuPrice: number;
+  ingredientCosts: {
+    ingredient: string;
+    sku: string | null;
+    ozUsed: number;
+    costPerOz: number;
+    totalCost: number;
+  }[];
+  totalIngredientCost: number;
+  pourCostPercent: number;
+  profitMargin: number;
+  profitabilityTag: 'very-profitable' | 'on-target' | 'high-cost' | 'unknown';
+};
+
+// Full structured menu for a visit
+export type StructuredMenu = {
+  visitId: string;
+  accountId: string;
+  extractedAt: Date;
+  rawTextLength: number;
+  items: StructuredMenuItem[];
+  itemsByCategory: {
+    cocktails: StructuredMenuItem[];
+    wines: StructuredMenuItem[];
+    beers: StructuredMenuItem[];
+    spirits: StructuredMenuItem[];
+    rtd: StructuredMenuItem[];
+    nonAlcoholic: StructuredMenuItem[];
+    food: StructuredMenuItem[];
+    other: StructuredMenuItem[];
+  };
+  skuMatches: SkuMatch[];
+  pourCostAnalysis: PourCostResult[];
+  stats: {
+    totalItems: number;
+    itemsWithPrices: number;
+    avgCocktailPrice: number | null;
+    avgWinePrice: number | null;
+    avgBeerPrice: number | null;
+    uniqueSpiritsDetected: number;
+    matchedToSkuCatalog: number;
+    matchConfidenceAvg: number;
+  };
+};
+
+// Menu change between visits
+export type MenuItemChange = {
+  itemName: string;
+  changeType: 'added' | 'removed' | 'price_change' | 'ingredient_change';
+  previousValue: string | number | null;
+  newValue: string | number | null;
+  priceDelta: number | null;
+  significance: 'high' | 'medium' | 'low';
+};
+
+// Full diff between two visits
+export type MenuDiff = {
+  accountId: string;
+  currentVisitId: string;
+  previousVisitId: string;
+  previousVisitDate: Date;
+  changes: MenuItemChange[];
+  summary: {
+    itemsAdded: number;
+    itemsRemoved: number;
+    priceIncreases: number;
+    priceDecreases: number;
+    avgPriceChange: number | null;
+    newSpiritsDetected: string[];
+    removedSpirits: string[];
+  };
+  aiInsight: string | null;
+};

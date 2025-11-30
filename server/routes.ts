@@ -14,6 +14,7 @@ import {
 import { checkCredits, trackReportGenerated } from "./usage-tracking";
 import { ObjectStorageService } from "./objectStorage";
 import { generateInitialReportHTML, generateActionReportHTML } from "./reportGenerator";
+import { buildStructuredMenu, generateMenuDiff, type ApprovedBrand } from "./menu-intelligence";
 
 const objectStorage = new ObjectStorageService();
 
@@ -2860,6 +2861,191 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error in Intelligence Report webhook:", error);
       res.status(500).json({ error: "Failed to process Intelligence Report trigger" });
+    }
+  });
+
+  // ========================================================
+  // STRUCTURED MENU INTELLIGENCE API
+  // ========================================================
+  
+  // Analyze menu and return structured data with SKU matching
+  app.post("/api/visits/:id/menu-intelligence", async (req, res) => {
+    try {
+      const visitId = req.params.id;
+      const userId = req.session.user?.userId;
+      const companyId = req.session.user?.companyId;
+
+      // Require authenticated user with company
+      if (!userId || !companyId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      // Get the visit
+      const visit = await storage.getVisit(visitId);
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+
+      // Verify visit belongs to user's company
+      if (visit.companyId !== companyId) {
+        return res.status(403).json({ error: "Access denied: Visit belongs to a different company" });
+      }
+
+      // Get the raw menu text from the visit (stored as menuText in analysis)
+      let analysisData: any = {};
+      try {
+        analysisData = visit.barscanAnalysis ? JSON.parse(visit.barscanAnalysis) : {};
+      } catch (parseErr) {
+        console.error("[MenuIntel] Failed to parse barscanAnalysis:", parseErr);
+      }
+      const rawMenuText = analysisData.menuText || analysisData._stageContext?.menuText || '';
+
+      if (!rawMenuText || rawMenuText.length < 50) {
+        return res.status(400).json({ 
+          error: "No menu text available for this visit",
+          hint: "Complete a BARSCAN analysis first to extract menu text"
+        });
+      }
+
+      // Get approved brands for SKU matching
+      const accountDetails = await storage.getAccount(visit.accountId);
+      const accountZone = accountDetails?.zone || undefined;
+      
+      let allCompanyBrands: any[] = [];
+      let brandFetchWarning: string | null = null;
+      try {
+        allCompanyBrands = await storage.getAllBrandsByCompany(companyId, accountZone);
+        if (allCompanyBrands.length === 0) {
+          brandFetchWarning = "No approved brands configured for your company. SKU matching will be limited.";
+        }
+      } catch (brandErr: any) {
+        brandFetchWarning = `Could not fetch brand catalog: ${brandErr.message}. SKU matching will use generic estimates.`;
+        console.warn(`[MenuIntel] ${brandFetchWarning}`);
+      }
+      
+      const approvedBrands: ApprovedBrand[] = allCompanyBrands.map(b => ({
+        id: b.id,
+        name: b.name,
+        category: b.category || 'Spirits',
+        costPerOz: undefined, // Future: pull from pricing data in Airtable
+        aliases: []
+      }));
+
+      console.log(`[MenuIntel] Starting analysis for visit ${visitId} with ${approvedBrands.length} approved brands`);
+
+      // Build structured menu with error handling
+      let structuredMenu;
+      try {
+        structuredMenu = await buildStructuredMenu(
+          visitId,
+          visit.accountId,
+          rawMenuText,
+          approvedBrands
+        );
+      } catch (parseErr: any) {
+        console.error("[MenuIntel] GPT-5 parsing failed:", parseErr);
+        return res.status(500).json({ 
+          error: "Menu parsing failed",
+          details: parseErr.message?.includes('timeout') ? 'AI service timeout - please retry' : parseErr.message
+        });
+      }
+
+      // Check for previous visit to generate diff
+      let menuDiff = null;
+      try {
+        const previousVisits = await storage.getVisitsByAccount(visit.accountId);
+        const previousVisit = previousVisits
+          .filter(v => v.id !== visitId && v.createdAt < visit.createdAt)
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+
+        if (previousVisit?.barscanAnalysis) {
+          const prevData = JSON.parse(previousVisit.barscanAnalysis);
+          const prevRawText = prevData.menuText || prevData._stageContext?.menuText || '';
+          if (prevRawText.length > 50) {
+            const previousStructuredMenu = await buildStructuredMenu(
+              previousVisit.id,
+              previousVisit.accountId,
+              prevRawText,
+              approvedBrands
+            );
+            menuDiff = generateMenuDiff(structuredMenu, previousStructuredMenu);
+            console.log(`[MenuIntel] Generated diff: ${menuDiff.changes.length} changes detected`);
+          }
+        }
+      } catch (diffErr: any) {
+        console.warn(`[MenuIntel] Could not generate diff: ${diffErr.message}`);
+        // Don't fail the request, just skip the diff
+      }
+
+      res.json({
+        success: true,
+        visitId,
+        accountId: visit.accountId,
+        structuredMenu,
+        menuDiff,
+        metadata: {
+          analyzedAt: new Date().toISOString(),
+          approvedBrandsCount: approvedBrands.length,
+          rawTextLength: rawMenuText.length,
+          warning: brandFetchWarning,
+          notes: approvedBrands.length === 0 
+            ? "Pour cost calculations use industry-standard estimates. Configure approved brands for accurate SKU matching."
+            : null
+        }
+      });
+
+    } catch (error: any) {
+      console.error("[MenuIntel] Error:", error);
+      res.status(500).json({ error: error.message || "Menu intelligence analysis failed" });
+    }
+  });
+
+  // Get structured menu summary for a visit (lightweight)
+  app.get("/api/visits/:id/menu-stats", async (req, res) => {
+    try {
+      const visitId = req.params.id;
+      const userId = req.session.user?.userId;
+      const companyId = req.session.user?.companyId;
+
+      // Require authenticated user with company
+      if (!userId || !companyId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+      
+      const visit = await storage.getVisit(visitId);
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+
+      // Verify visit belongs to user's company
+      if (visit.companyId !== companyId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      // Check if we have cached structured data
+      if (visit.barscanAnalysis) {
+        try {
+          const analysis = JSON.parse(visit.barscanAnalysis);
+          if (analysis._structuredMenu) {
+            return res.json({
+              success: true,
+              stats: analysis._structuredMenu.stats,
+              hasDiff: !!analysis._menuDiff,
+              diffSummary: analysis._menuDiff?.summary || null
+            });
+          }
+        } catch (parseErr) {
+          // Ignore parse errors, fall through to "not available"
+        }
+      }
+
+      res.json({
+        success: false,
+        message: "No structured menu data available. Run menu intelligence analysis first."
+      });
+
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
     }
   });
 
