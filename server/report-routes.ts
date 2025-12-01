@@ -200,7 +200,7 @@ router.post('/generate-all', async (req: Request, res: Response) => {
     
     if (reportContent && reportContent.length > 100) {
       console.log('[GENERATE-ALL] Syncing Report Content to Airtable...');
-      await storage.updateVisitBarscanAnalysis(visitId, combinedAnalysis, reportContent);
+      await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(combinedAnalysis), reportContent);
       console.log('[GENERATE-ALL] Report Content synced to Airtable successfully');
     } else {
       console.log('[GENERATE-ALL] Report Content too short, skipping Airtable sync');
