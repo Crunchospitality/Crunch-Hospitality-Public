@@ -719,7 +719,7 @@ ${foodMenuText ? `=== FOOD MENU ===\n${foodMenuText}\n\n` : ""}
 TASK: Create a comprehensive Pre-Meeting Sales Report following the complete structure above. Include ALL sections: metadata, enhanced account profiling, menu style classification, recommended products (following Preferred Brand rules if enabled), pour cost analysis, competition analysis, custom cocktails, brand spotlight by category, relevant incentives, and shareable summary.`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5",
+    model: "gpt-4o",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },
@@ -808,8 +808,8 @@ export async function extractTextFromFile(buffer: Buffer, filename: string): Pro
       // Use OpenAI Vision API to extract text from image
       const client = getOpenAIClient();
       const response = await client.chat.completions.create({
-        model: "gpt-5",
-        max_tokens: 4096,
+        model: "gpt-4o",
+        max_completion_tokens: 4096,
         messages: [
           {
             role: "user",
@@ -1005,13 +1005,13 @@ Set realistic due dates (within the next 1-2 weeks) for each action item.`;
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5",
+      model: "gpt-4o",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
       response_format: { type: "json_object" },
-      max_tokens: 2000,
+      max_completion_tokens: 2000,
     });
 
     const content = response.choices[0]?.message?.content;
@@ -1104,13 +1104,13 @@ Identify any significant changes between the snapshots that would be relevant fo
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5-mini",
+      model: "gpt-4o-mini",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
       response_format: { type: "json_object" },
-      max_tokens: 1500,
+      max_completion_tokens: 1500,
     });
 
     const content = response.choices[0]?.message?.content;
@@ -1136,7 +1136,7 @@ export async function correctAccountName(name: string): Promise<string> {
     const openai = getOpenAIClient();
     
     const response = await openai.chat.completions.create({
-      model: "gpt-5-mini",
+      model: "gpt-4o-mini",
       messages: [
         {
           role: "system",
@@ -1157,7 +1157,7 @@ Rules:
           content: `Correct any spelling errors in this restaurant/bar name: "${name}"`
         }
       ],
-      max_tokens: 100,
+      max_completion_tokens: 100,
     });
 
     const correctedName = response.choices[0]?.message?.content?.trim();
@@ -1229,7 +1229,7 @@ export async function generateBrandFeedbackDescription(
     }
 
     const response = await openai.chat.completions.create({
-      model: "gpt-5-mini",
+      model: "gpt-4o-mini",
       messages: [
         {
           role: "system",
@@ -1258,7 +1258,7 @@ ${brandContext || "Brand was included as a top recommended brand for this accoun
 Write a 2-3 sentence summary of how ${brandName} was presented to prove value to the brand partner.`
         }
       ],
-      max_tokens: 200,
+      max_completion_tokens: 200,
     });
 
     return response.choices[0]?.message?.content?.trim() || 
@@ -1343,13 +1343,13 @@ Generate both Distributor Insights and Brand Insights from this data.`;
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5-mini",
+      model: "gpt-4o-mini",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
       response_format: { type: "json_object" },
-      max_tokens: 1500,
+      max_completion_tokens: 1500,
     });
 
     const content = response.choices[0]?.message?.content;
@@ -1537,7 +1537,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5",
+    model: "gpt-4o",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate the Stage 1 Overview analysis. Be thorough and specific - this is the foundation for all sales recommendations." },
@@ -1618,7 +1618,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5",
+    model: "gpt-4o",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate Stage 2 Tactics analysis. Create specific, actionable sales strategies for this exact account." },
@@ -1726,7 +1726,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5",
+    model: "gpt-4o",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate Stage 3 Analysis. Be extremely specific with product recommendations - use exact names from the approved list only." },
@@ -1868,7 +1868,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5",
+    model: "gpt-4o",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate Stage 4 Prep & Brands. Create actionable meeting prep content and custom cocktails using only approved products." },
@@ -2078,7 +2078,7 @@ Generate the complete IntelligenceReportResult with:
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5",
+      model: "gpt-4o",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
