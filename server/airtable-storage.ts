@@ -2047,6 +2047,8 @@ export class AirtableStorage implements IStorage {
 
   async updateVisitBarscanAnalysis(visitId: string, barscanAnalysis: string, reportContent?: string): Promise<void> {
     // Get current Report Data and update the barscanAnalysis field
+    console.log(`📝 [AIRTABLE] updateVisitBarscanAnalysis called for ${visitId}`);
+    console.log(`📝 [AIRTABLE] reportContent provided: ${reportContent ? 'YES (' + reportContent.length + ' chars)' : 'NO'}`);
     try {
       const record = await this.base('Reports').find(visitId);
       let reportData: any = {};
@@ -2068,8 +2070,10 @@ export class AirtableStorage implements IStorage {
       // Also store Report Content (full text of the report) if provided
       if (reportContent) {
         fields['Report Content'] = reportContent;
+        console.log(`📝 [AIRTABLE] Adding Report Content field to update`);
       }
 
+      console.log(`📝 [AIRTABLE] Updating Airtable with fields: ${Object.keys(fields).join(', ')}`);
       await this.base('Reports').update(visitId, fields);
       console.log(`✅ Updated BARSCAN analysis for visit ${visitId}`);
     } catch (error: any) {

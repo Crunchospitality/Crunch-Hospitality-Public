@@ -2040,9 +2040,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Generate full text Report Content for archiving
       const reportContent = generateReportContentText(finalAnalysis, visit.accountName);
+      console.log(`📝 [STAGE 4] Generated Report Content: ${reportContent.length} chars`);
+      console.log(`📝 [STAGE 4] Report Content preview: ${reportContent.substring(0, 500)}...`);
 
       // Update visit with final analysis and report content
       await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(finalAnalysis), reportContent);
+      console.log(`📝 [STAGE 4] Called updateVisitBarscanAnalysis with reportContent`);
 
       // Track usage
       if (companyId && userId) {
