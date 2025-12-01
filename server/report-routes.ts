@@ -1,8 +1,12 @@
 import express, { Request, Response } from 'express';
 import { generateReport, generateAllReports } from './report-generator';
+import { generateCombinedBarscanReportHTML } from './reportGenerator';
 import { storage } from './airtable-storage';
+import { ObjectStorageService } from './objectStorage';
 import { ReportType, ReportStatus } from '@shared/schema';
 import type { ReportTypeValue } from '@shared/schema';
+
+const objectStorage = new ObjectStorageService();
 
 const router = express.Router();
 
@@ -202,7 +206,36 @@ router.post('/generate-all', async (req: Request, res: Response) => {
       console.log('[GENERATE-ALL] Report Content too short, skipping Airtable sync');
     }
     
-    res.json({ visitId, reports: parsedReports, reportContentLength: reportContent.length });
+    // Generate PDF and upload to Airtable
+    let pdfUrl: string | null = null;
+    try {
+      console.log(`📄 [GENERATE-ALL] Generating PDF for ${accountName}...`);
+      
+      const combinedHtml = generateCombinedBarscanReportHTML(combinedAnalysis, accountName);
+      const pdfFilename = `premeeting-report-${visitId}.pdf`;
+      const { publicUrl: objectPath } = await objectStorage.uploadReportAsPdf(combinedHtml, pdfFilename);
+      
+      const baseUrl = process.env.APP_URL || 
+                     (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
+      
+      if (baseUrl) {
+        pdfUrl = `${baseUrl}${objectPath}`;
+      } else {
+        pdfUrl = objectPath;
+      }
+      
+      console.log(`✅ [GENERATE-ALL] PDF uploaded: ${pdfUrl}`);
+      
+      // Attach PDF to Airtable
+      await storage.attachPremeetingReportToVisit(visitId, pdfUrl, reportContent);
+      console.log(`✅ [GENERATE-ALL] Premeeting Report attached to Airtable`);
+      
+    } catch (pdfError: any) {
+      console.error(`❌ [GENERATE-ALL] PDF generation failed: ${pdfError.message}`);
+      console.error(pdfError.stack);
+    }
+    
+    res.json({ visitId, reports: parsedReports, reportContentLength: reportContent.length, pdfUrl });
   } catch (error: any) {
     console.error('[GENERATE-ALL] Error:', error);
     res.status(500).json({ error: error.message });
