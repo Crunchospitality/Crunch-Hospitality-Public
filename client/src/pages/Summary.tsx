@@ -159,6 +159,9 @@ interface VisitData {
     accountId?: string;
     accountName: string;
     barscanAnalysis: string | null;
+    pitchSummary?: string | null;
+    createdAt?: string | Date;
+    isCompleted?: number;
   };
   analysis?: BarScanAnalysisV2;
   recommendations?: any[];
@@ -434,176 +437,261 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   };
 
   const handleDownload = () => {
-    if (!analysis) return;
-    
-    // Create formatted HTML for PDF printing (stage-aware)
-    const accountName = analysis.metadata?.accountName || 'Unknown Account';
-    const date = analysis.metadata?.createdAt 
+    // Handle both new BARSCAN V2 analysis AND legacy visit data
+    const accountName = analysis?.metadata?.accountName || visitData?.visit?.accountName || 'Unknown Account';
+    const date = analysis?.metadata?.createdAt 
       ? new Date(analysis.metadata.createdAt).toLocaleDateString()
-      : new Date().toLocaleDateString();
-    const country = analysis.metadata?.country || '';
-    const reportId = analysis.metadata?.reportId || 'N/A';
+      : visitData?.visit?.createdAt 
+        ? new Date(visitData.visit.createdAt).toLocaleDateString()
+        : new Date().toLocaleDateString();
+    const country = analysis?.metadata?.country || '';
+    const reportId = analysis?.metadata?.reportId || visitData?.visit?.id || 'N/A';
     
     // Build sections based on available stage data
     let sectionsHtml = '';
+    let hasAnyContent = false;
     
-    // Stage 1: Account info, beverage analysis
-    if (analysis.accountSnapshot) {
-      sectionsHtml += `
-        <div class="section">
-          <h2>Account Snapshot</h2>
-          <p>${analysis.accountSnapshot}</p>
-          ${analysis.aboutAccount ? `
-          <div class="grid">
-            <div class="grid-item"><strong>Venue Type</strong><span>${analysis.aboutAccount.venueType || 'N/A'}</span></div>
-            <div class="grid-item"><strong>Price Tier</strong><span>${analysis.aboutAccount.priceTier || 'N/A'}</span></div>
-            <div class="grid-item"><strong>Clientele</strong><span>${analysis.aboutAccount.clienteleType || 'N/A'}</span></div>
-            <div class="grid-item"><strong>Demographic</strong><span>${analysis.aboutAccount.demographic || 'N/A'}</span></div>
-            <div class="grid-item"><strong>Atmosphere</strong><span>${analysis.aboutAccount.atmosphere || 'N/A'}</span></div>
-            ${analysis.menuStyle ? `<div class="grid-item"><strong>Menu Style</strong><span>${analysis.menuStyle.classification || 'N/A'}</span></div>` : ''}
+    // BARSCAN V2 Analysis sections (new format)
+    if (analysis) {
+      // Stage 1: Account info, beverage analysis
+      if (analysis.accountSnapshot) {
+        hasAnyContent = true;
+        sectionsHtml += `
+          <div class="section">
+            <h2>Account Snapshot</h2>
+            <p>${analysis.accountSnapshot}</p>
+            ${analysis.aboutAccount ? `
+            <div class="grid">
+              <div class="grid-item"><strong>Venue Type</strong><span>${analysis.aboutAccount.venueType || 'N/A'}</span></div>
+              <div class="grid-item"><strong>Price Tier</strong><span>${analysis.aboutAccount.priceTier || 'N/A'}</span></div>
+              <div class="grid-item"><strong>Clientele</strong><span>${analysis.aboutAccount.clienteleType || 'N/A'}</span></div>
+              <div class="grid-item"><strong>Demographic</strong><span>${analysis.aboutAccount.demographic || 'N/A'}</span></div>
+              <div class="grid-item"><strong>Atmosphere</strong><span>${analysis.aboutAccount.atmosphere || 'N/A'}</span></div>
+              ${analysis.menuStyle ? `<div class="grid-item"><strong>Menu Style</strong><span>${analysis.menuStyle.classification || 'N/A'}</span></div>` : ''}
+            </div>
+            ` : ''}
           </div>
-          ` : ''}
-        </div>
-      `;
-    }
-    
-    if (analysis.currentBeverageAnalysis) {
-      sectionsHtml += `
-        <div class="section">
-          <h2>Beverage Program Analysis</h2>
-          <p><strong>Categories:</strong> ${analysis.currentBeverageAnalysis.categories || 'N/A'}</p>
-          <p><strong>Cocktail Style:</strong> ${analysis.currentBeverageAnalysis.cocktailStyle || 'N/A'}</p>
-          <p><strong>Pricing:</strong> ${analysis.currentBeverageAnalysis.averagePricing || 'N/A'}</p>
-          <p><strong>Gaps & Opportunities:</strong> ${analysis.currentBeverageAnalysis.gaps || 'N/A'}</p>
-        </div>
-      `;
-    }
-    
-    // Stage 2: Sales tactics, strategic questions
-    if (currentStage >= 2 && analysis.salesTactics) {
-      sectionsHtml += `
-        <div class="section">
-          <h2>Sales Tactics</h2>
-          ${analysis.salesTactics.openingLine ? `<h3>Opening Line</h3><p><em>"${analysis.salesTactics.openingLine}"</em></p>` : ''}
-          ${analysis.salesTactics.positioningAngle ? `<h3>Positioning</h3><p><em>"${analysis.salesTactics.positioningAngle}"</em></p>` : ''}
-          ${analysis.salesTactics.sampleLines && analysis.salesTactics.sampleLines.length > 0 ? `
-            <h3>Sample Lines</h3>
+        `;
+      }
+      
+      if (analysis.currentBeverageAnalysis) {
+        hasAnyContent = true;
+        sectionsHtml += `
+          <div class="section">
+            <h2>Beverage Program Analysis</h2>
+            <p><strong>Categories:</strong> ${analysis.currentBeverageAnalysis.categories || 'N/A'}</p>
+            <p><strong>Cocktail Style:</strong> ${analysis.currentBeverageAnalysis.cocktailStyle || 'N/A'}</p>
+            <p><strong>Pricing:</strong> ${analysis.currentBeverageAnalysis.averagePricing || 'N/A'}</p>
+            <p><strong>Gaps & Opportunities:</strong> ${analysis.currentBeverageAnalysis.gaps || 'N/A'}</p>
+          </div>
+        `;
+      }
+      
+      // Stage 2: Sales tactics, strategic questions
+      if (currentStage >= 2 && analysis.salesTactics) {
+        hasAnyContent = true;
+        sectionsHtml += `
+          <div class="section">
+            <h2>Sales Tactics</h2>
+            ${analysis.salesTactics.openingLine ? `<h3>Opening Line</h3><p><em>"${analysis.salesTactics.openingLine}"</em></p>` : ''}
+            ${analysis.salesTactics.positioningAngle ? `<h3>Positioning</h3><p><em>"${analysis.salesTactics.positioningAngle}"</em></p>` : ''}
+            ${analysis.salesTactics.sampleLines && analysis.salesTactics.sampleLines.length > 0 ? `
+              <h3>Sample Lines</h3>
+              <ul>
+                ${analysis.salesTactics.sampleLines.map(line => `<li><em>"${line}"</em></li>`).join('')}
+              </ul>
+            ` : ''}
+          </div>
+        `;
+      }
+      
+      if (currentStage >= 2 && analysis.strategicQuestions && analysis.strategicQuestions.length > 0) {
+        hasAnyContent = true;
+        sectionsHtml += `
+          <div class="section">
+            <h2>Strategic Questions</h2>
             <ul>
-              ${analysis.salesTactics.sampleLines.map(line => `<li><em>"${line}"</em></li>`).join('')}
+              ${analysis.strategicQuestions.map(q => `<li>${q}</li>`).join('')}
             </ul>
-          ` : ''}
-        </div>
-      `;
-    }
-    
-    if (currentStage >= 2 && analysis.strategicQuestions && analysis.strategicQuestions.length > 0) {
-      sectionsHtml += `
-        <div class="section">
-          <h2>Strategic Questions</h2>
-          <ul>
-            ${analysis.strategicQuestions.map(q => `<li>${q}</li>`).join('')}
-          </ul>
-        </div>
-      `;
-    }
-    
-    // Stage 3: Opportunity map, products, pour cost
-    if (currentStage >= 3 && analysis.opportunityMap && analysis.opportunityMap.length > 0) {
-      sectionsHtml += `
-        <div class="section">
-          <h2>Opportunity Map</h2>
-          ${analysis.opportunityMap.map(opp => `
-            <div class="opportunity">
-              <h4>${opp.cocktailName}</h4>
-              <p><strong>Current:</strong> ${opp.currentSpirit}</p>
-              <p><strong>Suggested:</strong> ${opp.suggestedProduct}</p>
-              <p><em>${opp.rationale}</em></p>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-    
-    if (currentStage >= 3 && analysis.recommendedProducts && analysis.recommendedProducts.length > 0) {
-      sectionsHtml += `
-        <div class="section">
-          <h2>Priority Products</h2>
-          ${analysis.recommendedProducts.map((product, idx) => `
-            <div class="product">
-              <span class="badge">#${idx + 1}</span>
-              <span class="product-name">${product.skuName}</span>
-              <p>${product.description}</p>
-              <p><strong>Best Use:</strong> ${product.bestUseCase}</p>
-              <p><strong>Talking Point:</strong> ${product.talkingAngle}</p>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-    
-    if (currentStage >= 3 && analysis.pourCostAnalysis?.cocktails && analysis.pourCostAnalysis.cocktails.length > 0) {
-      sectionsHtml += `
-        <div class="section">
-          <h2>Pour Cost Analysis</h2>
-          <p><strong>Target Benchmark:</strong> ${analysis.pourCostAnalysis.targetBenchmark}</p>
-          <table style="width:100%; border-collapse: collapse; margin-top: 10px;">
-            <tr style="background: #f5f5f5;">
-              <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Cocktail</th>
-              <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Menu Price</th>
-              <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Pour Cost</th>
-              <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Status</th>
-            </tr>
-            ${analysis.pourCostAnalysis.cocktails.map(c => `
-              <tr>
-                <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.cocktailName}</td>
-                <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.menuPrice}</td>
-                <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.estimatedPourCost}</td>
-                <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.profitabilityTag}</td>
-              </tr>
+          </div>
+        `;
+      }
+      
+      // Stage 3: Opportunity map, products, pour cost
+      if (currentStage >= 3 && analysis.opportunityMap && analysis.opportunityMap.length > 0) {
+        hasAnyContent = true;
+        sectionsHtml += `
+          <div class="section">
+            <h2>Opportunity Map</h2>
+            ${analysis.opportunityMap.map(opp => `
+              <div class="opportunity">
+                <h4>${opp.cocktailName}</h4>
+                <p><strong>Current:</strong> ${opp.currentSpirit}</p>
+                <p><strong>Suggested:</strong> ${opp.suggestedProduct}</p>
+                <p><em>${opp.rationale}</em></p>
+              </div>
             `).join('')}
-          </table>
-          ${analysis.pourCostAnalysis.overallNotes ? `<p style="margin-top: 15px;">${analysis.pourCostAnalysis.overallNotes}</p>` : ''}
-        </div>
-      `;
+          </div>
+        `;
+      }
+      
+      if (currentStage >= 3 && analysis.recommendedProducts && analysis.recommendedProducts.length > 0) {
+        hasAnyContent = true;
+        sectionsHtml += `
+          <div class="section">
+            <h2>Priority Products</h2>
+            ${analysis.recommendedProducts.map((product, idx) => `
+              <div class="product">
+                <span class="badge">#${idx + 1}</span>
+                <span class="product-name">${product.skuName}</span>
+                <p>${product.description}</p>
+                <p><strong>Best Use:</strong> ${product.bestUseCase}</p>
+                <p><strong>Talking Point:</strong> ${product.talkingAngle}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      
+      if (currentStage >= 3 && analysis.pourCostAnalysis?.cocktails && analysis.pourCostAnalysis.cocktails.length > 0) {
+        hasAnyContent = true;
+        sectionsHtml += `
+          <div class="section">
+            <h2>Pour Cost Analysis</h2>
+            <p><strong>Target Benchmark:</strong> ${analysis.pourCostAnalysis.targetBenchmark}</p>
+            <table style="width:100%; border-collapse: collapse; margin-top: 10px;">
+              <tr style="background: #f5f5f5;">
+                <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Cocktail</th>
+                <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Menu Price</th>
+                <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Pour Cost</th>
+                <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Status</th>
+              </tr>
+              ${analysis.pourCostAnalysis.cocktails.map(c => `
+                <tr>
+                  <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.cocktailName}</td>
+                  <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.menuPrice}</td>
+                  <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.estimatedPourCost}</td>
+                  <td style="padding: 10px; border-bottom: 1px solid #eee;">${c.profitabilityTag}</td>
+                </tr>
+              `).join('')}
+            </table>
+            ${analysis.pourCostAnalysis.overallNotes ? `<p style="margin-top: 15px;">${analysis.pourCostAnalysis.overallNotes}</p>` : ''}
+          </div>
+        `;
+      }
+      
+      // Stage 4: Checklist, deal structure, follow-up, summary
+      if (currentStage >= 4 && analysis.preMeetingChecklist && analysis.preMeetingChecklist.length > 0) {
+        hasAnyContent = true;
+        sectionsHtml += `
+          <div class="section">
+            <h2>Pre-Meeting Checklist</h2>
+            <ul class="checklist">
+              ${analysis.preMeetingChecklist.map(item => `<li>${item}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }
+      
+      if (currentStage >= 4 && analysis.dealStructure) {
+        hasAnyContent = true;
+        sectionsHtml += `
+          <div class="section">
+            <h2>Deal Structure</h2>
+            <p>${analysis.dealStructure}</p>
+          </div>
+        `;
+      }
+      
+      if (currentStage >= 4 && analysis.followUpPlan) {
+        hasAnyContent = true;
+        sectionsHtml += `
+          <div class="section">
+            <h2>Follow-Up Plan</h2>
+            <p>${analysis.followUpPlan}</p>
+          </div>
+        `;
+      }
+      
+      if (currentStage >= 4 && analysis.shareableSummary && analysis.shareableSummary.length > 0) {
+        hasAnyContent = true;
+        sectionsHtml += `
+          <div class="summary-box">
+            <h2>Key Takeaways</h2>
+            <ul>
+              ${analysis.shareableSummary.map(item => `<li>${item}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }
     }
     
-    // Stage 4: Checklist, deal structure, follow-up, summary
-    if (currentStage >= 4 && analysis.preMeetingChecklist && analysis.preMeetingChecklist.length > 0) {
-      sectionsHtml += `
+    // Legacy data fallback - use recommendations and pourCostAnalysis from visitData if no V2 content
+    if (!hasAnyContent && visitData) {
+      // Legacy recommendations
+      if (visitData.recommendations && visitData.recommendations.length > 0) {
+        hasAnyContent = true;
+        sectionsHtml += `
+          <div class="section">
+            <h2>Product Recommendations</h2>
+            ${visitData.recommendations.map((rec: any, idx: number) => `
+              <div class="product">
+                <span class="badge">#${idx + 1}</span>
+                <span class="product-name">${rec.productName || rec.skuName || 'Product'}</span>
+                ${rec.reason ? `<p>${rec.reason}</p>` : ''}
+                ${rec.talkingPoints ? `<p><strong>Talking Points:</strong> ${rec.talkingPoints}</p>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      
+      // Legacy pour cost analysis
+      if (visitData.pourCostAnalysis && visitData.pourCostAnalysis.length > 0) {
+        hasAnyContent = true;
+        sectionsHtml += `
+          <div class="section">
+            <h2>Pour Cost Analysis</h2>
+            <table style="width:100%; border-collapse: collapse; margin-top: 10px;">
+              <tr style="background: #f5f5f5;">
+                <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Item</th>
+                <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Price</th>
+                <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Cost</th>
+                <th style="padding: 10px; text-align: left; border-bottom: 1px solid #ddd;">Pour Cost %</th>
+              </tr>
+              ${visitData.pourCostAnalysis.map((item: any) => `
+                <tr>
+                  <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.cocktailName || item.itemName || 'Item'}</td>
+                  <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.menuPrice || item.price || 'N/A'}</td>
+                  <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.estimatedCost || item.cost || 'N/A'}</td>
+                  <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.pourCostPercentage || item.pourCost || 'N/A'}</td>
+                </tr>
+              `).join('')}
+            </table>
+          </div>
+        `;
+      }
+      
+      // Check for pitchSummary in raw visit data
+      const rawVisit = visitData.visit as any;
+      if (rawVisit.pitchSummary) {
+        hasAnyContent = true;
+        sectionsHtml += `
+          <div class="section">
+            <h2>Pitch Summary</h2>
+            <p>${rawVisit.pitchSummary}</p>
+          </div>
+        `;
+      }
+    }
+    
+    // If still no content, show a message
+    if (!hasAnyContent) {
+      sectionsHtml = `
         <div class="section">
-          <h2>Pre-Meeting Checklist</h2>
-          <ul class="checklist">
-            ${analysis.preMeetingChecklist.map(item => `<li>${item}</li>`).join('')}
-          </ul>
-        </div>
-      `;
-    }
-    
-    if (currentStage >= 4 && analysis.dealStructure) {
-      sectionsHtml += `
-        <div class="section">
-          <h2>Deal Structure</h2>
-          <p>${analysis.dealStructure}</p>
-        </div>
-      `;
-    }
-    
-    if (currentStage >= 4 && analysis.followUpPlan) {
-      sectionsHtml += `
-        <div class="section">
-          <h2>Follow-Up Plan</h2>
-          <p>${analysis.followUpPlan}</p>
-        </div>
-      `;
-    }
-    
-    if (currentStage >= 4 && analysis.shareableSummary && analysis.shareableSummary.length > 0) {
-      sectionsHtml += `
-        <div class="summary-box">
-          <h2>Key Takeaways</h2>
-          <ul>
-            ${analysis.shareableSummary.map(item => `<li>${item}</li>`).join('')}
-          </ul>
+          <h2>Report Information</h2>
+          <p>This is a legacy visit record. Detailed analysis data is not available for visits created before the BARSCAN V2 system was implemented.</p>
+          <p>To generate a new analysis, please create a new visit for this account and upload current menu files.</p>
         </div>
       `;
     }
