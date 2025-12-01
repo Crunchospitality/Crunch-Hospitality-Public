@@ -332,21 +332,6 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
           })}
         </div>
 
-        {account && (
-          <Card className="mt-6" data-testid="card-account-info">
-            <CardContent className="p-4">
-              <h3 className="font-medium mb-2" data-testid="text-account-info-title">Account Info</h3>
-              <div className="space-y-1 text-sm text-muted-foreground">
-                <p data-testid="text-account-address">{account.formattedAddress || account.city || "No address"}</p>
-                {account.phone && <p data-testid="text-account-phone">{account.phone}</p>}
-                {account.googleRating && (
-                  <p data-testid="text-account-rating">Rating: {account.googleRating} ({account.googleReviewCount || 0} reviews)</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
         <div className="h-32" />
       </div>
 
