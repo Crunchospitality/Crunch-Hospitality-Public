@@ -131,7 +131,14 @@ interface BarScanAnalysisV2 {
     pitchFocus: string[];
   };
   strategicQuestions: string[];
-  dealStructure: string;
+  dealStructure: string | {
+    eventName?: string;
+    concept?: string;
+    proposedDateWindow?: string;
+    featureDrinks?: string[];
+    incentives?: string;
+    supportIncluded?: string;
+  };
   preMeetingChecklist: string[];
   followUpPlan: string;
   pourCostAnalysis: {
@@ -900,9 +907,54 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {analysis.dealStructure}
-                  </p>
+                  {typeof analysis.dealStructure === 'string' ? (
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {analysis.dealStructure}
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {analysis.dealStructure.eventName && (
+                        <div>
+                          <p className="font-medium text-sm">Event Name</p>
+                          <p className="text-sm text-muted-foreground">{analysis.dealStructure.eventName}</p>
+                        </div>
+                      )}
+                      {analysis.dealStructure.concept && (
+                        <div>
+                          <p className="font-medium text-sm">Concept</p>
+                          <p className="text-sm text-muted-foreground">{analysis.dealStructure.concept}</p>
+                        </div>
+                      )}
+                      {analysis.dealStructure.proposedDateWindow && (
+                        <div>
+                          <p className="font-medium text-sm">Proposed Timing</p>
+                          <p className="text-sm text-muted-foreground">{analysis.dealStructure.proposedDateWindow}</p>
+                        </div>
+                      )}
+                      {analysis.dealStructure.featureDrinks && analysis.dealStructure.featureDrinks.length > 0 && (
+                        <div>
+                          <p className="font-medium text-sm">Featured Drinks</p>
+                          <ul className="text-sm text-muted-foreground list-disc pl-4">
+                            {analysis.dealStructure.featureDrinks.map((drink, idx) => (
+                              <li key={idx}>{drink}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {analysis.dealStructure.incentives && (
+                        <div>
+                          <p className="font-medium text-sm">Incentives</p>
+                          <p className="text-sm text-muted-foreground">{analysis.dealStructure.incentives}</p>
+                        </div>
+                      )}
+                      {analysis.dealStructure.supportIncluded && (
+                        <div>
+                          <p className="font-medium text-sm">Support Included</p>
+                          <p className="text-sm text-muted-foreground">{analysis.dealStructure.supportIncluded}</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             )}

@@ -170,8 +170,14 @@ export class ObjectStorageService {
     let browser;
     try {
       console.log(`📄 [PDF] Launching Puppeteer browser...`);
+      
+      // Find system Chromium path
+      const chromiumPath = process.env.CHROMIUM_PATH || '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium';
+      console.log(`📄 [PDF] Using Chromium at: ${chromiumPath}`);
+      
       browser = await puppeteer.launch({
         headless: true,
+        executablePath: chromiumPath,
         args: [
           '--no-sandbox',
           '--disable-setuid-sandbox',
