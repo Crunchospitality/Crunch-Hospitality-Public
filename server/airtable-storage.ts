@@ -398,7 +398,10 @@ export class AirtableStorage implements IStorage {
       visitRecords.map(record => this.mapAirtableRecordToVisit(record))
     );
 
-    return visits.sort(
+    // Filter out blank visits (no meaningful data) and deduplicate
+    const filteredVisits = visits.filter(visit => this.getVisitCompletenessScore(visit) > 0);
+
+    return filteredVisits.sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   }
@@ -500,16 +503,27 @@ export class AirtableStorage implements IStorage {
     }
 
     // From each group, pick the visit with the most complete data
-    const deduped = groups.map(group => {
-      if (group.length === 1) return group[0];
-      
-      // Score each visit by data completeness
-      return group.reduce((best, current) => {
+    const deduped: Visit[] = [];
+    for (const group of groups) {
+      if (group.length === 1) {
+        // Single item - only keep if it has meaningful data
+        const score = this.getVisitCompletenessScore(group[0]);
+        if (score > 0) {
+          deduped.push(group[0]);
+        }
+      } else {
+        // Multiple items - pick the best one if any has data
+        const best = group.reduce((best, current) => {
+          const bestScore = this.getVisitCompletenessScore(best);
+          const currentScore = this.getVisitCompletenessScore(current);
+          return currentScore > bestScore ? current : best;
+        });
         const bestScore = this.getVisitCompletenessScore(best);
-        const currentScore = this.getVisitCompletenessScore(current);
-        return currentScore > bestScore ? current : best;
-      });
-    });
+        if (bestScore > 0) {
+          deduped.push(best);
+        }
+      }
+    }
 
     // Add back visits without timestamps (each as its own entry - can't dedupe without timestamp)
     // But first score them and only keep ones with data (filter out empty ones if better version exists)
@@ -1941,6 +1955,17 @@ export class AirtableStorage implements IStorage {
       }
     }
 
+    // Use Airtable's immutable createdTime for accurate timestamps
+    // This is available in record._rawJson.createdTime (ISO string)
+    let createdAt: Date;
+    if (record._rawJson?.createdTime) {
+      createdAt = new Date(record._rawJson.createdTime);
+    } else if (record.fields['Created At']) {
+      createdAt = new Date(record.fields['Created At']);
+    } else {
+      createdAt = new Date();
+    }
+
     return {
       id: record.id,
       accountId: accountId,
@@ -1956,7 +1981,7 @@ export class AirtableStorage implements IStorage {
       meetingNotes: reportData.meetingNotes || record.fields['Meeting Notes'] || null,
       actionReport: reportData.actionReport || null,
       isCompleted: reportData.isCompleted === true || record.fields['Visit Completed'] === true ? 1 : 0,
-      createdAt: record.fields['Created At'] ? new Date(record.fields['Created At']) : new Date(),
+      createdAt: createdAt,
       updatedAt: record.fields['Last Modified Time'] ? new Date(record.fields['Last Modified Time']) : null,
     };
   }
