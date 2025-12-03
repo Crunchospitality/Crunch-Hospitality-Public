@@ -843,7 +843,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                               <CalendarIcon className="h-3 w-3" />
                               <span>
                                 {visit.createdAt
-                                  ? format(new Date(visit.createdAt), "MMM d, yyyy")
+                                  ? format(new Date(visit.createdAt), "MMM d, yyyy 'at' h:mm a")
                                   : "N/A"}
                               </span>
                               {visit.isCompleted && (
@@ -865,7 +865,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                             e.stopPropagation();
                             handleViewVisit(visit.id);
                           }}
-                          aria-label={`View visit from ${visit.createdAt ? format(new Date(visit.createdAt), "MMM d, yyyy") : "unknown date"}`}
+                          aria-label={`View visit from ${visit.createdAt ? format(new Date(visit.createdAt), "MMM d, yyyy 'at' h:mm a") : "unknown date"}`}
                           data-testid={`button-view-visit-${visit.id}`}
                         >
                           <Eye className="h-4 w-4" />

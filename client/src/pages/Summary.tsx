@@ -216,13 +216,22 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   const [currentStage, setCurrentStage] = useState<number>(4); // Default to 4 for completed analyses
   const [isGeneratingStage, setIsGeneratingStage] = useState(false);
   
-  // Use prop visitId or fall back to visitData's visit.id (from sessionStorage)
+  // Use prop visitId (from URL) as the authoritative source
+  // Fall back to visitData's visit.id only for display purposes
   const visitId = propVisitId || visitData?.visit?.id;
+  
+  // For mutations, ONLY use propVisitId (URL-provided) to prevent completing wrong visit
+  // sessionStorage data can be stale from a previous visit
+  const hasUrlVisitId = !!propVisitId;
 
   // Mutation for completing the visit
   const completeVisitMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/visits/${visitId}/complete`, {});
+      // ONLY use propVisitId - never fall back to sessionStorage
+      if (!propVisitId) {
+        throw new Error("Cannot complete visit: No visit ID in URL. Please navigate to this visit from your account page.");
+      }
+      const response = await apiRequest("POST", `/api/visits/${propVisitId}/complete`, {});
       return response.json();
     },
     onSuccess: () => {
@@ -252,10 +261,14 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
     },
   });
 
-  // Progressive BARSCAN stage mutations
+  // Progressive BARSCAN stage mutations - use propVisitId only
   const generateStageMutation = useMutation({
     mutationFn: async (stage: number) => {
-      const endpoint = `/api/visits/${visitId}/barscan/stage${stage}`;
+      // ONLY use propVisitId - never fall back to sessionStorage
+      if (!propVisitId) {
+        throw new Error("Cannot generate stage: No visit ID in URL.");
+      }
+      const endpoint = `/api/visits/${propVisitId}/barscan/stage${stage}`;
       const response = await apiRequest("POST", endpoint, {});
       return response.json();
     },
@@ -846,7 +859,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               <div className="mt-6 mb-4">
                 <Button
                   onClick={handleNextStage}
-                  disabled={isGeneratingStage}
+                  disabled={isGeneratingStage || !hasUrlVisitId}
                   className="w-full h-14 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold text-base"
                   data-testid="button-next-stage-2"
                 >
@@ -1077,7 +1090,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               <div className="mt-6 mb-4">
                 <Button
                   onClick={handleNextStage}
-                  disabled={isGeneratingStage}
+                  disabled={isGeneratingStage || !hasUrlVisitId}
                   className="w-full h-14 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold text-base"
                   data-testid="button-next-stage-3"
                 >
@@ -1193,7 +1206,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               <div className="mt-6 mb-4">
                 <Button
                   onClick={handleNextStage}
-                  disabled={isGeneratingStage}
+                  disabled={isGeneratingStage || !hasUrlVisitId}
                   className="w-full h-14 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold text-base"
                   data-testid="button-next-stage-4"
                 >
@@ -1664,11 +1677,11 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         </Tabs>
 
         <div className="p-4 space-y-3">
-          {visitId && (
+          {hasUrlVisitId && (
             <Button 
               className="w-full bg-[#F59E0B] hover:bg-[#F59E0B]/90 text-black font-semibold" 
               data-testid="button-meeting-mode"
-              onClick={() => window.location.href = `/meeting/${visitId}`}
+              onClick={() => window.location.href = `/meeting/${propVisitId}`}
             >
               <MessageSquare className="h-4 w-4 mr-2" />
               Continue to Meeting Mode
@@ -1678,8 +1691,9 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
             variant="outline"
             className="w-full border-[#2a2a2a] text-white hover:bg-white/10" 
             data-testid="button-complete"
-            onClick={() => visitId ? completeVisitMutation.mutate() : setLocation("/")}
-            disabled={isCompleted || completeVisitMutation.isPending}
+            onClick={() => hasUrlVisitId ? completeVisitMutation.mutate() : setLocation("/")}
+            disabled={isCompleted || completeVisitMutation.isPending || !hasUrlVisitId}
+            title={!hasUrlVisitId ? "Navigate to this visit from your account page to complete it" : undefined}
           >
             {completeVisitMutation.isPending ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
