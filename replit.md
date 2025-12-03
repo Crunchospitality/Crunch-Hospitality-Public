@@ -55,6 +55,12 @@ BARSCAN analysis is generated in 4 sequential stages with focused AI prompts for
 
 Each stage requires the user to tap "Next" to proceed, with locked tabs for incomplete stages. Stage context is preserved in `_stageContext` and `_currentStage` fields. API endpoints: `/api/visits/:id/progressive-analyze` (stage 1), `/api/visits/:id/barscan/stage2`, `/stage3`, `/stage4`.
 
+### Visit Deduplication & Data Validation
+The system handles edge cases in visit history:
+- **Deduplication:** `getVisitsByAccount` groups visits created within 5 minutes into sessions and returns only the most complete record (scored by barscanAnalysis fields, completion status, etc.). This prevents duplicate entries from historical data or race conditions.
+- **Corrupted Data Detection:** Summary page detects corrupted barscanAnalysis (e.g., "[object Object]") and shows a user-friendly error message instead of infinite loading.
+- **Timestamp Resilience:** Deduplication logic safely handles visits with missing/invalid timestamps, ensuring no visits are silently dropped.
+
 ### Meeting Mode & Action Items
 Enables sales reps to document meeting outcomes and generate AI-driven action items. This includes a meeting notes page, AI-generated action reports (summarizing outcomes, comparing to planned pitches, identifying opportunities), and a system for tracking action items in Airtable, displayed on the Home screen.
 
