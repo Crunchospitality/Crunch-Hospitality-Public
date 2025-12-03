@@ -171,6 +171,12 @@ export class ObjectStorageService {
     try {
       console.log(`📄 [PDF] Launching Puppeteer browser...`);
       
+      // Debug: Save HTML to temp file for inspection
+      const fs = await import('fs');
+      const debugHtmlPath = '/tmp/debug-report.html';
+      fs.writeFileSync(debugHtmlPath, htmlContent);
+      console.log(`📄 [PDF DEBUG] HTML saved to ${debugHtmlPath}`);
+      
       // Find system Chromium path
       const chromiumPath = process.env.CHROMIUM_PATH || '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium';
       console.log(`📄 [PDF] Using Chromium at: ${chromiumPath}`);
@@ -190,13 +196,41 @@ export class ObjectStorageService {
       console.log(`✅ [PDF] Browser launched successfully`);
       
       const page = await browser.newPage();
+      
+      // Set viewport for proper rendering
+      await page.setViewport({ width: 1200, height: 1600 });
+      
       console.log(`📄 [PDF] Setting page content (${htmlContent.length} chars)...`);
       
       await page.setContent(htmlContent, { 
-        waitUntil: 'networkidle0',
+        waitUntil: 'domcontentloaded',
         timeout: 30000,
       });
+      
+      // Wait for the report container to be rendered
+      await page.waitForSelector('.report-container', { timeout: 5000 }).catch(() => {
+        console.log(`⚠️ [PDF] No .report-container found, proceeding anyway`);
+      });
+      
       console.log(`✅ [PDF] Page content set`);
+      
+      // Debug: Take screenshot to see what's being rendered
+      const screenshotPath = '/tmp/debug-report-screenshot.png';
+      await page.screenshot({ path: screenshotPath, fullPage: true });
+      console.log(`📄 [PDF DEBUG] Screenshot saved to ${screenshotPath}`);
+      
+      // Debug: Log page content to verify DOM
+      const bodyContent = await page.evaluate(() => {
+        const body = document.body;
+        return {
+          hasReportContainer: !!document.querySelector('.report-container'),
+          hasHeader: !!document.querySelector('.report-header'),
+          bodyTextLength: body?.textContent?.length || 0,
+          firstH1: document.querySelector('h1')?.textContent || 'no h1',
+          sectionCount: document.querySelectorAll('.section').length,
+        };
+      });
+      console.log(`📄 [PDF DEBUG] Page content:`, JSON.stringify(bodyContent));
       
       const pdfBuffer = await page.pdf({
         format: 'Letter',
