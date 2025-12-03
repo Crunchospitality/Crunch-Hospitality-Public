@@ -1549,7 +1549,13 @@ OUTPUT JSON:
   if (!content) throw new Error("No response from OpenAI for Stage 1");
 
   console.log(`[BARSCAN Stage 1] Generated overview for ${options.accountName}`);
-  return JSON.parse(content) as Stage1Result;
+  
+  // Debug: Log raw response to verify data structure
+  const parsed = JSON.parse(content) as Stage1Result;
+  console.log(`[STAGE 1 AI DEBUG] Raw response length: ${content.length} chars`);
+  console.log(`[STAGE 1 AI DEBUG] accountSnapshot: ${parsed.accountSnapshot?.substring(0, 100)}...`);
+  
+  return parsed;
 }
 
 // STAGE 2: Tactics - Sales Strategy & Questions
@@ -1738,7 +1744,13 @@ OUTPUT JSON:
   if (!content) throw new Error("No response from OpenAI for Stage 3");
 
   console.log(`[BARSCAN Stage 3] Generated analysis for ${options.accountName}`);
-  return JSON.parse(content) as Stage3Result;
+  
+  // Debug: Log raw response to verify data structure
+  const parsed = JSON.parse(content) as Stage3Result;
+  console.log(`[STAGE 3 AI DEBUG] Raw response length: ${content.length} chars`);
+  console.log(`[STAGE 3 AI DEBUG] recommendedProducts: ${JSON.stringify(parsed.recommendedProducts?.slice(0, 2))}`);
+  
+  return parsed;
 }
 
 // STAGE 4: Prep & Brands - Meeting Prep, Custom Cocktails, Brand Spotlight

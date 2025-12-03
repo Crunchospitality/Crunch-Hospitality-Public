@@ -834,6 +834,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Visit not found" });
       }
 
+      // Debug: Log what's in barscanAnalysis
+      if (visit.barscanAnalysis) {
+        try {
+          const parsed = JSON.parse(visit.barscanAnalysis);
+          console.log(`[VISIT DEBUG] Visit ${visit.id} barscanAnalysis:`);
+          console.log(`  - accountSnapshot: ${parsed.accountSnapshot?.substring(0, 50) || 'MISSING'}...`);
+          console.log(`  - recommendedProducts count: ${parsed.recommendedProducts?.length || 0}`);
+          if (parsed.recommendedProducts?.length > 0) {
+            console.log(`  - First product: ${JSON.stringify(parsed.recommendedProducts[0])}`);
+          }
+          console.log(`  - _currentStage: ${parsed._currentStage}`);
+        } catch (e) {
+          console.log(`[VISIT DEBUG] Failed to parse barscanAnalysis:`, e);
+        }
+      } else {
+        console.log(`[VISIT DEBUG] Visit ${visit.id} has NO barscanAnalysis`);
+      }
+
       const recommendations = await storage.getPitchRecommendationsByVisit(visit.id);
       const pourCostAnalysis = await storage.getPourCostAnalysisByVisit(visit.id);
       const actionItems = await storage.getActionItemsByVisit(visit.id);
@@ -1982,6 +2000,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 3 for visit ${visitId}`);
       const stage3Result = await generateStage3Analysis(stageOptions);
       console.log(`[PROGRESSIVE BARSCAN] Stage 3 complete for visit ${visitId}`);
+      
+      // Debug: Log Stage 3 results to verify data
+      console.log(`[STAGE 3 DEBUG] recommendedProducts count: ${stage3Result.recommendedProducts?.length || 0}`);
+      if (stage3Result.recommendedProducts?.length > 0) {
+        console.log(`[STAGE 3 DEBUG] First product: ${JSON.stringify(stage3Result.recommendedProducts[0])}`);
+      } else {
+        console.log(`[STAGE 3 DEBUG] NO recommended products returned!`);
+      }
+      console.log(`[STAGE 3 DEBUG] opportunityMap count: ${stage3Result.opportunityMap?.length || 0}`);
 
       // Update stage context
       stageContext.stage3Result = stage3Result;
