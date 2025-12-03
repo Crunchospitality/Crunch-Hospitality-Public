@@ -434,13 +434,93 @@ export class AirtableStorage implements IStorage {
         visitRecords.map(record => this.mapAirtableRecordToVisit(record))
       );
 
-      return visits.sort(
+      // Deduplicate visits: group by timestamp (within 5 minutes) and keep the most complete one
+      // This handles cases where multiple records were created for the same visit session
+      const deduplicatedVisits = this.deduplicateVisits(visits);
+
+      return deduplicatedVisits.sort(
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       );
     } catch (error) {
       console.error('Error fetching visits by account:', error);
       return [];
     }
+  }
+
+  private deduplicateVisits(visits: Visit[]): Visit[] {
+    if (visits.length <= 1) return visits;
+
+    // Sort by createdAt ascending first
+    const sorted = [...visits].sort(
+      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+
+    const groups: Visit[][] = [];
+    let currentGroup: Visit[] = [];
+
+    for (const visit of sorted) {
+      if (currentGroup.length === 0) {
+        currentGroup.push(visit);
+      } else {
+        const lastVisit = currentGroup[currentGroup.length - 1];
+        const timeDiff = new Date(visit.createdAt).getTime() - new Date(lastVisit.createdAt).getTime();
+        
+        // If within 5 minutes (300000ms), consider it part of the same session
+        if (timeDiff < 300000) {
+          currentGroup.push(visit);
+        } else {
+          groups.push(currentGroup);
+          currentGroup = [visit];
+        }
+      }
+    }
+    
+    if (currentGroup.length > 0) {
+      groups.push(currentGroup);
+    }
+
+    // From each group, pick the visit with the most complete data
+    return groups.map(group => {
+      if (group.length === 1) return group[0];
+      
+      // Score each visit by data completeness
+      return group.reduce((best, current) => {
+        const bestScore = this.getVisitCompletenessScore(best);
+        const currentScore = this.getVisitCompletenessScore(current);
+        return currentScore > bestScore ? current : best;
+      });
+    });
+  }
+
+  private getVisitCompletenessScore(visit: Visit): number {
+    let score = 0;
+    
+    // Check barscanAnalysis - most important indicator
+    if (visit.barscanAnalysis) {
+      try {
+        const analysis = JSON.parse(visit.barscanAnalysis);
+        // Corrupted data like "[object Object]" won't parse correctly
+        if (analysis && typeof analysis === 'object') {
+          score += 10;
+          // More fields = more complete
+          if (analysis.accountSnapshot) score += 5;
+          if (analysis.aboutAccount) score += 3;
+          if (analysis.menuStyle) score += 2;
+          if (analysis.opportunityMap) score += 3;
+          if (analysis.recommendedProducts) score += 3;
+          if (analysis.pourCostAnalysis) score += 3;
+          if (analysis._currentStage) score += analysis._currentStage;
+        }
+      } catch {
+        // Invalid JSON, score stays low
+      }
+    }
+    
+    if (visit.pitchSummary) score += 2;
+    if (visit.menuUrls) score += 1;
+    if (visit.isCompleted) score += 5;
+    
+    return score;
   }
 
   async getVisit(id: string): Promise<Visit | undefined> {
