@@ -1466,19 +1466,31 @@ export function generateCombinedBarscanReportHTML(analysis: any, accountName: st
 `;
   }
 
-  // Follow-Up Plan
-  if (analysis.followUpPlan && analysis.followUpPlan.length > 0) {
-    html += `
-    <div class="section">
-      <h2 class="section-title">Follow-Up Plan</h2>
-      ${analysis.followUpPlan.map((step: any, i: number) => `
+  // Follow-Up Plan - handle both string and array formats
+  if (analysis.followUpPlan) {
+    let followUpContent = '';
+    
+    if (typeof analysis.followUpPlan === 'string') {
+      // If it's a string, display it as formatted text
+      followUpContent = `<div class="snapshot-box" style="white-space: pre-line;">${escapeHtml(analysis.followUpPlan)}</div>`;
+    } else if (Array.isArray(analysis.followUpPlan) && analysis.followUpPlan.length > 0) {
+      // If it's an array, map through the steps
+      followUpContent = analysis.followUpPlan.map((step: any, i: number) => `
         <div class="action-item">
           <p><strong>Step ${i + 1}:</strong> ${escapeHtml(typeof step === 'string' ? step : step.action || step.description || '')}</p>
           ${step.timeline ? `<p style="font-size: 13px; color: #666;">Timeline: ${escapeHtml(step.timeline)}</p>` : ''}
         </div>
-      `).join('')}
+      `).join('');
+    }
+    
+    if (followUpContent) {
+      html += `
+    <div class="section">
+      <h2 class="section-title">Follow-Up Plan</h2>
+      ${followUpContent}
     </div>
 `;
+    }
   }
 
   // Active Incentives
