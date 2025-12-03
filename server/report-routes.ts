@@ -5,6 +5,13 @@ import { storage } from './airtable-storage';
 import { ObjectStorageService } from './objectStorage';
 import { ReportType, ReportStatus } from '@shared/schema';
 import type { ReportTypeValue } from '@shared/schema';
+import { 
+  generateStage1Overview, 
+  generateStage2Tactics, 
+  generateStage3Analysis, 
+  generateStage4PrepAndBrands,
+  type StageOptions 
+} from './ai';
 
 const objectStorage = new ObjectStorageService();
 
@@ -158,72 +165,164 @@ router.post('/generate/:reportType', async (req: Request, res: Response) => {
 
 router.post('/generate-all', async (req: Request, res: Response) => {
   try {
-    console.log('[GENERATE-ALL] Starting full report generation...');
+    console.log('[GENERATE-ALL PROGRESSIVE] Starting full report generation with progressive stages...');
     const { visitId, accountId, companyId, userId } = req.body;
     
     if (!visitId || !accountId) {
       return res.status(400).json({ error: 'visitId and accountId are required' });
     }
     
-    console.log(`[GENERATE-ALL] visitId=${visitId}, accountId=${accountId}`);
+    console.log(`[GENERATE-ALL PROGRESSIVE] visitId=${visitId}, accountId=${accountId}`);
     
-    const reports = await generateAllReports(visitId, accountId, companyId, userId);
-    console.log(`[GENERATE-ALL] Generated ${reports.length} reports`);
-    
-    const parsedReports = reports.map(report => {
-      let parsedContent = null;
-      if (report.content) {
-        try {
-          parsedContent = JSON.parse(report.content);
-        } catch (e) {
-          parsedContent = report.content;
-        }
-      }
-      return {
-        ...report,
-        content: parsedContent,
-      };
-    });
-    
-    const combinedAnalysis: any = {};
-    for (const report of parsedReports) {
-      if (report.content && typeof report.content === 'object') {
-        Object.assign(combinedAnalysis, report.content);
-      }
-    }
-    
+    // Get visit and account data
     const visit = await storage.getVisit(visitId);
-    const accountName = visit?.accountName || 'Unknown Account';
-    
-    const reportContent = generateReportContentText(combinedAnalysis, accountName);
-    console.log(`[GENERATE-ALL] Generated Report Content: ${reportContent.length} chars`);
-    
-    if (reportContent && reportContent.length > 100) {
-      console.log('[GENERATE-ALL] Syncing Report Content to Airtable...');
-      await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(combinedAnalysis), reportContent);
-      console.log('[GENERATE-ALL] Report Content synced to Airtable successfully');
-    } else {
-      console.log('[GENERATE-ALL] Report Content too short, skipping Airtable sync');
+    if (!visit) {
+      return res.status(404).json({ error: 'Visit not found' });
     }
+    
+    const account = await storage.getAccount(accountId);
+    if (!account) {
+      return res.status(404).json({ error: 'Account not found' });
+    }
+    
+    const accountName = visit.accountName || account.name || 'Unknown Account';
+    // Get menu text from barscanAnalysis or visit data
+    let cocktailMenuText = '';
+    if (visit.barscanAnalysis) {
+      try {
+        const existingAnalysis = JSON.parse(visit.barscanAnalysis);
+        cocktailMenuText = existingAnalysis.menuText || existingAnalysis._stageContext?.menuText || '';
+      } catch (e) {
+        // Ignore parse errors
+      }
+    }
+    
+    // Fetch brands for the company
+    let brands: any[] = [];
+    let brandInformation = '';
+    const zoneForQuery = account.zone || undefined;
+    if (companyId) {
+      brands = await storage.getAllBrandsByCompany(companyId, zoneForQuery);
+      if (brands.length > 0) {
+        brandInformation = `APPROVED BRANDS LIST:\n${brands.map(b => `- ${b.name} (${b.category || 'General'})`).join('\n')}`;
+      }
+    }
+    
+    // Fetch incentives
+    const activeIncentives = companyId ? await storage.getIncentives({
+      companyId,
+      territory: account.zone || undefined,
+      userId,
+    }) : [];
+    
+    // Build base stage options matching StageOptions interface
+    const baseStageOptions: StageOptions = {
+      accountName,
+      accountWebsite: account.website || null,
+      accountInstagram: account.instagram || null,
+      accountFacebook: null,
+      cocktailMenuText,
+      wineListText: null,
+      foodMenuText: null,
+      companyDocsContext: '',
+      brandInformation,
+      trainingDataContext: '',
+      accountZone: account.zone || null,
+      approvedBrandsList: brands.map(b => ({ id: b.id, name: b.name, category: b.category || 'General', zones: b.zone || [] })),
+      brands,
+      hasPaidBrands: brands.some((b: any) => b.paidIntensity > 1),
+    };
+    
+    console.log(`[GENERATE-ALL PROGRESSIVE] Running Stage 1 (Overview)...`);
+    const stage1Result = await generateStage1Overview(baseStageOptions);
+    console.log(`[GENERATE-ALL PROGRESSIVE] Stage 1 complete - accountSnapshot: ${stage1Result.accountSnapshot?.substring(0, 50)}...`);
+    
+    console.log(`[GENERATE-ALL PROGRESSIVE] Running Stage 2 (Tactics)...`);
+    const stage2Result = await generateStage2Tactics({
+      ...baseStageOptions,
+      priorStages: stage1Result,
+    });
+    console.log(`[GENERATE-ALL PROGRESSIVE] Stage 2 complete - strategicQuestions: ${stage2Result.strategicQuestions?.length || 0}`);
+    
+    console.log(`[GENERATE-ALL PROGRESSIVE] Running Stage 3 (Analysis)...`);
+    const stage3Result = await generateStage3Analysis({
+      ...baseStageOptions,
+      priorStages: { ...stage1Result, ...stage2Result },
+    });
+    console.log(`[GENERATE-ALL PROGRESSIVE] Stage 3 complete - recommendedProducts: ${stage3Result.recommendedProducts?.length || 0}`);
+    
+    // Build paid brands info for Stage 4
+    const paidBrands = brands.filter((b: any) => b.paidIntensity > 1);
+    let brandSpotlightInfo = '';
+    if (paidBrands.length > 0) {
+      for (const brand of paidBrands) {
+        brandSpotlightInfo += `\n=== SPOTLIGHT: ${brand.name} ===\n`;
+        brandSpotlightInfo += `Category: ${brand.category || 'Spirits'}\n`;
+      }
+    }
+    
+    console.log(`[GENERATE-ALL PROGRESSIVE] Running Stage 4 (Prep & Brands)...`);
+    const stage4Result = await generateStage4PrepAndBrands({
+      ...baseStageOptions,
+      priorStages: { ...stage1Result, ...stage2Result, ...stage3Result },
+      incentives: activeIncentives,
+      hasPaidBrands: paidBrands.length > 0,
+      brandSpotlightInfo,
+    });
+    console.log(`[GENERATE-ALL PROGRESSIVE] Stage 4 complete - preMeetingChecklist: ${stage4Result.preMeetingChecklist?.length || 0}`);
+    
+    // Combine all stages into final analysis
+    const finalAnalysis: any = {
+      metadata: stage1Result.metadata,
+      accountSnapshot: stage1Result.accountSnapshot,
+      aboutAccount: stage1Result.aboutAccount,
+      menuStyle: stage1Result.menuStyle,
+      reviewsAndFeedback: stage1Result.reviewsAndFeedback,
+      currentBeverageAnalysis: stage1Result.currentBeverageAnalysis,
+      salesTactics: stage2Result.salesTactics,
+      strategicQuestions: stage2Result.strategicQuestions,
+      opportunityMap: stage3Result.opportunityMap,
+      recommendedProducts: stage3Result.recommendedProducts,
+      competitionAnalysis: stage3Result.competitionAnalysis,
+      pourCostAnalysis: stage3Result.pourCostAnalysis,
+      preMeetingChecklist: stage4Result.preMeetingChecklist,
+      dealStructure: stage4Result.dealStructure,
+      followUpPlan: stage4Result.followUpPlan,
+      customCocktails: stage4Result.customCocktails,
+      shareableSummary: stage4Result.shareableSummary,
+      brandSpotlightByCategory: stage4Result.brandSpotlightByCategory,
+      incentivesSection: stage4Result.incentivesSection,
+      brandSpecials: stage4Result.brandSpecials,
+      _currentStage: 4,
+    };
+    
+    // Preserve menu text
+    if (cocktailMenuText) {
+      finalAnalysis.menuText = cocktailMenuText;
+    }
+    
+    // Debug output
+    console.log(`[GENERATE-ALL PROGRESSIVE] Final analysis has:`);
+    console.log(`  - accountSnapshot: ${!!finalAnalysis.accountSnapshot}`);
+    console.log(`  - recommendedProducts: ${finalAnalysis.recommendedProducts?.length || 0}`);
+    console.log(`  - opportunityMap: ${finalAnalysis.opportunityMap?.length || 0}`);
+    console.log(`  - strategicQuestions: ${finalAnalysis.strategicQuestions?.length || 0}`);
+    
+    // Generate report content text
+    const reportContent = generateReportContentText(finalAnalysis, accountName);
+    console.log(`[GENERATE-ALL PROGRESSIVE] Generated Report Content: ${reportContent.length} chars`);
+    
+    // Save to Airtable
+    await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(finalAnalysis), reportContent);
+    console.log('[GENERATE-ALL PROGRESSIVE] Report Content synced to Airtable successfully');
     
     // Generate PDF and upload to Airtable
     let pdfUrl: string | null = null;
     try {
-      console.log(`📄 [GENERATE-ALL] Generating PDF for ${accountName}...`);
+      console.log(`📄 [GENERATE-ALL PROGRESSIVE] Generating PDF for ${accountName}...`);
       
-      // Debug: Log what keys are in combinedAnalysis for HTML generation
-      const analysisKeys = Object.keys(combinedAnalysis);
-      console.log(`📄 [GENERATE-ALL] combinedAnalysis has ${analysisKeys.length} keys: ${analysisKeys.slice(0, 15).join(', ')}...`);
-      console.log(`📄 [GENERATE-ALL] Has accountSnapshot: ${!!combinedAnalysis.accountSnapshot}`);
-      console.log(`📄 [GENERATE-ALL] Has salesTactics: ${!!combinedAnalysis.salesTactics}`);
-      console.log(`📄 [GENERATE-ALL] Has recommendedProducts: ${!!(combinedAnalysis.recommendedProducts?.length)}`);
-      
-      const combinedHtml = generateCombinedBarscanReportHTML(combinedAnalysis, accountName);
-      console.log(`📄 [GENERATE-ALL] Generated HTML: ${combinedHtml.length} chars`);
-      
-      // Debug: Check if HTML has actual content
-      const hasContent = combinedHtml.length > 3000;
-      console.log(`📄 [GENERATE-ALL] HTML has sufficient content: ${hasContent}`);
+      const combinedHtml = generateCombinedBarscanReportHTML(finalAnalysis, accountName);
+      console.log(`📄 [GENERATE-ALL PROGRESSIVE] Generated HTML: ${combinedHtml.length} chars`);
       
       const pdfFilename = `premeeting-report-${visitId}.pdf`;
       const { publicUrl: objectPath } = await objectStorage.uploadReportAsPdf(combinedHtml, pdfFilename);
@@ -237,20 +336,26 @@ router.post('/generate-all', async (req: Request, res: Response) => {
         pdfUrl = objectPath;
       }
       
-      console.log(`✅ [GENERATE-ALL] PDF uploaded: ${pdfUrl}`);
+      console.log(`✅ [GENERATE-ALL PROGRESSIVE] PDF uploaded: ${pdfUrl}`);
       
       // Attach PDF to Airtable
       await storage.attachPremeetingReportToVisit(visitId, pdfUrl, reportContent);
-      console.log(`✅ [GENERATE-ALL] Premeeting Report attached to Airtable`);
+      console.log(`✅ [GENERATE-ALL PROGRESSIVE] Premeeting Report attached to Airtable`);
       
     } catch (pdfError: any) {
-      console.error(`❌ [GENERATE-ALL] PDF generation failed: ${pdfError.message}`);
+      console.error(`❌ [GENERATE-ALL PROGRESSIVE] PDF generation failed: ${pdfError.message}`);
       console.error(pdfError.stack);
     }
     
-    res.json({ visitId, reports: parsedReports, reportContentLength: reportContent.length, pdfUrl });
+    res.json({ 
+      visitId, 
+      complete: true,
+      reportContentLength: reportContent.length, 
+      pdfUrl,
+      message: "All reports generated successfully with progressive stages",
+    });
   } catch (error: any) {
-    console.error('[GENERATE-ALL] Error:', error);
+    console.error('[GENERATE-ALL PROGRESSIVE] Error:', error);
     res.status(500).json({ error: error.message });
   }
 });
