@@ -149,11 +149,20 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
 
   const generateAllMutation = useMutation({
     mutationFn: async () => {
+      console.log('[GenerateAll] Starting mutation...');
       if (!visit) {
+        console.error('[GenerateAll] Visit data not loaded');
         throw new Error("Visit data not loaded");
       }
       const effectiveCompanyId = visit.companyId || account?.companyId || "";
       const effectiveUserId = visit.userId || account?.userId || "";
+      
+      console.log('[GenerateAll] Making API request with:', {
+        visitId,
+        accountId: visit.accountId,
+        companyId: effectiveCompanyId,
+        userId: effectiveUserId,
+      });
       
       const response = await apiRequest("POST", "/api/reports/generate-all", {
         visitId,
@@ -161,20 +170,25 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
         companyId: effectiveCompanyId,
         userId: effectiveUserId,
       });
+      console.log('[GenerateAll] API response:', response);
       return response;
     },
     onMutate: () => {
+      console.log('[GenerateAll] onMutate triggered');
       setGeneratingReports(new Set(reportTypes.map(r => r.id)));
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('[GenerateAll] onSuccess:', data);
       setGeneratingReports(new Set());
       queryClient.invalidateQueries({ queryKey: ["/api/reports/visit", visitId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/visits", visitId] });
       toast({
         title: "All Reports Generated",
         description: "All 5 reports are now ready to view.",
       });
     },
     onError: (error: any) => {
+      console.error('[GenerateAll] onError:', error);
       setGeneratingReports(new Set());
       toast({
         title: "Generation Failed",

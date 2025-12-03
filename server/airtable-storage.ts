@@ -2357,6 +2357,29 @@ export class AirtableStorage implements IStorage {
     }
   }
 
+  async attachUploadedContentToVisit(visitId: string, menuUrls: string[]): Promise<void> {
+    if (!menuUrls || menuUrls.length === 0) {
+      return;
+    }
+    
+    try {
+      // Format URLs as Airtable attachment objects
+      const attachments = menuUrls.map(url => ({ url }));
+      
+      const fields: any = {
+        'Uploaded Content': attachments,
+      };
+      await this.base('Reports').update(visitId, fields);
+      console.log(`✅ Attached ${menuUrls.length} menu files to Uploaded Content for visit ${visitId}`);
+    } catch (error: any) {
+      if (error.message?.includes('Unknown field name')) {
+        console.warn('⚠️ "Uploaded Content" attachment field not found in Reports table. Skipping menu file attachment.');
+      } else {
+        console.error('Error attaching Uploaded Content to visit:', error);
+      }
+    }
+  }
+
   async attachActionReportToVisit(visitId: string, reportUrl: string): Promise<void> {
     try {
       const fields: any = {

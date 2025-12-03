@@ -165,6 +165,9 @@ router.post('/generate/:reportType', async (req: Request, res: Response) => {
 
 router.post('/generate-all', async (req: Request, res: Response) => {
   try {
+    console.log('[GENERATE-ALL PROGRESSIVE] ============================================');
+    console.log('[GENERATE-ALL PROGRESSIVE] Request received at /api/reports/generate-all');
+    console.log('[GENERATE-ALL PROGRESSIVE] Request body:', JSON.stringify(req.body, null, 2));
     console.log('[GENERATE-ALL PROGRESSIVE] Starting full report generation with progressive stages...');
     const { visitId, accountId, companyId, userId } = req.body;
     

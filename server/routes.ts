@@ -817,6 +817,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }, userId, companyId);
 
         await storage.updateAccountLastVisit(validAccountId);
+        
+        // Attach uploaded menu files to Airtable "Uploaded Content" field
+        if (menuUrls.length > 0) {
+          await storage.attachUploadedContentToVisit(visit.id, menuUrls);
+        }
 
         console.log(`Visit created with menu text: ${visit.id} for account ${accountName}`);
         res.json({ visit });
@@ -1453,6 +1458,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             barscanAnalysis: JSON.stringify(analysis),
           }, userId, companyId);
           console.log(`Visit created with ID: ${visit.id}`);
+          
+          // Attach uploaded menu files to Airtable "Uploaded Content" field
+          if (menuUrls.length > 0) {
+            await storage.attachUploadedContentToVisit(visit.id, menuUrls);
+          }
 
           // Track usage and deduct 1 credit for BARSCAN report generation
           console.log(`📊 [ROUTES] Preparing to track usage for visit ${visit.id}`);
@@ -1899,6 +1909,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             _currentStage: 1,
           }),
         }, userId, companyId);
+        
+        // Attach uploaded menu files to Airtable "Uploaded Content" field
+        if (menuUrls.length > 0) {
+          await storage.attachUploadedContentToVisit(visit.id, menuUrls);
+        }
 
         res.json({
           visit,

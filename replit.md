@@ -40,9 +40,10 @@ Accounts now capture comprehensive Google Places API data on creation for rich A
 Enhanced AI analysis for pitch generation, including account profiling, comprehensive sections covering report metadata, beverage program analysis, opportunity mapping, product recommendations, and pour cost analysis. Integrates Brand Analytics (zone-based filtering, Paid Intensity) and Brand Documents (Airtable) for accurate Brand Spotlight sections. Features a redesigned 4-tab summary page with share functionality.
 
 ### Airtable Report Sync
-When the first pre-meeting report (Stage 1) is generated, it is automatically synced back to Airtable:
+When reports are generated, data is automatically synced back to Airtable:
 - **Premeeting Report** (attachment field): PDF report file uploaded to object storage (converted from HTML using Puppeteer)
 - **Report Content** (long text field): Summarized text content of the full report
+- **Uploaded Content** (attachment field): Menu files (PDFs, images) uploaded during visit creation are stored here for reference
 
 This enables Airtable automations to access report data for workflows, notifications, or integrations.
 
