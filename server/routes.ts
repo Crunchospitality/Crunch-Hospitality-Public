@@ -88,34 +88,47 @@ function generateReportContentText(analysis: any, accountName: string): string {
   // Menu Style
   if (analysis.menuStyle) {
     sections.push('=== MENU STYLE ===');
-    sections.push(typeof analysis.menuStyle === 'string' ? analysis.menuStyle : JSON.stringify(analysis.menuStyle));
+    if (typeof analysis.menuStyle === 'string') {
+      sections.push(analysis.menuStyle);
+    } else if (typeof analysis.menuStyle === 'object') {
+      if (analysis.menuStyle.classification) sections.push(`Classification: ${analysis.menuStyle.classification}`);
+      if (analysis.menuStyle.justification) sections.push(`Justification: ${analysis.menuStyle.justification}`);
+      if (analysis.menuStyle.description) sections.push(analysis.menuStyle.description);
+    }
     sections.push('');
   }
   
-  // Beverage Analysis
-  if (analysis.beverageAnalysis) {
+  // Beverage Analysis (Stage 1 returns currentBeverageAnalysis)
+  const ba = analysis.beverageAnalysis || analysis.currentBeverageAnalysis;
+  if (ba) {
     sections.push('=== BEVERAGE ANALYSIS ===');
-    const ba = analysis.beverageAnalysis;
     if (ba.spiritCategories) {
       sections.push('Spirit Categories:');
       toArray(ba.spiritCategories).forEach((cat: string) => sections.push(`  - ${cat}`));
     }
-    if (ba.cocktailStyle) sections.push(`Cocktail Style: ${ba.cocktailStyle}`);
+    if (ba.spiritsAssessment) sections.push(`Spirits: ${ba.spiritsAssessment}`);
+    if (ba.cocktailStyle || ba.cocktailProgram) sections.push(`Cocktail Style: ${ba.cocktailStyle || ba.cocktailProgram}`);
     if (ba.pricingTier) sections.push(`Pricing Tier: ${ba.pricingTier}`);
     if (ba.programStrength) sections.push(`Program Strength: ${ba.programStrength}`);
+    if (ba.wineProgram) sections.push(`Wine: ${ba.wineProgram}`);
+    if (ba.beerSelection) sections.push(`Beer: ${ba.beerSelection}`);
     sections.push('');
   }
   
   // Sales Tactics
   if (analysis.salesTactics) {
     sections.push('=== SALES TACTICS ===');
+    if (analysis.salesTactics.openingLine) {
+      sections.push(`Opening Line: ${analysis.salesTactics.openingLine}`);
+    }
     if (toArray(analysis.salesTactics.pitchFocus).length) {
       sections.push('Pitch Focus:');
       toArray(analysis.salesTactics.pitchFocus).forEach((item: string) => sections.push(`  - ${item}`));
     }
-    if (toArray(analysis.salesTactics.openingLines).length) {
-      sections.push('Opening Lines:');
-      toArray(analysis.salesTactics.openingLines).forEach((item: string) => sections.push(`  - ${item}`));
+    const sampleLines = analysis.salesTactics.sampleLines || analysis.salesTactics.openingLines;
+    if (toArray(sampleLines).length) {
+      sections.push('Sample Lines:');
+      toArray(sampleLines).forEach((item: string) => sections.push(`  - ${item}`));
     }
     sections.push('');
   }
@@ -130,40 +143,62 @@ function generateReportContentText(analysis: any, accountName: string): string {
     sections.push('');
   }
   
-  // Opportunity Map
+  // Opportunity Map (handles Stage 3 array format and legacy object format)
   if (analysis.opportunityMap) {
     sections.push('=== OPPORTUNITY MAP ===');
-    if (toArray(analysis.opportunityMap.menuGaps).length) {
-      sections.push('Menu Gaps:');
-      toArray(analysis.opportunityMap.menuGaps).forEach((gap: any) => {
-        if (typeof gap === 'string') sections.push(`  - ${gap}`);
-        else sections.push(`  - ${gap.gap || gap.category || 'Gap'}: ${gap.opportunity || gap.description || ''}`);
+    if (Array.isArray(analysis.opportunityMap)) {
+      analysis.opportunityMap.forEach((item: any) => {
+        sections.push(`  ${item.cocktailName || item.name || 'Opportunity'}:`);
+        if (item.currentSpirit) sections.push(`    Current: ${item.currentSpirit}`);
+        if (item.suggestedProduct) sections.push(`    Suggested: ${item.suggestedProduct}`);
+        if (item.rationale) sections.push(`    ${item.rationale}`);
       });
-    }
-    if (toArray(analysis.opportunityMap.whitespace).length) {
-      sections.push('Whitespace Opportunities:');
-      toArray(analysis.opportunityMap.whitespace).forEach((w: string) => sections.push(`  - ${w}`));
+    } else {
+      if (toArray(analysis.opportunityMap.menuGaps).length) {
+        sections.push('Menu Gaps:');
+        toArray(analysis.opportunityMap.menuGaps).forEach((gap: any) => {
+          if (typeof gap === 'string') sections.push(`  - ${gap}`);
+          else sections.push(`  - ${gap.gap || gap.category || 'Gap'}: ${gap.opportunity || gap.description || ''}`);
+        });
+      }
+      if (toArray(analysis.opportunityMap.whitespace).length) {
+        sections.push('Whitespace Opportunities:');
+        toArray(analysis.opportunityMap.whitespace).forEach((w: string) => sections.push(`  - ${w}`));
+      }
     }
     sections.push('');
   }
   
-  // Recommended Products
+  // Recommended Products (handles Stage 3 ProductFocus format)
   if (toArray(analysis.recommendedProducts).length) {
     sections.push('=== RECOMMENDED PRODUCTS ===');
     toArray(analysis.recommendedProducts).forEach((prod: any, idx: number) => {
       sections.push(`${idx + 1}. ${prod.skuName || prod.productName || prod.name || 'Product'}`);
+      if (prod.description) sections.push(`   Description: ${prod.description}`);
+      if (prod.bestUseCase || prod.whyItFits) sections.push(`   Best Use: ${prod.bestUseCase || prod.whyItFits}`);
+      if (prod.talkingAngle) sections.push(`   Talking Angle: ${prod.talkingAngle}`);
       if (prod.pitch || prod.menuPitch) sections.push(`   Pitch: ${prod.pitch || prod.menuPitch}`);
-      if (prod.whyItFits) sections.push(`   Why: ${prod.whyItFits}`);
       if (prod.suggestedPrice) sections.push(`   Price: ${prod.suggestedPrice}`);
     });
     sections.push('');
   }
   
-  // Competition Analysis
+  // Competition Analysis (handles Stage 3 topCompetitors format)
   if (analysis.competitionAnalysis) {
     sections.push('=== COMPETITION ANALYSIS ===');
     const ca = analysis.competitionAnalysis;
-    if (ca.currentBrands) {
+    if (ca.topCompetitors && ca.topCompetitors.length > 0) {
+      sections.push('Top Competitors:');
+      toArray(ca.topCompetitors).forEach((c: any) => {
+        sections.push(`  - ${c.brandName || c.brand || c} (${c.category || 'N/A'})`);
+        if (c.ourSubstitute) sections.push(`    Our Substitute: ${c.ourSubstitute}`);
+        if (c.substitutionRationale) sections.push(`    Rationale: ${c.substitutionRationale}`);
+      });
+    }
+    if (ca.costComparison) {
+      sections.push(`Cost Comparison: ${ca.costComparison}`);
+    }
+    if (ca.currentBrands && !ca.topCompetitors) {
       sections.push('Current Brands:');
       toArray(ca.currentBrands).forEach((b: string) => sections.push(`  - ${b}`));
     }
@@ -177,10 +212,21 @@ function generateReportContentText(analysis: any, accountName: string): string {
     sections.push('');
   }
   
-  // Pour Cost Analysis
+  // Pour Cost Analysis (handles Stage 3 format with targetBenchmark and cocktails)
   if (analysis.pourCostAnalysis) {
     sections.push('=== POUR COST ANALYSIS ===');
     const pc = analysis.pourCostAnalysis;
+    if (pc.targetBenchmark) sections.push(`Target Benchmark: ${pc.targetBenchmark}`);
+    if (pc.cocktails?.length) {
+      sections.push('Cocktail Pour Costs:');
+      toArray(pc.cocktails).forEach((c: any) => {
+        sections.push(`  ${c.cocktailName || c.name}: ${c.estimatedPourCost || c.pourCost || 'N/A'}`);
+        if (c.menuPrice) sections.push(`    Menu Price: ${c.menuPrice}`);
+        if (c.estimatedCost) sections.push(`    Est. Cost: ${c.estimatedCost}`);
+        if (c.profitabilityTag) sections.push(`    Status: ${c.profitabilityTag}`);
+      });
+    }
+    if (pc.overallNotes) sections.push(`Notes: ${pc.overallNotes}`);
     if (pc.calculations?.length) {
       toArray(pc.calculations).forEach((calc: any) => {
         sections.push(`  ${calc.drink || calc.cocktail}: ${calc.pourCost || calc.cost || 'N/A'}%`);
@@ -2064,8 +2110,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         console.log(`📄 [STAGE 4] Generating combined BARSCAN PDF for ${visit.accountName}...`);
         
+        // Enhanced debug: Log exact data structure before PDF generation with JSON previews
+        console.log(`📄 [STAGE 4] finalAnalysis keys: ${Object.keys(finalAnalysis).join(', ')}`);
+        console.log(`📄 [STAGE 4] opportunityMap type: ${Array.isArray(finalAnalysis.opportunityMap) ? 'array' : typeof finalAnalysis.opportunityMap}`);
+        console.log(`📄 [STAGE 4] opportunityMap: ${Array.isArray(finalAnalysis.opportunityMap) 
+          ? `${finalAnalysis.opportunityMap.length} items - ${JSON.stringify(finalAnalysis.opportunityMap.slice(0, 2)).substring(0, 200)}...` 
+          : 'object'}`);
+        console.log(`📄 [STAGE 4] recommendedProducts: ${finalAnalysis.recommendedProducts?.length || 0} items`);
+        if (finalAnalysis.recommendedProducts?.length > 0) {
+          console.log(`📄 [STAGE 4] recommendedProducts preview: ${JSON.stringify(finalAnalysis.recommendedProducts[0]).substring(0, 200)}...`);
+        }
+        console.log(`📄 [STAGE 4] competitionAnalysis.topCompetitors: ${finalAnalysis.competitionAnalysis?.topCompetitors?.length || 0} items`);
+        if (finalAnalysis.competitionAnalysis?.topCompetitors?.length > 0) {
+          console.log(`📄 [STAGE 4] topCompetitors preview: ${JSON.stringify(finalAnalysis.competitionAnalysis.topCompetitors[0]).substring(0, 200)}...`);
+        }
+        console.log(`📄 [STAGE 4] pourCostAnalysis.cocktails: ${finalAnalysis.pourCostAnalysis?.cocktails?.length || 0} items`);
+        if (finalAnalysis.pourCostAnalysis?.cocktails?.length > 0) {
+          console.log(`📄 [STAGE 4] pourCostAnalysis preview: ${JSON.stringify(finalAnalysis.pourCostAnalysis).substring(0, 300)}...`);
+        }
+        console.log(`📄 [STAGE 4] strategicQuestions: ${finalAnalysis.strategicQuestions?.length || 0} items`);
+        console.log(`📄 [STAGE 4] preMeetingChecklist: ${finalAnalysis.preMeetingChecklist?.length || 0} items`);
+        
         // Generate combined HTML with all 5 sections
         const combinedHtml = generateCombinedBarscanReportHTML(finalAnalysis, visit.accountName);
+        console.log(`📄 [STAGE 4] Generated HTML length: ${combinedHtml.length} chars`);
         
         // Convert to PDF and upload
         const pdfFilename = `premeeting-report-${visitId}.pdf`;
@@ -2272,7 +2340,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         console.log(`📄 [GENERATE-ALL] Generating combined PDF for ${visit.accountName}...`);
         
+        // Debug: Log what keys are in finalAnalysis for HTML generation
+        const analysisKeys = Object.keys(finalAnalysis);
+        console.log(`📄 [GENERATE-ALL] Analysis has ${analysisKeys.length} keys: ${analysisKeys.slice(0, 15).join(', ')}...`);
+        console.log(`📄 [GENERATE-ALL] Has accountSnapshot: ${!!finalAnalysis.accountSnapshot}`);
+        console.log(`📄 [GENERATE-ALL] Has salesTactics: ${!!finalAnalysis.salesTactics}`);
+        console.log(`📄 [GENERATE-ALL] Has recommendedProducts: ${!!(finalAnalysis.recommendedProducts?.length)}`);
+        
         const combinedHtml = generateCombinedBarscanReportHTML(finalAnalysis, visit.accountName);
+        console.log(`📄 [GENERATE-ALL] Generated HTML: ${combinedHtml.length} chars`);
+        
+        // Debug: Check if HTML has actual content (more than just the shell)
+        const hasContent = combinedHtml.length > 3000;
+        console.log(`📄 [GENERATE-ALL] HTML has sufficient content: ${hasContent}`);
+        
         const pdfFilename = `premeeting-report-${visitId}.pdf`;
         const { publicUrl: objectPath } = await objectStorage.uploadReportAsPdf(combinedHtml, pdfFilename);
         
@@ -2291,6 +2372,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
       } catch (pdfError: any) {
         console.error(`❌ [GENERATE-ALL] PDF generation failed: ${pdfError.message}`);
+        console.error(`❌ [GENERATE-ALL] Stack:`, pdfError.stack);
       }
 
       console.log(`✅ [GENERATE-ALL] All stages complete for visit ${visitId}`);
