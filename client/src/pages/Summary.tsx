@@ -12,6 +12,26 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 
+// Helper function to safely render values that might be objects
+function safeRenderValue(value: unknown, fallback: string = "N/A"): string {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === "string") return value || fallback;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value)) {
+    return value.map(v => safeRenderValue(v, "")).filter(Boolean).join(", ") || fallback;
+  }
+  if (typeof value === "object") {
+    // Convert object to readable format
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length === 0) return fallback;
+    return entries
+      .map(([key, val]) => `${key}: ${safeRenderValue(val, "")}`)
+      .filter(Boolean)
+      .join("; ") || fallback;
+  }
+  return fallback;
+}
+
 interface ProductFocus {
   skuName: string;
   description: string;
@@ -666,33 +686,33 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-[#9CA3AF] leading-relaxed mb-4">
-                  {analysis.accountSnapshot || "No account snapshot available"}
+                  {safeRenderValue(analysis.accountSnapshot, "No account snapshot available")}
                 </p>
                 {analysis.aboutAccount && (
                   <div className="grid grid-cols-2 gap-3 text-xs">
                     <div>
                       <p className="font-medium text-white">Venue Type</p>
-                      <p className="text-[#9CA3AF]">{analysis.aboutAccount.venueType || "N/A"}</p>
+                      <p className="text-[#9CA3AF]">{safeRenderValue(analysis.aboutAccount.venueType, "N/A")}</p>
                     </div>
                     <div>
                       <p className="font-medium text-white">Price Tier</p>
-                      <p className="text-[#9CA3AF]">{analysis.aboutAccount.priceTier || "N/A"}</p>
+                      <p className="text-[#9CA3AF]">{safeRenderValue(analysis.aboutAccount.priceTier, "N/A")}</p>
                     </div>
                     <div>
                       <p className="font-medium text-white">Clientele</p>
-                      <p className="text-[#9CA3AF]">{analysis.aboutAccount.clienteleType || "N/A"}</p>
+                      <p className="text-[#9CA3AF]">{safeRenderValue(analysis.aboutAccount.clienteleType, "N/A")}</p>
                     </div>
                     <div>
                       <p className="font-medium text-white">Demographic</p>
-                      <p className="text-[#9CA3AF]">{analysis.aboutAccount.demographic || "N/A"}</p>
+                      <p className="text-[#9CA3AF]">{safeRenderValue(analysis.aboutAccount.demographic, "N/A")}</p>
                     </div>
                     <div>
                       <p className="font-medium text-white">Seating</p>
-                      <p className="text-[#9CA3AF]">{analysis.aboutAccount.seatingCapacity || "N/A"}</p>
+                      <p className="text-[#9CA3AF]">{safeRenderValue(analysis.aboutAccount.seatingCapacity, "N/A")}</p>
                     </div>
                     <div>
                       <p className="font-medium text-white">Atmosphere</p>
-                      <p className="text-[#9CA3AF]">{analysis.aboutAccount.atmosphere || "N/A"}</p>
+                      <p className="text-[#9CA3AF]">{safeRenderValue(analysis.aboutAccount.atmosphere, "N/A")}</p>
                     </div>
                   </div>
                 )}
@@ -708,9 +728,9 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                   </CardHeader>
                   <CardContent className="space-y-2">
                     <Badge className="bg-[#0EA5E9]/20 text-[#0EA5E9] text-xs border-0">
-                      {analysis.menuStyle.classification || "Unknown"}
+                      {safeRenderValue(analysis.menuStyle.classification, "Unknown")}
                     </Badge>
-                    <p className="text-sm text-[#9CA3AF]">{analysis.menuStyle.justification || "No justification available"}</p>
+                    <p className="text-sm text-[#9CA3AF]">{safeRenderValue(analysis.menuStyle.justification, "No justification available")}</p>
                   </CardContent>
                 </Card>
               )}
@@ -727,13 +747,13 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                     {analysis.reviewsAndFeedback.guestPraise && (
                       <div>
                         <p className="font-medium text-white">Praise:</p>
-                        <p className="text-[#9CA3AF]">{analysis.reviewsAndFeedback.guestPraise}</p>
+                        <p className="text-[#9CA3AF]">{safeRenderValue(analysis.reviewsAndFeedback.guestPraise, "N/A")}</p>
                       </div>
                     )}
                     {analysis.reviewsAndFeedback.relevantComplaints && (
                       <div>
                         <p className="font-medium text-white">Concerns:</p>
-                        <p className="text-[#9CA3AF]">{analysis.reviewsAndFeedback.relevantComplaints}</p>
+                        <p className="text-[#9CA3AF]">{safeRenderValue(analysis.reviewsAndFeedback.relevantComplaints, "N/A")}</p>
                       </div>
                     )}
                   </CardContent>
@@ -750,22 +770,22 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 <CardContent className="space-y-3 text-sm">
                   <div>
                     <h4 className="font-medium mb-1 text-white">Categories</h4>
-                    <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.categories || "N/A"}</p>
+                    <p className="text-[#9CA3AF]">{safeRenderValue(analysis.currentBeverageAnalysis.categories, "N/A")}</p>
                   </div>
                   <div>
                     <h4 className="font-medium mb-1 text-white">Cocktail Style</h4>
-                    <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.cocktailStyle || "N/A"}</p>
+                    <p className="text-[#9CA3AF]">{safeRenderValue(analysis.currentBeverageAnalysis.cocktailStyle, "N/A")}</p>
                   </div>
                   <div>
                     <h4 className="font-medium mb-1 text-white">Pricing</h4>
-                    <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.averagePricing || "N/A"}</p>
+                    <p className="text-[#9CA3AF]">{safeRenderValue(analysis.currentBeverageAnalysis.averagePricing, "N/A")}</p>
                   </div>
                   <div className="pt-2 border-t border-[#2a2a2a]">
                     <h4 className="font-medium mb-1 flex items-center gap-2 text-white">
                       <AlertTriangle className="h-4 w-4 text-[#F59E0B]" />
                       Gaps & Opportunities
                     </h4>
-                    <p className="text-[#9CA3AF]">{analysis.currentBeverageAnalysis.gaps || "No gaps identified"}</p>
+                    <p className="text-[#9CA3AF]">{safeRenderValue(analysis.currentBeverageAnalysis.gaps, "No gaps identified")}</p>
                   </div>
                 </CardContent>
               </Card>
@@ -887,7 +907,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                     <div>
                       <h4 className="font-medium text-sm mb-2">Opening Line</h4>
                       <p className="text-sm bg-muted/30 p-3 rounded-lg italic">
-                        "{analysis.salesTactics.openingLine}"
+                        "{safeRenderValue(analysis.salesTactics.openingLine, "")}"
                       </p>
                     </div>
                   )}
@@ -895,7 +915,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                     <div>
                       <h4 className="font-medium text-sm mb-2">Reference Your Pre-Work</h4>
                       <p className="text-sm bg-muted/30 p-3 rounded-lg italic">
-                        "{analysis.salesTactics.referencePreWork}"
+                        "{safeRenderValue(analysis.salesTactics.referencePreWork, "")}"
                       </p>
                     </div>
                   )}
@@ -903,7 +923,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                     <div>
                       <h4 className="font-medium text-sm mb-2">Positioning Angle</h4>
                       <p className="text-sm bg-muted/30 p-3 rounded-lg italic">
-                        "{analysis.salesTactics.positioningAngle}"
+                        "{safeRenderValue(analysis.salesTactics.positioningAngle, "")}"
                       </p>
                     </div>
                   )}
@@ -914,7 +934,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                         {analysis.salesTactics.sampleLines.map((line, idx) => (
                           <li key={idx} className="text-sm bg-muted/30 p-3 rounded-lg italic flex gap-2">
                             <span className="text-primary font-bold">{idx + 1}.</span>
-                            <span>"{line}"</span>
+                            <span>"{safeRenderValue(line, "")}"</span>
                           </li>
                         ))}
                       </ul>
@@ -955,26 +975,26 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 <CardContent>
                   {typeof analysis.dealStructure === 'string' ? (
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                      {analysis.dealStructure}
+                      {safeRenderValue(analysis.dealStructure, "No deal structure available")}
                     </p>
                   ) : (
                     <div className="space-y-3">
                       {analysis.dealStructure.eventName && (
                         <div>
                           <p className="font-medium text-sm">Event Name</p>
-                          <p className="text-sm text-muted-foreground">{analysis.dealStructure.eventName}</p>
+                          <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.dealStructure.eventName, "N/A")}</p>
                         </div>
                       )}
                       {analysis.dealStructure.concept && (
                         <div>
                           <p className="font-medium text-sm">Concept</p>
-                          <p className="text-sm text-muted-foreground">{analysis.dealStructure.concept}</p>
+                          <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.dealStructure.concept, "N/A")}</p>
                         </div>
                       )}
                       {analysis.dealStructure.proposedDateWindow && (
                         <div>
                           <p className="font-medium text-sm">Proposed Timing</p>
-                          <p className="text-sm text-muted-foreground">{analysis.dealStructure.proposedDateWindow}</p>
+                          <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.dealStructure.proposedDateWindow, "N/A")}</p>
                         </div>
                       )}
                       {analysis.dealStructure.featureDrinks && analysis.dealStructure.featureDrinks.length > 0 && (
@@ -982,7 +1002,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                           <p className="font-medium text-sm">Featured Drinks</p>
                           <ul className="text-sm text-muted-foreground list-disc pl-4">
                             {analysis.dealStructure.featureDrinks.map((drink, idx) => (
-                              <li key={idx}>{drink}</li>
+                              <li key={idx}>{safeRenderValue(drink, "")}</li>
                             ))}
                           </ul>
                         </div>
@@ -990,13 +1010,13 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                       {analysis.dealStructure.incentives && (
                         <div>
                           <p className="font-medium text-sm">Incentives</p>
-                          <p className="text-sm text-muted-foreground">{analysis.dealStructure.incentives}</p>
+                          <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.dealStructure.incentives, "N/A")}</p>
                         </div>
                       )}
                       {analysis.dealStructure.supportIncluded && (
                         <div>
                           <p className="font-medium text-sm">Support Included</p>
-                          <p className="text-sm text-muted-foreground">{analysis.dealStructure.supportIncluded}</p>
+                          <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.dealStructure.supportIncluded, "N/A")}</p>
                         </div>
                       )}
                     </div>
@@ -1017,35 +1037,35 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 <CardContent className="space-y-4">
                   {analysis.customCocktails.map((cocktail, idx) => (
                     <div key={idx} className="border rounded-lg p-4" data-testid={`cocktail-${idx}`}>
-                      <h4 className="font-bold text-base mb-1">{cocktail.name}</h4>
-                      <p className="text-xs text-muted-foreground italic mb-3">{cocktail.concept}</p>
+                      <h4 className="font-bold text-base mb-1">{safeRenderValue(cocktail.name, "Signature Cocktail")}</h4>
+                      <p className="text-xs text-muted-foreground italic mb-3">{safeRenderValue(cocktail.concept, "")}</p>
                       
                       <div className="grid grid-cols-2 gap-2 mb-3 text-xs">
                         <div>
-                          <span className="font-medium">Glassware:</span> {cocktail.glassware}
+                          <span className="font-medium">Glassware:</span> {safeRenderValue(cocktail.glassware, "N/A")}
                         </div>
                         <div>
-                          <span className="font-medium">Method:</span> {cocktail.method}
+                          <span className="font-medium">Method:</span> {safeRenderValue(cocktail.method, "N/A")}
                         </div>
                         <div>
-                          <span className="font-medium">Garnish:</span> {cocktail.garnish}
+                          <span className="font-medium">Garnish:</span> {safeRenderValue(cocktail.garnish, "N/A")}
                         </div>
                         <div>
-                          <span className="font-medium">Suggested Price:</span> {cocktail.suggestedPrice}
+                          <span className="font-medium">Suggested Price:</span> {safeRenderValue(cocktail.suggestedPrice, "N/A")}
                         </div>
                       </div>
                       
                       <div className="mb-3">
                         <p className="font-medium text-xs mb-1">Ingredients:</p>
                         <ul className="text-xs text-muted-foreground space-y-0.5">
-                          {cocktail.ingredients.map((ingredient, i) => (
-                            <li key={i}>• {ingredient}</li>
+                          {cocktail.ingredients?.map((ingredient, i) => (
+                            <li key={i}>• {safeRenderValue(ingredient, "")}</li>
                           ))}
                         </ul>
                       </div>
                       
                       <p className="text-xs text-muted-foreground bg-muted/30 p-2 rounded">
-                        <span className="font-medium">Why it works:</span> {cocktail.notes}</p>
+                        <span className="font-medium">Why it works:</span> {safeRenderValue(cocktail.notes, "")}</p>
                     </div>
                   ))}
                 </CardContent>
@@ -1091,37 +1111,37 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                     Pour Cost Analysis
                   </CardTitle>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Target Benchmark: {analysis.pourCostAnalysis.targetBenchmark}
+                    Target Benchmark: {safeRenderValue(analysis.pourCostAnalysis.targetBenchmark, "18-22%")}
                   </p>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {analysis.pourCostAnalysis.cocktails.map((item, idx) => (
                     <div key={idx} className="border rounded-lg p-3" data-testid={`pour-cost-${idx}`}>
                       <div className="flex items-start justify-between gap-2 mb-2">
-                        <h4 className="font-medium text-sm">{item.cocktailName}</h4>
-                        <Badge variant="secondary" className={getProfitabilityColor(item.profitabilityTag)}>
-                          {item.profitabilityTag}
+                        <h4 className="font-medium text-sm">{safeRenderValue(item.cocktailName, "Cocktail")}</h4>
+                        <Badge variant="secondary" className={getProfitabilityColor(safeRenderValue(item.profitabilityTag, ""))}>
+                          {safeRenderValue(item.profitabilityTag, "N/A")}
                         </Badge>
                       </div>
                       <div className="grid grid-cols-3 gap-2 text-xs">
                         <div>
                           <p className="text-muted-foreground">Menu Price</p>
-                          <p className="font-medium">{item.menuPrice}</p>
+                          <p className="font-medium">{safeRenderValue(item.menuPrice, "N/A")}</p>
                         </div>
                         <div>
                           <p className="text-muted-foreground">Est. Cost</p>
-                          <p className="font-medium">{item.estimatedCost}</p>
+                          <p className="font-medium">{safeRenderValue(item.estimatedCost, "N/A")}</p>
                         </div>
                         <div>
                           <p className="text-muted-foreground">Pour Cost</p>
-                          <p className="font-medium">{item.estimatedPourCost}</p>
+                          <p className="font-medium">{safeRenderValue(item.estimatedPourCost, "N/A")}</p>
                         </div>
                       </div>
                     </div>
                   ))}
                   <div className="bg-muted/30 rounded-lg p-3">
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                      {analysis.pourCostAnalysis.overallNotes}
+                      {safeRenderValue(analysis.pourCostAnalysis.overallNotes, "")}
                     </p>
                   </div>
                 </CardContent>
@@ -1138,19 +1158,19 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                   {analysis.competitionAnalysis.topCompetitors.map((comp, idx) => (
                     <div key={idx} className="border-l-2 border-orange-500 pl-3 py-2" data-testid={`competitor-${idx}`}>
                       <div className="flex items-center justify-between mb-1">
-                        <h4 className="font-medium text-sm">{comp.brandName}</h4>
+                        <h4 className="font-medium text-sm">{safeRenderValue(comp.brandName, "Competitor")}</h4>
                         <Badge variant="outline" className="text-xs">
-                          {comp.mentions} mentions
+                          {comp.mentions || 0} mentions
                         </Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground mb-1">{comp.category}</p>
+                      <p className="text-xs text-muted-foreground mb-1">{safeRenderValue(comp.category, "")}</p>
                       {comp.ourSubstitute && (
                         <div className="mt-2 bg-muted/30 rounded p-2 text-xs">
-                          <p><span className="font-medium">Our Alternative:</span> {comp.ourSubstitute}</p>
-                          <p className="text-muted-foreground mt-1">{comp.substitutionRationale}</p>
+                          <p><span className="font-medium">Our Alternative:</span> {safeRenderValue(comp.ourSubstitute, "N/A")}</p>
+                          <p className="text-muted-foreground mt-1">{safeRenderValue(comp.substitutionRationale, "")}</p>
                           {comp.targetCocktails && comp.targetCocktails.length > 0 && (
                             <p className="mt-1 text-muted-foreground">
-                              <span className="font-medium">Target cocktails:</span> {comp.targetCocktails.join(', ')}
+                              <span className="font-medium">Target cocktails:</span> {safeRenderValue(comp.targetCocktails, "")}
                             </p>
                           )}
                         </div>
@@ -1160,7 +1180,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                   {analysis.competitionAnalysis.costComparison && (
                     <div className="bg-muted/30 rounded-lg p-3">
                       <p className="text-sm text-muted-foreground leading-relaxed">
-                        {analysis.competitionAnalysis.costComparison}
+                        {safeRenderValue(analysis.competitionAnalysis.costComparison, "")}
                       </p>
                     </div>
                   )}
@@ -1244,7 +1264,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
-                    {analysis.followUpPlan}
+                    {safeRenderValue(analysis.followUpPlan, "No follow-up plan available")}
                   </p>
                 </CardContent>
               </Card>
