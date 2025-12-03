@@ -447,12 +447,32 @@ export class AirtableStorage implements IStorage {
     }
   }
 
+  private getVisitTimestamp(visit: Visit): number {
+    // Safely get timestamp from visit, returns 0 for invalid/missing dates
+    if (!visit.createdAt) return 0;
+    const timestamp = new Date(visit.createdAt).getTime();
+    return isNaN(timestamp) ? 0 : timestamp;
+  }
+
   private deduplicateVisits(visits: Visit[]): Visit[] {
     if (visits.length <= 1) return visits;
 
-    // Sort by createdAt ascending first
-    const sorted = [...visits].sort(
-      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    // Separate visits with valid timestamps from those without
+    const withTimestamp: Visit[] = [];
+    const withoutTimestamp: Visit[] = [];
+    
+    for (const visit of visits) {
+      const timestamp = this.getVisitTimestamp(visit);
+      if (timestamp > 0) {
+        withTimestamp.push(visit);
+      } else {
+        withoutTimestamp.push(visit);
+      }
+    }
+
+    // Sort visits with timestamps by createdAt ascending
+    const sorted = [...withTimestamp].sort(
+      (a, b) => this.getVisitTimestamp(a) - this.getVisitTimestamp(b)
     );
 
     const groups: Visit[][] = [];
@@ -463,7 +483,7 @@ export class AirtableStorage implements IStorage {
         currentGroup.push(visit);
       } else {
         const lastVisit = currentGroup[currentGroup.length - 1];
-        const timeDiff = new Date(visit.createdAt).getTime() - new Date(lastVisit.createdAt).getTime();
+        const timeDiff = this.getVisitTimestamp(visit) - this.getVisitTimestamp(lastVisit);
         
         // If within 5 minutes (300000ms), consider it part of the same session
         if (timeDiff < 300000) {
@@ -480,7 +500,7 @@ export class AirtableStorage implements IStorage {
     }
 
     // From each group, pick the visit with the most complete data
-    return groups.map(group => {
+    const deduped = groups.map(group => {
       if (group.length === 1) return group[0];
       
       // Score each visit by data completeness
@@ -490,6 +510,18 @@ export class AirtableStorage implements IStorage {
         return currentScore > bestScore ? current : best;
       });
     });
+
+    // Add back visits without timestamps (each as its own entry - can't dedupe without timestamp)
+    // But first score them and only keep ones with data (filter out empty ones if better version exists)
+    for (const visit of withoutTimestamp) {
+      const score = this.getVisitCompletenessScore(visit);
+      // Only add if it has some meaningful data
+      if (score > 0) {
+        deduped.push(visit);
+      }
+    }
+
+    return deduped;
   }
 
   private getVisitCompletenessScore(visit: Visit): number {

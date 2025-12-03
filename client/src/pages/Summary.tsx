@@ -184,6 +184,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   const [visitData, setVisitData] = useState<VisitData | null>(null);
   const [analysis, setAnalysis] = useState<BarScanAnalysisV2 | null>(null);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [parseError, setParseError] = useState<string | null>(null); // Track corrupted data
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   
@@ -343,20 +344,35 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
       // Parse BARSCAN analysis if present
       if (visit.barscanAnalysis) {
         try {
-          const parsedAnalysis = JSON.parse(visit.barscanAnalysis);
-          setAnalysis(parsedAnalysis);
-          
-          // Detect current stage from _currentStage field
-          if (parsedAnalysis._currentStage !== undefined) {
-            setCurrentStage(parsedAnalysis._currentStage);
+          // Check for common corruption patterns before parsing
+          if (visit.barscanAnalysis === "[object Object]" || 
+              visit.barscanAnalysis.startsWith("[object Object]")) {
+            setParseError("This report's data was corrupted during generation. Please regenerate the report.");
           } else {
-            // Legacy analysis - assume fully complete
-            setCurrentStage(4);
+            const parsedAnalysis = JSON.parse(visit.barscanAnalysis);
+            // Additional validation - ensure it's a proper object with expected structure
+            if (parsedAnalysis && typeof parsedAnalysis === 'object' && !Array.isArray(parsedAnalysis)) {
+              setAnalysis(parsedAnalysis);
+              setParseError(null);
+              
+              // Detect current stage from _currentStage field
+              if (parsedAnalysis._currentStage !== undefined) {
+                setCurrentStage(parsedAnalysis._currentStage);
+              } else {
+                // Legacy analysis - assume fully complete
+                setCurrentStage(4);
+              }
+            } else {
+              setParseError("Report data has an unexpected format. Please regenerate the report.");
+            }
           }
         } catch (e) {
           console.error("Failed to parse BARSCAN analysis:", e);
-          // Leave analysis as null but still show other data if available
+          setParseError("Unable to load report data. The data may be corrupted or incomplete.");
         }
+      } else {
+        // No barscanAnalysis at all - this is a fresh or incomplete visit
+        setParseError(null);
       }
     } else if (!propVisitId) {
       // Load from sessionStorage for new visits
@@ -424,7 +440,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   const hasAnyData = analysis || hasRecommendations || hasPourCost;
 
   // Show legacy message only if no data at all is available
-  if (propVisitId && visitData && !hasAnyData) {
+  if (propVisitId && visitData && !hasAnyData && !parseError) {
     return (
       <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe px-4 bg-background">
         <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
@@ -438,6 +454,36 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground text-center">
               This visit was created before the BARSCAN V2 system. Analysis data is not available for legacy visits.
+            </p>
+          </CardContent>
+        </Card>
+        <div className="flex gap-3">
+          <Link href={visitData.visit.accountId ? `/account/${visitData.visit.accountId}` : "/"}>
+            <Button variant="outline" data-testid="button-back-account">Back to Account</Button>
+          </Link>
+          <Link href="/">
+            <Button data-testid="button-back-home">Home</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error message for corrupted/unparseable data
+  if (parseError && visitData) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe px-4 bg-background">
+        <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
+          <AlertTriangle className="h-8 w-8 text-destructive" />
+        </div>
+        <h2 className="text-lg font-semibold text-foreground mb-2">Report Data Issue</h2>
+        <p className="text-sm text-muted-foreground mb-2 text-center">
+          {visitData.visit.accountName}
+        </p>
+        <Card className="mb-4 max-w-sm">
+          <CardContent className="p-4">
+            <p className="text-sm text-muted-foreground text-center">
+              {parseError}
             </p>
           </CardContent>
         </Card>
