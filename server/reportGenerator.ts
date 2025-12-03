@@ -44,8 +44,19 @@ interface ActionReportData {
   nextMeetingFocus?: string[];
 }
 
-function escapeHtml(text: string | undefined | null): string {
+function escapeHtml(text: string | undefined | null | object): string {
   if (!text) return '';
+  // Handle objects by converting to string
+  if (typeof text === 'object') {
+    try {
+      return escapeHtml(JSON.stringify(text));
+    } catch {
+      return '';
+    }
+  }
+  if (typeof text !== 'string') {
+    return escapeHtml(String(text));
+  }
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

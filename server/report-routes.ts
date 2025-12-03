@@ -304,6 +304,76 @@ router.post('/generate-all', async (req: Request, res: Response) => {
       finalAnalysis.menuText = cocktailMenuText;
     }
     
+    // Create individual report records for status tracking
+    const now = new Date().toISOString();
+    finalAnalysis._visitReports = [
+      {
+        id: `${visitId}-overview`,
+        visitId,
+        reportType: 'overview',
+        status: 'completed',
+        generatedAt: now,
+        content: JSON.stringify({
+          accountSnapshot: finalAnalysis.accountSnapshot,
+          aboutAccount: finalAnalysis.aboutAccount,
+          menuStyle: finalAnalysis.menuStyle,
+          reviewsAndFeedback: finalAnalysis.reviewsAndFeedback,
+          currentBeverageAnalysis: finalAnalysis.currentBeverageAnalysis,
+        }),
+      },
+      {
+        id: `${visitId}-tactics`,
+        visitId,
+        reportType: 'tactics',
+        status: 'completed',
+        generatedAt: now,
+        content: JSON.stringify({
+          salesTactics: finalAnalysis.salesTactics,
+          strategicQuestions: finalAnalysis.strategicQuestions,
+        }),
+      },
+      {
+        id: `${visitId}-analysis`,
+        visitId,
+        reportType: 'analysis',
+        status: 'completed',
+        generatedAt: now,
+        content: JSON.stringify({
+          opportunityMap: finalAnalysis.opportunityMap,
+          recommendedProducts: finalAnalysis.recommendedProducts,
+          competitionAnalysis: finalAnalysis.competitionAnalysis,
+          pourCostAnalysis: finalAnalysis.pourCostAnalysis,
+        }),
+      },
+      {
+        id: `${visitId}-preparation`,
+        visitId,
+        reportType: 'preparation',
+        status: 'completed',
+        generatedAt: now,
+        content: JSON.stringify({
+          preMeetingChecklist: finalAnalysis.preMeetingChecklist,
+          dealStructure: finalAnalysis.dealStructure,
+          followUpPlan: finalAnalysis.followUpPlan,
+          customCocktails: finalAnalysis.customCocktails,
+          shareableSummary: finalAnalysis.shareableSummary,
+        }),
+      },
+      {
+        id: `${visitId}-brand_spotlight`,
+        visitId,
+        reportType: 'brand_spotlight',
+        status: 'completed',
+        generatedAt: now,
+        content: JSON.stringify({
+          brandSpotlightByCategory: finalAnalysis.brandSpotlightByCategory,
+          incentivesSection: finalAnalysis.incentivesSection,
+          brandSpecials: finalAnalysis.brandSpecials,
+        }),
+      },
+    ];
+    console.log(`[GENERATE-ALL PROGRESSIVE] Created ${finalAnalysis._visitReports.length} report records`);
+    
     // Debug output
     console.log(`[GENERATE-ALL PROGRESSIVE] Final analysis has:`);
     console.log(`  - accountSnapshot: ${!!finalAnalysis.accountSnapshot}`);
