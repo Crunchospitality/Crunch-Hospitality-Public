@@ -5,7 +5,7 @@
         <key>CFBundleDevelopmentRegion</key>
         <string>en</string>
         <key>CFBundleDisplayName</key>
-        <string>Spirit Sales Companion</string>
+        <string>Crunch Hospitality</string>
         <key>CFBundleExecutable</key>
         <string>$(EXECUTABLE_NAME)</string>
         <key>CFBundleIdentifier</key>
@@ -46,10 +46,10 @@
         <key>UIViewControllerBasedStatusBarAppearance</key>
         <true/>
         <key>NSCameraUsageDescription</key>
-        <string>Spirit Sales Companion needs camera access to capture menu photos for analysis.</string>
+        <string>Crunch Hospitality needs camera access to capture menu photos for analysis.</string>
         <key>NSPhotoLibraryUsageDescription</key>
-        <string>Spirit Sales Companion needs photo library access to upload menu images for analysis.</string>
+        <string>Crunch Hospitality needs photo library access to upload menu images for analysis.</string>
         <key>NSPhotoLibraryAddUsageDescription</key>
-        <string>Spirit Sales Companion needs permission to save reports to your photo library.</string>
+        <string>Crunch Hospitality needs permission to save reports to your photo library.</string>
 </dict>
 </plist>

@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.crunchospitality.spiritsales',
-  appName: 'Spirit Sales Companion',
+  appId: 'com.crunchospitality.com',
+  appName: 'Crunch Hospitality',
   webDir: 'dist/public',
   server: {
     androidScheme: 'https',
