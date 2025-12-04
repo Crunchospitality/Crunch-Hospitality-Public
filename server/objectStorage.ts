@@ -166,24 +166,35 @@ export class ObjectStorageService {
     return `/objects/${objectName}`;
   }
 
-  async generatePdfFromSections(sections: { title: string; body: string }[], reportTitle: string): Promise<Buffer> {
+  async generatePdfFromSections(sections: { title: string; body: string }[], reportTitle: string, accountName?: string): Promise<Buffer> {
     console.log(`📄 [PDF-LIB] Generating PDF with ${sections.length} sections...`);
     
     const pdfDoc = await PDFDocument.create();
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    const italicFont = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
     
     const margin = 50;
-    const fontSizeTitle = 18;
-    const fontSizeSectionTitle = 14;
+    const headerHeight = 40;
+    const fontSizeTitle = 24;
+    const fontSizeSubtitle = 14;
+    const fontSizeSectionTitle = 12;
     const fontSizeBody = 10;
-    const lineHeight = fontSizeBody + 4;
+    const fontSizeBullet = 10;
+    const lineHeight = fontSizeBody + 5;
+    const bulletLineHeight = fontSizeBullet + 4;
     const pageWidth = 612; // Letter size
     const pageHeight = 792;
     const textWidth = pageWidth - margin * 2;
     
+    // Colors
+    const primaryColor = rgb(0.13, 0.55, 0.47); // Teal/green brand color
+    const darkText = rgb(0.15, 0.15, 0.15);
+    const grayText = rgb(0.4, 0.4, 0.4);
+    const lightGray = rgb(0.85, 0.85, 0.85);
+    
     // Helper to wrap text
-    const wrapText = (text: string, maxWidth: number, fontSize: number): string[] => {
+    const wrapText = (text: string, maxWidth: number, fontSize: number, useFont = font): string[] => {
       if (!text) return [];
       const words = text.split(/\s+/);
       const lines: string[] = [];
@@ -191,7 +202,7 @@ export class ObjectStorageService {
       
       for (const word of words) {
         const testLine = currentLine ? `${currentLine} ${word}` : word;
-        const width = font.widthOfTextAtSize(testLine, fontSize);
+        const width = useFont.widthOfTextAtSize(testLine, fontSize);
         if (width > maxWidth && currentLine) {
           lines.push(currentLine);
           currentLine = word;
@@ -203,79 +214,268 @@ export class ObjectStorageService {
       return lines;
     };
     
+    // Helper to draw page header
+    const drawPageHeader = (page: any, pageNum: number) => {
+      // Header bar
+      page.drawRectangle({
+        x: 0,
+        y: pageHeight - headerHeight,
+        width: pageWidth,
+        height: headerHeight,
+        color: primaryColor,
+      });
+      
+      // Header text
+      page.drawText('BARSCAN PRE-MEETING REPORT', {
+        x: margin,
+        y: pageHeight - 26,
+        size: 11,
+        font: boldFont,
+        color: rgb(1, 1, 1),
+      });
+      
+      // Page number
+      page.drawText(`Page ${pageNum}`, {
+        x: pageWidth - margin - 40,
+        y: pageHeight - 26,
+        size: 9,
+        font,
+        color: rgb(1, 1, 1),
+      });
+    };
+    
+    // Helper to draw section divider
+    const drawSectionDivider = (page: any, yPos: number) => {
+      page.drawLine({
+        start: { x: margin, y: yPos },
+        end: { x: pageWidth - margin, y: yPos },
+        thickness: 1,
+        color: lightGray,
+      });
+    };
+    
+    let pageNum = 1;
+    
     // Title page
     let page = pdfDoc.addPage([pageWidth, pageHeight]);
-    let y = pageHeight - margin;
     
-    // Report title
-    page.drawText(reportTitle, {
-      x: margin,
-      y: y - fontSizeTitle,
-      size: fontSizeTitle,
-      font: boldFont,
-      color: rgb(0.12, 0.16, 0.25),
+    // Title page header bar (larger)
+    page.drawRectangle({
+      x: 0,
+      y: pageHeight - 120,
+      width: pageWidth,
+      height: 120,
+      color: primaryColor,
     });
-    y -= fontSizeTitle + 30;
+    
+    // Main title
+    page.drawText('BARSCAN', {
+      x: margin,
+      y: pageHeight - 55,
+      size: 32,
+      font: boldFont,
+      color: rgb(1, 1, 1),
+    });
+    
+    page.drawText('PRE-MEETING INTELLIGENCE REPORT', {
+      x: margin,
+      y: pageHeight - 85,
+      size: 14,
+      font,
+      color: rgb(0.9, 0.9, 0.9),
+    });
+    
+    let y = pageHeight - 160;
+    
+    // Account name (if provided)
+    if (accountName) {
+      page.drawText(accountName, {
+        x: margin,
+        y,
+        size: fontSizeTitle,
+        font: boldFont,
+        color: darkText,
+      });
+      y -= fontSizeTitle + 15;
+    }
     
     // Date
     const dateStr = new Date().toLocaleDateString('en-US', { 
+      weekday: 'long',
       year: 'numeric', 
       month: 'long', 
       day: 'numeric' 
     });
-    page.drawText(`Generated: ${dateStr}`, {
+    page.drawText(dateStr, {
       x: margin,
       y,
-      size: 10,
-      font,
-      color: rgb(0.4, 0.4, 0.4),
+      size: 11,
+      font: italicFont,
+      color: grayText,
     });
-    y -= 40;
+    y -= 50;
+    
+    // Divider line
+    drawSectionDivider(page, y);
+    y -= 30;
     
     // Each section
     for (const section of sections) {
       if (!section.body || section.body.trim().length === 0) continue;
       
       // Check if we need a new page for section title
-      if (y < margin + 100) {
+      if (y < margin + 120) {
+        pageNum++;
         page = pdfDoc.addPage([pageWidth, pageHeight]);
-        y = pageHeight - margin;
+        drawPageHeader(page, pageNum);
+        y = pageHeight - headerHeight - 30;
       }
       
-      // Section title
-      page.drawText(section.title.toUpperCase(), {
+      // Section title with accent bar
+      page.drawRectangle({
         x: margin,
+        y: y - 2,
+        width: 4,
+        height: fontSizeSectionTitle + 4,
+        color: primaryColor,
+      });
+      
+      page.drawText(section.title.toUpperCase(), {
+        x: margin + 12,
         y,
         size: fontSizeSectionTitle,
         font: boldFont,
-        color: rgb(0.12, 0.16, 0.25),
+        color: darkText,
       });
-      y -= fontSizeSectionTitle + 15;
+      y -= fontSizeSectionTitle + 18;
       
-      // Section body - wrap and paginate
-      const lines = wrapText(section.body, textWidth, fontSizeBody);
+      // Section body - handle bullet points and regular text
+      const bodyLines = section.body.split('\n');
       
-      for (const line of lines) {
-        if (y < margin + lineHeight) {
-          page = pdfDoc.addPage([pageWidth, pageHeight]);
-          y = pageHeight - margin;
+      for (const rawLine of bodyLines) {
+        const line = rawLine.trim();
+        if (!line) {
+          y -= 8; // Empty line spacing
+          continue;
         }
         
-        page.drawText(line, {
-          x: margin,
-          y,
-          size: fontSizeBody,
-          font,
-          color: rgb(0.2, 0.2, 0.2),
-        });
-        y -= lineHeight;
+        // Check if we need a new page
+        if (y < margin + lineHeight) {
+          pageNum++;
+          page = pdfDoc.addPage([pageWidth, pageHeight]);
+          drawPageHeader(page, pageNum);
+          y = pageHeight - headerHeight - 30;
+        }
+        
+        // Handle bullet points
+        if (line.startsWith('•') || line.startsWith('-') || line.startsWith('*')) {
+          const bulletText = line.replace(/^[•\-\*]\s*/, '');
+          const wrappedLines = wrapText(bulletText, textWidth - 20, fontSizeBullet);
+          
+          for (let i = 0; i < wrappedLines.length; i++) {
+            if (y < margin + bulletLineHeight) {
+              pageNum++;
+              page = pdfDoc.addPage([pageWidth, pageHeight]);
+              drawPageHeader(page, pageNum);
+              y = pageHeight - headerHeight - 30;
+            }
+            
+            if (i === 0) {
+              // Draw bullet
+              page.drawCircle({
+                x: margin + 6,
+                y: y + 3,
+                size: 2,
+                color: primaryColor,
+              });
+            }
+            
+            page.drawText(wrappedLines[i], {
+              x: margin + 18,
+              y,
+              size: fontSizeBullet,
+              font,
+              color: darkText,
+            });
+            y -= bulletLineHeight;
+          }
+        } else if (line.includes(':') && line.indexOf(':') < 30) {
+          // Handle label: value format
+          const colonIndex = line.indexOf(':');
+          const label = line.substring(0, colonIndex + 1);
+          const value = line.substring(colonIndex + 1).trim();
+          
+          const labelWidth = boldFont.widthOfTextAtSize(label, fontSizeBody);
+          
+          page.drawText(label, {
+            x: margin,
+            y,
+            size: fontSizeBody,
+            font: boldFont,
+            color: darkText,
+          });
+          
+          const valueLines = wrapText(value, textWidth - labelWidth - 5, fontSizeBody);
+          for (let i = 0; i < valueLines.length; i++) {
+            if (y < margin + lineHeight && i > 0) {
+              pageNum++;
+              page = pdfDoc.addPage([pageWidth, pageHeight]);
+              drawPageHeader(page, pageNum);
+              y = pageHeight - headerHeight - 30;
+            }
+            
+            page.drawText(valueLines[i], {
+              x: i === 0 ? margin + labelWidth + 5 : margin,
+              y,
+              size: fontSizeBody,
+              font,
+              color: grayText,
+            });
+            y -= lineHeight;
+          }
+        } else {
+          // Regular text
+          const wrappedLines = wrapText(line, textWidth, fontSizeBody);
+          
+          for (const wrappedLine of wrappedLines) {
+            if (y < margin + lineHeight) {
+              pageNum++;
+              page = pdfDoc.addPage([pageWidth, pageHeight]);
+              drawPageHeader(page, pageNum);
+              y = pageHeight - headerHeight - 30;
+            }
+            
+            page.drawText(wrappedLine, {
+              x: margin,
+              y,
+              size: fontSizeBody,
+              font,
+              color: darkText,
+            });
+            y -= lineHeight;
+          }
+        }
       }
       
-      y -= 20; // Space between sections
+      y -= 25; // Space between sections
+      
+      // Draw section divider
+      if (y > margin + 50) {
+        drawSectionDivider(page, y + 10);
+      }
     }
     
+    // Footer on last page
+    page.drawText('Generated by CRUNCH Hospitality', {
+      x: margin,
+      y: margin - 20,
+      size: 8,
+      font: italicFont,
+      color: grayText,
+    });
+    
     const pdfBytes = await pdfDoc.save();
-    console.log(`✅ [PDF-LIB] PDF generated (${pdfBytes.length} bytes)`);
+    console.log(`✅ [PDF-LIB] PDF generated (${pdfBytes.length} bytes, ${pageNum} pages)`);
     
     return Buffer.from(pdfBytes);
   }
@@ -329,7 +529,8 @@ export class ObjectStorageService {
       sections.push({ title: 'Report', body: reportContent });
     }
     
-    const pdfBuffer = await this.generatePdfFromSections(sections, `BARSCAN Report: ${accountName}`);
+    // Pass account name to generate nicely formatted PDF with branding
+    const pdfBuffer = await this.generatePdfFromSections(sections, `BARSCAN Report`, accountName);
     return this.uploadPdfBuffer(pdfBuffer, filename);
   }
 
