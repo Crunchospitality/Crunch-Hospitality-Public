@@ -2916,25 +2916,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid BARSCAN analysis data" });
       }
 
-      // Generate combined HTML report
+      // Generate report content text for PDF
       console.log(`📄 [EXPORT] Generating PDF for visit ${visitId} - ${visit.accountName}...`);
-      const combinedHtml = generateCombinedBarscanReportHTML(analysis, visit.accountName);
+      const reportContent = generateReportContentText(analysis, visit.accountName);
 
-      // Convert HTML to PDF
+      // Generate PDF using pdf-lib
       try {
-        const pdfBuffer = await objectStorage.convertHtmlToPdf(combinedHtml);
-        console.log(`✅ [EXPORT] PDF generated (${pdfBuffer.length} bytes)`);
+        const { publicUrl } = await objectStorage.uploadCombinedReportPdf(
+          reportContent, 
+          visit.accountName, 
+          `export-${visitId}.pdf`
+        );
+        console.log(`✅ [EXPORT] PDF generated and uploaded: ${publicUrl}`);
 
-        // Set headers for PDF download
-        res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-        res.setHeader('Content-Length', pdfBuffer.length);
-        
-        res.send(pdfBuffer);
+        // Redirect to the generated PDF
+        const baseUrl = process.env.APP_URL || 
+                       (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : '');
+        const fullUrl = publicUrl.startsWith('http') ? publicUrl : `${baseUrl}${publicUrl}`;
+        return res.redirect(fullUrl);
       } catch (pdfError: any) {
         console.error(`❌ [EXPORT] PDF generation failed: ${pdfError.message}`);
         // Fallback: Return the HTML as a downloadable file
         console.log(`📄 [EXPORT] Falling back to HTML export...`);
+        const combinedHtml = generateCombinedBarscanReportHTML(analysis, visit.accountName);
         res.setHeader('Content-Type', 'text/html');
         res.setHeader('Content-Disposition', `attachment; filename="${sanitizedName}_report.html"`);
         res.send(combinedHtml);

@@ -269,8 +269,35 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         throw new Error("Cannot generate stage: No visit ID in URL.");
       }
       const endpoint = `/api/visits/${propVisitId}/barscan/stage${stage}`;
-      const response = await apiRequest("POST", endpoint, {});
-      return response.json();
+      
+      // Use AbortController for timeout (90 seconds for AI + PDF generation)
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 90000);
+      
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+          credentials: "include",
+          signal: controller.signal,
+        });
+        
+        clearTimeout(timeoutId);
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(errorText || `Stage ${stage} failed`);
+        }
+        
+        return await response.json();
+      } catch (error: any) {
+        clearTimeout(timeoutId);
+        if (error.name === 'AbortError') {
+          throw new Error("Request timed out. The report may still be generating. Please refresh in a moment.");
+        }
+        throw error;
+      }
     },
     onSuccess: (data, stage) => {
       // Update analysis with new stage data
@@ -288,7 +315,6 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
       
       // Update current stage
       setCurrentStage(stage);
-      setIsGeneratingStage(false);
       
       // Auto-advance to the appropriate tab
       if (stage === 2) {
@@ -307,12 +333,15 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
       });
     },
     onError: (error: any, stage) => {
-      setIsGeneratingStage(false);
       toast({
         title: "Generation Failed",
         description: error.message || `Failed to generate stage ${stage}`,
         variant: "destructive",
       });
+    },
+    onSettled: () => {
+      // Always reset loading state, regardless of success or failure
+      setIsGeneratingStage(false);
     },
   });
 
