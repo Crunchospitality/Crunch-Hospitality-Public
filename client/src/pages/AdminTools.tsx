@@ -156,10 +156,13 @@ export default function AdminTools() {
                 </Label>
                 <Input
                   id="new-user-email"
-                  type="email"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
                   placeholder="newuser@company.com"
                   value={newUserEmail}
-                  onChange={(e) => setNewUserEmail(e.target.value)}
+                  onChange={(e) => setNewUserEmail(e.target.value.toLowerCase().trim())}
                   required
                   className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280]"
                   data-testid="input-new-user-email"
@@ -240,10 +243,13 @@ export default function AdminTools() {
                 </Label>
                 <Input
                   id="reset-email"
-                  type="email"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
                   placeholder="user@company.com"
                   value={resetEmail}
-                  onChange={(e) => setResetEmail(e.target.value)}
+                  onChange={(e) => setResetEmail(e.target.value.toLowerCase().trim())}
                   required
                   className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280]"
                   data-testid="input-reset-email"
