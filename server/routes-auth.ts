@@ -110,7 +110,18 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
       return res.status(401).json({ error: 'Not authenticated' });
     }
 
-    res.json({ user: req.session.user });
+    // Map session structure to frontend User interface
+    res.json({ 
+      user: {
+        id: req.session.user.userId,
+        name: req.session.user.name,
+        email: req.session.user.email,
+        role: req.session.user.role,
+        companyId: req.session.user.companyId,
+        companyName: req.session.user.companyName,
+        territory: req.session.user.territory,
+      }
+    });
   });
 
   // Password setup endpoint (for first-time users)

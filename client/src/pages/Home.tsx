@@ -201,7 +201,7 @@ export default function Home() {
             {user?.name || "User"}
           </h2>
           <p className="text-[#0EA5E9] text-base mt-1" data-testid="text-company-name">
-            {user?.companyName || "Crunch Hospitality"}
+            {user?.companyName || "—"}
           </p>
         </div>
       </header>
