@@ -341,8 +341,13 @@ export class AirtableStorage implements IStorage {
     const documents: CompanyDocument[] = [];
     let totalRecords = 0;
     let filteredOut = 0;
+    let matchedCompany = 0;
 
-    console.log(`getCompanyDocuments: Fetching for companyId=${companyId}, includeSecret=${includeSecret}`);
+    console.log(`\n========================================`);
+    console.log(`[COMPANY DOCS] Fetching documents`);
+    console.log(`[COMPANY DOCS] Expected companyId: "${companyId}"`);
+    console.log(`[COMPANY DOCS] Type: ${typeof companyId}`);
+    console.log(`========================================`);
 
     await this.base('Company Documents')
       .select({
@@ -356,21 +361,32 @@ export class AirtableStorage implements IStorage {
           // Filter by company if provided
           if (companyId && doc.companyId !== companyId) {
             filteredOut++;
-            console.log(`getCompanyDocuments: Doc companyId mismatch - doc.companyId=${doc.companyId}, expected=${companyId}, title=${doc.title}`);
+            // Log first few mismatches for debugging
+            if (filteredOut <= 5) {
+              console.log(`[COMPANY DOCS] FILTERED OUT: "${doc.title}"`);
+              console.log(`  - doc.companyId: "${doc.companyId}" (type: ${typeof doc.companyId})`);
+              console.log(`  - expected: "${companyId}" (type: ${typeof companyId})`);
+              console.log(`  - match: ${doc.companyId === companyId}`);
+            }
             return;
+          }
+          
+          if (companyId && doc.companyId === companyId) {
+            matchedCompany++;
+            console.log(`[COMPANY DOCS] MATCHED: "${doc.title}" - companyId="${doc.companyId}"`);
           }
           
           // Filter out documents not visible to reps
           if (doc.visibleToReps !== 1) {
             filteredOut++;
-            console.log(`getCompanyDocuments: Filtered out (visibleToReps=false): ${doc.title}`);
+            console.log(`[COMPANY DOCS] Filtered out (visibleToReps=false): ${doc.title}`);
             return;
           }
           
           // Filter out secret documents unless includeSecret is true
           if (!includeSecret && doc.isSecret === 1) {
             filteredOut++;
-            console.log(`getCompanyDocuments: Filtered out secret doc: ${doc.title}`);
+            console.log(`[COMPANY DOCS] Filtered out secret doc: ${doc.title}`);
             return;
           }
           
@@ -379,7 +395,8 @@ export class AirtableStorage implements IStorage {
         fetchNextPage();
       });
 
-    console.log(`getCompanyDocuments: Found ${totalRecords} total records, returning ${documents.length}, filtered out ${filteredOut}`);
+    console.log(`[COMPANY DOCS] SUMMARY: ${totalRecords} total, ${documents.length} returned, ${filteredOut} filtered out, ${matchedCompany} matched company`);
+    console.log(`========================================\n`);
 
     return documents.sort((a, b) => 
       new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()

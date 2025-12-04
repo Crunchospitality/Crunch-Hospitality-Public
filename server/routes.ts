@@ -621,9 +621,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { category } = req.query;
       // Filter documents by logged-in user's company
       const companyId = req.session.user?.companyId;
+      const companyName = req.session.user?.companyName;
+      const userName = req.session.user?.name;
+      
+      console.log(`\n========================================`);
+      console.log(`[/api/company-documents] REQUEST`);
+      console.log(`[/api/company-documents] User: ${userName}`);
+      console.log(`[/api/company-documents] Company: ${companyName} (${companyId})`);
+      console.log(`========================================`);
       
       // Enforce that user must have a companyId to access documents (tenant isolation)
       if (!companyId) {
+        console.log(`[/api/company-documents] BLOCKED: No companyId`);
         return res.status(403).json({ 
           error: "Access denied: No company affiliation found" 
         });
@@ -632,8 +641,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const documents = category
         ? await storage.getCompanyDocumentsByCategory(category as string, companyId)
         : await storage.getCompanyDocuments(companyId);
+      
+      console.log(`[/api/company-documents] Returning ${documents.length} documents`);
       res.json(documents);
     } catch (error) {
+      console.error(`[/api/company-documents] ERROR:`, error);
       res.status(500).json({ error: "Failed to fetch documents" });
     }
   });
