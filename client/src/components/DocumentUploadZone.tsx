@@ -99,7 +99,7 @@ export default function DocumentUploadZone({
             type="file"
             className="hidden"
             accept=".pdf,.jpg,.jpeg,.png,image/*"
-            capture="environment"
+            multiple
             onChange={handleFileChange}
             data-testid="input-file-upload"
           />
@@ -153,7 +153,7 @@ export default function DocumentUploadZone({
                 type="file"
                 className="hidden"
                 accept=".pdf,.jpg,.jpeg,.png,image/*"
-                capture="environment"
+                multiple
                 onChange={handleFileChange}
                 data-testid="input-add-more-files"
               />
