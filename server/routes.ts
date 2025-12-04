@@ -332,6 +332,27 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Serve files from object storage (PDFs, reports, etc.)
+  app.get("/objects/*", async (req, res) => {
+    try {
+      const objectPath = req.path; // e.g., /objects/.private/reports/xxx.pdf
+      console.log(`[OBJECTS] Serving file: ${objectPath}`);
+      
+      const file = await objectStorage.getObjectEntityFile(objectPath);
+      const [metadata] = await file.getMetadata();
+      const contentType = metadata.contentType || 'application/octet-stream';
+      
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Content-Disposition', `inline; filename="${path.basename(objectPath)}"`);
+      
+      const [content] = await file.download();
+      res.send(content);
+    } catch (error: any) {
+      console.error(`[OBJECTS] Error serving file: ${error.message}`);
+      res.status(404).json({ error: "File not found" });
+    }
+  });
+
   app.get("/api/accounts", async (req, res) => {
     try {
       const accounts = await storage.getAccounts();
