@@ -338,14 +338,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const objectPath = req.path; // e.g., /objects/.private/reports/xxx.pdf
       console.log(`[OBJECTS] Serving file: ${objectPath}`);
       
-      const file = await objectStorage.getObjectEntityFile(objectPath);
-      const [metadata] = await file.getMetadata();
-      const contentType = metadata.contentType || 'application/octet-stream';
+      // Extract the path after /objects/
+      const filePath = objectPath.replace(/^\/objects\//, '');
+      console.log(`[OBJECTS] Looking for file: ${filePath}`);
+      
+      // Try to download directly using the path
+      const content = await objectStorage.downloadAsBytes(filePath);
+      
+      if (!content) {
+        console.error(`[OBJECTS] File not found: ${filePath}`);
+        return res.status(404).json({ error: "File not found" });
+      }
+      
+      // Determine content type from extension
+      const ext = path.extname(filePath).toLowerCase();
+      const contentTypes: Record<string, string> = {
+        '.pdf': 'application/pdf',
+        '.jpg': 'image/jpeg',
+        '.jpeg': 'image/jpeg',
+        '.png': 'image/png',
+        '.gif': 'image/gif',
+        '.html': 'text/html',
+      };
+      const contentType = contentTypes[ext] || 'application/octet-stream';
       
       res.setHeader('Content-Type', contentType);
       res.setHeader('Content-Disposition', `inline; filename="${path.basename(objectPath)}"`);
       
-      const [content] = await file.download();
+      console.log(`[OBJECTS] Serving ${content.length} bytes as ${contentType}`);
       res.send(content);
     } catch (error: any) {
       console.error(`[OBJECTS] Error serving file: ${error.message}`);
