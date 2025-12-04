@@ -17,9 +17,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Clock,
-  RefreshCw,
   MessageSquare,
-  Share2,
   Download,
   Copy,
   Check,
@@ -147,56 +145,6 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
     },
   });
 
-  const generateAllMutation = useMutation({
-    mutationFn: async () => {
-      console.log('[GenerateAll] Starting mutation...');
-      if (!visit) {
-        console.error('[GenerateAll] Visit data not loaded');
-        throw new Error("Visit data not loaded");
-      }
-      const effectiveCompanyId = visit.companyId || account?.companyId || "";
-      const effectiveUserId = visit.userId || account?.userId || "";
-      
-      console.log('[GenerateAll] Making API request with:', {
-        visitId,
-        accountId: visit.accountId,
-        companyId: effectiveCompanyId,
-        userId: effectiveUserId,
-      });
-      
-      const response = await apiRequest("POST", "/api/reports/generate-all", {
-        visitId,
-        accountId: visit.accountId,
-        companyId: effectiveCompanyId,
-        userId: effectiveUserId,
-      });
-      console.log('[GenerateAll] API response:', response);
-      return response;
-    },
-    onMutate: () => {
-      console.log('[GenerateAll] onMutate triggered');
-      setGeneratingReports(new Set(reportTypes.map(r => r.id)));
-    },
-    onSuccess: (data) => {
-      console.log('[GenerateAll] onSuccess:', data);
-      setGeneratingReports(new Set());
-      queryClient.invalidateQueries({ queryKey: ["/api/reports/visit", visitId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/visits", visitId] });
-      toast({
-        title: "All Reports Generated",
-        description: "All 5 reports are now ready to view.",
-      });
-    },
-    onError: (error: any) => {
-      console.error('[GenerateAll] onError:', error);
-      setGeneratingReports(new Set());
-      toast({
-        title: "Generation Failed",
-        description: error.message || "Failed to generate reports",
-        variant: "destructive",
-      });
-    },
-  });
 
   const getReportStatus = (reportType: string): ReportStatus | undefined => {
     return reportStatuses?.reports?.find(r => r.reportType === reportType);
@@ -268,20 +216,6 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
               {completedCount} of {totalCount} reports ready
             </p>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => generateAllMutation.mutate()}
-            disabled={generateAllMutation.isPending || generatingReports.size > 0 || !visit}
-            data-testid="button-generate-all"
-          >
-            {generateAllMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : (
-              <RefreshCw className="h-4 w-4 mr-2" />
-            )}
-            Generate All
-          </Button>
         </div>
         
         <div className="px-4 pb-4">
@@ -432,29 +366,35 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
             </Button>
           </div>
 
-          <div className="flex gap-2">
-            <Button
-              className="flex-1"
-              size="lg"
-              onClick={() => setLocation(`/meeting/${visitId}`)}
-              disabled={completedCount === 0}
-              data-testid="button-meeting-mode"
-            >
-              <MessageSquare className="h-5 w-5 mr-2" />
-              Continue to Meeting Mode
-            </Button>
-            
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => setLocation(`/visit/${visitId}/complete`)}
-              disabled={completedCount === 0}
-              data-testid="button-complete-visit"
-            >
-              <CheckCircle2 className="h-5 w-5 mr-2" />
-              Complete Visit
-            </Button>
-          </div>
+          {completedCount < totalCount && (
+            <p className="text-sm text-center text-muted-foreground" data-testid="text-reports-remaining">
+              Tap each report card to generate it. {totalCount - completedCount} remaining.
+            </p>
+          )}
+
+          {completedCount === totalCount && (
+            <div className="flex gap-2">
+              <Button
+                className="flex-1"
+                size="lg"
+                onClick={() => setLocation(`/meeting/${visitId}`)}
+                data-testid="button-meeting-mode"
+              >
+                <MessageSquare className="h-5 w-5 mr-2" />
+                Continue to Meeting Mode
+              </Button>
+              
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => setLocation(`/visit/${visitId}/complete`)}
+                data-testid="button-complete-visit"
+              >
+                <CheckCircle2 className="h-5 w-5 mr-2" />
+                Complete Visit
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </div>
