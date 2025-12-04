@@ -124,7 +124,7 @@ export default function AdminTools() {
   };
 
   return (
-    <div className="min-h-screen p-4 pb-24 bg-black">
+    <div className="flex flex-col min-h-dvh pb-nav-safe p-4 bg-black">
       <div className="max-w-2xl mx-auto space-y-6">
         <div>
           <h1 className="text-3xl font-bold text-white">Admin Tools</h1>

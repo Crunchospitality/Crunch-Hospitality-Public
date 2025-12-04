@@ -21,12 +21,10 @@ export default function BottomNav() {
   }
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-background border-t border-border z-50">
-      <div className="flex items-center justify-around h-16 px-1 safe-area-bottom">
+    <nav className="fixed bottom-0 left-0 right-0 bg-background border-t border-border z-50 safe-area-bottom">
+      <div className="flex items-center justify-around h-16 px-1">
         {navItems.map((item) => {
           const Icon = item.icon;
-          // Home is only active on exact "/" path
-          // Accounts is active for /accounts and /account/:id paths
           const isActive = 
             (item.path === "/" && location === "/") ||
             (item.path === "/accounts" && (location === "/accounts" || location.startsWith("/account/"))) ||
