@@ -1,5 +1,6 @@
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +22,7 @@ import {
   Gift,
   Star,
   Home,
+  RefreshCw,
 } from "lucide-react";
 
 interface ReportViewProps {
@@ -49,12 +51,17 @@ function getNextReport(currentReport: string): string | null {
 export default function ReportView({ visitId, reportType }: ReportViewProps) {
   const [, setLocation] = useLocation();
 
-  const { data: report, isLoading, isError } = useQuery<{
+  const { data: report, isLoading, isError, refetch, isFetching } = useQuery<{
     content: any;
     generatedAt: string;
   }>({
     queryKey: ["/api/reports/visit", visitId, reportType],
   });
+
+  const handleRefresh = async () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/reports/visit", visitId, reportType] });
+    await refetch();
+  };
 
   const config = reportConfig[reportType] || { name: reportType, icon: FileText, color: "bg-gray-500" };
   const IconComponent = config.icon;
@@ -89,16 +96,30 @@ export default function ReportView({ visitId, reportType }: ReportViewProps) {
               <AlertCircle className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
               <h2 className="text-lg font-semibold mb-2" data-testid="text-error-title">Report Not Available</h2>
               <p className="text-muted-foreground" data-testid="text-error-message">
-                This report hasn't been generated yet. Go back and tap the report icon to generate it.
+                This report hasn't been generated yet or is still loading. Try refreshing or go back to generate it.
               </p>
-              <Button
-                variant="outline"
-                className="mt-4"
-                onClick={() => setLocation(`/visit/${visitId}/reports`)}
-                data-testid="button-back-to-reports"
-              >
-                Back to Reports
-              </Button>
+              <div className="flex flex-col gap-2 mt-4">
+                <Button
+                  variant="default"
+                  onClick={handleRefresh}
+                  disabled={isFetching}
+                  data-testid="button-refresh-report"
+                >
+                  {isFetching ? (
+                    <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                  )}
+                  {isFetching ? "Refreshing..." : "Refresh Report"}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setLocation(`/visit/${visitId}/reports`)}
+                  data-testid="button-back-to-reports"
+                >
+                  Back to Reports
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>

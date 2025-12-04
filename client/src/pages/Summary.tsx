@@ -320,6 +320,12 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         }
       }
       
+      // Invalidate report caches so fresh data is fetched when viewing reports
+      if (propVisitId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/reports/visit", propVisitId] });
+        queryClient.invalidateQueries({ queryKey: ["/api/visits", propVisitId] });
+      }
+      
       // Update current stage
       setCurrentStage(stage);
       
@@ -398,6 +404,13 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
       if (data.fullAnalysis) {
         setAnalysis(data.fullAnalysis);
       }
+      
+      // Invalidate report caches so fresh data is fetched when viewing reports
+      if (propVisitId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/reports/visit", propVisitId] });
+        queryClient.invalidateQueries({ queryKey: ["/api/visits", propVisitId] });
+      }
+      
       setActiveTab("wine");
       toast({
         title: "Wine Intelligence Report Ready",

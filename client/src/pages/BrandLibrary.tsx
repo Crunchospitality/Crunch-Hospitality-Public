@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import EmptyState from "@/components/EmptyState";
 import { useQuery } from "@tanstack/react-query";
 import type { CompanyDocument } from "@shared/schema";
+import DocumentPreview from "@/components/DocumentPreview";
 
 const categoryIcons: Record<string, typeof FileText> = {
   "Price List": DollarSign,
@@ -32,6 +33,12 @@ const categoryColors: Record<string, string> = {
 
 export default function CompanyLibrary() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedDocument, setSelectedDocument] = useState<{
+    name: string;
+    fileUrl: string | null;
+    category?: string;
+  } | null>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const { data: documents = [], isLoading } = useQuery<CompanyDocument[]>({
     queryKey: ["/api/company-documents"],
@@ -51,8 +58,18 @@ export default function CompanyLibrary() {
 
   const handleDocumentClick = (doc: CompanyDocument) => {
     if (doc.documentUrl) {
-      window.open(doc.documentUrl, '_blank', 'noopener,noreferrer');
+      setSelectedDocument({
+        name: doc.title,
+        fileUrl: doc.documentUrl,
+        category: doc.category,
+      });
+      setIsPreviewOpen(true);
     }
+  };
+
+  const handleClosePreview = () => {
+    setIsPreviewOpen(false);
+    setSelectedDocument(null);
   };
 
   if (isLoading) {
@@ -150,6 +167,12 @@ export default function CompanyLibrary() {
           />
         )}
       </main>
+
+      <DocumentPreview
+        isOpen={isPreviewOpen}
+        onClose={handleClosePreview}
+        document={selectedDocument}
+      />
     </div>
   );
 }

@@ -7,10 +7,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import EmptyState from "@/components/EmptyState";
 import { useQuery } from "@tanstack/react-query";
 import type { CompanyDocument } from "@shared/schema";
+import DocumentPreview from "@/components/DocumentPreview";
 
 export default function Documents() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("all");
+  const [selectedDocument, setSelectedDocument] = useState<{
+    name: string;
+    fileUrl: string | null;
+    category?: string;
+  } | null>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const { data: documents = [], isLoading } = useQuery<CompanyDocument[]>({
     queryKey: ["/api/company-documents"],
@@ -47,8 +54,18 @@ export default function Documents() {
 
   const handleViewDocument = (doc: CompanyDocument) => {
     if (doc.documentUrl) {
-      window.open(doc.documentUrl, "_blank");
+      setSelectedDocument({
+        name: doc.title,
+        fileUrl: doc.documentUrl,
+        category: doc.category,
+      });
+      setIsPreviewOpen(true);
     }
+  };
+
+  const handleClosePreview = () => {
+    setIsPreviewOpen(false);
+    setSelectedDocument(null);
   };
 
   if (isLoading) {
@@ -164,6 +181,12 @@ export default function Documents() {
           </TabsContent>
         </Tabs>
       </main>
+
+      <DocumentPreview
+        isOpen={isPreviewOpen}
+        onClose={handleClosePreview}
+        document={selectedDocument}
+      />
     </div>
   );
 }
