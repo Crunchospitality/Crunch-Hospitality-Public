@@ -143,6 +143,7 @@ CRITICAL RULES:
 2. Base all insights on the provided data - do NOT fabricate information not present in the input.
 3. If information is not available, explicitly state "Information not available" rather than making assumptions.
 4. The guest feedback section MUST reflect the rating and review count provided.
+5. Include market intelligence: neighborhood trends, competitive positioning, and cultural alignment insights.
 
 Generate a detailed JSON response with this exact structure:
 {
@@ -170,6 +171,26 @@ Generate a detailed JSON response with this exact structure:
   "socialMedia": {
     "instagram": "${account.instagram || null}",
     "recentContent": "describe likely social media activity based on venue type and concept"
+  },
+  "neighborhoodTrends": {
+    "cocktailTrends": "What cocktail styles are trending in this area (e.g., aperitivo, tiki, low-ABV)",
+    "flavorProfiles": "Popular flavor profiles in the neighborhood (e.g., tropical, herbal, bitter-forward)",
+    "marketPosition": "How this venue compares to nearby competitors in terms of pricing and positioning"
+  },
+  "competitiveBenchmark": {
+    "pricingAnalysis": "How their cocktail pricing compares to comparable venues (above/below/at market)",
+    "pricingOpportunity": "Is there room for pricing adjustments or premium positioning?",
+    "competitorWeaknesses": "What standard/lower-quality products are competitors typically using?"
+  },
+  "culturalAlignment": {
+    "venueIdentity": "The cultural/thematic identity of this venue",
+    "brandFitOpportunity": "What types of craft or premium brands would naturally align with their identity?",
+    "guestExpectations": "What guests expect from this type of establishment"
+  },
+  "aiOpportunityRadar": {
+    "topOpportunities": ["Top 3-4 high-level opportunities identified for this account"],
+    "quickWins": ["2-3 easy wins that require minimal operational change"],
+    "strategicPlays": ["1-2 longer-term strategic opportunities"]
   },
   "aiSummary": {
     "whoTheyAre": "2-3 sentences on venue identity and concept based on provided data",
@@ -244,6 +265,7 @@ Generate a detailed JSON analysis with this exact structure:
     "topProfitable": [
       {
         "cocktailName": "EXACT name from menu - DO NOT INVENT",
+        "price": NUMBER,
         "menuPrice": NUMBER,
         "estimatedCost": NUMBER,
         "pourCostPercent": NUMBER,
@@ -253,12 +275,68 @@ Generate a detailed JSON analysis with this exact structure:
     "leastProfitable": [
       {
         "cocktailName": "EXACT name from menu - DO NOT INVENT",
+        "price": NUMBER,
         "menuPrice": NUMBER,
         "estimatedCost": NUMBER,
         "pourCostPercent": NUMBER,
         "explanation": "Why margins are thin"
       }
     ]
+  },
+  "profitUpliftSimulation": {
+    "topOpportunity": {
+      "cocktailName": "The cocktail with highest profit improvement potential",
+      "currentMargin": NUMBER,
+      "projectedMargin": NUMBER,
+      "marginIncrease": NUMBER,
+      "weeklyVolume": "Estimated weekly sales volume",
+      "weeklyUplift": "Estimated weekly profit increase in dollars",
+      "annualUplift": "Estimated annual profit increase in dollars",
+      "howToAchieve": "What substitution or change would achieve this"
+    },
+    "totalPortfolioUplift": {
+      "estimatedWeeklyIncrease": "Total weekly profit increase if all recommended changes are made",
+      "estimatedAnnualIncrease": "Total annual profit increase",
+      "assumptionNotes": "Key assumptions made in this calculation"
+    }
+  },
+  "highCostOptimization": {
+    "highPourCostItems": [
+      {
+        "cocktailName": "Cocktail with 25%+ pour cost",
+        "currentPourCost": NUMBER,
+        "targetPourCost": NUMBER,
+        "optimizationStrategy": "How to reduce pour cost without changing flavor profile"
+      }
+    ]
+  },
+  "skuConsolidation": {
+    "currentSkuCount": "Estimated number of spirit SKUs on backbar",
+    "recommendedReductions": [
+      {
+        "category": "Spirit category to consolidate",
+        "currentSkus": NUMBER,
+        "recommendedSkus": NUMBER,
+        "consolidationStrategy": "Replace X low-volume SKUs with Y versatile alternatives",
+        "efficiencyGain": "Percentage shelf/inventory efficiency improvement"
+      }
+    ],
+    "totalEfficiencyGain": "Overall shelf/prep efficiency improvement estimate"
+  },
+  "serviceSpeedInsights": {
+    "slowBuilds": ["Cocktails that take longer to make based on complexity"],
+    "speedOptimizations": [
+      {
+        "strategy": "e.g., Pre-batched Negroni or Spritz template",
+        "timeReduction": "Estimated seconds saved per drink",
+        "peakNightImpact": "Estimated labor time saved on busy nights"
+      }
+    ]
+  },
+  "competitorComparison": {
+    "competitorBrands": ["Brands competitors typically use in this market segment"],
+    "differentiationOpportunity": "How switching to premium alternatives provides competitive advantage",
+    "storytellingAdvantage": "Why craft brands offer better guest engagement"
   },
   "opportunities": {
     "marginImprovements": ["Specific actionable suggestions"],
@@ -387,6 +465,42 @@ Generate a detailed JSON tactics report:
       "marginOpportunity": "Estimated margin improvement"
     }
   ],
+  "dropInReplacements": [
+    {
+      "targetCocktail": "Cocktail name where this replacement works",
+      "currentIngredient": "What they're currently using",
+      "suggestedReplacement": "Our product (MUST be from catalog)",
+      "replacementType": "1:1 direct swap or slight adjustment needed",
+      "trainingRequired": "None - zero training needed",
+      "flavorImpact": "How the flavor profile changes (subtle/noticeable/improved)",
+      "marginImpact": "Margin improvement per cocktail"
+    }
+  ],
+  "batchingImprovements": [
+    {
+      "cocktailName": "Cocktail suitable for batching",
+      "batchableWith": "Product from our catalog that works in batches",
+      "shelfStability": "How long the batch stays stable (e.g., 72 hours)",
+      "volumeCapacity": "How many drinks per batch",
+      "laborSavings": "Estimated time/labor reduction",
+      "qualityBenefit": "Consistency and quality improvements"
+    }
+  ],
+  "speedEfficiencyWins": [
+    {
+      "strategy": "Low-ABV spritz templates, pre-mixed components, etc.",
+      "applicableTo": ["Drink types or occasions this applies to"],
+      "timeSavings": "Seconds saved per drink",
+      "rushHourImpact": "Impact during peak service"
+    }
+  ],
+  "scriptedSalesLines": [
+    {
+      "situation": "When presenting this product or handling an objection",
+      "scriptLine": "Exact line the bartender/server can use with guests",
+      "whyItWorks": "Why this script is effective"
+    }
+  ],
   "bestSubstitutions": [
     {
       "currentProduct": "What they're currently using",
@@ -407,10 +521,15 @@ Generate a detailed JSON tactics report:
       "keyTalkingPoints": ["Point 1 with specific detail", "Point 2", "Point 3"],
       "idealServe": "Best way to serve/present this product"
     }
-  ]
+  ],
+  "noDisruptionSummary": {
+    "operationalImpact": "All recommendations require zero operational changes",
+    "trainingRequired": "No new training, equipment, or prep methods needed",
+    "implementationEase": "How easy these changes are to implement"
+  }
 }
 
-Provide 5-10 recommended products, 3-5 substitutions, and 3-5 brand stories. Each MUST include ABV and pricing from the catalog. DO NOT invent any brand names. Return ONLY valid JSON.`;
+Provide 5-10 recommended products, 3-5 drop-in replacements, 2-3 batching improvements, 2-3 speed wins, 3-5 scripted sales lines, 3-5 substitutions, and 3-5 brand stories. Each MUST include ABV and pricing from the catalog. DO NOT invent any brand names. Return ONLY valid JSON.`;
 
   const response = await getOpenAI().chat.completions.create({
     model: 'gpt-5',
@@ -452,6 +571,8 @@ ${activeIncentives.map(i => `- ${i.name}: ${i.description || 'Active incentive'}
 IMPORTANT: The preparation report MUST include BOTH:
 1. Questions to ask the venue (information gathering)
 2. Concrete ideas to OFFER (value creation) - don't just take information, GIVE value!
+3. Role-specific talking points for different decision makers
+4. Activation readiness items to bring to the meeting
 
 Generate a detailed JSON preparation report:
 {
@@ -464,6 +585,47 @@ Generate a detailed JSON preparation report:
     {"category": "Operational", "question": "Is there anything in the cocktail program you'd like to improve—speed, cost, consistency, or creativity?"},
     {"category": "Product Gaps", "question": "Is there anything missing from your backbar or cocktail list that you've been wanting to add?"}
   ],
+  "roleSpecificTalkingPoints": {
+    "owners": {
+      "focus": "Profit lift, labor reduction, and pricing power",
+      "keyPoints": ["Specific profit improvement numbers", "Labor cost reduction opportunities", "Competitive positioning advantages"],
+      "avoidTopics": ["Technical cocktail details unless asked"]
+    },
+    "barManagers": {
+      "focus": "Consistency, batching, better flavor control",
+      "keyPoints": ["How products perform in high-volume", "Quality consistency across shifts", "Simplified inventory management"],
+      "avoidTopics": ["Financial details they can't control"]
+    },
+    "bartenders": {
+      "focus": "Storytelling and elevated creative freedom",
+      "keyPoints": ["Brand stories they can share with guests", "Creative cocktail possibilities", "Why these products are exciting to work with"],
+      "avoidTopics": ["Cost discussions - save for managers"]
+    },
+    "purchasing": {
+      "focus": "SKU consolidation and cleaner ordering",
+      "keyPoints": ["Reduced vendor complexity", "Consistent pricing/availability", "Streamlined inventory"],
+      "avoidTopics": ["Creative cocktail concepts"]
+    }
+  },
+  "meetingSetup": {
+    "confirmDecisionMakers": ["GM", "Beverage Director", "Bar Manager"],
+    "tastingNotes": ["Specific products to sample and key talking points for each"],
+    "menuReadySpecs": ["2-3 ready-to-go cocktail specs using our products that fit this venue"]
+  },
+  "activationReadiness": {
+    "bringToMeeting": [
+      "Tasting samples for key products",
+      "Menu mockups or insert templates",
+      "Cocktail spec cards ready to leave behind",
+      "Pricing sheets for recommended products"
+    ],
+    "posMockups": ["Table cards", "Menu inserts", "Cocktail nameplates"],
+    "signatureCocktailConcepts": ["2-3 custom cocktail names/concepts tailored to this venue"]
+  },
+  "aiToolsForMeeting": {
+    "realTimeTools": ["Menu breakdown on-the-fly", "Cost calculator for live adjustments", "Instant cocktail spec variations"],
+    "howToUse": "How to leverage these during the conversation"
+  },
   "ideasToOffer": [
     {"category": "Brand Events", "idea": "Propose a brand-sponsored takeover night", "details": "Specific event concept tied to venue's concept and our brands"},
     {"category": "New Cocktails", "idea": "Suggest 1-3 new cocktails using our brands", "details": "Specific cocktail concepts that fit their menu style"},
@@ -474,7 +636,7 @@ Generate a detailed JSON preparation report:
   ]
 }
 
-Include 5-8 questions and 4-6 concrete ideas to offer. Return ONLY valid JSON.`;
+Include 5-8 questions, role-specific talking points for all 4 roles, meeting setup items, activation readiness checklist, and 4-6 concrete ideas to offer. Return ONLY valid JSON.`;
 
   const response = await getOpenAI().chat.completions.create({
     model: 'gpt-5',
@@ -563,10 +725,20 @@ ${brandIncentives.map(i => `- ${i.name}: ${i.description || 'Active incentive'} 
 Generate a JSON brand spotlight report:
 {
   "hasPaidBrands": true,
+  "signatureOpportunity": {
+    "brandName": "The ONE brand to position as the 'Signature Opportunity Partner' for this venue",
+    "category": "Spirit category",
+    "whyThisBrand": "Why this brand is the best fit for signature partnership",
+    "venueAlignment": "How this brand aligns with the venue's cultural/thematic identity"
+  },
   "featuredBrands": [
     {
       "brandName": "Brand Name",
       "category": "Spirit Category (e.g., Tequila, Vodka)",
+      "brandOverview": "2-3 sentence overview of the brand's story and positioning",
+      "accountFit": "Why this brand specifically fits this venue and its guests",
+      "menuPairings": ["Existing menu items this brand would pair well with"],
+      "pitchStrategy": "How to position this brand in the sales conversation",
       "portfolio": [
         {
           "skuName": "Specific Product/SKU",
@@ -580,6 +752,32 @@ Generate a JSON brand spotlight report:
       ]
     }
   ],
+  "highValueInclusions": {
+    "limitedTimeCocktail": "Custom limited-time cocktail concept for this venue's special nights or events",
+    "menuInsert": "Premium branded menu insert concept (digital + print)",
+    "staffIncentive": "Bar staff incentive concept (e.g., $25 gift card for top upseller)",
+    "socialAssets": "Pre-designed social media assets for the venue to use"
+  },
+  "culturalTieIn": {
+    "brandHeritage": "How the brand's craft heritage aligns with the venue's story",
+    "venueStory": "The venue's cultural identity and how it connects to the brand",
+    "guestResonance": "Why this connection will resonate with the venue's guests"
+  },
+  "activationConcepts": [
+    {
+      "conceptName": "e.g., 'Negroni Night' or 'Latin Craft Spotlight'",
+      "description": "Detailed description of the activation",
+      "products": ["Products from our catalog used in this activation"],
+      "timing": "Best timing for this activation (e.g., early evening, special event)",
+      "guestExperience": "What the guest experience looks like"
+    }
+  ],
+  "resultsGuarantee": {
+    "commitment": "One placement with a two-week check-in",
+    "metrics": ["Sales lift", "Margin lift", "Guest preference alignment"],
+    "roiSummary": "AI-generated ROI summary after trial period",
+    "nextSteps": "Clear next steps if the trial is successful"
+  },
   "incentives": [
     {
       "incentiveName": "Incentive Name",
@@ -591,7 +789,7 @@ Generate a JSON brand spotlight report:
   ]
 }
 
-IMPORTANT: Only feature ONE brand per spirit category. Use ONLY brand names from the whitelist. DO NOT invent any products or prices. Return ONLY valid JSON.`;
+IMPORTANT: Only feature ONE brand per spirit category. Include signature opportunity, high-value inclusions, cultural tie-in, 2-3 activation concepts, and results guarantee. Use ONLY brand names from the whitelist. DO NOT invent any products or prices. Return ONLY valid JSON.`;
 
   const response = await getOpenAI().chat.completions.create({
     model: 'gpt-5',

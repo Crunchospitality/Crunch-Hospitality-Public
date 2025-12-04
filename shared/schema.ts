@@ -160,6 +160,26 @@ export type OverviewReportContent = {
     instagram: string | null;
     recentContent: string | null;
   };
+  neighborhoodTrends?: {
+    cocktailTrends: string;
+    flavorProfiles: string;
+    marketPosition: string;
+  };
+  competitiveBenchmark?: {
+    pricingAnalysis: string;
+    pricingOpportunity: string;
+    competitorWeaknesses: string;
+  };
+  culturalAlignment?: {
+    venueIdentity: string;
+    brandFitOpportunity: string;
+    guestExpectations: string;
+  };
+  aiOpportunityRadar?: {
+    topOpportunities: string[];
+    quickWins: string[];
+    strategicPlays: string[];
+  };
   aiSummary: {
     whoTheyAre: string;
     whoRunsIt: string;
@@ -172,6 +192,7 @@ export type OverviewReportContent = {
 
 // Analysis Report Content Structure
 export type AnalysisReportContent = {
+  menuDataAvailable?: boolean;
   spiritCategoryUsage: {
     mostUsed: { category: string; count: number; percentage: number }[];
     leastUsed: { category: string; count: number; percentage: number }[];
@@ -184,45 +205,143 @@ export type AnalysisReportContent = {
   pourCostProfitability: {
     topProfitable: {
       cocktailName: string;
-      price: number;
+      menuPrice?: number;
+      price?: number;
+      estimatedCost?: number;
       pourCostPercent: number;
       explanation: string;
     }[];
     leastProfitable: {
       cocktailName: string;
-      price: number;
+      menuPrice?: number;
+      price?: number;
+      estimatedCost?: number;
       pourCostPercent: number;
       explanation: string;
     }[];
   };
+  profitUpliftSimulation?: {
+    topOpportunity: {
+      cocktailName: string;
+      currentMargin: number;
+      projectedMargin: number;
+      marginIncrease: number;
+      weeklyVolume: string;
+      weeklyUplift: string;
+      annualUplift: string;
+      howToAchieve: string;
+    };
+    totalPortfolioUplift: {
+      estimatedWeeklyIncrease: string;
+      estimatedAnnualIncrease: string;
+      assumptionNotes: string;
+    };
+  };
+  highCostOptimization?: {
+    highPourCostItems: {
+      cocktailName: string;
+      currentPourCost: number;
+      targetPourCost: number;
+      optimizationStrategy: string;
+    }[];
+  };
+  skuConsolidation?: {
+    currentSkuCount: string;
+    recommendedReductions: {
+      category: string;
+      currentSkus: number;
+      recommendedSkus: number;
+      consolidationStrategy: string;
+      efficiencyGain: string;
+    }[];
+    totalEfficiencyGain: string;
+  };
+  serviceSpeedInsights?: {
+    slowBuilds: string[];
+    speedOptimizations: {
+      strategy: string;
+      timeReduction: string;
+      peakNightImpact: string;
+    }[];
+  };
+  competitorComparison?: {
+    competitorBrands: string[];
+    differentiationOpportunity: string;
+    storytellingAdvantage: string;
+  };
   opportunities: {
     marginImprovements: string[];
     menuSimplifications: string[];
-    brandSubstitutions: { current: string; suggested: string; reason: string }[];
+    brandSubstitutions: { current: string; suggested: string; reason: string; estimatedSavings?: string }[];
   };
 };
 
 // Tactics Report Content Structure
 export type TacticsReportContent = {
+  catalogNote?: string;
   recommendedProducts: {
     productName: string;
     brand: string;
+    category?: string;
+    abv?: string;
+    size?: string;
+    wholesalePrice?: string;
+    suggestedRetail?: string;
     whyItFits: string;
     cocktailPlugins: string[];
     replacesProduct: string | null;
+    marginOpportunity?: string;
+  }[];
+  dropInReplacements?: {
+    targetCocktail: string;
+    currentIngredient: string;
+    suggestedReplacement: string;
+    replacementType: string;
+    trainingRequired: string;
+    flavorImpact: string;
+    marginImpact: string;
+  }[];
+  batchingImprovements?: {
+    cocktailName: string;
+    batchableWith: string;
+    shelfStability: string;
+    volumeCapacity: string;
+    laborSavings: string;
+    qualityBenefit: string;
+  }[];
+  speedEfficiencyWins?: {
+    strategy: string;
+    applicableTo: string[];
+    timeSavings: string;
+    rushHourImpact: string;
+  }[];
+  scriptedSalesLines?: {
+    situation: string;
+    scriptLine: string;
+    whyItWorks: string;
   }[];
   bestSubstitutions: {
     currentProduct: string;
     suggestedProduct: string;
+    suggestedProductAbv?: string;
+    suggestedProductPrice?: string;
     conceptFit: string;
     flavorProfile: string;
     marginBenefit: string;
   }[];
   storytellingPositioning: {
     brandName: string;
+    category?: string;
+    abv?: string;
     storyBlurb: string;
     keyTalkingPoints: string[];
+    idealServe?: string;
   }[];
+  noDisruptionSummary?: {
+    operationalImpact: string;
+    trainingRequired: string;
+    implementationEase: string;
+  };
 };
 
 // Preparation Report Content Structure
@@ -231,6 +350,42 @@ export type PreparationReportContent = {
     category: string;
     question: string;
   }[];
+  roleSpecificTalkingPoints?: {
+    owners: {
+      focus: string;
+      keyPoints: string[];
+      avoidTopics: string[];
+    };
+    barManagers: {
+      focus: string;
+      keyPoints: string[];
+      avoidTopics: string[];
+    };
+    bartenders: {
+      focus: string;
+      keyPoints: string[];
+      avoidTopics: string[];
+    };
+    purchasing: {
+      focus: string;
+      keyPoints: string[];
+      avoidTopics: string[];
+    };
+  };
+  meetingSetup?: {
+    confirmDecisionMakers: string[];
+    tastingNotes: string[];
+    menuReadySpecs: string[];
+  };
+  activationReadiness?: {
+    bringToMeeting: string[];
+    posMockups: string[];
+    signatureCocktailConcepts: string[];
+  };
+  aiToolsForMeeting?: {
+    realTimeTools: string[];
+    howToUse: string;
+  };
   ideasToOffer: {
     category: string;
     idea: string;
@@ -241,16 +396,54 @@ export type PreparationReportContent = {
 // Brand Spotlight Report Content Structure
 export type BrandSpotlightReportContent = {
   hasPaidBrands: boolean;
+  signatureOpportunity?: {
+    brandName: string;
+    category: string;
+    whyThisBrand: string;
+    venueAlignment: string;
+  };
   featuredBrands: {
     brandName: string;
-    paidIntensity: number;
+    category?: string;
+    paidIntensity?: number;
+    brandOverview?: string;
+    accountFit?: string;
+    menuPairings?: string[];
+    pitchStrategy?: string;
     portfolio: {
       skuName: string;
+      abv?: string;
+      size?: string;
+      price?: string;
       application: string;
       cocktailStyles: string[];
       conceptFit: string;
     }[];
   }[];
+  highValueInclusions?: {
+    limitedTimeCocktail: string;
+    menuInsert: string;
+    staffIncentive: string;
+    socialAssets: string;
+  };
+  culturalTieIn?: {
+    brandHeritage: string;
+    venueStory: string;
+    guestResonance: string;
+  };
+  activationConcepts?: {
+    conceptName: string;
+    description: string;
+    products: string[];
+    timing: string;
+    guestExperience: string;
+  }[];
+  resultsGuarantee?: {
+    commitment: string;
+    metrics: string[];
+    roiSummary: string;
+    nextSteps: string;
+  };
   incentives: {
     incentiveName: string;
     brandName: string;
