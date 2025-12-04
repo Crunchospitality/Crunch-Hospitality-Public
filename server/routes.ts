@@ -375,7 +375,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/accounts", async (req, res) => {
     try {
-      const accounts = await storage.getAccounts();
+      // Filter accounts by logged-in user's company
+      const companyId = req.session.user?.companyId;
+      const userName = req.session.user?.name;
+      
+      console.log(`[/api/accounts] User: ${userName}, CompanyId: ${companyId}`);
+      
+      const accounts = await storage.getAccounts(companyId);
       res.json(accounts);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch accounts" });

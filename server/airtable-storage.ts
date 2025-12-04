@@ -77,7 +77,7 @@ export class AirtableStorage implements IStorage {
   }
 
   // Accounts
-  async getAccounts(): Promise<Account[]> {
+  async getAccounts(companyId?: string): Promise<Account[]> {
     const accounts: Account[] = [];
 
     await this.base('Accounts')
@@ -92,7 +92,15 @@ export class AirtableStorage implements IStorage {
         fetchNextPage();
       });
 
-    return accounts.sort((a, b) => {
+    // Filter by companyId if provided
+    let filteredAccounts = accounts;
+    if (companyId) {
+      console.log(`[getAccounts] Filtering accounts by companyId: ${companyId}`);
+      filteredAccounts = accounts.filter(a => a.companyId === companyId);
+      console.log(`[getAccounts] Found ${filteredAccounts.length} accounts for company (out of ${accounts.length} total)`);
+    }
+
+    return filteredAccounts.sort((a, b) => {
       if (!a.lastVisit) return 1;
       if (!b.lastVisit) return -1;
       return new Date(b.lastVisit).getTime() - new Date(a.lastVisit).getTime();

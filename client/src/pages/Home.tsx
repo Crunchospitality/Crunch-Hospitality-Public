@@ -167,14 +167,14 @@ export default function Home() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-dvh pb-nav-safe">
+      <div className="flex items-center justify-center h-full">
         <p className="text-muted-foreground">Loading...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
+    <div className="flex flex-col h-full bg-black">
       {/* Header */}
       <header className="bg-black p-4 sticky-top-safe z-10">
         <div className="flex items-center justify-between">

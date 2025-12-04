@@ -24,7 +24,7 @@ import { randomUUID } from "crypto";
 
 export interface IStorage {
   // Accounts
-  getAccounts(): Promise<Account[]>;
+  getAccounts(companyId?: string): Promise<Account[]>;
   getAccount(id: string): Promise<Account | undefined>;
   getAccountByPlaceId(placeId: string): Promise<Account | undefined>; // For duplicate prevention
   createAccount(account: InsertAccount): Promise<Account>;
@@ -148,8 +148,14 @@ export class MemStorage implements IStorage {
     this.actionItems = new Map();
   }
 
-  async getAccounts(): Promise<Account[]> {
-    const accounts = Array.from(this.accounts.values());
+  async getAccounts(companyId?: string): Promise<Account[]> {
+    let accounts = Array.from(this.accounts.values());
+    
+    // Filter by companyId if provided
+    if (companyId) {
+      accounts = accounts.filter(a => a.companyId === companyId);
+    }
+    
     return accounts.sort((a, b) => {
       if (!a.lastVisit) return 1;
       if (!b.lastVisit) return -1;
