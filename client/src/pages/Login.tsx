@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Lock, Loader2 } from "lucide-react";
+import crunchLogo from "@assets/Gemini_Generated_Image_8ma5hb8ma5hb8ma5_1764827250269.png";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -50,8 +51,12 @@ export default function Login() {
     <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-black">
       {/* Logo/Brand */}
       <div className="mb-8 text-center">
-        <h1 className="text-4xl font-bold text-white mb-2">Crunch</h1>
-        <p className="text-[#9CA3AF]">Hospitality Sales Companion</p>
+        <img 
+          src={crunchLogo} 
+          alt="Crunch Hospitality" 
+          className="h-32 w-auto mx-auto mb-4"
+          data-testid="img-logo"
+        />
       </div>
 
       <Card className="w-full max-w-md bg-[#1a1a1a] border-[#2a2a2a]">

@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Search, Plus, FileText, TrendingUp, Eye, Calendar as CalendarIcon, Bell, MessageSquare, ChevronRight, CheckCircle2, Circle, ClipboardList, AlertCircle, Trash2 } from "lucide-react";
+import crunchLogo from "@assets/Gemini_Generated_Image_8ma5hb8ma5hb8ma5_1764827250269.png";
 import { Badge } from "@/components/ui/badge";
 import AccountCard from "@/components/AccountCard";
 import EmptyState from "@/components/EmptyState";
@@ -177,9 +178,12 @@ export default function Home() {
       {/* Header */}
       <header className="bg-black p-4 sticky-top-safe z-10">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold text-white" data-testid="text-app-title">
-            Crunch
-          </h1>
+          <img 
+            src={crunchLogo} 
+            alt="Crunch Hospitality" 
+            className="h-10 w-auto"
+            data-testid="img-logo"
+          />
           <div className="flex items-center gap-1">
             <Button size="icon" variant="ghost" className="text-white hover:bg-white/10" data-testid="button-messages">
               <MessageSquare className="h-5 w-5" />
