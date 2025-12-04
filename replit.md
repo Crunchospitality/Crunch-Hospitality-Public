@@ -116,6 +116,18 @@ For best pour cost accuracy, upload Company Documents with titles containing "pr
 
 Example line format: `Tito's Vodka 750ml $19.99` or `Don Julio Blanco - $45.00`
 
+### Social Intelligence Gathering
+Automatic social media intelligence collection for accounts using Puppeteer-based scraping:
+- **Website Link Extraction:** Scans business websites for social media links (Instagram, Facebook, TikTok, Twitter, YouTube, Yelp)
+- **Instagram Profile Scraping:** Fetches public Instagram data including bio, follower count, post count, verification status, and recent post captions
+- **Content Analysis:** Analyzes content themes, posting frequency, and aesthetic patterns from social media activity
+- **Automatic Background Scraping:** When an account with a website is created, social intelligence is gathered in the background (non-blocking)
+- **Manual Refresh:** POST `/api/accounts/:id/refresh-social` endpoint allows on-demand social data refresh
+- **BARSCAN Integration:** Real Instagram data (when available) is included in Overview reports instead of AI guesses
+- **Schema Fields:** Accounts store `instagram`, `facebook`, `tiktok`, `twitter`, `youtube`, `yelp` handles plus `socialIntelligence` (JSON) and `socialScrapedAt` timestamp
+- **Module:** server/social-scraper.ts handles all web scraping with per-request browser instances to avoid concurrency issues
+- **UI:** AccountDetail page shows social links with icons and a "Refresh Social" button
+
 ## External Dependencies
 
 ### AI Services
