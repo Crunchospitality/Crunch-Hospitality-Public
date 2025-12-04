@@ -90,14 +90,14 @@ export default function Accounts() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-dvh pb-nav-safe">
+      <div className="flex items-center justify-center h-full">
         <p className="text-muted-foreground">Loading...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col min-h-dvh pb-nav-safe bg-background">
+    <div className="flex flex-col h-full bg-background">
       <header className="bg-background p-4 sticky-top-safe z-10 border-b border-border">
         <div className="flex items-center justify-between mb-4">
           <div>

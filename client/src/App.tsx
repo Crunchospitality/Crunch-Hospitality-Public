@@ -44,77 +44,100 @@ function ProtectedRoute({ component: Component, ...rest }: any) {
   return <Component {...rest} />;
 }
 
-function Router() {
+function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   
   return (
-    <>
-      <Switch>
-        <Route path="/login" component={Login} />
-        <Route path="/set-password" component={SetPassword} />
-        <Route path="/forgot-password" component={ForgotPassword} />
-        <Route path="/">
-          {() => <ProtectedRoute component={Home} />}
-        </Route>
-        <Route path="/accounts">
-          {() => <ProtectedRoute component={Accounts} />}
-        </Route>
-        <Route path="/account/:id">
-          {(params) => <ProtectedRoute component={AccountDetail} accountId={params.id} />}
-        </Route>
-        <Route path="/account/:id/report/:reportType">
-          {(params) => <ProtectedRoute component={AccountDetail} accountId={params.id} />}
-        </Route>
-        <Route path="/upload">
-          {() => <ProtectedRoute component={Upload} />}
-        </Route>
-        <Route path="/summary">
-          {() => <ProtectedRoute component={Summary} />}
-        </Route>
-        <Route path="/visit/:id/reports">
-          {(params) => <ProtectedRoute component={ReportDashboard} visitId={params.id} />}
-        </Route>
-        <Route path="/visit/:id/report/:reportType">
-          {(params) => <ProtectedRoute component={ReportView} visitId={params.id} reportType={params.reportType} />}
-        </Route>
-        <Route path="/visit/:id/:tab">
-          {(params) => <ProtectedRoute component={Summary} visitId={params.id} initialTab={params.tab} />}
-        </Route>
-        <Route path="/visit/:id">
-          {(params) => <ProtectedRoute component={Summary} visitId={params.id} />}
-        </Route>
-        <Route path="/meeting/:id">
-          {(params) => <ProtectedRoute component={MeetingNotes} visitId={params.id} />}
-        </Route>
-        <Route path="/action-report/:id">
-          {(params) => <ProtectedRoute component={ActionReport} visitId={params.id} />}
-        </Route>
-        <Route path="/documents">
-          {() => <ProtectedRoute component={Documents} />}
-        </Route>
-        <Route path="/brands">
-          {() => <ProtectedRoute component={Brands} />}
-        </Route>
-        <Route path="/incentive/:id">
-          {(params) => <ProtectedRoute component={IncentiveDetails} incentiveId={params.id} />}
-        </Route>
-        <Route path="/brand-library">
-          {() => <ProtectedRoute component={BrandLibrary} />}
-        </Route>
-        <Route path="/news">
-          {() => <ProtectedRoute component={News} />}
-        </Route>
-        <Route path="/admin">
-          {() => <ProtectedRoute component={AdminTools} />}
-        </Route>
-        <Route path="/profile">
-          {() => <ProtectedRoute component={Profile} />}
-        </Route>
-        <Route component={NotFound} />
-      </Switch>
+    <div className="h-dvh flex flex-col overflow-hidden">
+      <main className="flex-1 overflow-y-auto">
+        {children}
+      </main>
       {user && <BottomNav />}
-    </>
+    </div>
   );
+}
+
+function Router() {
+  const { user } = useAuth();
+  
+  // Routes that don't need the bottom nav layout
+  const isAuthRoute = typeof window !== 'undefined' && 
+    (window.location.pathname === '/login' || 
+     window.location.pathname === '/set-password' || 
+     window.location.pathname === '/forgot-password');
+  
+  const routes = (
+    <Switch>
+      <Route path="/login" component={Login} />
+      <Route path="/set-password" component={SetPassword} />
+      <Route path="/forgot-password" component={ForgotPassword} />
+      <Route path="/">
+        {() => <ProtectedRoute component={Home} />}
+      </Route>
+      <Route path="/accounts">
+        {() => <ProtectedRoute component={Accounts} />}
+      </Route>
+      <Route path="/account/:id">
+        {(params) => <ProtectedRoute component={AccountDetail} accountId={params.id} />}
+      </Route>
+      <Route path="/account/:id/report/:reportType">
+        {(params) => <ProtectedRoute component={AccountDetail} accountId={params.id} />}
+      </Route>
+      <Route path="/upload">
+        {() => <ProtectedRoute component={Upload} />}
+      </Route>
+      <Route path="/summary">
+        {() => <ProtectedRoute component={Summary} />}
+      </Route>
+      <Route path="/visit/:id/reports">
+        {(params) => <ProtectedRoute component={ReportDashboard} visitId={params.id} />}
+      </Route>
+      <Route path="/visit/:id/report/:reportType">
+        {(params) => <ProtectedRoute component={ReportView} visitId={params.id} reportType={params.reportType} />}
+      </Route>
+      <Route path="/visit/:id/:tab">
+        {(params) => <ProtectedRoute component={Summary} visitId={params.id} initialTab={params.tab} />}
+      </Route>
+      <Route path="/visit/:id">
+        {(params) => <ProtectedRoute component={Summary} visitId={params.id} />}
+      </Route>
+      <Route path="/meeting/:id">
+        {(params) => <ProtectedRoute component={MeetingNotes} visitId={params.id} />}
+      </Route>
+      <Route path="/action-report/:id">
+        {(params) => <ProtectedRoute component={ActionReport} visitId={params.id} />}
+      </Route>
+      <Route path="/documents">
+        {() => <ProtectedRoute component={Documents} />}
+      </Route>
+      <Route path="/brands">
+        {() => <ProtectedRoute component={Brands} />}
+      </Route>
+      <Route path="/incentive/:id">
+        {(params) => <ProtectedRoute component={IncentiveDetails} incentiveId={params.id} />}
+      </Route>
+      <Route path="/brand-library">
+        {() => <ProtectedRoute component={BrandLibrary} />}
+      </Route>
+      <Route path="/news">
+        {() => <ProtectedRoute component={News} />}
+      </Route>
+      <Route path="/admin">
+        {() => <ProtectedRoute component={AdminTools} />}
+      </Route>
+      <Route path="/profile">
+        {() => <ProtectedRoute component={Profile} />}
+      </Route>
+      <Route component={NotFound} />
+    </Switch>
+  );
+  
+  // Auth routes don't need the app layout
+  if (!user) {
+    return routes;
+  }
+  
+  return <AppLayout>{routes}</AppLayout>;
 }
 
 export default function App() {

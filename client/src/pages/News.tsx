@@ -71,7 +71,7 @@ export default function News() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-dvh pb-nav-safe bg-black">
+      <div className="flex items-center justify-center h-full bg-black">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-2 border-[#0EA5E9] border-t-transparent rounded-full animate-spin" />
           <p className="text-[#9CA3AF] text-sm">Loading news...</p>
@@ -81,7 +81,7 @@ export default function News() {
   }
 
   return (
-    <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
+    <div className="flex flex-col h-full bg-black">
       <header className="bg-black p-4 sticky-top-safe z-10">
         <div className="flex items-center justify-between">
           <div>

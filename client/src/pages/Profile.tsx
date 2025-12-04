@@ -96,7 +96,7 @@ export default function Profile() {
   };
 
   return (
-    <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
+    <div className="flex flex-col h-full bg-black">
       <header className="bg-black p-4 sticky-top-safe z-10">
         <h1 className="text-2xl font-bold text-white" data-testid="text-page-title">
           Profile
