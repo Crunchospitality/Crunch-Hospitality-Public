@@ -389,29 +389,24 @@ router.post('/generate-all', async (req: Request, res: Response) => {
     await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(finalAnalysis), reportContent);
     console.log('[GENERATE-ALL PROGRESSIVE] Report Content synced to Airtable successfully');
     
-    // Generate PDF and upload to Airtable
+    // Generate PDF using pdf-lib (reliable on Replit) and upload to Airtable
     let pdfUrl: string | null = null;
     try {
-      console.log(`📄 [GENERATE-ALL PROGRESSIVE] Generating PDF for ${accountName}...`);
-      
-      const combinedHtml = generateCombinedBarscanReportHTML(finalAnalysis, accountName);
-      console.log(`📄 [GENERATE-ALL PROGRESSIVE] Generated HTML: ${combinedHtml.length} chars`);
+      console.log(`📄 [GENERATE-ALL PROGRESSIVE] Generating PDF with pdf-lib for ${accountName}...`);
       
       const pdfFilename = `premeeting-report-${visitId}.pdf`;
-      const { publicUrl: objectPath } = await objectStorage.uploadReportAsPdf(combinedHtml, pdfFilename);
       
-      const baseUrl = process.env.APP_URL || 
-                     (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
+      // Use the new pdf-lib method that works reliably on Replit
+      const { publicUrl } = await objectStorage.uploadCombinedReportPdf(
+        reportContent,
+        accountName,
+        pdfFilename
+      );
       
-      if (baseUrl) {
-        pdfUrl = `${baseUrl}${objectPath}`;
-      } else {
-        pdfUrl = objectPath;
-      }
-      
+      pdfUrl = publicUrl;
       console.log(`✅ [GENERATE-ALL PROGRESSIVE] PDF uploaded: ${pdfUrl}`);
       
-      // Attach PDF to Airtable
+      // Attach PDF to Airtable (pdfUrl is now a full public URL)
       await storage.attachPremeetingReportToVisit(visitId, pdfUrl, reportContent);
       console.log(`✅ [GENERATE-ALL PROGRESSIVE] Premeeting Report attached to Airtable`);
       

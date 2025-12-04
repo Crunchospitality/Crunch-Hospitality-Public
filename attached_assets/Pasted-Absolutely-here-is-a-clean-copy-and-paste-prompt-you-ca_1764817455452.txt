@@ -1,0 +1,195 @@
+Absolutely — here is a **clean, copy-and-paste prompt** you can send directly to your developer team so they know *exactly* what to build and how to fix the PDF issue.
+
+---
+
+# 📌 **COPY & PASTE FOR MY DEV TEAM — PDF GENERATION FIX**
+
+We need to fix the PDF generation pipeline in Crunch. The main issue is that we successfully generate all 5 AI reports and store them in Airtable as long text fields, but **Replit is failing to generate a combined, formatted PDF and upload it back into Airtable**.
+
+Here is the exact architecture we need you to follow:
+
+---
+
+## ✅ **What Must Happen When the User Clicks "Generate All"**
+
+1. The backend generates all 5 AI reports:
+
+   * Overview
+   * Analysis
+   * Tactics
+   * Prep
+   * Brand Spotlight
+
+2. Each report is saved into Airtable in its Long Text field.
+
+3. **After all 5 fields exist**, the backend should:
+
+   * Pull all 5 fields from Airtable
+   * Combine them into **one multi-page PDF**, one section per page, with a title
+   * Upload this PDF to a file host (S3, Cloudinary, or any public URL host)
+   * Save the PDF URL back into Airtable in an Attachment field
+
+**Airtable WILL NOT accept a direct file upload.
+It needs a PUBLIC URL for the attachment.**
+
+---
+
+## ✅ **Important Requirements**
+
+* DO NOT use Puppeteer inside Replit (Chrome dependencies break).
+* Use **pdf-lib** to build the PDF entirely in memory (this works on Replit).
+* After generating `pdfBytes`, upload the file somewhere and return a URL.
+* Save the URL to Airtable as:
+
+```json
+"Combined PDF": [{ "url": "https://..." }]
+```
+
+* Ensure the PDF generation only triggers once ALL 5 reports exist.
+
+---
+
+## ✅ **Working Node/TypeScript PDF Combiner Pattern**
+
+Install:
+
+```bash
+npm install pdf-lib node-fetch airtable
+```
+
+Use this:
+
+```ts
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import fetch from "node-fetch";
+import Airtable from "airtable";
+
+const base = new Airtable({ apiKey: process.env.AIRTABLE_API_KEY }).base(
+  process.env.AIRTABLE_BASE_ID as string
+);
+
+type ReportSection = {
+  title: string;
+  body: string;
+};
+
+export async function generateAndUploadCombinedPdf(recordId: string) {
+  const record: any = await base("Reports").find(recordId);
+  const sections: ReportSection[] = [
+    { title: "Overview", body: record.get("Overview") || "" },
+    { title: "Analysis", body: record.get("Analysis") || "" },
+    { title: "Tactics", body: record.get("Tactics") || "" },
+    { title: "Prep", body: record.get("Prep") || "" },
+    { title: "Brand Spotlight", body: record.get("Brand Spotlight") || "" },
+  ];
+
+  const pdfDoc = await PDFDocument.create();
+  const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+  const margin = 50;
+  const fontSizeTitle = 18;
+  const fontSizeBody = 11;
+
+  for (const section of sections) {
+    const page = pdfDoc.addPage();
+    const { width, height } = page.getSize();
+
+    page.drawText(section.title, {
+      x: margin,
+      y: height - margin - fontSizeTitle,
+      size: fontSizeTitle,
+      font,
+      color: rgb(0, 0, 0),
+    });
+
+    const textWidth = width - margin * 2;
+    const lines = wrapText(section.body, font, fontSizeBody, textWidth);
+
+    let y = height - margin - fontSizeTitle - 30;
+    for (const line of lines) {
+      if (y < margin) {
+        const newPage = pdfDoc.addPage();
+        y = newPage.getSize().height - margin;
+      }
+      page.drawText(line, {
+        x: margin,
+        y,
+        size: fontSizeBody,
+        font,
+        color: rgb(0, 0, 0),
+      });
+      y -= fontSizeBody + 4;
+    }
+  }
+
+  const pdfBytes = await pdfDoc.save();
+
+  // Upload pdfBytes to a file host to get a public URL:
+  const pdfUrl = await uploadPdfSomewhere(pdfBytes, `report-${recordId}.pdf`);
+
+  await base("Reports").update([
+    {
+      id: recordId,
+      fields: {
+        "Combined PDF": [{ url: pdfUrl }],
+      },
+    },
+  ]);
+
+  return pdfUrl;
+}
+
+function wrapText(text: string, font: any, fontSize: number, maxWidth: number) {
+  const words = text.split(" ");
+  const lines: string[] = [];
+  let currentLine = "";
+
+  for (const word of words) {
+    const testLine = currentLine ? `${currentLine} ${word}` : word;
+    const width = font.widthOfTextAtSize(testLine, fontSize);
+    if (width > maxWidth) {
+      if (currentLine) lines.push(currentLine);
+      currentLine = word;
+    } else {
+      currentLine = testLine;
+    }
+  }
+  if (currentLine) lines.push(currentLine);
+  return lines;
+}
+
+async function uploadPdfSomewhere(pdfBytes: Uint8Array, filename: string) {
+  // MUST return a public https:// URL after uploading to S3 / Cloudinary / etc.
+  throw new Error("Implement file upload logic here.");
+}
+```
+
+---
+
+## ✅ **Route to Trigger the PDF Generation**
+
+```ts
+router.post("/reports/:recordId/generate-pdf", async (req, res) => {
+  try {
+    const { recordId } = req.params;
+    const url = await generateAndUploadCombinedPdf(recordId);
+    res.json({ success: true, pdfUrl: url });
+  } catch (err: any) {
+    console.error("Error generating PDF:", err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+```
+
+---
+
+## 🚨 **Critical Notes**
+
+* Airtable cannot store PDFs without a public URL.
+* Replit will NOT reliably run Puppeteer → use `pdf-lib`.
+* The PDF should ONLY be generated once all 5 reports exist.
+* The user should see the PDF in the next screen inside Crunch App.
+
+---
+
+If you need, I can rewrite this again for the exact table names (Accounts vs Reports), exact field names, or your dev’s preferred coding style.

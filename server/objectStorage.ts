@@ -1,6 +1,6 @@
 import { Storage, File } from "@google-cloud/storage";
 import { randomUUID } from "crypto";
-import puppeteer from "puppeteer";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
 const REPLIT_SIDECAR_ENDPOINT = "http://127.0.0.1:1106";
 
@@ -166,107 +166,180 @@ export class ObjectStorageService {
     return `/objects/${objectName}`;
   }
 
-  async convertHtmlToPdf(htmlContent: string): Promise<Buffer> {
-    let browser;
-    try {
-      console.log(`📄 [PDF] Launching Puppeteer browser...`);
+  async generatePdfFromSections(sections: { title: string; body: string }[], reportTitle: string): Promise<Buffer> {
+    console.log(`📄 [PDF-LIB] Generating PDF with ${sections.length} sections...`);
+    
+    const pdfDoc = await PDFDocument.create();
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    
+    const margin = 50;
+    const fontSizeTitle = 18;
+    const fontSizeSectionTitle = 14;
+    const fontSizeBody = 10;
+    const lineHeight = fontSizeBody + 4;
+    const pageWidth = 612; // Letter size
+    const pageHeight = 792;
+    const textWidth = pageWidth - margin * 2;
+    
+    // Helper to wrap text
+    const wrapText = (text: string, maxWidth: number, fontSize: number): string[] => {
+      if (!text) return [];
+      const words = text.split(/\s+/);
+      const lines: string[] = [];
+      let currentLine = '';
       
-      // Debug: Save HTML to temp file for inspection
-      const fs = await import('fs');
-      const debugHtmlPath = '/tmp/debug-report.html';
-      fs.writeFileSync(debugHtmlPath, htmlContent);
-      console.log(`📄 [PDF DEBUG] HTML saved to ${debugHtmlPath}`);
-      
-      // Find system Chromium path
-      const chromiumPath = process.env.CHROMIUM_PATH || '/nix/store/zi4f80l169xlmivz8vja8wlphq74qqk0-chromium-125.0.6422.141/bin/chromium';
-      console.log(`📄 [PDF] Using Chromium at: ${chromiumPath}`);
-      
-      browser = await puppeteer.launch({
-        headless: true,
-        executablePath: chromiumPath,
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-gpu',
-          '--disable-software-rasterizer',
-        ],
-        timeout: 60000,
-      });
-      console.log(`✅ [PDF] Browser launched successfully`);
-      
-      const page = await browser.newPage();
-      
-      // Set viewport for proper rendering
-      await page.setViewport({ width: 1200, height: 1600 });
-      
-      console.log(`📄 [PDF] Setting page content (${htmlContent.length} chars)...`);
-      
-      await page.setContent(htmlContent, { 
-        waitUntil: 'domcontentloaded',
-        timeout: 30000,
-      });
-      
-      // Wait for the report container to be rendered
-      await page.waitForSelector('.report-container', { timeout: 5000 }).catch(() => {
-        console.log(`⚠️ [PDF] No .report-container found, proceeding anyway`);
-      });
-      
-      console.log(`✅ [PDF] Page content set`);
-      
-      // Debug: Take screenshot to see what's being rendered
-      const screenshotPath = '/tmp/debug-report-screenshot.png';
-      await page.screenshot({ path: screenshotPath, fullPage: true });
-      console.log(`📄 [PDF DEBUG] Screenshot saved to ${screenshotPath}`);
-      
-      // Debug: Log page content to verify DOM
-      const bodyContent = await page.evaluate(() => {
-        const body = document.body;
-        return {
-          hasReportContainer: !!document.querySelector('.report-container'),
-          hasHeader: !!document.querySelector('.report-header'),
-          bodyTextLength: body?.textContent?.length || 0,
-          firstH1: document.querySelector('h1')?.textContent || 'no h1',
-          sectionCount: document.querySelectorAll('.section').length,
-        };
-      });
-      console.log(`📄 [PDF DEBUG] Page content:`, JSON.stringify(bodyContent));
-      
-      const pdfBuffer = await page.pdf({
-        format: 'Letter',
-        printBackground: true,
-        margin: { top: '0.5in', right: '0.5in', bottom: '0.5in', left: '0.5in' },
-      });
-      console.log(`✅ [PDF] PDF buffer generated (${pdfBuffer.length} bytes)`);
-      
-      return Buffer.from(pdfBuffer);
-    } catch (error: any) {
-      console.error(`❌ [PDF] Puppeteer error: ${error.message}`);
-      console.error(`❌ [PDF] Stack trace:`, error.stack);
-      throw new Error(`PDF generation failed: ${error.message}`);
-    } finally {
-      if (browser) {
-        try {
-          await browser.close();
-          console.log(`✅ [PDF] Browser closed`);
-        } catch (closeError: any) {
-          console.error(`⚠️ [PDF] Error closing browser: ${closeError.message}`);
+      for (const word of words) {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        const width = font.widthOfTextAtSize(testLine, fontSize);
+        if (width > maxWidth && currentLine) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = testLine;
         }
       }
+      if (currentLine) lines.push(currentLine);
+      return lines;
+    };
+    
+    // Title page
+    let page = pdfDoc.addPage([pageWidth, pageHeight]);
+    let y = pageHeight - margin;
+    
+    // Report title
+    page.drawText(reportTitle, {
+      x: margin,
+      y: y - fontSizeTitle,
+      size: fontSizeTitle,
+      font: boldFont,
+      color: rgb(0.12, 0.16, 0.25),
+    });
+    y -= fontSizeTitle + 30;
+    
+    // Date
+    const dateStr = new Date().toLocaleDateString('en-US', { 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    });
+    page.drawText(`Generated: ${dateStr}`, {
+      x: margin,
+      y,
+      size: 10,
+      font,
+      color: rgb(0.4, 0.4, 0.4),
+    });
+    y -= 40;
+    
+    // Each section
+    for (const section of sections) {
+      if (!section.body || section.body.trim().length === 0) continue;
+      
+      // Check if we need a new page for section title
+      if (y < margin + 100) {
+        page = pdfDoc.addPage([pageWidth, pageHeight]);
+        y = pageHeight - margin;
+      }
+      
+      // Section title
+      page.drawText(section.title.toUpperCase(), {
+        x: margin,
+        y,
+        size: fontSizeSectionTitle,
+        font: boldFont,
+        color: rgb(0.12, 0.16, 0.25),
+      });
+      y -= fontSizeSectionTitle + 15;
+      
+      // Section body - wrap and paginate
+      const lines = wrapText(section.body, textWidth, fontSizeBody);
+      
+      for (const line of lines) {
+        if (y < margin + lineHeight) {
+          page = pdfDoc.addPage([pageWidth, pageHeight]);
+          y = pageHeight - margin;
+        }
+        
+        page.drawText(line, {
+          x: margin,
+          y,
+          size: fontSizeBody,
+          font,
+          color: rgb(0.2, 0.2, 0.2),
+        });
+        y -= lineHeight;
+      }
+      
+      y -= 20; // Space between sections
     }
+    
+    const pdfBytes = await pdfDoc.save();
+    console.log(`✅ [PDF-LIB] PDF generated (${pdfBytes.length} bytes)`);
+    
+    return Buffer.from(pdfBytes);
   }
 
   async uploadReportAsPdf(
     htmlContent: string,
     filename: string
   ): Promise<{ publicUrl: string; objectPath: string }> {
+    console.log(`📄 [PDF] uploadReportAsPdf called - converting to sections-based PDF...`);
+    
+    // Extract text content from HTML for pdf-lib (simple extraction)
+    const textContent = htmlContent
+      .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+      .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
+      .replace(/<[^>]+>/g, '\n')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    
+    // Create a simple single-section PDF from the extracted text
+    const sections = [{ title: 'BARSCAN Report', body: textContent }];
+    const pdfBuffer = await this.generatePdfFromSections(sections, 'Premeeting Report');
+    
+    return this.uploadPdfBuffer(pdfBuffer, filename);
+  }
+
+  async uploadCombinedReportPdf(
+    reportContent: string,
+    accountName: string,
+    filename: string
+  ): Promise<{ publicUrl: string; objectPath: string }> {
+    console.log(`📄 [PDF-LIB] Generating combined report PDF for ${accountName}...`);
+    
+    // Parse the report content into sections
+    const sections: { title: string; body: string }[] = [];
+    const sectionMatches = reportContent.split(/===\s*([^=]+)\s*===/);
+    
+    for (let i = 1; i < sectionMatches.length; i += 2) {
+      const title = sectionMatches[i]?.trim() || 'Section';
+      const body = sectionMatches[i + 1]?.trim() || '';
+      if (body) {
+        sections.push({ title, body });
+      }
+    }
+    
+    // If no sections found, use the whole content
+    if (sections.length === 0 && reportContent) {
+      sections.push({ title: 'Report', body: reportContent });
+    }
+    
+    const pdfBuffer = await this.generatePdfFromSections(sections, `BARSCAN Report: ${accountName}`);
+    return this.uploadPdfBuffer(pdfBuffer, filename);
+  }
+
+  async uploadPdfBuffer(
+    pdfBuffer: Buffer,
+    filename: string
+  ): Promise<{ publicUrl: string; objectPath: string }> {
     const objectId = `${Date.now()}-${randomUUID()}`;
     const sanitizedFilename = filename.replace(/[^a-zA-Z0-9-_\.]/g, '_').replace(/\.html$/, '.pdf');
     const objectName = `.private/reports/${objectId}-${sanitizedFilename}`;
-
-    console.log(`📄 [PDF] Converting HTML to PDF for ${filename}...`);
-    const pdfBuffer = await this.convertHtmlToPdf(htmlContent);
-    console.log(`✅ [PDF] PDF generated (${pdfBuffer.length} bytes)`);
 
     const bucketName = getDefaultBucketName();
     const bucket = objectStorageClient.bucket(bucketName);
@@ -276,10 +349,19 @@ export class ObjectStorageService {
       contentType: 'application/pdf',
       resumable: false,
     });
-    console.log(`✅ [PDF] PDF uploaded to ${objectName}`);
+    console.log(`✅ [PDF] PDF uploaded to ${objectName} (${pdfBuffer.length} bytes)`);
+
+    // Build the full public URL that Airtable can access
+    const baseUrl = process.env.APP_URL || 
+                   (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
+    
+    const relativePath = `/objects/${objectName}`;
+    const publicUrl = baseUrl ? `${baseUrl}${relativePath}` : relativePath;
+    
+    console.log(`✅ [PDF] Public URL: ${publicUrl}`);
 
     return {
-      publicUrl: `/objects/${objectName}`,
+      publicUrl,
       objectPath: objectName,
     };
   }
