@@ -109,10 +109,13 @@ export class AirtableAuth {
 
   async getCompanyName(companyId: string): Promise<string | null> {
     try {
+      console.log('getCompanyName: Looking up company ID:', companyId);
       const record = await this.base('Companies').find(companyId);
-      return (record.fields['Name'] as string) || null;
+      const name = (record.fields['Name'] as string) || null;
+      console.log('getCompanyName: Found company name:', name);
+      return name;
     } catch (error) {
-      console.log('getCompanyName: Company not found for ID:', companyId);
+      console.log('getCompanyName: Company not found for ID:', companyId, error);
       return null;
     }
   }
