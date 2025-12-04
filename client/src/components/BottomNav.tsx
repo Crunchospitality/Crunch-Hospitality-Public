@@ -43,8 +43,8 @@ export default function BottomNav() {
               }`}
               data-testid={`nav-${item.label.toLowerCase()}`}
             >
-              <Icon className="h-5 w-5" strokeWidth={isActive ? 2.5 : 2} />
-              <span className="text-[9px] mt-0.5 font-medium">{item.label}</span>
+              <Icon className="h-6 w-6" strokeWidth={isActive ? 2.5 : 2} />
+              <span className="text-[11px] mt-1 font-medium">{item.label}</span>
             </Link>
           );
         })}
