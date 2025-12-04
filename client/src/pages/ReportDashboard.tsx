@@ -18,9 +18,6 @@ import {
   AlertCircle,
   Clock,
   MessageSquare,
-  Download,
-  Copy,
-  Check,
 } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -79,8 +76,6 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [generatingReports, setGeneratingReports] = useState<Set<string>>(new Set());
-  const [isExporting, setIsExporting] = useState(false);
-  const [isCopied, setIsCopied] = useState(false);
 
   const { data: visitData, isLoading: isLoadingVisit } = useQuery<{ visit: Visit }>({
     queryKey: ["/api/visits", visitId],
@@ -285,87 +280,6 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
 
       <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t p-4 z-50">
         <div className="max-w-lg mx-auto space-y-3">
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="flex-1"
-              onClick={async () => {
-                const shareUrl = `${window.location.origin}/visit/${visitId}/reports`;
-                try {
-                  await navigator.clipboard.writeText(shareUrl);
-                  setIsCopied(true);
-                  setTimeout(() => setIsCopied(false), 2000);
-                  toast({
-                    title: "Link Copied",
-                    description: "Report link copied to clipboard",
-                  });
-                } catch {
-                  toast({
-                    title: "Copy Failed",
-                    description: "Please copy the URL manually",
-                    variant: "destructive",
-                  });
-                }
-              }}
-              data-testid="button-copy-link"
-            >
-              {isCopied ? (
-                <Check className="h-4 w-4 mr-2" />
-              ) : (
-                <Copy className="h-4 w-4 mr-2" />
-              )}
-              {isCopied ? "Copied" : "Copy Link"}
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              className="flex-1"
-              disabled={isExporting || completedCount === 0}
-              onClick={async () => {
-                setIsExporting(true);
-                try {
-                  const response = await fetch(`/api/reports/export/${visitId}`, {
-                    credentials: "include",
-                  });
-                  if (!response.ok) throw new Error("Export failed");
-                  
-                  const blob = await response.blob();
-                  const url = window.URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = `${visit?.accountName || "report"}-barscan.json`;
-                  document.body.appendChild(a);
-                  a.click();
-                  document.body.removeChild(a);
-                  window.URL.revokeObjectURL(url);
-                  
-                  toast({
-                    title: "Report Exported",
-                    description: "Your reports have been downloaded",
-                  });
-                } catch (error: any) {
-                  toast({
-                    title: "Export Failed",
-                    description: error.message || "Could not export reports",
-                    variant: "destructive",
-                  });
-                } finally {
-                  setIsExporting(false);
-                }
-              }}
-              data-testid="button-export"
-            >
-              {isExporting ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Download className="h-4 w-4 mr-2" />
-              )}
-              Export
-            </Button>
-          </div>
-
           {completedCount < totalCount && (
             <p className="text-sm text-center text-muted-foreground" data-testid="text-reports-remaining">
               Tap each report card to generate it. {totalCount - completedCount} remaining.
