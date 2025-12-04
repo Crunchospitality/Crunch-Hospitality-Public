@@ -153,6 +153,56 @@ router.post('/generate/:reportType', async (req: Request, res: Response) => {
       }
     }
     
+    // After generating a report, check if all 5 reports are now complete
+    // If so, generate the combined PDF and sync to Airtable
+    try {
+      const allReports = await storage.getVisitReports(visitId);
+      const completedReports = allReports.filter(r => r.status === ReportStatus.COMPLETED);
+      
+      if (completedReports.length === 5) {
+        console.log(`[GENERATE INDIVIDUAL] All 5 reports complete for visit ${visitId}. Generating combined PDF...`);
+        
+        // Get visit and account for the report
+        const visit = await storage.getVisit(visitId);
+        const account = await storage.getAccount(accountId);
+        const accountName = visit?.accountName || account?.name || 'Unknown Account';
+        
+        // Combine all report content into a single analysis object
+        const combinedAnalysis: any = {};
+        for (const r of completedReports) {
+          try {
+            const content = JSON.parse(r.content || '{}');
+            Object.assign(combinedAnalysis, content);
+          } catch (e) {
+            // Ignore parse errors
+          }
+        }
+        
+        // Generate report content text for Airtable
+        const reportContent = generateReportContentText(combinedAnalysis, accountName);
+        console.log(`[GENERATE INDIVIDUAL] Generated Report Content: ${reportContent.length} chars`);
+        
+        // Update barscanAnalysis with combined content
+        await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(combinedAnalysis), reportContent);
+        console.log(`[GENERATE INDIVIDUAL] Report Content synced to Airtable`);
+        
+        // Generate PDF
+        const pdfFilename = `premeeting-report-${visitId}.pdf`;
+        const { publicUrl } = await objectStorage.uploadCombinedReportPdf(
+          reportContent,
+          accountName,
+          pdfFilename
+        );
+        console.log(`✅ [GENERATE INDIVIDUAL] PDF uploaded: ${publicUrl}`);
+        
+        // Attach PDF to Airtable
+        await storage.attachPremeetingReportToVisit(visitId, publicUrl, reportContent);
+        console.log(`✅ [GENERATE INDIVIDUAL] Premeeting Report attached to Airtable`);
+      }
+    } catch (pdfError: any) {
+      console.error(`[GENERATE INDIVIDUAL] PDF/sync error (non-fatal): ${pdfError.message}`);
+    }
+    
     res.json({
       ...report,
       content: parsedContent,
