@@ -1,0 +1,93 @@
+**Here are the ONLY 3 causes that trigger “The string did not match the expected pattern” during Apple login (Sign in with Apple) — 99% of the time:**
+I’ll give you exactly what to check, step-by-step, fast.
+
+---
+
+# ✅ **1. Your *Service ID / Bundle ID* does NOT match what the app is sending**
+
+Apple is extremely strict.
+If the identifier in your login request doesn’t match what Apple has registered, you get this error.
+
+### **Check this immediately:**
+
+Go to **Apple Developer → Identifiers** and confirm:
+
+* **iOS app bundle ID** → EXACT match (case-sensitive)
+* **Service ID (for web OAuth)** → EXACT match
+* **App ID Prefix / Team ID** → must match the one used in your JWT generation
+
+If even **one character** is wrong → Apple rejects.
+
+---
+
+# ✅ **2. Your Apple JWT token is malformed**
+
+If the backend generates the `client_secret` incorrectly, Apple throws this error.
+
+### You MUST check:
+
+Your JWT must contain these fields:
+
+```
+iss = Team ID
+iat = current timestamp
+exp = iat + (max 6 months)
+aud = "https://appleid.apple.com"
+sub = Service ID  (NOT bundle ID)
+```
+
+Most common mistakes:
+
+* `sub` uses the **bundle ID** instead of the **Service ID**
+* `aud` is wrong
+* `exp` is too long or invalid
+* Token is missing one of these fields
+
+---
+
+# ✅ **3. Your redirect URI does not match EXACTLY what Apple expects**
+
+This is another strict match.
+
+Go to:
+**Apple Developer → Identifiers → Your Service ID → Sign in with Apple Configuration**
+
+Check the redirect URI:
+
+* Must be **identical** to what Replit / backend sends
+* Must use **https**
+* Must end with correct callback path `/auth/callback/apple` or whatever you use
+* No trailing slash unless registered with slash
+
+If the redirect URL is even slightly different → Apple rejects.
+
+---
+
+# ⚡ QUICK DIAGNOSIS
+
+Which one matches your situation?
+
+### ❓ You’re logging in on the **iOS app** → Likely Problem:
+
+**Bundle ID mismatch OR JWT malformed**
+
+### ❓ You’re logging in on the **web app** → Likely Problem:
+
+**Service ID mismatch OR redirect URL mismatch**
+
+---
+
+# ⚡ WHAT I NEED FROM YOU TO PINPOINT THE EXACT CAUSE
+
+Send me **these 3 things** (screenshot or copy/paste):
+
+1. **Your Apple Bundle ID**
+2. **Your Apple Service ID (if using web)**
+3. **The redirect URI set in Apple**
+4. **The Replit error logs if available**
+
+With **those 3 fields** I can tell you the exact problem in under 30 seconds.
+
+---
+
+If you're too tired, send me **any error screenshot** — I’ll decode instantly.
