@@ -432,16 +432,29 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
             </Button>
           </div>
 
-          <Button
-            className="w-full"
-            size="lg"
-            onClick={() => setLocation(`/meeting/${visitId}`)}
-            disabled={completedCount === 0}
-            data-testid="button-meeting-mode"
-          >
-            <MessageSquare className="h-5 w-5 mr-2" />
-            Start Meeting Mode
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              className="flex-1"
+              size="lg"
+              onClick={() => setLocation(`/meeting/${visitId}`)}
+              disabled={completedCount === 0}
+              data-testid="button-meeting-mode"
+            >
+              <MessageSquare className="h-5 w-5 mr-2" />
+              Continue to Meeting Mode
+            </Button>
+            
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => setLocation(`/visit/${visitId}/complete`)}
+              disabled={completedCount === 0}
+              data-testid="button-complete-visit"
+            >
+              <CheckCircle2 className="h-5 w-5 mr-2" />
+              Complete Visit
+            </Button>
+          </div>
         </div>
       </div>
     </div>
