@@ -122,6 +122,52 @@ export async function generateOverviewReport(ctx: ReportContext): Promise<Overvi
   const hasReviews = reviewCount > 0;
   const hasRating = rating > 0;
   
+  // Parse social intelligence data if available
+  let socialIntelligence: any = null;
+  if (account.socialIntelligence) {
+    try {
+      socialIntelligence = JSON.parse(account.socialIntelligence);
+    } catch (e) {
+      console.warn('Failed to parse social intelligence data');
+    }
+  }
+  
+  // Build social media context for the prompt
+  let socialMediaContext = '';
+  if (socialIntelligence?.instagram) {
+    const ig = socialIntelligence.instagram;
+    socialMediaContext = `
+SOCIAL MEDIA INTELLIGENCE (Real Data from Instagram @${ig.handle}):
+- Bio: ${ig.bio || 'Not available'}
+- Followers: ${ig.followerCount ? ig.followerCount.toLocaleString() : 'Unknown'}
+- Posts: ${ig.postCount || 'Unknown'}
+- Verified: ${ig.isVerified ? 'Yes' : 'No'}
+- Content Themes: ${socialIntelligence.contentThemes?.join(', ') || 'Not analyzed'}
+- Posting Frequency: ${socialIntelligence.postingFrequency || 'Unknown'}
+- Aesthetic Analysis: ${socialIntelligence.aestheticAnalysis || 'Not analyzed'}
+${ig.recentPosts?.length > 0 ? `
+RECENT POST CAPTIONS (for understanding their content focus):
+${ig.recentPosts.slice(0, 5).map((p: any, i: number) => `${i + 1}. ${p.caption?.substring(0, 150) || 'No caption'}...`).join('\n')}
+` : ''}`;
+  } else if (account.instagram) {
+    socialMediaContext = `\nInstagram Handle: @${account.instagram} (profile not yet scraped - basic handle only)`;
+  }
+  
+  // Build other social links context
+  let otherSocialLinks = '';
+  if (socialIntelligence?.links) {
+    const links = socialIntelligence.links;
+    const platforms = [];
+    if (links.facebook) platforms.push(`Facebook: @${links.facebook}`);
+    if (links.tiktok) platforms.push(`TikTok: @${links.tiktok}`);
+    if (links.twitter) platforms.push(`Twitter/X: @${links.twitter}`);
+    if (links.youtube) platforms.push(`YouTube: ${links.youtube}`);
+    if (links.yelp) platforms.push(`Yelp: ${links.yelp}`);
+    if (platforms.length > 0) {
+      otherSocialLinks = `\nOther Social Platforms: ${platforms.join(', ')}`;
+    }
+  }
+  
   const prompt = `You are an expert sales intelligence analyst for the hospitality industry. Generate a comprehensive OVERVIEW report for a liquor sales representative visiting this venue.
 
 VENUE DATA:
@@ -133,7 +179,7 @@ VENUE DATA:
 - Google Rating: ${hasRating ? rating : 'N/A'} (${reviewCount} reviews)
 - Price Level: ${account.priceLevel ? '$'.repeat(account.priceLevel) : 'Unknown'}
 - Business Hours: ${account.businessHours || 'Not available'}
-- Google Types: ${account.googleTypes || 'Not available'}
+- Google Types: ${account.googleTypes || 'Not available'}${socialMediaContext}${otherSocialLinks}
 
 ${menuText ? `MENU OVERVIEW (use this to understand their beverage program):
 ${menuText.substring(0, 2000)}` : ''}
@@ -170,7 +216,7 @@ Generate a detailed JSON response with this exact structure:
   },
   "socialMedia": {
     "instagram": "${account.instagram || null}",
-    "recentContent": "describe likely social media activity based on venue type and concept"
+    "recentContent": "${socialIntelligence?.instagram ? 'Analyze the REAL Instagram data provided above - reference their actual bio, follower count, content themes, and posting frequency' : 'describe likely social media activity based on venue type and concept'}"
   },
   "neighborhoodTrends": {
     "cocktailTrends": "What cocktail styles are trending in this area (e.g., aperitivo, tiki, low-ABV)",

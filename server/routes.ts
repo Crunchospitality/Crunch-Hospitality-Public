@@ -442,6 +442,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const account = await storage.createAccount(accountData);
       console.log(`✅ Created new account: ${account.name} (Place ID: ${account.googlePlaceId || 'none'})`);
+      
+      // Trigger background social intelligence gathering (non-blocking)
+      if (account.website) {
+        (async () => {
+          try {
+            const { gatherSocialIntelligence } = await import('./social-scraper');
+            console.log(`🔍 Background: Gathering social intelligence for: ${account.name}`);
+            
+            const socialData = await gatherSocialIntelligence(
+              account.website,
+              account.instagram
+            );
+            
+            await storage.updateAccountSocialIntelligence(account.id, {
+              instagram: socialData.links.instagram || undefined,
+              facebook: socialData.links.facebook || undefined,
+              tiktok: socialData.links.tiktok || undefined,
+              twitter: socialData.links.twitter || undefined,
+              youtube: socialData.links.youtube || undefined,
+              yelp: socialData.links.yelp || undefined,
+              socialIntelligence: JSON.stringify(socialData),
+            });
+            
+            console.log(`✅ Background: Updated social intelligence for: ${account.name}`);
+          } catch (socialError: any) {
+            console.error(`⚠️ Background social scraping failed for ${account.name}:`, socialError.message);
+          }
+        })();
+      }
+      
       res.json(account);
     } catch (error: any) {
       console.error("Account creation error:", error);
