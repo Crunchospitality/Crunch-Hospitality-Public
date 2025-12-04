@@ -531,6 +531,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Refresh social intelligence for an account
+  app.post("/api/accounts/:id/refresh-social", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Verify account exists
+      const account = await storage.getAccount(id);
+      if (!account) {
+        return res.status(404).json({ error: "Account not found" });
+      }
+      
+      // Import social scraper
+      const { gatherSocialIntelligence } = await import('./social-scraper');
+      
+      console.log(`🔍 Gathering social intelligence for account: ${account.name}`);
+      
+      // Gather social intelligence from website and existing Instagram handle
+      const socialData = await gatherSocialIntelligence(
+        account.website,
+        account.instagram
+      );
+      
+      // Update account with social data
+      await storage.updateAccountSocialIntelligence(id, {
+        instagram: socialData.links.instagram || undefined,
+        facebook: socialData.links.facebook || undefined,
+        tiktok: socialData.links.tiktok || undefined,
+        twitter: socialData.links.twitter || undefined,
+        youtube: socialData.links.youtube || undefined,
+        yelp: socialData.links.yelp || undefined,
+        socialIntelligence: JSON.stringify(socialData),
+      });
+      
+      console.log(`✅ Updated social intelligence for account: ${account.name}`);
+      
+      res.json({
+        success: true,
+        socialLinks: socialData.links,
+        instagramProfile: socialData.instagram ? {
+          handle: socialData.instagram.handle,
+          bio: socialData.instagram.bio,
+          followerCount: socialData.instagram.followerCount,
+          postCount: socialData.instagram.postCount,
+          isVerified: socialData.instagram.isVerified,
+        } : null,
+        contentThemes: socialData.contentThemes,
+        postingFrequency: socialData.postingFrequency,
+        aestheticAnalysis: socialData.aestheticAnalysis,
+      });
+    } catch (error: any) {
+      console.error("Social intelligence refresh error:", error);
+      res.status(500).json({ error: error.message || "Failed to refresh social intelligence" });
+    }
+  });
+
   app.get("/api/company-documents", async (req, res) => {
     try {
       const { category } = req.query;

@@ -57,6 +57,14 @@ export const accounts = pgTable("accounts", {
   
   // Account Media (user uploads)
   mediaUrls: text("media_urls"), // JSON array of uploaded media URLs for reports
+  
+  // Social Media Intelligence (auto-scraped)
+  tiktok: text("tiktok"), // TikTok handle
+  twitter: text("twitter"), // Twitter/X handle
+  youtube: text("youtube"), // YouTube channel
+  yelp: text("yelp"), // Yelp business ID
+  socialIntelligence: text("social_intelligence"), // JSON of scraped social data
+  socialScrapedAt: timestamp("social_scraped_at"), // When social data was last scraped
 });
 
 export const companyDocuments = pgTable("company_documents", {
@@ -131,6 +139,46 @@ export type InsertVisitReport = {
   status?: ReportStatusValue;
   content?: string | null;
   errorMessage?: string | null;
+};
+
+// Social Intelligence Types
+export type SocialMediaLinks = {
+  instagram: string | null;
+  facebook: string | null;
+  tiktok: string | null;
+  twitter: string | null;
+  youtube: string | null;
+  yelp: string | null;
+};
+
+export type InstagramPost = {
+  imageUrl: string | null;
+  caption: string | null;
+  hashtags: string[];
+  likes: number | null;
+  comments: number | null;
+  postedAt: string | null;
+};
+
+export type InstagramProfile = {
+  handle: string;
+  bio: string | null;
+  followerCount: number | null;
+  followingCount: number | null;
+  postCount: number | null;
+  isVerified: boolean;
+  profilePicUrl: string | null;
+  recentPosts: InstagramPost[];
+  scrapedAt: Date;
+};
+
+export type SocialIntelligence = {
+  links: SocialMediaLinks;
+  instagram: InstagramProfile | null;
+  aestheticAnalysis: string | null;
+  contentThemes: string[];
+  postingFrequency: string | null;
+  lastScraped: Date;
 };
 
 // Overview Report Content Structure

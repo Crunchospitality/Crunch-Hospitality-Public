@@ -31,6 +31,15 @@ export interface IStorage {
   updateAccount(id: string, updates: Partial<Omit<Account, 'id'>>): Promise<void>;
   updateAccountLastVisit(id: string): Promise<void>;
   updateAccountMedia(id: string, mediaUrls: string[]): Promise<void>; // For media uploads
+  updateAccountSocialIntelligence(id: string, socialData: {
+    instagram?: string;
+    facebook?: string;
+    tiktok?: string;
+    twitter?: string;
+    youtube?: string;
+    yelp?: string;
+    socialIntelligence?: string;
+  }): Promise<void>; // For social intelligence data
 
   // Company Documents
   getCompanyDocuments(companyId?: string, includeSecret?: boolean): Promise<CompanyDocument[]>;
@@ -198,6 +207,13 @@ export class MemStorage implements IStorage {
       googleTypes: insertAccount.googleTypes || null,
       googlePhotos: insertAccount.googlePhotos || null,
       mediaUrls: insertAccount.mediaUrls || null,
+      // Social Media Intelligence
+      tiktok: insertAccount.tiktok || null,
+      twitter: insertAccount.twitter || null,
+      youtube: insertAccount.youtube || null,
+      yelp: insertAccount.yelp || null,
+      socialIntelligence: insertAccount.socialIntelligence || null,
+      socialScrapedAt: insertAccount.socialScrapedAt || null,
     };
     this.accounts.set(id, account);
     return account;
@@ -223,6 +239,29 @@ export class MemStorage implements IStorage {
     const account = this.accounts.get(id);
     if (account) {
       account.mediaUrls = JSON.stringify(mediaUrls);
+      this.accounts.set(id, account);
+    }
+  }
+
+  async updateAccountSocialIntelligence(id: string, socialData: {
+    instagram?: string;
+    facebook?: string;
+    tiktok?: string;
+    twitter?: string;
+    youtube?: string;
+    yelp?: string;
+    socialIntelligence?: string;
+  }): Promise<void> {
+    const account = this.accounts.get(id);
+    if (account) {
+      if (socialData.instagram !== undefined) account.instagram = socialData.instagram;
+      if (socialData.facebook !== undefined) account.facebook = socialData.facebook;
+      if (socialData.tiktok !== undefined) account.tiktok = socialData.tiktok;
+      if (socialData.twitter !== undefined) account.twitter = socialData.twitter;
+      if (socialData.youtube !== undefined) account.youtube = socialData.youtube;
+      if (socialData.yelp !== undefined) account.yelp = socialData.yelp;
+      if (socialData.socialIntelligence !== undefined) account.socialIntelligence = socialData.socialIntelligence;
+      account.socialScrapedAt = new Date();
       this.accounts.set(id, account);
     }
   }

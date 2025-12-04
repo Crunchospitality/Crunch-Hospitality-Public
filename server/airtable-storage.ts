@@ -294,6 +294,47 @@ export class AirtableStorage implements IStorage {
     }
   }
 
+  async updateAccountSocialIntelligence(id: string, socialData: {
+    instagram?: string;
+    facebook?: string;
+    tiktok?: string;
+    twitter?: string;
+    youtube?: string;
+    yelp?: string;
+    socialIntelligence?: string;
+  }): Promise<void> {
+    const fields: any = {};
+    
+    if (socialData.instagram !== undefined) fields['Instagram'] = socialData.instagram || '';
+    if (socialData.facebook !== undefined) fields['Facebook'] = socialData.facebook || '';
+    if (socialData.tiktok !== undefined) fields['TikTok'] = socialData.tiktok || '';
+    if (socialData.twitter !== undefined) fields['Twitter'] = socialData.twitter || '';
+    if (socialData.youtube !== undefined) fields['YouTube'] = socialData.youtube || '';
+    if (socialData.yelp !== undefined) fields['Yelp'] = socialData.yelp || '';
+    if (socialData.socialIntelligence !== undefined) fields['Social Intelligence'] = socialData.socialIntelligence;
+    fields['Social Scraped At'] = new Date().toISOString();
+    
+    try {
+      await this.base('Accounts').update(id, fields);
+      console.log(`✅ Updated social intelligence for account ${id}`);
+    } catch (error: any) {
+      if (error.message?.includes('Unknown field name')) {
+        const unknownFieldMatch = error.message?.match(/"([^"]+)"/);
+        const unknownField = unknownFieldMatch ? unknownFieldMatch[1] : 'unknown';
+        console.warn(`⚠️ Field "${unknownField}" not found in Accounts table. Skipping that field.`);
+        delete fields[unknownField];
+        try {
+          await this.base('Accounts').update(id, fields);
+          console.log(`✅ Updated social intelligence (partial) for account ${id}`);
+        } catch (retryError: any) {
+          console.error('Error updating social intelligence:', retryError.message);
+        }
+      } else {
+        console.error('Error updating social intelligence:', error.message);
+      }
+    }
+  }
+
   // Company Documents - Persist to Airtable
   // includeSecret: if false (default), filters out secret documents; if true, includes all
   async getCompanyDocuments(companyId?: string, includeSecret: boolean = false): Promise<CompanyDocument[]> {
@@ -1853,6 +1894,14 @@ export class AirtableStorage implements IStorage {
       
       // Account Media
       mediaUrls: record.fields['Media URLs'] || null,
+      
+      // Social Media Intelligence
+      tiktok: record.fields['TikTok'] || null,
+      twitter: record.fields['Twitter'] || null,
+      youtube: record.fields['YouTube'] || null,
+      yelp: record.fields['Yelp'] || null,
+      socialIntelligence: record.fields['Social Intelligence'] || null,
+      socialScrapedAt: record.fields['Social Scraped At'] ? new Date(record.fields['Social Scraped At']) : null,
     };
   }
 
