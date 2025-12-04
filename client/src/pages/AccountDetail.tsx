@@ -723,7 +723,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                       <input
                         ref={fileInputRefs[menu.type]}
                         type="file"
-                        accept="image/*,.pdf"
+                        accept="image/*,.pdf,application/pdf"
                         className="hidden"
                         onChange={(e) =>
                           handleFileSelect(menu.type, e.target.files?.[0] || null)
