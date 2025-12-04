@@ -37,7 +37,10 @@ import {
   Image,
   X,
   ImagePlus,
+  RefreshCcw,
+  ExternalLink,
 } from "lucide-react";
+import { SiInstagram, SiFacebook, SiTiktok, SiYelp } from "react-icons/si";
 import type { Account, Visit } from "@shared/schema";
 import { format } from "date-fns";
 
@@ -318,6 +321,38 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
     },
   });
 
+  const refreshSocialMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch(`/api/accounts/${accountId}/refresh-social`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || "Failed to refresh social data");
+      }
+
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts", accountId] });
+      toast({
+        title: "Social Data Refreshed",
+        description: data.instagramProfile 
+          ? `Found @${data.instagramProfile.handle} with ${data.instagramProfile.followerCount?.toLocaleString() || 'unknown'} followers`
+          : "Scanned for social links",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Refresh Failed",
+        description: error.message || "Failed to refresh social data",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleMediaSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length > 0) {
@@ -517,6 +552,85 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                 </div>
               </div>
             )}
+            
+            {/* Social Links Section */}
+            <div className="flex items-center justify-between pt-2 border-t border-border mt-2">
+              <div className="flex items-center gap-3">
+                {account.website && (
+                  <a
+                    href={account.website.startsWith('http') ? account.website : `https://${account.website}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground hover:text-primary transition-colors"
+                    data-testid="link-website"
+                  >
+                    <Globe className="h-4 w-4" />
+                  </a>
+                )}
+                {account.instagram && (
+                  <a
+                    href={`https://instagram.com/${account.instagram.replace('@', '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground hover:text-pink-500 transition-colors"
+                    data-testid="link-instagram"
+                  >
+                    <SiInstagram className="h-4 w-4" />
+                  </a>
+                )}
+                {account.facebook && (
+                  <a
+                    href={`https://facebook.com/${account.facebook}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground hover:text-blue-600 transition-colors"
+                    data-testid="link-facebook"
+                  >
+                    <SiFacebook className="h-4 w-4" />
+                  </a>
+                )}
+                {account.tiktok && (
+                  <a
+                    href={`https://tiktok.com/@${account.tiktok.replace('@', '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    data-testid="link-tiktok"
+                  >
+                    <SiTiktok className="h-4 w-4" />
+                  </a>
+                )}
+                {account.yelp && (
+                  <a
+                    href={account.yelp.startsWith('http') ? account.yelp : `https://yelp.com/biz/${account.yelp}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground hover:text-red-500 transition-colors"
+                    data-testid="link-yelp"
+                  >
+                    <SiYelp className="h-4 w-4" />
+                  </a>
+                )}
+                {!account.website && !account.instagram && !account.facebook && !account.tiktok && !account.yelp && (
+                  <span className="text-xs text-muted-foreground">No social links</span>
+                )}
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => refreshSocialMutation.mutate()}
+                disabled={refreshSocialMutation.isPending}
+                className="text-xs"
+                data-testid="button-refresh-social"
+              >
+                {refreshSocialMutation.isPending ? (
+                  <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                ) : (
+                  <RefreshCcw className="h-3 w-3 mr-1" />
+                )}
+                Refresh Social
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </header>

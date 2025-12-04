@@ -39,30 +39,18 @@ export interface SocialIntelligence {
   lastScraped: Date;
 }
 
-let browserInstance: Browser | null = null;
-
-async function getBrowser(): Promise<Browser> {
-  if (!browserInstance || !browserInstance.isConnected()) {
-    browserInstance = await puppeteer.launch({
-      headless: true,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-accelerated-2d-canvas',
-        '--disable-gpu',
-        '--window-size=1920x1080',
-      ],
-    });
-  }
-  return browserInstance;
-}
-
-async function closeBrowser(): Promise<void> {
-  if (browserInstance) {
-    await browserInstance.close();
-    browserInstance = null;
-  }
+async function createBrowser(): Promise<Browser> {
+  return await puppeteer.launch({
+    headless: true,
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--disable-dev-shm-usage',
+      '--disable-accelerated-2d-canvas',
+      '--disable-gpu',
+      '--window-size=1920x1080',
+    ],
+  });
 }
 
 export async function extractSocialLinksFromWebsite(websiteUrl: string): Promise<SocialMediaLinks> {
@@ -83,7 +71,7 @@ export async function extractSocialLinksFromWebsite(websiteUrl: string): Promise
   let page: Page | null = null;
 
   try {
-    browser = await getBrowser();
+    browser = await createBrowser();
     page = await browser.newPage();
     
     await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
@@ -167,6 +155,9 @@ export async function extractSocialLinksFromWebsite(websiteUrl: string): Promise
     if (page) {
       await page.close().catch(() => {});
     }
+    if (browser) {
+      await browser.close().catch(() => {});
+    }
   }
 }
 
@@ -181,7 +172,7 @@ export async function scrapeInstagramProfile(handle: string): Promise<InstagramP
   let page: Page | null = null;
 
   try {
-    browser = await getBrowser();
+    browser = await createBrowser();
     page = await browser.newPage();
     
     await page.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1');
@@ -308,6 +299,9 @@ export async function scrapeInstagramProfile(handle: string): Promise<InstagramP
   } finally {
     if (page) {
       await page.close().catch(() => {});
+    }
+    if (browser) {
+      await browser.close().catch(() => {});
     }
   }
 }
