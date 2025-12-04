@@ -7,7 +7,7 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
     iosScheme: 'https',
-    url: 'https://app.crunchospitality.com',
+    // url removed - app now loads from bundled files instead of remote server
     cleartext: false
   },
   ios: {
