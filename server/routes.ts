@@ -14,7 +14,7 @@ import {
 import { checkCredits, trackReportGenerated } from "./usage-tracking";
 import { ObjectStorageService } from "./objectStorage";
 import { generateInitialReportHTML, generateActionReportHTML, generateIntelligenceReportHTML, generateCombinedBarscanReportHTML } from "./reportGenerator";
-import { generateIntelligenceReport, type IntelligenceReportInput } from "./ai";
+import { generateIntelligenceReport, generateWineIntelligenceReport, type IntelligenceReportInput } from "./ai";
 import puppeteer from "puppeteer";
 import { buildStructuredMenu, generateMenuDiff, parsePriceListText, enrichBrandsWithPricing, type ApprovedBrand } from "./menu-intelligence";
 
@@ -2339,6 +2339,90 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Progressive analyze Stage 4 error:", error);
       res.status(500).json({ error: error.message || "Stage 4 analysis failed" });
+    }
+  });
+
+  // Wine Intelligence Report generation endpoint
+  app.post("/api/visits/:id/wine-intelligence", async (req, res) => {
+    try {
+      const visitId = req.params.id;
+      const companyId = req.session.user?.companyId;
+      const visit = await storage.getVisit(visitId);
+      
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+
+      // Parse existing analysis
+      let currentAnalysis: any = {};
+      if (visit.barscanAnalysis) {
+        try {
+          currentAnalysis = typeof visit.barscanAnalysis === 'string' 
+            ? JSON.parse(visit.barscanAnalysis) 
+            : visit.barscanAnalysis;
+        } catch (e) {
+          console.error("Failed to parse barscanAnalysis:", e);
+        }
+      }
+
+      // If wine intelligence already exists, return it
+      if (currentAnalysis.wineIntelligence) {
+        return res.json({
+          visitId,
+          wineIntelligence: currentAnalysis.wineIntelligence,
+          fullAnalysis: currentAnalysis,
+        });
+      }
+
+      // Build context for AI
+      const menuText = currentAnalysis.menuText || currentAnalysis._stageContext?.menuText || "";
+      const accountName = visit.accountName;
+      
+      // Extract any wine SKUs from existing analysis (e.g., recommendedProducts or brandSpotlight)
+      let wineSkus: string[] = [];
+      try {
+        // Check brandSpotlightByCategory for wine brands
+        const wineSpotlight = currentAnalysis.brandSpotlightByCategory?.wine;
+        if (wineSpotlight && Array.isArray(wineSpotlight)) {
+          wineSkus = wineSpotlight.map((b: any) => b.brandName).filter(Boolean);
+        }
+        // Also check recommendedProducts
+        if (currentAnalysis.recommendedProducts && Array.isArray(currentAnalysis.recommendedProducts)) {
+          const wineProducts = currentAnalysis.recommendedProducts
+            .filter((p: any) => p.category?.toLowerCase() === 'wine')
+            .map((p: any) => p.skuName)
+            .filter(Boolean);
+          wineSkus = [...wineSkus, ...wineProducts];
+        }
+      } catch (e) {
+        console.log("Could not extract wine SKUs:", e);
+      }
+
+      console.log(`[WINE INTELLIGENCE] Generating for visit ${visitId}, account: ${accountName}`);
+
+      // Generate Wine Intelligence Report using OpenAI
+      const wineIntelligence = await generateWineIntelligenceReport({
+        accountName,
+        menuText,
+        wineSkus,
+        existingAnalysis: currentAnalysis,
+      });
+
+      // Update analysis with wine intelligence
+      currentAnalysis.wineIntelligence = wineIntelligence;
+      
+      // Save updated analysis
+      await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(currentAnalysis));
+      console.log(`[WINE INTELLIGENCE] Saved to visit ${visitId}`);
+
+      res.json({
+        visitId,
+        wineIntelligence,
+        fullAnalysis: currentAnalysis,
+      });
+    } catch (error: any) {
+      console.error("Wine Intelligence generation error:", error);
+      res.status(500).json({ error: error.message || "Wine Intelligence generation failed" });
     }
   });
 

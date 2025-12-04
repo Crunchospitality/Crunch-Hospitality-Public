@@ -2143,3 +2143,167 @@ Generate the complete IntelligenceReportResult with:
     };
   }
 }
+
+// Wine Intelligence Report types
+export interface WineIntelligenceInput {
+  accountName: string;
+  menuText: string;
+  wineSkus: string[];
+  existingAnalysis: any;
+}
+
+export interface WineIntelligenceResult {
+  wineOverview: {
+    programStyle: string;
+    priceTiers: string;
+    guestBehavior: string;
+    neighborhoodPositioning?: string;
+  };
+  wineAnalysis: {
+    btgMarginMap: {
+      strongMargin: Array<{ sku: string; reason: string }>;
+      weakMargin: Array<{ sku: string; reason: string; upgradeOption?: string }>;
+    };
+    categoryGaps: string[];
+    foodPairingAlignment: Array<{
+      dish: string;
+      wineStyle: string;
+      distributorSku?: string;
+    }>;
+    seasonalStrategy: string;
+  };
+  wineTactics: {
+    dropInSuggestions: Array<{
+      sku: string;
+      placement: string;
+      replaces?: string;
+      marginNote: string;
+    }>;
+    tradeUpOpportunities: Array<{
+      from: string;
+      to: string;
+      pitch: string;
+    }>;
+    sellingScripts: string[];
+  };
+  winePrep: {
+    topOpportunities: string[];
+    prioritySkus: string[];
+    heroBottle?: string;
+    keyPairings: string[];
+    painPoints: string[];
+  };
+  wineBrandSpotlight?: {
+    priorityBrands: Array<{
+      name: string;
+      skus: string[];
+      incentives?: string[];
+    }>;
+  };
+}
+
+export async function generateWineIntelligenceReport(
+  input: WineIntelligenceInput
+): Promise<WineIntelligenceResult> {
+  const openai = getOpenAIClient();
+
+  const systemPrompt = `You are a senior wine sales consultant generating an AI-powered Wine Intelligence Report for a beverage sales representative.
+
+Your task is to analyze the venue's wine program and provide actionable insights for wine sales optimization.
+
+CRITICAL RULES:
+1. ONLY use data explicitly provided - NEVER fabricate wine names, prices, or venues
+2. Focus on practical, actionable wine sales tactics
+3. Consider the venue's food menu for pairing opportunities
+4. If wine list data is limited, infer from menu style and price points
+5. Use professional wine industry terminology appropriately
+
+ANALYSIS FOCUS:
+- BTG (by-the-glass) margin optimization opportunities
+- Category gaps in the wine program
+- Food and wine pairing alignment with the menu
+- Seasonal rotation opportunities
+- Trade-up opportunities from house wines to premium selections
+- Staff selling script recommendations
+
+OUTPUT: Return a valid JSON object matching WineIntelligenceResult structure.`;
+
+  const userPrompt = `Generate a Wine Intelligence Report for:
+
+VENUE: ${input.accountName}
+
+${input.existingAnalysis.aboutAccount ? `VENUE PROFILE:
+- Type: ${input.existingAnalysis.aboutAccount.venueType || 'Unknown'}
+- Price Tier: ${input.existingAnalysis.aboutAccount.priceTier || 'Unknown'}
+- Clientele: ${input.existingAnalysis.aboutAccount.clientele || 'Unknown'}
+- Style: ${input.existingAnalysis.aboutAccount.menuStyle || 'Unknown'}` : ''}
+
+MENU/WINE LIST TEXT:
+${input.menuText ? input.menuText.substring(0, 4000) : 'No menu text available - infer from venue type'}
+
+${input.wineSkus.length > 0 ? `OUR WINE PORTFOLIO (Priority SKUs to recommend):
+${input.wineSkus.slice(0, 30).join('\n')}` : 'No specific wine portfolio provided - focus on general wine program optimization'}
+
+${input.existingAnalysis.beverageAnalysis ? `CURRENT BEVERAGE ANALYSIS:
+${JSON.stringify(input.existingAnalysis.beverageAnalysis).substring(0, 1000)}` : ''}
+
+Generate the complete Wine Intelligence Report with:
+1. wineOverview - Program style, price tiers, guest behavior, positioning
+2. wineAnalysis - BTG margin map, category gaps, food pairings, seasonal strategy
+3. wineTactics - Drop-in suggestions, trade-ups, selling scripts
+4. winePrep - Top 3 opportunities, priority SKUs, hero bottle, key pairings, pain points
+5. wineBrandSpotlight - Priority brands with SKUs and incentives (if applicable)
+
+Return ONLY valid JSON matching the WineIntelligenceResult structure.`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4.1",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ],
+      max_tokens: 3000,
+      temperature: 0.7,
+      response_format: { type: "json_object" },
+    });
+
+    const content = response.choices[0]?.message?.content;
+    if (!content) {
+      throw new Error("No response from OpenAI");
+    }
+
+    const result = JSON.parse(content) as WineIntelligenceResult;
+    console.log(`[AI] Generated Wine Intelligence Report for ${input.accountName}`);
+    
+    return result;
+  } catch (error: any) {
+    console.error("Error generating Wine Intelligence Report:", error.message);
+    
+    // Return a minimal valid result on error
+    return {
+      wineOverview: {
+        programStyle: "Unable to analyze - please check venue data",
+        priceTiers: "N/A",
+        guestBehavior: "N/A",
+      },
+      wineAnalysis: {
+        btgMarginMap: { strongMargin: [], weakMargin: [] },
+        categoryGaps: ["Analysis unavailable due to error"],
+        foodPairingAlignment: [],
+        seasonalStrategy: "Unable to generate seasonal recommendations",
+      },
+      wineTactics: {
+        dropInSuggestions: [],
+        tradeUpOpportunities: [],
+        sellingScripts: ["Please retry wine intelligence generation"],
+      },
+      winePrep: {
+        topOpportunities: ["Retry wine analysis for actionable opportunities"],
+        prioritySkus: [],
+        keyPairings: [],
+        painPoints: ["Unable to analyze pain points - retry generation"],
+      },
+    };
+  }
+}

@@ -501,6 +501,57 @@ export type BrandSpotlightReportContent = {
   }[];
 };
 
+// Wine Intelligence Report type - AI-generated wine analysis for sales reps
+export type WineIntelligenceReport = {
+  wineOverview?: {
+    programStyle?: string;
+    priceTiers?: string;
+    guestBehavior?: string;
+    neighborhoodPositioning?: string;
+  };
+  wineAnalysis?: {
+    btgMarginMap?: {
+      strongMargin?: Array<{ sku: string; reason: string }>;
+      weakMargin?: Array<{ sku: string; reason: string; upgradeOption?: string }>;
+    };
+    categoryGaps?: string[];
+    foodPairingAlignment?: Array<{
+      dish: string;
+      wineStyle: string;
+      distributorSku?: string;
+    }>;
+    seasonalStrategy?: string;
+  };
+  wineTactics?: {
+    dropInSuggestions?: Array<{
+      sku: string;
+      placement: string;
+      replaces?: string;
+      marginNote: string;
+    }>;
+    tradeUpOpportunities?: Array<{
+      from: string;
+      to: string;
+      pitch: string;
+    }>;
+    sellingScripts?: string[];
+  };
+  winePrep?: {
+    topOpportunities?: string[];
+    prioritySkus?: string[];
+    heroBottle?: string;
+    keyPairings?: string[];
+    painPoints?: string[];
+  };
+  wineBrandSpotlight?: {
+    priorityBrands?: Array<{
+      name: string;
+      skus?: string[];
+      incentives?: string[];
+    }>;
+  };
+};
+
 // Action Items - to-do items generated from action reports
 export const actionItems = pgTable("action_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

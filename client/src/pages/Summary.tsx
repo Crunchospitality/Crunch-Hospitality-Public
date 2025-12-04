@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, ChefHat, Gift, ExternalLink, Loader2, Star, DollarSign, Utensils, ArrowRight, Lock } from "lucide-react";
+import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, ChefHat, Gift, ExternalLink, Loader2, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { PreMeetingDocuments, IncentiveSection } from "@/components/WorkflowDocuments";
-import type { Incentive } from "@shared/schema";
+import type { Incentive, WineIntelligenceReport } from "@shared/schema";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
@@ -177,6 +177,7 @@ interface BarScanAnalysisV2 {
   };
   brandSpotlightByCategory?: CategoryBrandSpotlight;
   brandSpotlight?: BrandSpotlightItem[]; // Legacy format - flat array
+  wineIntelligence?: WineIntelligenceReport; // AI-generated wine intelligence for sales reps
 }
 
 interface VisitData {
@@ -215,6 +216,12 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   // Stage 4: Prep+Brands (checklist, dealStructure, followUp, cocktails, brandSpotlight, incentives, summary)
   const [currentStage, setCurrentStage] = useState<number>(4); // Default to 4 for completed analyses
   const [isGeneratingStage, setIsGeneratingStage] = useState(false);
+  
+  // Brand Spotlight subtab state: "spirits" or "wine"
+  const [spotlightSubtab, setSpotlightSubtab] = useState<"spirits" | "wine">("spirits");
+  
+  // Wine Intelligence Report generation state
+  const [isGeneratingWine, setIsGeneratingWine] = useState(false);
   
   // Use prop visitId (from URL) as the authoritative source
   // Fall back to visitData's visit.id only for display purposes
@@ -351,6 +358,67 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
       setIsGeneratingStage(true);
       generateStageMutation.mutate(nextStage);
     }
+  };
+
+  // Wine Intelligence Report generation mutation
+  const generateWineReportMutation = useMutation({
+    mutationFn: async () => {
+      if (!propVisitId) {
+        throw new Error("Cannot generate wine report: No visit ID in URL.");
+      }
+      
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 90000);
+      
+      try {
+        const response = await fetch(`/api/visits/${propVisitId}/wine-intelligence`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          signal: controller.signal,
+        });
+        
+        clearTimeout(timeoutId);
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(errorText || "Wine Intelligence generation failed");
+        }
+        
+        return await response.json();
+      } catch (error: any) {
+        clearTimeout(timeoutId);
+        if (error.name === 'AbortError') {
+          throw new Error("Request timed out. The wine report may still be generating.");
+        }
+        throw error;
+      }
+    },
+    onSuccess: (data) => {
+      if (data.fullAnalysis) {
+        setAnalysis(data.fullAnalysis);
+      }
+      setActiveTab("wine");
+      toast({
+        title: "Wine Intelligence Report Ready",
+        description: "Your wine analysis and tactics are ready.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Wine Report Generation Failed",
+        description: error.message || "Failed to generate wine intelligence report",
+        variant: "destructive",
+      });
+    },
+    onSettled: () => {
+      setIsGeneratingWine(false);
+    },
+  });
+
+  const handleGenerateWineReport = () => {
+    setIsGeneratingWine(true);
+    generateWineReportMutation.mutate();
   };
 
   // Fetch visit from API if propVisitId is provided
@@ -651,6 +719,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
             prep: 4,
             brands: 4,
             spotlight: 4,
+            wine: 4, // Wine Intelligence requires Stage 4 completion
           };
           if (tabStageMap[value] <= currentStage) {
             setActiveTab(value);
@@ -711,6 +780,17 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 >
                   <Star className="h-4 w-4 mr-1" />
                   Spotlight
+                </TabsTrigger>
+              )}
+              {/* Wine Intelligence tab - AI-generated wine analysis for sales reps */}
+              {currentStage >= 4 && (
+                <TabsTrigger
+                  value="wine"
+                  className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#722F37] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                  data-testid="tab-wine"
+                >
+                  <Wine className="h-4 w-4 mr-1" />
+                  Wine
                 </TabsTrigger>
               )}
             </TabsList>
@@ -1479,7 +1559,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
             </TabsContent>
           )}
 
-          {/* BRAND SPOTLIGHT TAB - Always renders after Stage 4 */}
+          {/* BRAND SPOTLIGHT TAB - Always renders after Stage 4 with Spirits/Wine subtabs */}
           {currentStage >= 4 && (
             <TabsContent value="spotlight" className="p-4 mt-0 space-y-4">
               {(() => {
@@ -1491,6 +1571,16 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                     return data && data !== "NO BRAND SPONSORED" && Array.isArray(data) && data.length > 0;
                   });
                 const hasIncentives = workflowData?.incentivesPreMeeting && workflowData.incentivesPreMeeting.length > 0;
+                
+                // Check for spirits and wine content specifically
+                const spiritsData = analysis.brandSpotlightByCategory?.spirits;
+                const wineData = analysis.brandSpotlightByCategory?.wine;
+                const hasSpiritsContent = spiritsData && spiritsData !== "NO BRAND SPONSORED" && Array.isArray(spiritsData) && spiritsData.length > 0;
+                const hasWineContent = wineData && wineData !== "NO BRAND SPONSORED" && Array.isArray(wineData) && wineData.length > 0;
+                const hasOtherContent = (["beer", "rtd", "na"] as const).some(cat => {
+                  const data = analysis.brandSpotlightByCategory?.[cat];
+                  return data && data !== "NO BRAND SPONSORED" && Array.isArray(data) && data.length > 0;
+                });
                 
                 // NON-NEGOTIABLE: If no brands with Paid Intensity AND no incentives, show blank message
                 if (!hasLegacySpotlight && !hasCategorySpotlight && !hasIncentives) {
@@ -1509,109 +1599,28 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                   );
                 }
                 
-                return (
-                  <>
-                    {/* Active Incentives Section */}
-                    {hasIncentives && workflowData?.incentivesPreMeeting && (
-                      <IncentiveSection
-                        title="Active Incentives & Promotions"
-                        subtitle="Current deals to highlight during your pitch"
-                        incentives={workflowData.incentivesPreMeeting}
-                        defaultOpen={true}
-                      />
-                    )}
-                    {/* Render legacy brandSpotlight (flat array) */}
-                    {hasLegacySpotlight && analysis.brandSpotlight && (
-                      <div className="space-y-3">
-                        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                          <Star className="h-5 w-5 text-[#F59E0B]" />
-                          Brand Spotlight
-                        </h3>
-                        {analysis.brandSpotlight.map((brand, idx) => (
-                    <Card key={idx} className="bg-[#1a1a1a] border-[#2a2a2a]" data-testid={`card-spotlight-legacy-${idx}`}>
-                      <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between">
-                          <CardTitle className="text-lg text-white flex items-center gap-2">
-                            {brand.brandName}
-                          </CardTitle>
-                          <Badge variant="secondary" className="bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/30">
-                            {brand.category || 'Spirits'}
-                          </Badge>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
-                        {brand.overview && (
-                          <div>
-                            <p className="text-sm font-medium text-[#9CA3AF] mb-1">Overview</p>
-                            <p className="text-sm text-white">{brand.overview}</p>
-                          </div>
-                        )}
-                        {(brand.venueFit || brand.accountFit) && (
-                          <div className="bg-[#0EA5E9]/10 rounded-lg p-3">
-                            <p className="text-sm font-medium text-[#0EA5E9] mb-1 flex items-center gap-1">
-                              <Target className="h-4 w-4" />
-                              Why It Fits This Venue
-                            </p>
-                            <p className="text-sm text-white">{brand.venueFit || brand.accountFit}</p>
-                          </div>
-                        )}
-                        {brand.pitchStrategy && (
-                          <div className="bg-[#F59E0B]/10 rounded-lg p-3">
-                            <p className="text-sm font-medium text-[#F59E0B] mb-1 flex items-center gap-1">
-                              <Lightbulb className="h-4 w-4" />
-                              Pitch Strategy
-                            </p>
-                            <p className="text-sm text-white">{brand.pitchStrategy}</p>
-                          </div>
-                        )}
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  )}
-                  
-                  {/* Render category-based brandSpotlightByCategory */}
-                  {analysis.brandSpotlightByCategory && (["spirits", "wine", "beer", "rtd", "na"] as const).map((category) => {
-                    const categoryData = analysis.brandSpotlightByCategory?.[category];
-                    if (!categoryData || categoryData === "NO BRAND SPONSORED") return null;
-                    if (!Array.isArray(categoryData) || categoryData.length === 0) return null;
-                    
-                    const categoryLabels = {
-                      spirits: "Spirits",
-                      wine: "Wine",
-                      beer: "Beer",
-                      rtd: "RTD",
-                      na: "Non-Alcoholic"
-                    };
-                
-                return (
-                  <div key={category} className="space-y-3">
-                    <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                      <Star className="h-5 w-5 text-[#F59E0B]" />
-                      {categoryLabels[category]}
-                    </h3>
+                // Helper function to render brand spotlight cards for a category
+                const renderBrandCards = (categoryData: BrandSpotlightItem[], categoryName: string) => (
+                  <div className="space-y-3">
                     {categoryData.map((brand, idx) => (
-                      <Card key={idx} className="bg-[#1a1a1a] border-[#2a2a2a]" data-testid={`card-spotlight-${category}-${idx}`}>
+                      <Card key={idx} className="bg-[#1a1a1a] border-[#2a2a2a]" data-testid={`card-spotlight-${categoryName.toLowerCase()}-${idx}`}>
                         <CardHeader className="pb-2">
                           <div className="flex items-center justify-between">
                             <CardTitle className="text-lg text-white flex items-center gap-2">
                               {brand.brandName}
                             </CardTitle>
                             <Badge variant="secondary" className="bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/30">
-                              {categoryLabels[category]}
+                              {categoryName}
                             </Badge>
                           </div>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                          {/* Overview */}
                           {brand.overview && (
                             <div>
                               <p className="text-sm font-medium text-[#9CA3AF] mb-1">Overview</p>
                               <p className="text-sm text-white">{brand.overview}</p>
                             </div>
                           )}
-                          
-                          {/* Venue Fit (also check legacy accountFit field) */}
                           {(brand.venueFit || brand.accountFit) && (
                             <div className="bg-[#0EA5E9]/10 rounded-lg p-3">
                               <p className="text-sm font-medium text-[#0EA5E9] mb-1 flex items-center gap-1">
@@ -1621,8 +1630,6 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                               <p className="text-sm text-white">{brand.venueFit || brand.accountFit}</p>
                             </div>
                           )}
-                          
-                          {/* Menu Improvement */}
                           {brand.menuImprovement && (
                             <div className="bg-[#10B981]/10 rounded-lg p-3">
                               <p className="text-sm font-medium text-[#10B981] mb-1 flex items-center gap-1">
@@ -1632,8 +1639,6 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                               <p className="text-sm text-white">{brand.menuImprovement}</p>
                             </div>
                           )}
-                          
-                          {/* Product Catalog */}
                           {brand.productCatalog && brand.productCatalog.length > 0 && (
                             <div>
                               <p className="text-sm font-medium text-[#9CA3AF] mb-2 flex items-center gap-1">
@@ -1651,7 +1656,6 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                                     </div>
                                     <div className="flex items-center gap-2 text-[#9CA3AF]">
                                       {product.size && <span>{product.size}</span>}
-                                      {product.category && <span className="text-xs">{product.category}</span>}
                                       {(product.price || product.wholesalePrice) && (
                                         <Badge variant="outline" className="text-[#10B981] border-[#10B981]/30">
                                           {product.price || product.wholesalePrice}
@@ -1663,8 +1667,6 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                               </div>
                             </div>
                           )}
-                          
-                          {/* Menu Pairings */}
                           {brand.menuPairings && brand.menuPairings.length > 0 && (
                             <div>
                               <p className="text-sm font-medium text-[#9CA3AF] mb-2">Menu Pairings</p>
@@ -1681,8 +1683,6 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                               </div>
                             </div>
                           )}
-                          
-                          {/* Pitch Strategy */}
                           {brand.pitchStrategy && (
                             <div className="bg-[#F59E0B]/10 rounded-lg p-3">
                               <p className="text-sm font-medium text-[#F59E0B] mb-1 flex items-center gap-1">
@@ -1695,12 +1695,489 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                         </CardContent>
                       </Card>
                     ))}
-                    </div>
-                  );
-                })}
+                  </div>
+                );
+                
+                return (
+                  <>
+                    {/* Active Incentives Section */}
+                    {hasIncentives && workflowData?.incentivesPreMeeting && (
+                      <IncentiveSection
+                        title="Active Incentives & Promotions"
+                        subtitle="Current deals to highlight during your pitch"
+                        incentives={workflowData.incentivesPreMeeting}
+                        defaultOpen={true}
+                      />
+                    )}
+                    
+                    {/* Spirits / Wine Subtabs for Brand-Controlled Content */}
+                    {(hasSpiritsContent || hasWineContent) && (
+                      <div className="space-y-4">
+                        <div className="flex gap-2 border-b border-[#2a2a2a] pb-2">
+                          <Button
+                            variant={spotlightSubtab === "spirits" ? "default" : "ghost"}
+                            size="sm"
+                            onClick={() => setSpotlightSubtab("spirits")}
+                            className={spotlightSubtab === "spirits" 
+                              ? "bg-[#F59E0B] hover:bg-[#F59E0B]/90 text-black" 
+                              : "text-[#9CA3AF] hover:text-white"}
+                            data-testid="subtab-spirits"
+                          >
+                            <GlassWater className="h-4 w-4 mr-1" />
+                            Spirits
+                          </Button>
+                          <Button
+                            variant={spotlightSubtab === "wine" ? "default" : "ghost"}
+                            size="sm"
+                            onClick={() => setSpotlightSubtab("wine")}
+                            className={spotlightSubtab === "wine" 
+                              ? "bg-[#722F37] hover:bg-[#722F37]/90 text-white" 
+                              : "text-[#9CA3AF] hover:text-white"}
+                            data-testid="subtab-wine"
+                          >
+                            <Wine className="h-4 w-4 mr-1" />
+                            Wine
+                          </Button>
+                        </div>
+                        
+                        {/* Spirits Subtab Content */}
+                        {spotlightSubtab === "spirits" && (
+                          <>
+                            {hasSpiritsContent && spiritsData && Array.isArray(spiritsData) ? (
+                              renderBrandCards(spiritsData, "Spirits")
+                            ) : (
+                              <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl">
+                                <CardContent className="py-8 text-center">
+                                  <GlassWater className="h-10 w-10 text-[#9CA3AF]/30 mx-auto mb-3" />
+                                  <p className="text-[#9CA3AF] text-sm">No spirits brand content available.</p>
+                                </CardContent>
+                              </Card>
+                            )}
+                          </>
+                        )}
+                        
+                        {/* Wine Subtab Content */}
+                        {spotlightSubtab === "wine" && (
+                          <>
+                            {hasWineContent && wineData && Array.isArray(wineData) ? (
+                              renderBrandCards(wineData, "Wine")
+                            ) : (
+                              <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl">
+                                <CardContent className="py-8 text-center">
+                                  <Wine className="h-10 w-10 text-[#722F37]/30 mx-auto mb-3" />
+                                  <p className="text-[#9CA3AF] text-sm">No wine brand content available.</p>
+                                </CardContent>
+                              </Card>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
+                    
+                    {/* Render legacy brandSpotlight (flat array) */}
+                    {hasLegacySpotlight && analysis.brandSpotlight && !hasSpiritsContent && !hasWineContent && (
+                      <div className="space-y-3">
+                        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                          <Star className="h-5 w-5 text-[#F59E0B]" />
+                          Brand Spotlight
+                        </h3>
+                        {analysis.brandSpotlight.map((brand, idx) => (
+                          <Card key={idx} className="bg-[#1a1a1a] border-[#2a2a2a]" data-testid={`card-spotlight-legacy-${idx}`}>
+                            <CardHeader className="pb-2">
+                              <div className="flex items-center justify-between">
+                                <CardTitle className="text-lg text-white flex items-center gap-2">
+                                  {brand.brandName}
+                                </CardTitle>
+                                <Badge variant="secondary" className="bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/30">
+                                  {brand.category || 'Spirits'}
+                                </Badge>
+                              </div>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                              {brand.overview && (
+                                <div>
+                                  <p className="text-sm font-medium text-[#9CA3AF] mb-1">Overview</p>
+                                  <p className="text-sm text-white">{brand.overview}</p>
+                                </div>
+                              )}
+                              {(brand.venueFit || brand.accountFit) && (
+                                <div className="bg-[#0EA5E9]/10 rounded-lg p-3">
+                                  <p className="text-sm font-medium text-[#0EA5E9] mb-1 flex items-center gap-1">
+                                    <Target className="h-4 w-4" />
+                                    Why It Fits This Venue
+                                  </p>
+                                  <p className="text-sm text-white">{brand.venueFit || brand.accountFit}</p>
+                                </div>
+                              )}
+                              {brand.pitchStrategy && (
+                                <div className="bg-[#F59E0B]/10 rounded-lg p-3">
+                                  <p className="text-sm font-medium text-[#F59E0B] mb-1 flex items-center gap-1">
+                                    <Lightbulb className="h-4 w-4" />
+                                    Pitch Strategy
+                                  </p>
+                                  <p className="text-sm text-white">{brand.pitchStrategy}</p>
+                                </div>
+                              )}
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    )}
+                  
+                    {/* Render other category-based brandSpotlightByCategory (Beer, RTD, N/A) */}
+                    {hasOtherContent && analysis.brandSpotlightByCategory && (["beer", "rtd", "na"] as const).map((category) => {
+                      const categoryData = analysis.brandSpotlightByCategory?.[category];
+                      if (!categoryData || categoryData === "NO BRAND SPONSORED") return null;
+                      if (!Array.isArray(categoryData) || categoryData.length === 0) return null;
+                      
+                      const categoryLabels = {
+                        beer: "Beer",
+                        rtd: "RTD",
+                        na: "Non-Alcoholic"
+                      };
+                
+                      return (
+                        <div key={category} className="space-y-3">
+                          <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                            <Star className="h-5 w-5 text-[#F59E0B]" />
+                            {categoryLabels[category]}
+                          </h3>
+                          {renderBrandCards(categoryData, categoryLabels[category])}
+                        </div>
+                      );
+                    })}
+                  </>
+                );
+              })()}
+            </TabsContent>
+          )}
+
+          {/* WINE INTELLIGENCE REPORT TAB - AI-generated wine analysis for sales reps */}
+          {currentStage >= 4 && (
+            <TabsContent value="wine" className="p-4 mt-0 space-y-4">
+              {/* Generate Wine Report Button - show if no wine intelligence data */}
+              {!analysis.wineIntelligence && (
+                <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl">
+                  <CardContent className="py-8 text-center">
+                    <Wine className="h-12 w-12 text-[#722F37] mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold text-white mb-2">Wine Intelligence Report</h3>
+                    <p className="text-sm text-[#9CA3AF] mb-4 max-w-md mx-auto">
+                      Generate AI-powered wine analysis with margin insights, category gaps, tactics, and selling scripts tailored for this venue.
+                    </p>
+                    <Button
+                      onClick={handleGenerateWineReport}
+                      disabled={isGeneratingWine || !hasUrlVisitId}
+                      className="bg-[#722F37] hover:bg-[#722F37]/90 text-white"
+                      data-testid="button-generate-wine-report"
+                    >
+                      {isGeneratingWine ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Generating Wine Intelligence...
+                        </>
+                      ) : (
+                        <>
+                          <Wine className="h-4 w-4 mr-2" />
+                          Generate Wine Report
+                        </>
+                      )}
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Wine Intelligence Report Content */}
+              {analysis.wineIntelligence && (
+                <>
+                  {/* Wine Overview Section */}
+                  <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-wine-overview">
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2 text-white">
+                        <Wine className="h-5 w-5 text-[#722F37]" />
+                        Wine Overview
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div>
+                        <p className="text-sm font-medium text-[#9CA3AF] mb-1">Program Style</p>
+                        <p className="text-sm text-white">{analysis.wineIntelligence.wineOverview?.programStyle || "N/A"}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-[#9CA3AF] mb-1">Price Tiers</p>
+                        <p className="text-sm text-white">{analysis.wineIntelligence.wineOverview?.priceTiers || "N/A"}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-[#9CA3AF] mb-1">Guest Behavior</p>
+                        <p className="text-sm text-white">{analysis.wineIntelligence.wineOverview?.guestBehavior || "N/A"}</p>
+                      </div>
+                      {analysis.wineIntelligence.wineOverview?.neighborhoodPositioning && (
+                        <div>
+                          <p className="text-sm font-medium text-[#9CA3AF] mb-1">Neighborhood Positioning</p>
+                          <p className="text-sm text-white">{analysis.wineIntelligence.wineOverview.neighborhoodPositioning}</p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {/* Wine Analysis Section */}
+                  <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-wine-analysis">
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2 text-white">
+                        <TrendingUp className="h-5 w-5 text-[#10B981]" />
+                        Wine Analysis
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {/* BTG Margin Map */}
+                      {analysis.wineIntelligence.wineAnalysis?.btgMarginMap && (
+                        <div>
+                          <p className="text-sm font-medium text-white mb-2">BTG Margin Map</p>
+                          {analysis.wineIntelligence.wineAnalysis.btgMarginMap.strongMargin?.length > 0 && (
+                            <div className="mb-2">
+                              <p className="text-xs text-[#10B981] mb-1">Strong Margin SKUs:</p>
+                              {analysis.wineIntelligence.wineAnalysis.btgMarginMap.strongMargin.map((item, idx) => (
+                                <div key={idx} className="text-sm text-[#9CA3AF] ml-2">• {item.sku}: {item.reason}</div>
+                              ))}
+                            </div>
+                          )}
+                          {analysis.wineIntelligence.wineAnalysis.btgMarginMap.weakMargin?.length > 0 && (
+                            <div>
+                              <p className="text-xs text-[#F59E0B] mb-1">Weak Margin SKUs (Upgrade Opportunities):</p>
+                              {analysis.wineIntelligence.wineAnalysis.btgMarginMap.weakMargin.map((item, idx) => (
+                                <div key={idx} className="text-sm text-[#9CA3AF] ml-2">
+                                  • {item.sku}: {item.reason}
+                                  {item.upgradeOption && <span className="text-[#10B981]"> → {item.upgradeOption}</span>}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Category Gaps */}
+                      {analysis.wineIntelligence.wineAnalysis?.categoryGaps && analysis.wineIntelligence.wineAnalysis.categoryGaps.length > 0 && (
+                        <div className="bg-[#F59E0B]/10 rounded-lg p-3">
+                          <p className="text-sm font-medium text-[#F59E0B] mb-1">Category Gaps</p>
+                          <ul className="text-sm text-white space-y-1">
+                            {analysis.wineIntelligence.wineAnalysis.categoryGaps.map((gap, idx) => (
+                              <li key={idx}>• {gap}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Food Pairing Alignment */}
+                      {analysis.wineIntelligence.wineAnalysis?.foodPairingAlignment && analysis.wineIntelligence.wineAnalysis.foodPairingAlignment.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium text-white mb-2">Food & Wine Pairing Opportunities</p>
+                          <div className="space-y-2">
+                            {analysis.wineIntelligence.wineAnalysis.foodPairingAlignment.map((pairing, idx) => (
+                              <div key={idx} className="bg-[#2a2a2a] rounded-lg p-3">
+                                <p className="text-sm text-white">{pairing.dish}</p>
+                                <p className="text-xs text-[#9CA3AF] mt-1">Pairs with: {pairing.wineStyle}</p>
+                                {pairing.distributorSku && (
+                                  <Badge className="mt-1 bg-[#722F37]/20 text-[#722F37] border-[#722F37]/30">
+                                    Suggest: {pairing.distributorSku}
+                                  </Badge>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Seasonal Strategy */}
+                      {analysis.wineIntelligence.wineAnalysis?.seasonalStrategy && (
+                        <div className="bg-[#722F37]/10 rounded-lg p-3">
+                          <p className="text-sm font-medium text-[#722F37] mb-1 flex items-center gap-1">
+                            <Calendar className="h-4 w-4" />
+                            Seasonal Strategy
+                          </p>
+                          <p className="text-sm text-white">{analysis.wineIntelligence.wineAnalysis.seasonalStrategy}</p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {/* Wine Tactics Section */}
+                  <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-wine-tactics">
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2 text-white">
+                        <Target className="h-5 w-5 text-[#0EA5E9]" />
+                        Wine Tactics
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {/* Drop-in Suggestions */}
+                      {analysis.wineIntelligence.wineTactics?.dropInSuggestions && analysis.wineIntelligence.wineTactics.dropInSuggestions.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium text-white mb-2">Drop-in SKU Suggestions</p>
+                          <div className="space-y-2">
+                            {analysis.wineIntelligence.wineTactics.dropInSuggestions.map((suggestion, idx) => (
+                              <div key={idx} className="border-l-2 border-[#722F37] pl-3 py-2">
+                                <p className="text-sm font-medium text-white">{suggestion.sku}</p>
+                                <p className="text-xs text-[#9CA3AF]">Placement: {suggestion.placement}</p>
+                                {suggestion.replaces && <p className="text-xs text-[#F59E0B]">Replaces: {suggestion.replaces}</p>}
+                                <p className="text-xs text-[#10B981] mt-1">{suggestion.marginNote}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Trade-Up Opportunities */}
+                      {analysis.wineIntelligence.wineTactics?.tradeUpOpportunities && analysis.wineIntelligence.wineTactics.tradeUpOpportunities.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium text-white mb-2">Trade-Up Opportunities</p>
+                          <div className="space-y-2">
+                            {analysis.wineIntelligence.wineTactics.tradeUpOpportunities.map((opp, idx) => (
+                              <div key={idx} className="bg-[#10B981]/10 rounded-lg p-3">
+                                <p className="text-sm text-white">
+                                  <span className="text-[#9CA3AF]">{opp.from}</span>
+                                  <ArrowRight className="h-3 w-3 inline mx-2 text-[#10B981]" />
+                                  <span className="font-medium">{opp.to}</span>
+                                </p>
+                                <p className="text-xs text-[#9CA3AF] mt-1 italic">"{opp.pitch}"</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Selling Scripts */}
+                      {analysis.wineIntelligence.wineTactics?.sellingScripts && analysis.wineIntelligence.wineTactics.sellingScripts.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium text-white mb-2 flex items-center gap-1">
+                            <MessageSquare className="h-4 w-4" />
+                            Staff Selling Scripts
+                          </p>
+                          <div className="space-y-2">
+                            {analysis.wineIntelligence.wineTactics.sellingScripts.map((script, idx) => (
+                              <div key={idx} className="bg-[#2a2a2a] rounded-lg p-3">
+                                <p className="text-sm text-[#F59E0B] italic">"{script}"</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {/* Wine Prep Section */}
+                  <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-wine-prep">
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2 text-white">
+                        <CheckCircle2 className="h-5 w-5 text-[#22C55E]" />
+                        Wine Prep Checklist
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {/* Top Opportunities */}
+                      {analysis.wineIntelligence.winePrep?.topOpportunities && analysis.wineIntelligence.winePrep.topOpportunities.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium text-white mb-2">Top 3 Wine Opportunities</p>
+                          <ul className="space-y-1">
+                            {analysis.wineIntelligence.winePrep.topOpportunities.map((opp, idx) => (
+                              <li key={idx} className="text-sm text-[#9CA3AF] flex gap-2 items-start">
+                                <span className="text-[#22C55E] font-bold">{idx + 1}.</span>
+                                <span>{opp}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Priority SKUs */}
+                      {analysis.wineIntelligence.winePrep?.prioritySkus && analysis.wineIntelligence.winePrep.prioritySkus.length > 0 && (
+                        <div className="bg-[#722F37]/10 rounded-lg p-3">
+                          <p className="text-sm font-medium text-[#722F37] mb-1">Priority SKUs to Present</p>
+                          <div className="flex flex-wrap gap-2">
+                            {analysis.wineIntelligence.winePrep.prioritySkus.map((sku, idx) => (
+                              <Badge key={idx} variant="outline" className="border-[#722F37]/30 text-white">
+                                {sku}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Hero Bottle */}
+                      {analysis.wineIntelligence.winePrep?.heroBottle && (
+                        <div className="bg-[#F59E0B]/10 rounded-lg p-3">
+                          <p className="text-sm font-medium text-[#F59E0B] mb-1 flex items-center gap-1">
+                            <Star className="h-4 w-4" />
+                            Hero Bottle for Bottle List
+                          </p>
+                          <p className="text-sm text-white">{analysis.wineIntelligence.winePrep.heroBottle}</p>
+                        </div>
+                      )}
+
+                      {/* Key Pairings */}
+                      {analysis.wineIntelligence.winePrep?.keyPairings && analysis.wineIntelligence.winePrep.keyPairings.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium text-white mb-2">Key Pairings to Mention</p>
+                          <ul className="space-y-1">
+                            {analysis.wineIntelligence.winePrep.keyPairings.map((pairing, idx) => (
+                              <li key={idx} className="text-sm text-[#9CA3AF]">• {pairing}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Pain Points */}
+                      {analysis.wineIntelligence.winePrep?.painPoints && analysis.wineIntelligence.winePrep.painPoints.length > 0 && (
+                        <div className="bg-[#EF4444]/10 rounded-lg p-3">
+                          <p className="text-sm font-medium text-[#EF4444] mb-1 flex items-center gap-1">
+                            <AlertTriangle className="h-4 w-4" />
+                            Inferred Pain Points
+                          </p>
+                          <ul className="space-y-1">
+                            {analysis.wineIntelligence.winePrep.painPoints.map((point, idx) => (
+                              <li key={idx} className="text-sm text-white">• {point}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {/* Wine Brand Spotlight (Mini, Internal) */}
+                  {analysis.wineIntelligence.wineBrandSpotlight?.priorityBrands && analysis.wineIntelligence.wineBrandSpotlight.priorityBrands.length > 0 && (
+                    <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-wine-brand-spotlight">
+                      <CardHeader>
+                        <CardTitle className="text-lg flex items-center gap-2 text-white">
+                          <Star className="h-5 w-5 text-[#F59E0B]" />
+                          Priority Wine Brands
+                        </CardTitle>
+                        <p className="text-xs text-[#9CA3AF]">Internal rep guidance - wine brands to prioritize</p>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        {analysis.wineIntelligence.wineBrandSpotlight.priorityBrands.map((brand, idx) => (
+                          <div key={idx} className="border-l-2 border-[#F59E0B] pl-3 py-2">
+                            <p className="text-sm font-medium text-white">{brand.name}</p>
+                            {brand.skus && brand.skus.length > 0 && (
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {brand.skus.map((sku, sIdx) => (
+                                  <Badge key={sIdx} variant="outline" className="text-xs border-[#722F37]/30 text-[#9CA3AF]">
+                                    {sku}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
+                            {brand.incentives && brand.incentives.length > 0 && (
+                              <div className="mt-2">
+                                {brand.incentives.map((incentive, iIdx) => (
+                                  <p key={iIdx} className="text-xs text-[#10B981]">🎁 {incentive}</p>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </CardContent>
+                    </Card>
+                  )}
                 </>
-              );
-            })()}
+              )}
             </TabsContent>
           )}
         </Tabs>
