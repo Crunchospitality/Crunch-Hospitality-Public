@@ -2881,9 +2881,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/brand-library", async (req, res) => {
     try {
       const companyId = req.session.user?.companyId;
+      const companyName = req.session.user?.companyName;
       const territory = req.session.user?.territory;
+      const userName = req.session.user?.name;
 
-      console.log(`[brand-library] Fetching for companyId=${companyId}, territory=${territory}`);
+      console.log(`[brand-library] ========================================`);
+      console.log(`[brand-library] USER: ${userName}`);
+      console.log(`[brand-library] COMPANY: ${companyName} (${companyId})`);
+      console.log(`[brand-library] TERRITORY: ${territory}`);
+      console.log(`[brand-library] ========================================`);
 
       if (!companyId) {
         console.log('[brand-library] No companyId found in session');
