@@ -1392,7 +1392,7 @@ export class AirtableStorage implements IStorage {
 
     return {
       id: record.id,
-      name: record.fields['Name'] || 'Unknown Company',
+      name: record.fields['Company Name'] || record.fields['Name'] || 'Unknown Company',
       preferredBrandConfigEnabled,
       preferredBrandMode,
       preferredBrandsSimple: Array.isArray(preferredBrandsSimple) ? preferredBrandsSimple : [],

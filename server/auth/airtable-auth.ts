@@ -111,8 +111,8 @@ export class AirtableAuth {
     try {
       console.log('getCompanyName: Looking up company ID:', companyId);
       const record = await this.base('Companies').find(companyId);
-      console.log('getCompanyName: Available fields:', Object.keys(record.fields));
-      const name = (record.fields['Name'] as string) || null;
+      // Companies table uses 'Company Name' field, not 'Name'
+      const name = (record.fields['Company Name'] as string) || (record.fields['Name'] as string) || null;
       console.log('getCompanyName: Found company name:', name);
       return name;
     } catch (error) {
