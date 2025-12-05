@@ -18,6 +18,7 @@ import {
   AlertCircle,
   Clock,
   MessageSquare,
+  Wine,
 } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -48,6 +49,13 @@ const reportTypes = [
     icon: Target,
     description: "Recommended products, substitutions, storytelling",
     color: "bg-amber-500",
+  },
+  {
+    id: "wine",
+    name: "Wine Deep Dive",
+    icon: Wine,
+    description: "Wine program analysis & tactical recommendations",
+    color: "bg-[#722F37]",
   },
   {
     id: "preparation",
@@ -172,7 +180,7 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
   };
 
   const completedCount = reportStatuses?.reports?.filter(r => r.status === "completed").length || 0;
-  const totalCount = 5;
+  const totalCount = 6;
   const progressPercent = (completedCount / totalCount) * 100;
 
   if (isLoadingVisit) {
@@ -182,7 +190,7 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-32 w-full" />
           <div className="grid grid-cols-2 gap-4">
-            {[1, 2, 3, 4].map(i => (
+            {[1, 2, 3, 4, 5, 6].map(i => (
               <Skeleton key={i} className="h-40 w-full" />
             ))}
           </div>
@@ -275,10 +283,10 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
           })}
         </div>
 
-        <div className="h-32" />
+        <div className="h-40" />
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t p-4 z-50">
+      <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t p-4 pb-safe z-50" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
         <div className="max-w-lg mx-auto space-y-3">
           {completedCount < totalCount && (
             <p className="text-sm text-center text-muted-foreground" data-testid="text-reports-remaining">

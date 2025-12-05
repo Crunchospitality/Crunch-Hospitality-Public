@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, ChefHat, Gift, ExternalLink, Loader2, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone } from "lucide-react";
+import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, AlertCircle, ChefHat, Gift, ExternalLink, Loader2, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -2316,18 +2316,18 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                       {analysis.wineIntelligence.wineAnalysis?.btgMarginMap && (
                         <div>
                           <p className="text-sm font-medium text-white mb-2">BTG Margin Map</p>
-                          {analysis.wineIntelligence.wineAnalysis.btgMarginMap.strongMargin?.length > 0 && (
+                          {(analysis.wineIntelligence.wineAnalysis.btgMarginMap.strongMargin?.length ?? 0) > 0 && (
                             <div className="mb-2">
                               <p className="text-xs text-[#10B981] mb-1">Strong Margin SKUs:</p>
-                              {analysis.wineIntelligence.wineAnalysis.btgMarginMap.strongMargin.map((item, idx) => (
+                              {analysis.wineIntelligence.wineAnalysis.btgMarginMap.strongMargin?.map((item, idx) => (
                                 <div key={idx} className="text-sm text-[#9CA3AF] ml-2">• {item.sku}: {item.reason}</div>
                               ))}
                             </div>
                           )}
-                          {analysis.wineIntelligence.wineAnalysis.btgMarginMap.weakMargin?.length > 0 && (
+                          {(analysis.wineIntelligence.wineAnalysis.btgMarginMap.weakMargin?.length ?? 0) > 0 && (
                             <div>
                               <p className="text-xs text-[#F59E0B] mb-1">Weak Margin SKUs (Upgrade Opportunities):</p>
-                              {analysis.wineIntelligence.wineAnalysis.btgMarginMap.weakMargin.map((item, idx) => (
+                              {analysis.wineIntelligence.wineAnalysis.btgMarginMap.weakMargin?.map((item, idx) => (
                                 <div key={idx} className="text-sm text-[#9CA3AF] ml-2">
                                   • {item.sku}: {item.reason}
                                   {item.upgradeOption && <span className="text-[#10B981]"> → {item.upgradeOption}</span>}
