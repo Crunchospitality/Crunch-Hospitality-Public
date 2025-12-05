@@ -10,7 +10,7 @@ import EmptyState from "@/components/EmptyState";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
-import type { Account, Visit, ActionItem, AdminMessage, UserMessage, Teammate } from "@shared/schema";
+import type { Account, Visit, ActionItem, AdminMessage } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -45,9 +45,6 @@ export default function Home() {
   const [visitToDelete, setVisitToDelete] = useState<Visit | null>(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isMessagesOpen, setIsMessagesOpen] = useState(false);
-  const [newMessage, setNewMessage] = useState("");
-  const [selectedTeammate, setSelectedTeammate] = useState<Teammate | null>(null);
-  const [isTeammatePickerOpen, setIsTeammatePickerOpen] = useState(false);
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
