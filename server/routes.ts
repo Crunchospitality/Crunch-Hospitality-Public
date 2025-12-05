@@ -947,13 +947,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
 
         // Create visit with extracted menu text and initial stage status
-        // New visits start at stage 1, waiting for Overview to be generated
-        const initialAnalysis = combinedMenuText 
-          ? JSON.stringify({ 
-              menuText: combinedMenuText,
-              _currentStage: 1  // Start at stage 1 for 6-stage progressive workflow
-            }) 
-          : null;
+        // New visits ALWAYS start at stage 1, waiting for Overview to be generated
+        // Even if menu text is empty, we initialize _currentStage to enable proper gating
+        const initialAnalysis = JSON.stringify({ 
+          menuText: combinedMenuText || '',
+          _currentStage: 1  // Start at stage 1 for 6-stage progressive workflow
+        });
         
         const visit = await storage.createVisit({
           accountId: validAccountId,

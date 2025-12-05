@@ -922,10 +922,11 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                         : latestVisit.barscanAnalysis;
                       
                       // Check _currentStage field (server-side naming convention)
-                      currentStage = analysis._currentStage || 1;
-                      
-                      // Fallback for legacy reports without _currentStage field
-                      if (!analysis._currentStage) {
+                      // Use explicit check for undefined/null since _currentStage could be 0
+                      if (typeof analysis._currentStage === 'number') {
+                        currentStage = analysis._currentStage;
+                      } else {
+                        // Fallback for legacy reports without _currentStage field
                         if (analysis.brandSpotlightByCategory || analysis.brandSpotlight) currentStage = 6;
                         else if (analysis.checklist || analysis.dealStructure) currentStage = 5;
                         else if (analysis.wineDeepDive || analysis.wineAnalysis) currentStage = 4;
