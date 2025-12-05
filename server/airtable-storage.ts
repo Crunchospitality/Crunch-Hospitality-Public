@@ -27,6 +27,7 @@ import {
   type AdminMessage,
   type UserMessage,
   type InsertUserMessage,
+  type Teammate,
 } from "@shared/schema";
 import { IStorage, MemStorage } from "./storage";
 
@@ -3057,6 +3058,10 @@ export class AirtableStorage implements IStorage {
             const companyLinks = fields['Company'];
             const companyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
 
+            // Get target user info
+            const targetUserLinks = fields['Target User'];
+            const targetUserId = Array.isArray(targetUserLinks) && targetUserLinks.length > 0 ? targetUserLinks[0] : null;
+
             const message: UserMessage = {
               id: record.id,
               content: fields['Message'] || '',
@@ -3064,6 +3069,8 @@ export class AirtableStorage implements IStorage {
               userName: fields['User Name'] || null,
               companyId,
               companyName: fields['Company Name'] || null,
+              targetUserId,
+              targetUserName: fields['Target User Name'] || null,
               createdAt: fields['Created'] ? new Date(fields['Created']) : new Date(),
               isRead: fields['Read'] === true,
             };
@@ -3103,6 +3110,12 @@ export class AirtableStorage implements IStorage {
         fields['Company'] = [message.companyId];
       }
 
+      // Link to Target User if specified
+      if (message.targetUserId) {
+        fields['Target User'] = [message.targetUserId];
+        fields['Target User Name'] = message.targetUserName || '';
+      }
+
       const record = await this.base('User Messages').create(fields);
 
       return {
@@ -3112,12 +3125,51 @@ export class AirtableStorage implements IStorage {
         userName: message.userName,
         companyId: message.companyId,
         companyName: message.companyName,
+        targetUserId: message.targetUserId || null,
+        targetUserName: message.targetUserName || null,
         createdAt: new Date(),
         isRead: false,
       };
     } catch (error: any) {
       console.error('Error creating user message:', error.message);
       throw new Error('Failed to send message');
+    }
+  }
+
+  // Get teammates (users in the same company) for messaging
+  async getTeammates(companyId: string, excludeUserId?: string): Promise<Teammate[]> {
+    try {
+      const teammates: Teammate[] = [];
+
+      await this.base('Users')
+        .select({
+          view: 'Grid view',
+          filterByFormula: `FIND("${companyId}", ARRAYJOIN({Company}))`,
+        })
+        .eachPage((records, fetchNextPage) => {
+          for (const record of records) {
+            // Skip the current user if excludeUserId is provided
+            if (excludeUserId && record.id === excludeUserId) {
+              continue;
+            }
+
+            const fields = record.fields as any;
+            teammates.push({
+              id: record.id,
+              name: fields['Name'] || fields['Email'] || 'Unknown',
+              email: fields['Email'] || '',
+            });
+          }
+          fetchNextPage();
+        });
+
+      // Sort alphabetically by name
+      teammates.sort((a, b) => a.name.localeCompare(b.name));
+
+      return teammates;
+    } catch (error: any) {
+      console.error('Error fetching teammates:', error.message);
+      return [];
     }
   }
 }

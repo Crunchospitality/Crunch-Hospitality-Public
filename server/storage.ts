@@ -22,6 +22,7 @@ import {
   type AdminMessage,
   type UserMessage,
   type InsertUserMessage,
+  type Teammate,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -142,6 +143,9 @@ export interface IStorage {
   // User Messages (two-way chat)
   getUserMessages(userId: string): Promise<UserMessage[]>;
   createUserMessage(message: InsertUserMessage): Promise<UserMessage>;
+  
+  // Teammates (users in same company for messaging)
+  getTeammates(companyId: string, excludeUserId?: string): Promise<Teammate[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -608,6 +612,11 @@ export class MemStorage implements IStorage {
       createdAt: new Date(),
       isRead: false,
     };
+  }
+  
+  async getTeammates(companyId: string, excludeUserId?: string): Promise<Teammate[]> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return [];
   }
 }
 

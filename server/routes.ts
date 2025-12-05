@@ -2607,7 +2607,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Send a new message from user to admin
+  // Send a new message from user to teammate
   app.post("/api/user-messages", async (req, res) => {
     try {
       const session = req.session as any;
@@ -2620,7 +2620,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const { content } = req.body;
+      const { content, targetUserId, targetUserName } = req.body;
       if (!content || typeof content !== 'string' || content.trim().length === 0) {
         return res.status(400).json({ error: "Message content is required" });
       }
@@ -2631,12 +2631,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userName,
         companyId,
         companyName,
+        targetUserId: targetUserId || null,
+        targetUserName: targetUserName || null,
       });
       
       res.json(message);
     } catch (error: any) {
       console.error("Error sending user message:", error);
       res.status(500).json({ error: "Failed to send message" });
+    }
+  });
+
+  // Get teammates in the same company for messaging
+  app.get("/api/teammates", async (req, res) => {
+    try {
+      const session = req.session as any;
+      const userId = session?.userId;
+      const companyId = session?.user?.companyId;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      if (!companyId) {
+        return res.json([]); // No company, no teammates
+      }
+
+      const teammates = await storage.getTeammates(companyId, userId);
+      res.json(teammates);
+    } catch (error: any) {
+      console.error("Error fetching teammates:", error);
+      res.status(500).json({ error: "Failed to fetch teammates" });
     }
   });
 

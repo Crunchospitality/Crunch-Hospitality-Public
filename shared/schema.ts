@@ -1085,7 +1085,7 @@ export type AdminMessage = {
   isRead?: boolean;
 };
 
-// User Messages - sent from users to admins via the app
+// User Messages - sent from users to other users in their company
 export type UserMessage = {
   id: string;
   content: string;
@@ -1093,8 +1093,17 @@ export type UserMessage = {
   userName: string | null;
   companyId: string | null;
   companyName: string | null;
+  targetUserId: string | null;  // Who the message is for (null = team/admins)
+  targetUserName: string | null;
   createdAt: Date;
   isRead: boolean;
 };
 
 export type InsertUserMessage = Omit<UserMessage, 'id' | 'createdAt' | 'isRead'>;
+
+// Teammate - simplified user for messaging dropdown
+export type Teammate = {
+  id: string;
+  name: string;
+  email: string;
+};

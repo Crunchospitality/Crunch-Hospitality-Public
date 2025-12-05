@@ -10,7 +10,7 @@ import EmptyState from "@/components/EmptyState";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
-import type { Account, Visit, ActionItem, AdminMessage, UserMessage } from "@shared/schema";
+import type { Account, Visit, ActionItem, AdminMessage, UserMessage, Teammate } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -46,6 +46,8 @@ export default function Home() {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isMessagesOpen, setIsMessagesOpen] = useState(false);
   const [newMessage, setNewMessage] = useState("");
+  const [selectedTeammate, setSelectedTeammate] = useState<Teammate | null>(null);
+  const [isTeammatePickerOpen, setIsTeammatePickerOpen] = useState(false);
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
@@ -95,10 +97,30 @@ export default function Home() {
     },
   });
 
+  // Fetch teammates for messaging
+  const { data: teammates = [] } = useQuery<Teammate[]>({
+    queryKey: ["/api/teammates"],
+    queryFn: async () => {
+      const response = await fetch("/api/teammates", {
+        credentials: "include",
+      });
+      if (!response.ok) return [];
+      return response.json();
+    },
+  });
+
   // Send message mutation
   const sendMessageMutation = useMutation({
-    mutationFn: async (content: string) => {
-      const response = await apiRequest("POST", "/api/user-messages", { content });
+    mutationFn: async ({ content, targetUserId, targetUserName }: { 
+      content: string; 
+      targetUserId?: string | null; 
+      targetUserName?: string | null;
+    }) => {
+      const response = await apiRequest("POST", "/api/user-messages", { 
+        content,
+        targetUserId: targetUserId || null,
+        targetUserName: targetUserName || null,
+      });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.error || "Failed to send message");
@@ -108,9 +130,12 @@ export default function Home() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user-messages"] });
       setNewMessage("");
+      setSelectedTeammate(null);
       toast({
         title: "Message Sent",
-        description: "Your message has been sent to the team.",
+        description: selectedTeammate 
+          ? `Your message has been sent to ${selectedTeammate.name}.`
+          : "Your message has been sent to the team.",
       });
     },
     onError: (error: Error) => {
@@ -355,18 +380,78 @@ export default function Home() {
                 </ScrollArea>
                 {/* Message Input */}
                 <div className="p-3 border-t border-[#2a2a2a]">
+                  {/* Teammate Selector */}
+                  {teammates.length > 0 && (
+                    <div className="mb-2">
+                      <Popover open={isTeammatePickerOpen} onOpenChange={setIsTeammatePickerOpen}>
+                        <PopoverTrigger asChild>
+                          <button
+                            type="button"
+                            className="flex items-center gap-1.5 text-xs text-[#9CA3AF] hover:text-white transition-colors"
+                            data-testid="button-select-teammate"
+                          >
+                            <User className="h-3 w-3" />
+                            {selectedTeammate ? (
+                              <span className="text-[#0EA5E9]">@{selectedTeammate.name}</span>
+                            ) : (
+                              <span>@ Select teammate</span>
+                            )}
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent 
+                          className="w-48 p-1 bg-[#1a1a1a] border-[#2a2a2a]" 
+                          align="start"
+                          side="top"
+                        >
+                          <div className="text-xs text-[#6B7280] px-2 py-1.5 border-b border-[#2a2a2a] mb-1">
+                            Message to:
+                          </div>
+                          <button
+                            className={`w-full text-left px-2 py-1.5 text-sm rounded hover:bg-white/5 transition-colors ${
+                              !selectedTeammate ? 'text-[#0EA5E9]' : 'text-[#E5E7EB]'
+                            }`}
+                            onClick={() => {
+                              setSelectedTeammate(null);
+                              setIsTeammatePickerOpen(false);
+                            }}
+                          >
+                            Everyone (Team)
+                          </button>
+                          {teammates.map((teammate) => (
+                            <button
+                              key={teammate.id}
+                              className={`w-full text-left px-2 py-1.5 text-sm rounded hover:bg-white/5 transition-colors ${
+                                selectedTeammate?.id === teammate.id ? 'text-[#0EA5E9]' : 'text-[#E5E7EB]'
+                              }`}
+                              onClick={() => {
+                                setSelectedTeammate(teammate);
+                                setIsTeammatePickerOpen(false);
+                              }}
+                              data-testid={`teammate-${teammate.id}`}
+                            >
+                              {teammate.name}
+                            </button>
+                          ))}
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                  )}
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (newMessage.trim()) {
-                        sendMessageMutation.mutate(newMessage.trim());
+                        sendMessageMutation.mutate({
+                          content: newMessage.trim(),
+                          targetUserId: selectedTeammate?.id,
+                          targetUserName: selectedTeammate?.name,
+                        });
                       }
                     }}
                     className="flex gap-2"
                   >
                     <Input
                       type="text"
-                      placeholder="Type a message..."
+                      placeholder={selectedTeammate ? `Message @${selectedTeammate.name}...` : "Type a message..."}
                       value={newMessage}
                       onChange={(e) => setNewMessage(e.target.value)}
                       className="flex-1 h-9 bg-[#0a0a0a] border-[#2a2a2a] text-white text-sm placeholder:text-[#6B7280]"
