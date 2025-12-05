@@ -72,7 +72,7 @@ export default function News() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-full bg-black">
+      <div className="flex items-center justify-center h-full min-h-[calc(100vh-120px)] bg-black">
         <div className="flex flex-col items-center gap-3">
           <IOSSpinner size="lg" color="primary" />
           <p className="text-[#9CA3AF] text-sm">Loading news...</p>
