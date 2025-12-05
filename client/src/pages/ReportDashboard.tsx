@@ -51,13 +51,6 @@ const reportTypes = [
     color: "bg-amber-500",
   },
   {
-    id: "wine",
-    name: "Wine Deep Dive",
-    icon: Wine,
-    description: "Wine program analysis & tactical recommendations",
-    color: "bg-[#722F37]",
-  },
-  {
     id: "preparation",
     name: "Preparation",
     icon: CheckSquare,
@@ -203,7 +196,7 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
   };
 
   const completedCount = reportStatuses?.reports?.filter(r => r.status === "completed").length || 0;
-  const totalCount = 6;
+  const totalCount = 5;
   const progressPercent = (completedCount / totalCount) * 100;
 
   if (isLoadingVisit) {
@@ -213,7 +206,7 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-32 w-full" />
           <div className="grid grid-cols-2 gap-4">
-            {[1, 2, 3, 4, 5, 6].map(i => (
+            {[1, 2, 3, 4, 5].map(i => (
               <Skeleton key={i} className="h-40 w-full" />
             ))}
           </div>
