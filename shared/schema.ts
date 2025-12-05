@@ -98,11 +98,12 @@ export const visits = pgTable("visits", {
   updatedAt: timestamp("updated_at"), // Airtable "Last Modified Time" field
 });
 
-// Report Type enum - 5 individual deep-analysis reports
+// Report Type enum - 6 individual deep-analysis reports
 export const ReportType = {
   OVERVIEW: 'overview',
   ANALYSIS: 'analysis',
   TACTICS: 'tactics',
+  WINE: 'wine',
   PREPARATION: 'preparation',
   BRAND_SPOTLIGHT: 'brand-spotlight',
 } as const;
