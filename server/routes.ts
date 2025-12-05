@@ -2648,46 +2648,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate combined PDF with all 6 stages and upload to Airtable
       let pdfUrl: string | null = null;
       try {
-        console.log(`📄 [STAGE 6] Generating combined BARSCAN PDF for ${visit.accountName}...`);
+        console.log(`\n========== PDF GENERATION START ==========`);
+        console.log(`📄 [STEP 1] Starting PDF generation for visit: ${visitId}`);
+        console.log(`📄 [STEP 1] Account name: ${visit.accountName}`);
         
         // Enhanced debug: Log exact data structure before PDF generation
-        console.log(`📄 [STAGE 6] finalAnalysis keys: ${Object.keys(finalAnalysis).join(', ')}`);
-        console.log(`📄 [STAGE 6] wineDeepDive: ${(finalAnalysis as any).wineDeepDive ? 'present' : 'missing'}`);
-        console.log(`📄 [STAGE 6] opportunityMap: ${Array.isArray(finalAnalysis.opportunityMap) 
+        console.log(`📄 [STEP 2] Checking finalAnalysis structure...`);
+        console.log(`📄 [STEP 2] finalAnalysis keys: ${Object.keys(finalAnalysis).join(', ')}`);
+        console.log(`📄 [STEP 2] wineDeepDive: ${(finalAnalysis as any).wineDeepDive ? 'present' : 'missing'}`);
+        console.log(`📄 [STEP 2] opportunityMap: ${Array.isArray(finalAnalysis.opportunityMap) 
           ? `${finalAnalysis.opportunityMap.length} items` 
-          : 'object'}`);
-        console.log(`📄 [STAGE 6] recommendedProducts: ${finalAnalysis.recommendedProducts?.length || 0} items`);
-        console.log(`📄 [STAGE 6] preMeetingChecklist: ${finalAnalysis.preMeetingChecklist?.length || 0} items`);
-        console.log(`📄 [STAGE 6] brandSpotlightByCategory: ${finalAnalysis.brandSpotlightByCategory ? 'present' : 'missing'}`);
+          : typeof finalAnalysis.opportunityMap}`);
+        console.log(`📄 [STEP 2] recommendedProducts: ${finalAnalysis.recommendedProducts?.length || 0} items`);
+        console.log(`📄 [STEP 2] preMeetingChecklist: ${finalAnalysis.preMeetingChecklist?.length || 0} items`);
+        console.log(`📄 [STEP 2] brandSpotlightByCategory: ${finalAnalysis.brandSpotlightByCategory ? 'present' : 'missing'}`);
         
         // Generate combined HTML with all 6 sections
+        console.log(`📄 [STEP 3] Generating HTML...`);
         const combinedHtml = generateCombinedBarscanReportHTML(finalAnalysis, visit.accountName);
-        console.log(`📄 [STAGE 6] Generated HTML length: ${combinedHtml.length} chars`);
+        console.log(`✅ [STEP 3] Generated HTML length: ${combinedHtml.length} chars`);
         
         // Convert to PDF and upload
+        console.log(`📄 [STEP 4] Converting HTML to PDF and uploading...`);
         const pdfFilename = `premeeting-report-${visitId}.pdf`;
-        const { publicUrl: objectPath } = await objectStorage.uploadReportAsPdf(combinedHtml, pdfFilename);
+        console.log(`📄 [STEP 4] PDF filename: ${pdfFilename}`);
+        
+        const uploadResult = await objectStorage.uploadReportAsPdf(combinedHtml, pdfFilename);
+        console.log(`✅ [STEP 4] Upload result:`, JSON.stringify(uploadResult));
+        
+        const objectPath = uploadResult.publicUrl;
         
         // Construct fully qualified URL for Airtable to access
+        console.log(`📄 [STEP 5] Constructing full URL...`);
         const baseUrl = process.env.APP_URL || 
                        (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
+        console.log(`📄 [STEP 5] APP_URL: ${process.env.APP_URL || 'not set'}`);
+        console.log(`📄 [STEP 5] REPLIT_DEV_DOMAIN: ${process.env.REPLIT_DEV_DOMAIN || 'not set'}`);
+        console.log(`📄 [STEP 5] baseUrl resolved to: ${baseUrl}`);
         
         if (baseUrl) {
           pdfUrl = `${baseUrl}${objectPath}`;
-          console.log(`✅ [STAGE 6] Combined PDF uploaded: ${pdfUrl}`);
+          console.log(`✅ [STEP 5] Full PDF URL: ${pdfUrl}`);
         } else {
           pdfUrl = objectPath;
-          console.warn(`⚠️ [STAGE 6] PDF uploaded but no APP_URL/REPLIT_DEV_DOMAIN for full URL`);
+          console.warn(`⚠️ [STEP 5] Using relative path (no base URL): ${pdfUrl}`);
         }
         
         // Attach PDF to Airtable Reports table "Premeeting Report" field
+        console.log(`📄 [STEP 6] Attaching to Airtable...`);
+        console.log(`📄 [STEP 6] Visit ID: ${visitId}`);
+        console.log(`📄 [STEP 6] PDF URL: ${pdfUrl}`);
+        console.log(`📄 [STEP 6] Report Content length: ${reportContent.length} chars`);
+        
         await storage.attachPremeetingReportToVisit(visitId, pdfUrl, reportContent);
-        console.log(`✅ [STAGE 6] Premeeting Report attached to Airtable visit ${visitId}`);
+        console.log(`✅ [STEP 6] Premeeting Report attached to Airtable!`);
+        console.log(`========== PDF GENERATION COMPLETE ==========\n`);
         
       } catch (pdfError: any) {
-        console.error(`❌ [STAGE 6] PDF generation/upload failed: ${pdfError.message}`);
-        console.error(`❌ [STAGE 6] PDF error stack:`, pdfError.stack);
-        console.error(`❌ [STAGE 6] Full error:`, pdfError);
+        console.error(`\n========== PDF GENERATION FAILED ==========`);
+        console.error(`❌ Error message: ${pdfError.message}`);
+        console.error(`❌ Error name: ${pdfError.name}`);
+        console.error(`❌ Error stack:\n${pdfError.stack}`);
+        if (pdfError.code) console.error(`❌ Error code: ${pdfError.code}`);
+        if (pdfError.statusCode) console.error(`❌ Status code: ${pdfError.statusCode}`);
+        console.error(`❌ Full error object:`, pdfError);
+        console.error(`==========================================\n`);
         // Don't fail the entire request if PDF upload fails
       }
 

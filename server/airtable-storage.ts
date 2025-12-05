@@ -2447,14 +2447,33 @@ export class AirtableStorage implements IStorage {
   }
 
   async attachPremeetingReportToVisit(visitId: string, reportUrl: string, reportContent: string): Promise<void> {
+    console.log(`\n--- Airtable: attachPremeetingReportToVisit ---`);
+    console.log(`📋 Visit ID: ${visitId}`);
+    console.log(`📋 Report URL: ${reportUrl}`);
+    console.log(`📋 Report Content length: ${reportContent.length} chars`);
+    
+    // Truncate report content if it exceeds Airtable's 100K limit
+    const maxContentLength = 95000; // Leave some buffer below 100K
+    let truncatedContent = reportContent;
+    if (reportContent.length > maxContentLength) {
+      truncatedContent = reportContent.substring(0, maxContentLength) + '\n\n[Content truncated due to length limits]';
+      console.log(`⚠️ Report content truncated from ${reportContent.length} to ${truncatedContent.length} chars`);
+    }
+    
     try {
       const fields: any = {
         'Premeeting Report': [{ url: reportUrl }],
-        'Report Content': reportContent,
+        'Report Content': truncatedContent,
       };
+      console.log(`📋 Calling Airtable update for Reports table...`);
+      console.log(`📋 Fields: Premeeting Report = [{ url: "${reportUrl}" }], Report Content = [${truncatedContent.length} chars]`);
+      
       await this.base('Reports').update(visitId, fields);
-      console.log(`✅ Attached Premeeting Report to visit ${visitId} with content (${reportContent.length} chars)`);
+      console.log(`✅ SUCCESS: Attached Premeeting Report to visit ${visitId}`);
     } catch (error: any) {
+      console.error(`❌ Airtable update failed:`, error.message);
+      console.error(`❌ Error details:`, error);
+      
       if (error.message?.includes('Unknown field name')) {
         // Try with just the attachment if Report Content field doesn't exist
         if (error.message?.includes('Report Content')) {
@@ -2465,6 +2484,7 @@ export class AirtableStorage implements IStorage {
             });
             console.log(`✅ Attached Premeeting Report (attachment only) to visit ${visitId}`);
           } catch (attachErr: any) {
+            console.error(`❌ Attachment-only update also failed:`, attachErr.message);
             if (attachErr.message?.includes('Premeeting Report')) {
               console.warn('⚠️ "Premeeting Report" attachment field not found in Reports table. Skipping upload.');
             } else {
@@ -2476,9 +2496,9 @@ export class AirtableStorage implements IStorage {
           // Try to at least update Report Content if the attachment field doesn't exist
           try {
             await this.base('Reports').update(visitId, {
-              'Report Content': reportContent,
+              'Report Content': truncatedContent,
             });
-            console.log(`✅ Saved Report Content (${reportContent.length} chars) to visit ${visitId}`);
+            console.log(`✅ Saved Report Content (${truncatedContent.length} chars) to visit ${visitId}`);
           } catch (contentErr: any) {
             console.warn('⚠️ Could not save Report Content either:', contentErr.message);
           }

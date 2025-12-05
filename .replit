@@ -48,5 +48,5 @@ STRIPE_PRICE_PRO_ANNUAL = "price_1SYAvR04nWj4SArK2Pr0A2hm"
 STRIPE_PRICE_PRO_MONTHLY = "price_1SYAvR04nWj4SArKkBwDUrek"
 
 [[ports]]
-localPort = 38165
+localPort = 35685
 externalPort = 80
