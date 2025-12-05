@@ -331,6 +331,81 @@ const upload = multer({
   limits: { fileSize: 50 * 1024 * 1024 },
 });
 
+// Helper function to re-fetch stripped context data for progressive BARSCAN stages
+// This is needed because large text fields are stripped when storing to Airtable
+async function hydrateStageContext(
+  stageOptions: any,
+  companyId: string,
+  accountZone: string
+): Promise<any> {
+  const hydrated = { ...stageOptions };
+  
+  // Re-fetch company docs context if missing
+  if (!hydrated.companyDocsContext) {
+    console.log(`[BARSCAN HYDRATE] Re-fetching company docs context`);
+    const companyDocs = await storage.getCompanyDocuments(companyId);
+    let fullCompanyText = "";
+    for (const doc of companyDocs) {
+      if (doc.documentUrl) {
+        try {
+          const response = await fetch(doc.documentUrl);
+          if (response.ok) {
+            const docBuffer = Buffer.from(await response.arrayBuffer());
+            const docText = await extractTextFromFile(docBuffer, doc.filename || doc.title);
+            fullCompanyText += `\n\n[${doc.title}]\n${docText}`;
+          }
+        } catch (err) {
+          console.warn(`Failed to fetch company doc: ${doc.title}`);
+        }
+      }
+    }
+    hydrated.companyDocsContext = `COMPANY PORTFOLIO:\n${fullCompanyText}`;
+  }
+
+  // Re-fetch training data context if missing
+  if (!hydrated.trainingDataContext) {
+    console.log(`[BARSCAN HYDRATE] Re-fetching training data context`);
+    let trainingDataContext = "";
+    const trainingData = await storage.getTrainingData(accountZone, 'USA');
+    for (const doc of trainingData) {
+      trainingDataContext += `\n${doc.name}: ${doc.typeOfDocument || ''}\n`;
+      if (doc.documentUrl) {
+        const docText = await extractTextFromAttachmentURL(doc.documentUrl, doc.filename);
+        if (docText) trainingDataContext += docText + "\n";
+      }
+    }
+    hydrated.trainingDataContext = trainingDataContext;
+  }
+
+  // Re-fetch brand information if missing
+  if (!hydrated.brandInformation) {
+    console.log(`[BARSCAN HYDRATE] Re-fetching brand information`);
+    const brands = await storage.getBrandsByCompany(companyId, accountZone || undefined);
+    let brandInformation = "";
+    for (const brand of brands.slice(0, 10)) {
+      brandInformation += `\n\n=== BRAND: ${brand.name} ===\n`;
+      brandInformation += `Category: ${brand.category || 'Spirits'}\n`;
+      brandInformation += `Zones: ${brand.zone.join(', ')}\n`;
+    }
+    hydrated.brandInformation = brandInformation;
+    hydrated.brands = brands;
+  }
+
+  // Re-fetch approved brands list if missing
+  if (!hydrated.approvedBrandsList || hydrated.approvedBrandsList.length === 0) {
+    console.log(`[BARSCAN HYDRATE] Re-fetching approved brands list`);
+    const allBrands = await storage.getAllBrandsByCompany(companyId);
+    hydrated.approvedBrandsList = allBrands.map(b => ({
+      id: b.id,
+      name: b.name,
+      category: b.category || 'Spirits',
+      zones: b.zone,
+    }));
+  }
+
+  return hydrated;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Serve files from object storage (PDFs, reports, etc.)
   app.get("/objects/*", async (req, res) => {
