@@ -2352,16 +2352,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Stage 2 must be completed first" });
       }
 
+      // Re-fetch stripped context data
+      const companyId = req.session.user?.companyId || '';
+      const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
+      const accountZone = account?.zone || stageContext.stageOptions.accountZone || 'USA';
+      
       // Combine prior stages for context
       const priorStages = {
         ...stageContext.stage1Result,
         ...stageContext.stage2Result,
       };
 
-      const stageOptions = {
-        ...stageContext.stageOptions,
-        priorStages,
-      };
+      const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId, accountZone);
+      stageOptions.priorStages = priorStages;
 
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 3 for visit ${visitId}`);
       const stage3Result = await generateStage3Analysis(stageOptions);
@@ -2422,6 +2425,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Stage 3 must be completed first" });
       }
 
+      // Re-fetch stripped context data
+      const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
+      const accountZone = account?.zone || stageContext.stageOptions.accountZone || 'USA';
+
       // Combine all prior stages for context
       const priorStages = {
         ...stageContext.stage1Result,
@@ -2429,10 +2436,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...stageContext.stage3Result,
       };
 
-      const stageOptions = {
-        ...stageContext.stageOptions,
-        priorStages,
-      };
+      const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId || '', accountZone);
+      stageOptions.priorStages = priorStages;
 
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 4 (Wine Deep Dive) for visit ${visitId}`);
       const stage4Result = await generateStage4WineDeepDive(stageOptions);
@@ -2486,6 +2491,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Stage 4 must be completed first" });
       }
 
+      // Re-fetch stripped context data
+      const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
+      const accountZone = account?.zone || stageContext.stageOptions.accountZone || 'USA';
+
       // Combine all prior stages for context
       const priorStages = {
         ...stageContext.stage1Result,
@@ -2494,10 +2503,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...(stageContext.stage4WineResult || {}),
       };
 
-      const stageOptions = {
-        ...stageContext.stageOptions,
-        priorStages,
-      };
+      const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId || '', accountZone);
+      stageOptions.priorStages = priorStages;
 
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 5 (Prep) for visit ${visitId}`);
       const stage5Result = await generateStage5Prep(stageOptions);
@@ -2553,6 +2560,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Stage 5 must be completed first" });
       }
 
+      // Re-fetch stripped context data
+      const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
+      const accountZone = account?.zone || stageContext.stageOptions.accountZone || 'USA';
+
       // Combine all prior stages for context
       const priorStages = {
         ...stageContext.stage1Result,
@@ -2563,15 +2574,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       // Fetch incentives and brand spotlight info
-      const accountZone = stageContext.stageOptions.accountZone;
       const activeIncentives = companyId ? await storage.getIncentives({
         companyId,
         territory: accountZone,
         userId,
       }) : [];
 
+      // Hydrate the context first
+      const baseStageOptions = await hydrateStageContext(stageContext.stageOptions, companyId || '', accountZone);
+
       // Check for paid brands
-      const paidBrands = stageContext.stageOptions.brands?.filter((b: any) => b.paidIntensity > 1) || [];
+      const paidBrands = baseStageOptions.brands?.filter((b: any) => b.paidIntensity > 1) || [];
       const hasPaidBrands = paidBrands.length > 0;
       
       let brandSpotlightInfo = "";
@@ -2584,7 +2597,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const stageOptions = {
-        ...stageContext.stageOptions,
+        ...baseStageOptions,
         priorStages,
         incentives: activeIncentives,
         hasPaidBrands,
