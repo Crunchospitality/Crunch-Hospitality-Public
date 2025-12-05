@@ -229,7 +229,7 @@ export default function Upload() {
     },
     onSuccess: (data) => {
       sessionStorage.setItem("latestVisit", JSON.stringify(data));
-      setWouterLocation(`/visit/${data.visit.id}/reports`);
+      setWouterLocation(`/visit/${data.visit.id}`);
     },
     onError: (error: Error) => {
       toast({

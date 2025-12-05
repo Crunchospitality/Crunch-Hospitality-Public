@@ -85,7 +85,7 @@ export default function ReportView({ visitId, reportType }: ReportViewProps) {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setLocation(`/visit/${visitId}/reports`)}
+            onClick={() => setLocation(`/visit/${visitId}`)}
             className="mb-4"
             data-testid="button-back"
           >
@@ -114,7 +114,7 @@ export default function ReportView({ visitId, reportType }: ReportViewProps) {
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => setLocation(`/visit/${visitId}/reports`)}
+                  onClick={() => setLocation(`/visit/${visitId}`)}
                   data-testid="button-back-to-reports"
                 >
                   Back to Reports
@@ -138,7 +138,7 @@ export default function ReportView({ visitId, reportType }: ReportViewProps) {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setLocation(`/visit/${visitId}/reports`)}
+            onClick={() => setLocation(`/visit/${visitId}`)}
             data-testid="button-back"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -170,7 +170,7 @@ export default function ReportView({ visitId, reportType }: ReportViewProps) {
           <Button
             variant="outline"
             className="flex-1"
-            onClick={() => setLocation(`/visit/${visitId}/reports`)}
+            onClick={() => setLocation(`/visit/${visitId}`)}
             data-testid="button-all-reports"
           >
             <Home className="h-4 w-4 mr-2" />
