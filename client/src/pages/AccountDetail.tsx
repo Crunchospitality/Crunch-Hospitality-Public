@@ -36,7 +36,6 @@ import {
   Image,
   X,
   ImagePlus,
-  RefreshCcw,
   ExternalLink,
 } from "lucide-react";
 import { IOSSpinner } from "@/components/IOSSpinner";
@@ -278,38 +277,6 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
       toast({
         title: "Upload Failed",
         description: error.message || "Failed to upload media",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const refreshSocialMutation = useMutation({
-    mutationFn: async () => {
-      const response = await fetch(`/api/accounts/${accountId}/refresh-social`, {
-        method: "POST",
-        credentials: "include",
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || "Failed to refresh social data");
-      }
-
-      return response.json();
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts", accountId] });
-      toast({
-        title: "Social Data Refreshed",
-        description: data.instagramProfile 
-          ? `Found @${data.instagramProfile.handle} with ${data.instagramProfile.followerCount?.toLocaleString() || 'unknown'} followers`
-          : "Scanned for social links",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Refresh Failed",
-        description: error.message || "Failed to refresh social data",
         variant: "destructive",
       });
     },
@@ -594,21 +561,6 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                   <span className="text-xs text-muted-foreground">No social links</span>
                 )}
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => refreshSocialMutation.mutate()}
-                disabled={refreshSocialMutation.isPending}
-                className="text-xs"
-                data-testid="button-refresh-social"
-              >
-                {refreshSocialMutation.isPending ? (
-                  <IOSSpinner size="sm" color="primary" className="mr-1" />
-                ) : (
-                  <RefreshCcw className="h-3 w-3 mr-1" />
-                )}
-                Refresh Social
-              </Button>
             </div>
           </CardContent>
         </Card>
