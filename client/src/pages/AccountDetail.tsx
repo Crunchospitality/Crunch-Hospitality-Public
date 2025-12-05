@@ -39,6 +39,7 @@ import {
   ImagePlus,
   RefreshCcw,
   ExternalLink,
+  Lock,
 } from "lucide-react";
 import { SiInstagram, SiFacebook, SiTiktok, SiYelp, SiGooglemaps } from "react-icons/si";
 import type { Account, Visit } from "@shared/schema";
@@ -66,6 +67,7 @@ const reportTypes = [
     icon: FileText,
     description: "Account snapshot & menu analysis",
     color: "bg-primary",
+    stage: 1,
   },
   {
     id: "tactics",
@@ -73,6 +75,7 @@ const reportTypes = [
     icon: Target,
     description: "Sales strategies & pitch focus",
     color: "bg-chart-3",
+    stage: 2,
   },
   {
     id: "analysis",
@@ -80,6 +83,15 @@ const reportTypes = [
     icon: BarChart3,
     description: "Opportunities & pour cost",
     color: "bg-chart-2",
+    stage: 3,
+  },
+  {
+    id: "wine",
+    name: "Wine Deep Dive",
+    icon: Wine,
+    description: "Wine program analysis & tactics",
+    color: "bg-[#722F37]",
+    stage: 4,
   },
   {
     id: "prep",
@@ -87,13 +99,15 @@ const reportTypes = [
     icon: CheckSquare,
     description: "Meeting checklist & follow-up",
     color: "bg-chart-5",
+    stage: 5,
   },
   {
-    id: "brands",
+    id: "spotlight",
     name: "Brand Spotlight",
     icon: Sparkles,
     description: "Brand spotlight & incentives",
     color: "bg-chart-4",
+    stage: 6,
   },
 ];
 
@@ -892,40 +906,91 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
           <div className="p-4">
             {visits.length > 0 ? (
               <div className="space-y-4">
-                <p className="text-sm text-muted-foreground text-center mb-4">
-                  Tap a report type to view the latest analysis
-                </p>
-                <div className="grid grid-cols-2 gap-3">
-                  {reportTypes.map((report) => (
-                    <Card
-                      key={report.id}
-                      className="bg-card border-border hover-elevate active-elevate-2 cursor-pointer overflow-visible"
-                      onClick={() => {
-                        const sortedVisits = [...visits].sort((a, b) => {
-                          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-                          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-                          return dateB - dateA;
-                        });
-                        setLocation(`/visit/${sortedVisits[0].id}/${report.id}`);
-                      }}
-                      data-testid={`card-report-${report.id}`}
-                    >
-                      <CardContent className="p-4 flex flex-col items-center text-center">
-                        <div
-                          className={`w-12 h-12 rounded-xl ${report.color} flex items-center justify-center mb-3`}
-                        >
-                          <report.icon className="h-6 w-6 text-white" />
-                        </div>
-                        <h3 className="text-foreground font-medium text-sm mb-1">
-                          {report.name}
-                        </h3>
-                        <p className="text-muted-foreground text-xs line-clamp-2">
-                          {report.description}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
+                {(() => {
+                  const sortedVisits = [...visits].sort((a, b) => {
+                    const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                    const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                    return dateB - dateA;
+                  });
+                  const latestVisit = sortedVisits[0];
+                  
+                  let currentStage = 1;
+                  if (latestVisit.barscanAnalysis) {
+                    try {
+                      const analysis = typeof latestVisit.barscanAnalysis === 'string' 
+                        ? JSON.parse(latestVisit.barscanAnalysis) 
+                        : latestVisit.barscanAnalysis;
+                      
+                      // Check _currentStage field (server-side naming convention)
+                      currentStage = analysis._currentStage || 1;
+                      
+                      // Fallback for legacy reports without _currentStage field
+                      if (!analysis._currentStage) {
+                        if (analysis.brandSpotlightByCategory || analysis.brandSpotlight) currentStage = 6;
+                        else if (analysis.checklist || analysis.dealStructure) currentStage = 5;
+                        else if (analysis.wineDeepDive || analysis.wineAnalysis) currentStage = 4;
+                        else if (analysis.opportunityMap || analysis.recommendedProducts) currentStage = 3;
+                        else if (analysis.salesTactics || analysis.strategicQuestions) currentStage = 2;
+                        else currentStage = 1;
+                      }
+                    } catch (e) {
+                      currentStage = 1;
+                    }
+                  }
+
+                  return (
+                    <>
+                      <p className="text-sm text-muted-foreground text-center mb-4">
+                        {currentStage < 6 
+                          ? `Stage ${currentStage} of 6 complete - Tap to continue`
+                          : "All stages complete - Tap to view"
+                        }
+                      </p>
+                      <div className="grid grid-cols-2 gap-3">
+                        {reportTypes.map((report) => {
+                          const isLocked = report.stage > currentStage;
+                          const isNextStage = report.stage === currentStage + 1;
+                          
+                          return (
+                            <Card
+                              key={report.id}
+                              className={`bg-card border-border overflow-visible ${
+                                isLocked 
+                                  ? "opacity-50 cursor-not-allowed" 
+                                  : "hover-elevate active-elevate-2 cursor-pointer"
+                              } ${isNextStage ? "border-primary/50" : ""}`}
+                              onClick={() => {
+                                if (!isLocked) {
+                                  setLocation(`/visit/${latestVisit.id}/${report.id}`);
+                                }
+                              }}
+                              data-testid={`card-report-${report.id}`}
+                            >
+                              <CardContent className="p-4 flex flex-col items-center text-center relative">
+                                {isLocked && (
+                                  <div className="absolute top-2 right-2">
+                                    <Lock className="h-3 w-3 text-muted-foreground" />
+                                  </div>
+                                )}
+                                <div
+                                  className={`w-12 h-12 rounded-xl ${isLocked ? "bg-muted" : report.color} flex items-center justify-center mb-3`}
+                                >
+                                  <report.icon className={`h-6 w-6 ${isLocked ? "text-muted-foreground" : "text-white"}`} />
+                                </div>
+                                <h3 className={`font-medium text-sm mb-1 ${isLocked ? "text-muted-foreground" : "text-foreground"}`}>
+                                  {report.name}
+                                </h3>
+                                <p className="text-muted-foreground text-xs line-clamp-2">
+                                  {isLocked ? "Complete previous stage" : report.description}
+                                </p>
+                              </CardContent>
+                            </Card>
+                          );
+                        })}
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center py-12">

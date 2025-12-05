@@ -946,8 +946,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return `${files[0].filename} (+${files.length - 1} more)`;
         };
 
-        // Create visit with extracted menu text
-        const initialAnalysis = combinedMenuText ? JSON.stringify({ menuText: combinedMenuText }) : null;
+        // Create visit with extracted menu text and initial stage status
+        // New visits start at stage 1, waiting for Overview to be generated
+        const initialAnalysis = combinedMenuText 
+          ? JSON.stringify({ 
+              menuText: combinedMenuText,
+              _currentStage: 1  // Start at stage 1 for 6-stage progressive workflow
+            }) 
+          : null;
         
         const visit = await storage.createVisit({
           accountId: validAccountId,
