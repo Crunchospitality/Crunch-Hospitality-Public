@@ -333,16 +333,39 @@ export default function Home() {
                                 {message.content}
                               </p>
                               {message.type === 'admin' && (message as AdminMessage).linkUrl && (
-                                <a
-                                  href={(message as AdminMessage).linkUrl!}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-xs text-[#0EA5E9] mt-1.5 flex items-center gap-1 hover:underline"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  {(message as AdminMessage).linkText || "Learn more"}
-                                  <ExternalLink className="h-3 w-3" />
-                                </a>
+                                (() => {
+                                  const linkUrl = (message as AdminMessage).linkUrl!;
+                                  const isInternalLink = linkUrl.startsWith('/');
+                                  
+                                  if (isInternalLink) {
+                                    return (
+                                      <button
+                                        className="text-xs text-[#0EA5E9] mt-1.5 flex items-center gap-1 hover:underline"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setIsMessagesOpen(false);
+                                          setLocation(linkUrl);
+                                        }}
+                                      >
+                                        {(message as AdminMessage).linkText || "Open"}
+                                        <ChevronRight className="h-3 w-3" />
+                                      </button>
+                                    );
+                                  }
+                                  
+                                  return (
+                                    <a
+                                      href={linkUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-xs text-[#0EA5E9] mt-1.5 flex items-center gap-1 hover:underline"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      {(message as AdminMessage).linkText || "Learn more"}
+                                      <ExternalLink className="h-3 w-3" />
+                                    </a>
+                                  );
+                                })()
                               )}
                               <p className="text-xs text-[#6B7280] mt-1">
                                 {formatDistanceToNow(new Date(message.createdAt), { addSuffix: true })}
