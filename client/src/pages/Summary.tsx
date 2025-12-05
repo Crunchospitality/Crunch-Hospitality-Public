@@ -803,8 +803,8 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                   {currentStage < 4 && <Lock className="h-3 w-3 mr-1" />}
                   Prep
                 </TabsTrigger>
-                {/* Brands tab - Show at Stage 6, or legacy 5-stage reports (Stage 4+ with no wineDeepDive and existing brand data) */}
-                {(currentStage >= 6 || (currentStage >= 4 && !(analysis as any).wineDeepDive && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0)) && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0 && (
+                {/* Brands tab - Show at Stage 5+ (after Prep), or legacy 5-stage reports (Stage 4+ with no wineDeepDive and existing brand data) */}
+                {(currentStage >= 5 || (currentStage >= 4 && !(analysis as any).wineDeepDive && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0)) && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0 && (
                   <TabsTrigger
                     value="brands"
                     className="shrink-0 px-4 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-[#0EA5E9]/10 data-[state=active]:shadow-none rounded-full"
@@ -814,8 +814,8 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                     Brands
                   </TabsTrigger>
                 )}
-                {/* Brand Spotlight tab - Show at Stage 6, or legacy 5-stage reports (Stage 4+ with no wineDeepDive and existing spotlight data) */}
-                {(currentStage >= 6 || (currentStage >= 4 && !(analysis as any).wineDeepDive && (analysis.brandSpotlightByCategory || analysis.brandSpotlight))) && (
+                {/* Brand Spotlight tab - Show at Stage 5+ (after Prep), or legacy 5-stage reports (Stage 4+ with no wineDeepDive and existing spotlight data) */}
+                {(currentStage >= 5 || (currentStage >= 4 && !(analysis as any).wineDeepDive && (analysis.brandSpotlightByCategory || analysis.brandSpotlight))) && (
                   <TabsTrigger
                     value="spotlight"
                     className="shrink-0 px-4 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-[#0EA5E9]/10 data-[state=active]:shadow-none rounded-full"
