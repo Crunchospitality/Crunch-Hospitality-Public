@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Search, Plus, FileText, TrendingUp, Eye, Calendar as CalendarIcon, Bell, MessageSquare, ChevronRight, CheckCircle2, Circle, ClipboardList, AlertCircle, Trash2 } from "lucide-react";
+import { Search, Plus, FileText, TrendingUp, Eye, Calendar as CalendarIcon, Bell, MessageSquare, ChevronRight, CheckCircle2, Circle, ClipboardList, AlertCircle, Trash2, Clock } from "lucide-react";
 import crunchLogo from "@assets/Gemini_Generated_Image_8ma5hb8ma5hb8ma5_1764827250269.png";
 import { Badge } from "@/components/ui/badge";
 import AccountCard from "@/components/AccountCard";
@@ -28,7 +28,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { format } from "date-fns";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { format, formatDistanceToNow } from "date-fns";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -37,6 +43,7 @@ export default function Home() {
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [isVisitsDialogOpen, setIsVisitsDialogOpen] = useState(false);
   const [visitToDelete, setVisitToDelete] = useState<Visit | null>(null);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
@@ -75,6 +82,29 @@ export default function Home() {
   });
 
   const completedVisitsCount = allVisits.filter(v => v.isCompleted).length;
+
+  // Calculate incomplete visits older than 4 hours that need attention
+  const incompleteVisits = useMemo(() => {
+    const fourHoursAgo = Date.now() - (4 * 60 * 60 * 1000);
+    return allVisits.filter(v => {
+      // Visit is not completed
+      if (v.isCompleted) return false;
+      // Visit has some report data (meaning analysis was done)
+      const hasReportData = v.barscanAnalysis && 
+        typeof v.barscanAnalysis === 'object' && 
+        Object.keys(v.barscanAnalysis).length > 0;
+      if (!hasReportData) return false;
+      // Visit is older than 4 hours
+      const visitDate = v.createdAt ? new Date(v.createdAt).getTime() : 0;
+      return visitDate < fourHoursAgo;
+    });
+  }, [allVisits]);
+
+  // Get account name for a visit
+  const getAccountNameForVisit = (accountId: string) => {
+    const account = accounts.find(a => a.id === accountId);
+    return account?.name || "Unknown Account";
+  };
 
   // Helper function to get completed visits count for a specific account
   const getCompletedVisitsCountForAccount = (accountId: string) => {
@@ -185,12 +215,75 @@ export default function Home() {
             data-testid="img-logo"
           />
           <div className="flex items-center gap-1">
-            <Button size="icon" variant="ghost" className="text-white hover:bg-white/10" data-testid="button-messages">
-              <MessageSquare className="h-5 w-5" />
-            </Button>
-            <Button size="icon" variant="ghost" className="text-white hover:bg-white/10" data-testid="button-notifications">
-              <Bell className="h-5 w-5" />
-            </Button>
+            <Popover open={isNotificationsOpen} onOpenChange={setIsNotificationsOpen}>
+              <PopoverTrigger asChild>
+                <Button size="icon" variant="ghost" className="text-white hover:bg-white/10 relative" data-testid="button-notifications">
+                  <Bell className="h-5 w-5" />
+                  {incompleteVisits.length > 0 && (
+                    <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center font-medium">
+                      {incompleteVisits.length > 9 ? "9+" : incompleteVisits.length}
+                    </span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent 
+                className="w-80 p-0 bg-[#1a1a1a] border-[#2a2a2a]" 
+                align="end"
+                sideOffset={8}
+              >
+                <div className="p-3 border-b border-[#2a2a2a]">
+                  <h3 className="font-semibold text-white flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 text-amber-500" />
+                    Incomplete Reports
+                  </h3>
+                  <p className="text-xs text-[#9CA3AF] mt-1">
+                    Reports waiting to be completed
+                  </p>
+                </div>
+                <ScrollArea className="max-h-[300px]">
+                  {incompleteVisits.length === 0 ? (
+                    <div className="p-4 text-center">
+                      <CheckCircle2 className="h-8 w-8 text-green-500 mx-auto mb-2" />
+                      <p className="text-sm text-[#9CA3AF]">All caught up!</p>
+                      <p className="text-xs text-[#6B7280] mt-1">No incomplete reports</p>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[#2a2a2a]">
+                      {incompleteVisits.map((visit) => (
+                        <button
+                          key={visit.id}
+                          className="w-full p-3 text-left hover:bg-white/5 transition-colors"
+                          onClick={() => {
+                            setIsNotificationsOpen(false);
+                            setLocation(`/visit/${visit.id}`);
+                          }}
+                          data-testid={`notification-visit-${visit.id}`}
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className="h-8 w-8 rounded-full bg-amber-500/20 flex items-center justify-center flex-shrink-0">
+                              <Clock className="h-4 w-4 text-amber-500" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-white truncate">
+                                {getAccountNameForVisit(visit.accountId)}
+                              </p>
+                              <p className="text-xs text-[#9CA3AF] mt-0.5">
+                                Created {visit.createdAt ? formatDistanceToNow(new Date(visit.createdAt), { addSuffix: true }) : "recently"}
+                              </p>
+                              <p className="text-xs text-amber-500 mt-1 flex items-center gap-1">
+                                <AlertCircle className="h-3 w-3" />
+                                Tap to complete visit
+                              </p>
+                            </div>
+                            <ChevronRight className="h-4 w-4 text-[#6B7280] flex-shrink-0 mt-1" />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </ScrollArea>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
         
