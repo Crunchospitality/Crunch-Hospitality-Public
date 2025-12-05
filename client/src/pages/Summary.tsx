@@ -2569,26 +2569,26 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         <div className="p-4 space-y-3">
           {hasUrlVisitId && (
             <Button 
-              className="w-full bg-[#F59E0B] hover:bg-[#F59E0B]/90 text-black font-semibold" 
+              className="w-full h-12 bg-[#F59E0B] hover:bg-[#F59E0B]/90 text-black font-semibold text-base" 
               data-testid="button-meeting-mode"
               onClick={() => window.location.href = `/meeting/${propVisitId}`}
             >
-              <MessageSquare className="h-4 w-4 mr-2" />
+              <MessageSquare className="h-5 w-5 mr-2" />
               Continue to Meeting Mode
             </Button>
           )}
           <Button 
             variant="outline"
-            className="w-full border-[#2a2a2a] text-white hover:bg-white/10" 
+            className="w-full h-12 border-[#2a2a2a] text-white hover:bg-white/10 text-base" 
             data-testid="button-complete"
             onClick={() => hasUrlVisitId ? completeVisitMutation.mutate() : setLocation("/")}
             disabled={isCompleted || completeVisitMutation.isPending || !hasUrlVisitId}
             title={!hasUrlVisitId ? "Navigate to this visit from your account page to complete it" : undefined}
           >
             {completeVisitMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-5 w-5 mr-2 animate-spin" />
             ) : isCompleted ? (
-              <CheckCircle2 className="h-4 w-4 mr-2" />
+              <CheckCircle2 className="h-5 w-5 mr-2" />
             ) : null}
             {isCompleted ? "Visit Completed" : "Complete Visit"}
           </Button>
