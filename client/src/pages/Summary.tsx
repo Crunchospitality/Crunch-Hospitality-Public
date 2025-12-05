@@ -597,7 +597,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
 
   if (isError && propVisitId) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe px-4 bg-background">
+      <div className="flex flex-col items-center justify-center h-full px-4 bg-background">
         <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
           <FileText className="h-8 w-8 text-destructive" />
         </div>
@@ -613,7 +613,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   // Show loading state while fetching
   if (isFetchingVisit && propVisitId) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe bg-background">
+      <div className="flex flex-col items-center justify-center h-full bg-background">
         <IOSSpinner size="lg" color="primary" className="mb-4" />
         <h2 className="text-lg font-semibold text-foreground mb-2">Loading Report</h2>
         <p className="text-muted-foreground">Fetching analysis data...</p>
@@ -629,7 +629,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   // Show legacy message only if no data at all is available
   if (propVisitId && visitData && !hasAnyData && !parseError) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe px-4 bg-background">
+      <div className="flex flex-col items-center justify-center h-full px-4 bg-background">
         <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
           <FileText className="h-8 w-8 text-muted-foreground" />
         </div>
@@ -659,7 +659,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   // Show error message for corrupted/unparseable data
   if (parseError && visitData) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe px-4 bg-background">
+      <div className="flex flex-col items-center justify-center h-full px-4 bg-background">
         <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
           <AlertTriangle className="h-8 w-8 text-destructive" />
         </div>
@@ -689,7 +689,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   // Show loading for new visits from sessionStorage or if no analysis is loaded yet
   if (!visitData || !analysis) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe bg-background">
+      <div className="flex flex-col items-center justify-center h-full bg-background">
         <IOSSpinner size="lg" color="primary" className="mb-4" />
         <h2 className="text-lg font-semibold text-foreground mb-2">Loading Report</h2>
         <p className="text-muted-foreground">Preparing your analysis...</p>
@@ -704,7 +704,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   };
 
   return (
-    <div className="flex flex-col min-h-dvh pb-nav-safe bg-background">
+    <div className="flex flex-col h-full bg-background">
       <header className="bg-background p-4 sticky-top-safe z-10 border-b border-border">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">

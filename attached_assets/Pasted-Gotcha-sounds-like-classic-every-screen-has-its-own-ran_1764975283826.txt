@@ -1,0 +1,234 @@
+Gotcha—sounds like classic “every screen has its own random height” chaos. 😅
+Here’s a punchy checklist you can paste straight to your Replit dev and have them work through.
+
+---
+
+### 1. First, reproduce + measure the problem
+
+**Tasks for dev:**
+
+1. Test on multiple simulators:
+
+   * iPhone SE / 13 mini
+   * iPhone 14/15
+   * iPhone 14/15 Pro Max
+2. For each tab, take a screenshot and note:
+
+   * Is there extra blank space at the bottom or top?
+   * Is anything hidden behind the notch/status bar or under the bottom tab bar?
+3. Confirm if this is **React Native/Expo** or a **web app inside a WebView** (so we know whether to use RN `SafeAreaView` or CSS env-safe-areas).
+
+---
+
+### 2. Check the root layout of EVERY tab screen
+
+Most inconsistent-height issues are because each tab root has different layout rules.
+
+**Tasks for dev (React Native / Expo):**
+
+For every tab screen component, verify the root looks like this:
+
+```tsx
+import { SafeAreaView } from "react-native-safe-area-context";
+// or from "react-native" if not using the safe-area-context library
+
+export default function ScreenName() {
+  return (
+    <SafeAreaView style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
+        {/* all screen content here */}
+      </View>
+    </SafeAreaView>
+  );
+}
+```
+
+Ask them to:
+
+1. **Ensure `flex: 1` is on the root container** for every tab screen.
+2. **Remove hardcoded heights** like `height: '80%'`, `height: 600`, etc. on the main container of each tab. Use `flex` instead.
+3. Make sure they’re NOT doing random `marginTop: 40` / `paddingTop: 80` hacks to “fix” safe areas—this causes different heights on different phones.
+
+---
+
+### 3. Normalize navigation + tab container styles
+
+If you’re using React Navigation (likely):
+
+**Tasks for dev:**
+
+1. In the main navigator file, set consistent styles:
+
+```tsx
+<NavigationContainer>
+  <Tab.Navigator
+    screenOptions={{
+      headerShown: false, // or true, but be consistent
+      tabBarStyle: {
+        // avoid weird fixed heights here unless needed
+      },
+      sceneStyle: {
+        backgroundColor: "#000", // or your global background
+      },
+    }}
+  >
+    {/* screens */}
+  </Tab.Navigator>
+</NavigationContainer>
+```
+
+2. Verify every screen in the TabNavigator:
+
+   * Either all have `headerShown: false` **or** all use the same header style.
+   * No screen has extra padding to compensate for a header that doesn’t exist.
+
+---
+
+### 4. Remove fixed heights + magic numbers
+
+Different tabs having different heights usually means each tab has different magic CSS/StyleSheet values.
+
+**Tasks for dev:**
+
+1. Search the project for `height:` in styles and identify:
+
+   * Any full-screen containers using fixed heights (e.g. `height: 700`, `height: '90%'`).
+2. Replace those with flex-based layouts:
+
+```tsx
+// BAD
+container: {
+  height: '90%',
+}
+
+// GOOD
+container: {
+  flex: 1,
+}
+```
+
+3. Do the same for wrappers around scrollable content.
+
+---
+
+### 5. Check ScrollView / FlatList usage
+
+Sometimes the content height jumps because only some tabs use `ScrollView` or wrong props.
+
+**Tasks for dev:**
+
+1. For screens with scrollable content, use:
+
+```tsx
+<SafeAreaView style={{ flex: 1 }}>
+  <ScrollView
+    contentContainerStyle={{ paddingBottom: 24 }}
+    style={{ flex: 1 }}
+  >
+    {/* content */}
+  </ScrollView>
+</SafeAreaView>
+```
+
+2. Avoid wrapping a `ScrollView` inside another `View` with fixed height.
+3. Ensure `contentContainerStyle` isn’t something like `height: '120%'` or huge `paddingBottom` that makes one tab taller than the others.
+
+---
+
+### 6. Safe area issues (notch / home indicator)
+
+On iPhones with a notch or home indicator, content can appear higher/lower.
+
+**Tasks for dev:**
+
+1. Use `react-native-safe-area-context` if not already:
+
+```bash
+npm install react-native-safe-area-context
+```
+
+2. Wrap the app root (usually in `App.tsx`) with `SafeAreaProvider`:
+
+```tsx
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <NavigationContainer>
+        {/* tabs */}
+      </NavigationContainer>
+    </SafeAreaProvider>
+  );
+}
+```
+
+3. Confirm each **tab screen** uses `SafeAreaView` with `edges={['top', 'bottom']}` if needed:
+
+```tsx
+<SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+  {/* content */}
+</SafeAreaView>
+```
+
+This keeps height behavior consistent across devices.
+
+---
+
+### 7. If this is a web app in a WebView
+
+If the iOS app is just loading `app.crunchhospitality.com`:
+
+**Tasks for dev:**
+
+1. Make sure the main wrapper uses:
+
+```css
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+#root {
+  min-height: 100vh;
+}
+```
+
+2. Avoid setting different `min-height` or `padding-top` on different pages.
+3. For safe areas:
+
+```css
+.main-container {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+```
+
+Consistent `.main-container` on every tab/page.
+
+---
+
+### 8. Debug logging step
+
+Finally, tell them to add a quick debug overlay (temporary):
+
+**Tasks for dev:**
+
+1. On each tab screen, log the device height and show it visibly:
+
+```tsx
+import { Dimensions, Text } from "react-native";
+
+const { height, width } = Dimensions.get("window");
+
+// inside component:
+<Text style={{ position: "absolute", top: 10, left: 10, zIndex: 999 }}>
+  {`H: ${height} W: ${width}`}
+</Text>
+```
+
+If the device height is the same but the visible content area changes, then it’s definitely layout styles, not the device.
+
+---
+
+If you want, you can paste me one tab’s component code and I’ll mark it up with exact “change this / keep this” comments so your dev knows **exactly** what to fix.

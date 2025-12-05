@@ -248,7 +248,7 @@ export default function Upload() {
   const canProceed = accountName.trim() !== "" && (cocktailMenu.length > 0 || wineList.length > 0 || foodMenu.length > 0);
 
   return (
-    <div className="flex flex-col min-h-dvh pb-nav-safe bg-black">
+    <div className="flex flex-col h-full bg-black">
       <header className="bg-black p-4 sticky-top-safe z-10">
         <div className="flex items-center gap-3 mb-4">
           <Link href={preSelectedAccountId ? `/account/${preSelectedAccountId}` : "/"}>
