@@ -61,11 +61,11 @@ interface MenuUploadStatus {
 export default function AccountDetail({ accountId }: AccountDetailProps) {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("new-visit");
-  const [menuUploads, setMenuUploads] = useState<Record<MenuType, File | null>>({
-    cocktail: null,
-    dinner: null,
-    wine: null,
-    additional: null,
+  const [menuUploads, setMenuUploads] = useState<Record<MenuType, File[]>>({
+    cocktail: [],
+    dinner: [],
+    wine: [],
+    additional: [],
   });
   const [uploadProgress, setUploadProgress] = useState(0);
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
@@ -104,28 +104,28 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
       label: "Cocktail Menu",
       icon: Wine,
       required: true,
-      uploaded: !!menuUploads.cocktail,
+      uploaded: menuUploads.cocktail.length > 0,
     },
     {
       type: "dinner",
       label: "Dinner Menu",
       icon: UtensilsCrossed,
       required: true,
-      uploaded: !!menuUploads.dinner,
+      uploaded: menuUploads.dinner.length > 0,
     },
     {
       type: "wine",
       label: "Wine Menu",
       icon: Wine,
       required: true,
-      uploaded: !!menuUploads.wine,
+      uploaded: menuUploads.wine.length > 0,
     },
     {
       type: "additional",
       label: "Additional Menu",
       icon: BookOpen,
       required: false,
-      uploaded: !!menuUploads.additional,
+      uploaded: menuUploads.additional.length > 0,
     },
   ];
 
@@ -135,10 +135,21 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
 
   const anyMenuUploaded = menuTypes.some((m) => m.uploaded);
 
-  const handleFileSelect = (type: MenuType, file: File | null) => {
-    if (file) {
-      setMenuUploads((prev) => ({ ...prev, [type]: file }));
+  const handleFileSelect = (type: MenuType, files: FileList | null) => {
+    if (files && files.length > 0) {
+      const newFiles = Array.from(files);
+      setMenuUploads((prev) => ({ 
+        ...prev, 
+        [type]: [...prev[type], ...newFiles] 
+      }));
     }
+  };
+
+  const removeMenuFile = (type: MenuType, index: number) => {
+    setMenuUploads((prev) => ({
+      ...prev,
+      [type]: prev[type].filter((_, i) => i !== index),
+    }));
   };
 
   const handleUploadClick = (type: MenuType) => {
@@ -186,18 +197,18 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
       formData.append("accountId", accountId);
       formData.append("accountName", account.name);
 
-      if (menuUploads.cocktail) {
-        formData.append("cocktailMenu", menuUploads.cocktail);
-      }
-      if (menuUploads.dinner) {
-        formData.append("foodMenu", menuUploads.dinner);
-      }
-      if (menuUploads.wine) {
-        formData.append("wineList", menuUploads.wine);
-      }
-      if (menuUploads.additional) {
-        formData.append("additionalDocs", menuUploads.additional);
-      }
+      menuUploads.cocktail.forEach((file) => {
+        formData.append("cocktailMenu", file);
+      });
+      menuUploads.dinner.forEach((file) => {
+        formData.append("foodMenu", file);
+      });
+      menuUploads.wine.forEach((file) => {
+        formData.append("wineList", file);
+      });
+      menuUploads.additional.forEach((file) => {
+        formData.append("additionalDocs", file);
+      });
 
       setUploadProgress(20);
 
@@ -606,7 +617,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                   <CardContent className="p-4">
                     <div className="flex items-center gap-4">
                       <div
-                        className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                        className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
                           menu.uploaded
                             ? "bg-green-500/10"
                             : "bg-muted"
@@ -626,10 +637,15 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                               Optional
                             </Badge>
                           )}
+                          {menu.uploaded && (
+                            <Badge variant="secondary" className="text-xs">
+                              {menuUploads[menu.type].length} file{menuUploads[menu.type].length !== 1 ? 's' : ''}
+                            </Badge>
+                          )}
                         </div>
                         <p className="text-xs text-muted-foreground">
                           {menu.uploaded
-                            ? menuUploads[menu.type]?.name || "Uploaded"
+                            ? "Tap to add more"
                             : menu.required
                             ? "Required"
                             : "Optional"}
@@ -641,18 +657,46 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                         onClick={() => handleUploadClick(menu.type)}
                         data-testid={`button-upload-${menu.type}`}
                       >
-                        {menu.uploaded ? "Change" : "Upload"}
+                        <Plus className="h-4 w-4 mr-1" />
+                        {menu.uploaded ? "Add" : "Upload"}
                       </Button>
                       <input
                         ref={fileInputRefs[menu.type]}
                         type="file"
                         accept="image/*,.pdf,application/pdf"
+                        multiple
                         className="hidden"
-                        onChange={(e) =>
-                          handleFileSelect(menu.type, e.target.files?.[0] || null)
-                        }
+                        onChange={(e) => {
+                          handleFileSelect(menu.type, e.target.files);
+                          e.target.value = '';
+                        }}
                       />
                     </div>
+                    {menuUploads[menu.type].length > 0 && (
+                      <div className="mt-3 space-y-2">
+                        {menuUploads[menu.type].map((file, index) => (
+                          <div
+                            key={index}
+                            className="flex items-center gap-2 bg-muted/50 rounded-lg px-3 py-2"
+                            data-testid={`file-${menu.type}-${index}`}
+                          >
+                            <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+                            <span className="text-xs text-foreground truncate flex-1">
+                              {file.name}
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 shrink-0"
+                              onClick={() => removeMenuFile(menu.type, index)}
+                              data-testid={`button-remove-${menu.type}-${index}`}
+                            >
+                              <X className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               ))}
