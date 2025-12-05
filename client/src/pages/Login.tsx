@@ -23,16 +23,13 @@ export default function Login() {
 
     try {
       await login(email, password);
-      // Redirect to home page after successful login
       setLocation('/');
     } catch (error: any) {
-      // Check if error is due to missing password hash
       if (error.message?.includes('Password not set') || error.message?.includes('PASSWORD_NOT_SET')) {
         toast({
           title: "Password not set",
           description: "Please set your password to continue.",
         });
-        // Redirect to set password page
         setLocation('/set-password');
         return;
       }
@@ -48,25 +45,28 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-black">
-      {/* Logo/Brand */}
-      <div className="mb-8 text-center">
+    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-black pt-8 pb-16">
+      {/* Logo and Tagline */}
+      <div className="mb-6 text-center">
         <img 
           src={crunchLogo} 
           alt="Crunch Hospitality" 
-          className="h-32 w-auto mx-auto mb-4"
+          className="h-28 w-auto mx-auto mb-2"
           data-testid="img-logo"
         />
+        <p className="text-[#6B7280] text-sm">
+          AI-powered sales intelligence for distributors
+        </p>
       </div>
 
       <Card className="w-full max-w-md bg-[#1a1a1a] border-[#2a2a2a]">
         <CardHeader className="text-center pb-4">
-          <div className="mx-auto w-16 h-16 rounded-full bg-[#0EA5E9]/10 flex items-center justify-center mb-4">
-            <Lock className="w-8 h-8 text-[#0EA5E9]" />
+          <div className="mx-auto w-12 h-12 rounded-full bg-transparent border border-[#0EA5E9] flex items-center justify-center mb-4">
+            <Lock className="w-5 h-5 text-[#0EA5E9]" strokeWidth={1.5} />
           </div>
           <CardTitle className="text-2xl text-white">Welcome Back</CardTitle>
           <CardDescription className="text-[#9CA3AF] text-base mt-2">
-            Sign in to access your sales dashboard
+            Sign in to access your Crunch Sales Platform
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -79,11 +79,11 @@ export default function Login() {
                 inputMode="email"
                 autoComplete="email"
                 autoCapitalize="none"
-                placeholder="you@company.com"
+                placeholder="Work email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value.toLowerCase().trim())}
                 required
-                className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
+                className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9] rounded-xl"
                 data-testid="input-email"
               />
             </div>
@@ -92,17 +92,17 @@ export default function Login() {
               <Input
                 id="password"
                 type="password"
-                placeholder="Enter your password"
+                placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9]"
+                className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] focus:border-[#0EA5E9] rounded-xl"
                 data-testid="input-password"
               />
             </div>
             <Button
               type="submit"
-              className="w-full h-12 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold"
+              className="w-full h-12 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold rounded-xl shadow-lg shadow-[#0EA5E9]/20"
               disabled={isLoading}
               data-testid="button-login"
             >
@@ -123,12 +123,17 @@ export default function Login() {
                 className="text-sm text-[#0EA5E9] hover:text-[#0EA5E9]/80 transition-colors"
                 data-testid="link-forgot-password"
               >
-                Forgot your password?
+                Forgot password?
               </button>
             </div>
           </form>
         </CardContent>
       </Card>
+
+      {/* Footer note */}
+      <p className="mt-6 text-[#4B5563] text-xs text-center">
+        Admin-configured access only
+      </p>
     </div>
   );
 }

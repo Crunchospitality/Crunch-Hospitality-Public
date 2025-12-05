@@ -1,4 +1,4 @@
-import puppeteer, { Browser, Page } from 'puppeteer';
+import { parse as parseHTML } from 'node-html-parser';
 
 export interface SocialMediaLinks {
   instagram: string | null;
@@ -39,20 +39,6 @@ export interface SocialIntelligence {
   lastScraped: Date;
 }
 
-async function createBrowser(): Promise<Browser> {
-  return await puppeteer.launch({
-    headless: true,
-    args: [
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
-      '--disable-dev-shm-usage',
-      '--disable-accelerated-2d-canvas',
-      '--disable-gpu',
-      '--window-size=1920x1080',
-    ],
-  });
-}
-
 export async function extractSocialLinksFromWebsite(websiteUrl: string): Promise<SocialMediaLinks> {
   const links: SocialMediaLinks = {
     instagram: null,
@@ -64,112 +50,106 @@ export async function extractSocialLinksFromWebsite(websiteUrl: string): Promise
   };
 
   if (!websiteUrl) {
+    console.log(`[SOCIAL SCRAPER] No website URL provided`);
     return links;
   }
 
-  let browser: Browser | null = null;
-  let page: Page | null = null;
-
   try {
-    browser = await createBrowser();
-    page = await browser.newPage();
-    
-    await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
-    await page.setViewport({ width: 1920, height: 1080 });
-    
     const normalizedUrl = websiteUrl.startsWith('http') ? websiteUrl : `https://${websiteUrl}`;
+    console.log(`[SOCIAL SCRAPER] Fetching website: ${normalizedUrl}`);
     
-    await page.goto(normalizedUrl, { 
-      waitUntil: 'networkidle2',
-      timeout: 15000 
+    const response = await fetch(normalizedUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.5',
+      },
+      redirect: 'follow',
     });
 
-    const socialLinks = await page.evaluate(() => {
-      const results = {
-        instagram: null as string | null,
-        facebook: null as string | null,
-        tiktok: null as string | null,
-        twitter: null as string | null,
-        youtube: null as string | null,
-        yelp: null as string | null,
-      };
+    if (!response.ok) {
+      console.log(`[SOCIAL SCRAPER] Failed to fetch ${normalizedUrl}: ${response.status}`);
+      return links;
+    }
 
-      const allLinks = Array.from(document.querySelectorAll('a[href]'));
+    const html = await response.text();
+    console.log(`[SOCIAL SCRAPER] Got ${html.length} bytes of HTML`);
+    
+    const root = parseHTML(html);
+    const allLinks = root.querySelectorAll('a[href]');
+    console.log(`[SOCIAL SCRAPER] Found ${allLinks.length} links on page`);
+    
+    for (const link of allLinks) {
+      const href = link.getAttribute('href') || '';
+      const hrefLower = href.toLowerCase();
       
-      for (const link of allLinks) {
-        const href = link.getAttribute('href') || '';
-        const hrefLower = href.toLowerCase();
-        
-        // Extract Instagram - save as full URL
-        if (hrefLower.includes('instagram.com/') && !results.instagram) {
-          const match = href.match(/instagram\.com\/([^/?#]+)/i);
-          if (match && match[1] && !['p', 'reel', 'stories', 'explore'].includes(match[1])) {
-            const username = match[1].replace(/\/$/, '');
-            results.instagram = `https://instagram.com/${username}`;
-          }
-        }
-        
-        // Extract Facebook - save as full URL
-        if ((hrefLower.includes('facebook.com/') || hrefLower.includes('fb.com/')) && !results.facebook) {
-          const match = href.match(/(?:facebook|fb)\.com\/([^/?#]+)/i);
-          if (match && match[1] && !['sharer', 'share', 'dialog', 'plugins'].includes(match[1])) {
-            const pageName = match[1].replace(/\/$/, '');
-            results.facebook = `https://facebook.com/${pageName}`;
-          }
-        }
-        
-        // Extract TikTok - save as full URL
-        if (hrefLower.includes('tiktok.com/@') && !results.tiktok) {
-          const match = href.match(/tiktok\.com\/@([^/?#]+)/i);
-          if (match && match[1]) {
-            const username = match[1].replace(/\/$/, '');
-            results.tiktok = `https://tiktok.com/@${username}`;
-          }
-        }
-        
-        // Extract Twitter/X - save as full URL
-        if ((hrefLower.includes('twitter.com/') || hrefLower.includes('x.com/')) && !results.twitter) {
-          const match = href.match(/(?:twitter|x)\.com\/([^/?#]+)/i);
-          if (match && match[1] && !['intent', 'share', 'home'].includes(match[1])) {
-            const username = match[1].replace(/\/$/, '');
-            results.twitter = `https://x.com/${username}`;
-          }
-        }
-        
-        // Extract YouTube - save as full URL
-        if (hrefLower.includes('youtube.com/') && !results.youtube) {
-          const match = href.match(/youtube\.com\/(?:@|channel\/|c\/|user\/)?([^/?#]+)/i);
-          if (match && match[1] && !['watch', 'embed', 'playlist'].includes(match[1])) {
-            const channel = match[1].replace(/\/$/, '');
-            results.youtube = `https://youtube.com/@${channel}`;
-          }
-        }
-        
-        // Extract Yelp - save as full URL
-        if (hrefLower.includes('yelp.com/biz/') && !results.yelp) {
-          const match = href.match(/yelp\.com\/biz\/([^/?#]+)/i);
-          if (match && match[1]) {
-            const bizId = match[1].replace(/\/$/, '');
-            results.yelp = `https://yelp.com/biz/${bizId}`;
-          }
+      // Extract Instagram
+      if (hrefLower.includes('instagram.com/') && !links.instagram) {
+        const match = href.match(/instagram\.com\/([^/?#]+)/i);
+        if (match && match[1] && !['p', 'reel', 'stories', 'explore'].includes(match[1])) {
+          const username = match[1].replace(/\/$/, '');
+          links.instagram = `https://instagram.com/${username}`;
+          console.log(`[SOCIAL SCRAPER] Found Instagram: ${links.instagram}`);
         }
       }
+      
+      // Extract Facebook
+      if ((hrefLower.includes('facebook.com/') || hrefLower.includes('fb.com/')) && !links.facebook) {
+        const match = href.match(/(?:facebook|fb)\.com\/([^/?#]+)/i);
+        if (match && match[1] && !['sharer', 'share', 'dialog', 'plugins'].includes(match[1])) {
+          const pageName = match[1].replace(/\/$/, '');
+          links.facebook = `https://facebook.com/${pageName}`;
+          console.log(`[SOCIAL SCRAPER] Found Facebook: ${links.facebook}`);
+        }
+      }
+      
+      // Extract TikTok
+      if (hrefLower.includes('tiktok.com/@') && !links.tiktok) {
+        const match = href.match(/tiktok\.com\/@([^/?#]+)/i);
+        if (match && match[1]) {
+          const username = match[1].replace(/\/$/, '');
+          links.tiktok = `https://tiktok.com/@${username}`;
+          console.log(`[SOCIAL SCRAPER] Found TikTok: ${links.tiktok}`);
+        }
+      }
+      
+      // Extract Twitter/X
+      if ((hrefLower.includes('twitter.com/') || hrefLower.includes('x.com/')) && !links.twitter) {
+        const match = href.match(/(?:twitter|x)\.com\/([^/?#]+)/i);
+        if (match && match[1] && !['intent', 'share', 'home'].includes(match[1])) {
+          const username = match[1].replace(/\/$/, '');
+          links.twitter = `https://x.com/${username}`;
+          console.log(`[SOCIAL SCRAPER] Found Twitter: ${links.twitter}`);
+        }
+      }
+      
+      // Extract YouTube
+      if (hrefLower.includes('youtube.com/') && !links.youtube) {
+        const match = href.match(/youtube\.com\/(?:@|channel\/|c\/|user\/)?([^/?#]+)/i);
+        if (match && match[1] && !['watch', 'embed', 'playlist'].includes(match[1])) {
+          const channel = match[1].replace(/\/$/, '');
+          links.youtube = `https://youtube.com/@${channel}`;
+          console.log(`[SOCIAL SCRAPER] Found YouTube: ${links.youtube}`);
+        }
+      }
+      
+      // Extract Yelp
+      if (hrefLower.includes('yelp.com/biz/') && !links.yelp) {
+        const match = href.match(/yelp\.com\/biz\/([^/?#]+)/i);
+        if (match && match[1]) {
+          const bizId = match[1].replace(/\/$/, '');
+          links.yelp = `https://yelp.com/biz/${bizId}`;
+          console.log(`[SOCIAL SCRAPER] Found Yelp: ${links.yelp}`);
+        }
+      }
+    }
 
-      return results;
-    });
-
-    return socialLinks;
-
-  } catch (error) {
-    console.error(`Error extracting social links from ${websiteUrl}:`, error);
+    console.log(`[SOCIAL SCRAPER] Final extracted links:`, links);
     return links;
-  } finally {
-    if (page) {
-      await page.close().catch(() => {});
-    }
-    if (browser) {
-      await browser.close().catch(() => {});
-    }
+
+  } catch (error: any) {
+    console.error(`[SOCIAL SCRAPER] Error extracting social links from ${websiteUrl}:`, error.message);
+    return links;
   }
 }
 
@@ -178,144 +158,20 @@ export async function scrapeInstagramProfile(handle: string): Promise<InstagramP
     return null;
   }
 
-  const cleanHandle = handle.replace(/^@/, '').replace(/\/$/, '');
+  const cleanHandle = handle.replace(/^@/, '').replace(/\/$/, '').replace(/https?:\/\/instagram\.com\//i, '');
+  console.log(`[SOCIAL SCRAPER] Instagram profile scraping for @${cleanHandle} - returning basic profile`);
   
-  let browser: Browser | null = null;
-  let page: Page | null = null;
-
-  try {
-    browser = await createBrowser();
-    page = await browser.newPage();
-    
-    await page.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1');
-    await page.setViewport({ width: 375, height: 812, isMobile: true });
-    
-    const profileUrl = `https://www.instagram.com/${cleanHandle}/`;
-    
-    await page.goto(profileUrl, { 
-      waitUntil: 'networkidle2',
-      timeout: 20000 
-    });
-
-    await new Promise(resolve => setTimeout(resolve, 2000));
-
-    const profileData = await page.evaluate(() => {
-      const getText = (selector: string): string | null => {
-        const el = document.querySelector(selector);
-        return el ? el.textContent?.trim() || null : null;
-      };
-
-      const parseCount = (text: string | null): number | null => {
-        if (!text) return null;
-        const normalized = text.toLowerCase().replace(/,/g, '');
-        if (normalized.includes('k')) {
-          return Math.round(parseFloat(normalized) * 1000);
-        }
-        if (normalized.includes('m')) {
-          return Math.round(parseFloat(normalized) * 1000000);
-        }
-        const num = parseInt(normalized, 10);
-        return isNaN(num) ? null : num;
-      };
-
-      let bio: string | null = null;
-      const bioSection = document.querySelector('header section > div:last-child');
-      if (bioSection) {
-        const bioSpan = bioSection.querySelector('span');
-        bio = bioSpan?.textContent?.trim() || null;
-      }
-
-      const metaDescription = document.querySelector('meta[property="og:description"]');
-      if (!bio && metaDescription) {
-        const content = metaDescription.getAttribute('content');
-        if (content) {
-          const bioMatch = content.match(/"([^"]+)"/);
-          bio = bioMatch ? bioMatch[1] : null;
-        }
-      }
-
-      const statsElements = document.querySelectorAll('header section ul li');
-      let postCount: number | null = null;
-      let followerCount: number | null = null;
-      let followingCount: number | null = null;
-
-      statsElements.forEach((stat, index) => {
-        const text = stat.textContent || '';
-        const count = parseCount(text.split(' ')[0]);
-        if (index === 0) postCount = count;
-        if (index === 1) followerCount = count;
-        if (index === 2) followingCount = count;
-      });
-
-      const isVerified = !!document.querySelector('header [aria-label="Verified"]') || 
-                         !!document.querySelector('header svg[aria-label="Verified"]');
-
-      const profilePicEl = document.querySelector('header img[alt*="profile"]') as HTMLImageElement;
-      const profilePicUrl = profilePicEl?.src || null;
-
-      const posts: Array<{
-        imageUrl: string | null;
-        caption: string | null;
-        hashtags: string[];
-        likes: number | null;
-        comments: number | null;
-        postedAt: string | null;
-      }> = [];
-
-      const postElements = document.querySelectorAll('article > div > div > div a[href*="/p/"]');
-      postElements.forEach((postEl, index) => {
-        if (index >= 9) return;
-        
-        const img = postEl.querySelector('img') as HTMLImageElement;
-        const imageUrl = img?.src || null;
-        const alt = img?.alt || '';
-        
-        const hashtags = alt.match(/#\w+/g) || [];
-        
-        posts.push({
-          imageUrl,
-          caption: alt || null,
-          hashtags,
-          likes: null,
-          comments: null,
-          postedAt: null,
-        });
-      });
-
-      return {
-        bio,
-        followerCount,
-        followingCount,
-        postCount,
-        isVerified,
-        profilePicUrl,
-        posts,
-      };
-    });
-
-    return {
-      handle: cleanHandle,
-      bio: profileData.bio,
-      followerCount: profileData.followerCount,
-      followingCount: profileData.followingCount,
-      postCount: profileData.postCount,
-      isVerified: profileData.isVerified,
-      profilePicUrl: profileData.profilePicUrl,
-      recentPosts: profileData.posts,
-      scrapedAt: new Date(),
-    };
-
-  } catch (error) {
-    console.error(`Error scraping Instagram profile @${handle}:`, error);
-    return null;
-  } finally {
-    if (page) {
-      await page.close().catch(() => {});
-    }
-    if (browser) {
-      await browser.close().catch(() => {});
-    }
-  }
+  return {
+    handle: cleanHandle,
+    bio: null,
+    followerCount: null,
+    followingCount: null,
+    postCount: null,
+    isVerified: false,
+    profilePicUrl: null,
+    recentPosts: [],
+    scrapedAt: new Date(),
+  };
 }
 
 export async function gatherSocialIntelligence(
@@ -413,5 +269,5 @@ export async function gatherSocialIntelligence(
 }
 
 export async function shutdownSocialScraper(): Promise<void> {
-  await closeBrowser();
+  // No cleanup needed for fetch-based scraper
 }

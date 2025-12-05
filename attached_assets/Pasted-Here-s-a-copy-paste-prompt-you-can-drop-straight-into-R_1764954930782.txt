@@ -1,0 +1,84 @@
+Here’s a **copy-paste prompt** you can drop straight into Replit for your dev 👇
+
+---
+
+**PROMPT FOR REPLIT DEV – LOGIN SCREEN REDESIGN**
+
+You are updating the Crunch Hospitality iOS login screen.
+
+1. **File**
+
+   * Find the login screen component (likely `LoginScreen.tsx`, `Auth/Login.tsx` or similar) and apply all changes below.
+
+2. **Main heading + subheading**
+
+   * Keep the main heading as:
+     `Welcome Back`
+   * Change the subheading text to:
+     `Sign in to access your Crunch Sales Platform`
+   * Center both texts and keep them inside the login card.
+
+3. **Logo + tagline**
+
+   * At the top of the screen, above the card, keep the Crunch logo.
+   * Reduce empty space above the logo (move logo slightly higher).
+   * Directly under the logo, add a small, centered tagline in light gray text:
+     `AI-powered sales intelligence for distributors`
+
+4. **Lock icon**
+
+   * Keep the lock icon, but:
+
+     * Make it slightly smaller (about 10–15% smaller than it is now).
+     * Use a white or electric blue outline (no fill).
+     * Keep it centered above the “Welcome Back” text.
+
+5. **Email + password fields**
+
+   * Labels:
+
+     * Email label: `Email`
+     * Placeholder: `Work email`
+     * Password label: `Password`
+     * Placeholder: `Password`
+   * If we’re using floating labels, keep that behavior. Otherwise, standard label above the input is fine.
+   * Inputs stay full-width inside the card with rounded corners.
+
+6. **Sign In button**
+
+   * Button text: `Sign In`
+   * Style:
+
+     * Full width of the card (with standard horizontal padding/margin).
+     * Rounded corners (12–16px radius).
+     * Blue background (you can keep existing brand blue).
+     * Slight shadow/elevation so it feels like a primary CTA.
+
+7. **Forgot password link**
+
+   * Text: `Forgot password?`
+   * Place it centered under the Sign In button with **small top margin** (8–12px).
+   * Use the same blue as the button or a slightly lighter shade, no underline by default.
+
+8. **Footer note**
+
+   * At the bottom of the card or near the bottom of the screen (centered, very small font), add:
+     `Admin-configured access only`
+   * Use low-opacity gray so it’s subtle.
+
+9. **General layout**
+
+   * Background: keep dark/black as it is.
+   * The login card should stay centered vertically, but if possible, move it slightly upward so the screen feels less bottom-heavy.
+   * Ensure everything looks good on standard iPhone sizes (no clipping).
+
+If needed, here is an example of the key text elements for reference:
+
+* Heading: `Welcome Back`
+* Subheading: `Sign in to access your Crunch Sales Platform`
+* Tagline under logo: `AI-powered sales intelligence for distributors`
+* Button: `Sign In`
+* Link: `Forgot password?`
+* Footer note: `Admin-configured access only`
+
+Please implement these changes and keep the overall style consistent with the current dark theme.
