@@ -464,10 +464,8 @@ export class AirtableStorage implements IStorage {
       visitRecords.map(record => this.mapAirtableRecordToVisit(record))
     );
 
-    // Filter out blank visits (no meaningful data) and deduplicate
-    const filteredVisits = visits.filter(visit => this.getVisitCompletenessScore(visit) > 0);
-
-    return filteredVisits.sort(
+    // Return all visits sorted by date - don't filter out based on completeness
+    return visits.sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   }
@@ -475,11 +473,15 @@ export class AirtableStorage implements IStorage {
   async getVisitsByAccount(accountId: string): Promise<Visit[]> {
     // If no accountId provided, return empty array
     if (!accountId) {
+      console.log(`[getVisitsByAccount] No accountId provided, returning empty`);
       return [];
     }
 
+    console.log(`[getVisitsByAccount] Fetching visits for account: ${accountId}`);
+
     try {
       const visitRecords: any[] = [];
+      let totalRecordsChecked = 0;
       
       // Fetch all reports and filter client-side to avoid formula complexity
       // This is more reliable than Airtable formulas which can have edge cases
@@ -489,6 +491,7 @@ export class AirtableStorage implements IStorage {
         })
         .eachPage((records, fetchNextPage) => {
           records.forEach((record) => {
+            totalRecordsChecked++;
             const accountIds = record.fields['Account'];
             // Check if this report is linked to the requested account
             if (Array.isArray(accountIds) && accountIds.includes(accountId)) {
@@ -497,6 +500,8 @@ export class AirtableStorage implements IStorage {
           });
           fetchNextPage();
         });
+      
+      console.log(`[getVisitsByAccount] Checked ${totalRecordsChecked} records, found ${visitRecords.length} matching visits`);
       
       // Map all records to visits (async)
       const visits = await Promise.all(
@@ -569,36 +574,26 @@ export class AirtableStorage implements IStorage {
     }
 
     // From each group, pick the visit with the most complete data
+    // IMPORTANT: Always keep at least one visit per group - don't filter out based on score
     const deduped: Visit[] = [];
     for (const group of groups) {
       if (group.length === 1) {
-        // Single item - only keep if it has meaningful data
-        const score = this.getVisitCompletenessScore(group[0]);
-        if (score > 0) {
-          deduped.push(group[0]);
-        }
+        // Single item - ALWAYS keep it (user created this visit, it should appear)
+        deduped.push(group[0]);
       } else {
-        // Multiple items - pick the best one if any has data
+        // Multiple items - pick the best one (the one with highest score)
         const best = group.reduce((best, current) => {
           const bestScore = this.getVisitCompletenessScore(best);
           const currentScore = this.getVisitCompletenessScore(current);
           return currentScore > bestScore ? current : best;
         });
-        const bestScore = this.getVisitCompletenessScore(best);
-        if (bestScore > 0) {
-          deduped.push(best);
-        }
+        deduped.push(best);
       }
     }
 
     // Add back visits without timestamps (each as its own entry - can't dedupe without timestamp)
-    // But first score them and only keep ones with data (filter out empty ones if better version exists)
     for (const visit of withoutTimestamp) {
-      const score = this.getVisitCompletenessScore(visit);
-      // Only add if it has some meaningful data
-      if (score > 0) {
-        deduped.push(visit);
-      }
+      deduped.push(visit);
     }
 
     return deduped;
