@@ -103,7 +103,7 @@ export default function Documents() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-auto">
+      <main className="flex-1 overflow-auto ios-scroll">
         <Tabs
           value={activeTab}
           onValueChange={setActiveTab}

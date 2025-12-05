@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { ChevronLeft, FileText, Loader2, ClipboardList } from "lucide-react";
+import { ChevronLeft, FileText, ClipboardList } from "lucide-react";
+import { IOSSpinner } from "@/components/IOSSpinner";
 import { Link, useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -128,7 +129,7 @@ export default function MeetingNotes({ visitId }: MeetingNotesProps) {
         </div>
       </header>
 
-      <main className="flex-1 overflow-auto p-4 space-y-4">
+      <main className="flex-1 overflow-auto ios-scroll p-4 space-y-4">
         {/* Pitch Documents - Quick access to materials during meeting */}
         <PitchDocuments visitId={visitId} />
         
@@ -221,7 +222,7 @@ Follow-up: Send pricing sheet by Friday, schedule training for week of the 15th.
           >
             {generateReportMutation.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <IOSSpinner size="sm" color="white" className="mr-2" />
                 Generating Action Report...
               </>
             ) : (

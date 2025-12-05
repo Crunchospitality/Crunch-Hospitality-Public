@@ -9,9 +9,9 @@ import {
   Shield, 
   ChevronRight,
   Bug,
-  Loader2,
   CheckCircle
 } from "lucide-react";
+import { IOSSpinner } from "@/components/IOSSpinner";
 import {
   Dialog,
   DialogContent,
@@ -104,7 +104,7 @@ export default function Profile() {
         <p className="text-sm text-[#9CA3AF]">Account settings</p>
       </header>
 
-      <main className="flex-1 overflow-auto">
+      <main className="flex-1 overflow-auto ios-scroll">
         <div className="p-4 space-y-4">
           <Card className="bg-[#1a1a1a] border-[#2a2a2a] p-6 rounded-xl">
             <div className="flex items-center gap-4 mb-6">
@@ -260,7 +260,7 @@ export default function Profile() {
                     >
                       {submitBugReport.isPending ? (
                         <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          <IOSSpinner size="sm" color="white" className="mr-2" />
                           Submitting...
                         </>
                       ) : (

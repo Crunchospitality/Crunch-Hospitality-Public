@@ -47,8 +47,8 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   
   return (
-    <div className="h-dvh flex flex-col overflow-hidden">
-      <main className="flex-1 overflow-y-auto">
+    <div className="h-dvh flex flex-col overflow-hidden ios-safe-top ios-safe-bottom">
+      <main className="flex-1 overflow-y-auto ios-scroll">
         {children}
       </main>
       {user && <BottomNav />}

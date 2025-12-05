@@ -29,7 +29,6 @@ import {
   Upload,
   Check,
   ChevronRight,
-  Loader2,
   Wine,
   UtensilsCrossed,
   BookOpen,
@@ -40,6 +39,7 @@ import {
   RefreshCcw,
   ExternalLink,
 } from "lucide-react";
+import { IOSSpinner } from "@/components/IOSSpinner";
 import { SiInstagram, SiFacebook, SiTiktok, SiYelp, SiGooglemaps } from "react-icons/si";
 import type { Account, Visit } from "@shared/schema";
 import { format } from "date-fns";
@@ -391,7 +391,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
         <header className="bg-background p-4 sticky-top-safe z-10">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-              <Loader2 className="h-5 w-5 text-primary animate-spin" />
+              <IOSSpinner size="md" color="primary" />
             </div>
             <div className="flex-1 min-w-0">
               <h1 className="text-xl font-bold text-foreground truncate">
@@ -603,7 +603,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                 data-testid="button-refresh-social"
               >
                 {refreshSocialMutation.isPending ? (
-                  <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                  <IOSSpinner size="sm" color="primary" className="mr-1" />
                 ) : (
                   <RefreshCcw className="h-3 w-3 mr-1" />
                 )}
@@ -791,7 +791,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                   >
                     {uploadMediaMutation.isPending ? (
                       <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        <IOSSpinner size="sm" color="primary" className="mr-2" />
                         Uploading...
                       </>
                     ) : (

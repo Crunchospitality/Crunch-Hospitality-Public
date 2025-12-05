@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, CheckCircle2, Circle, FileText, Target, TrendingUp, AlertTriangle, Calendar, Share2, Download, Loader2 } from "lucide-react";
+import { ChevronLeft, CheckCircle2, Circle, FileText, Target, TrendingUp, AlertTriangle, Calendar, Share2, Download } from "lucide-react";
+import { IOSSpinner } from "@/components/IOSSpinner";
 import { Link, useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -279,7 +280,7 @@ export default function ActionReport({ visitId }: ActionReportProps) {
         </div>
       </header>
 
-      <main className="flex-1 overflow-auto p-4 space-y-4">
+      <main className="flex-1 overflow-auto ios-scroll p-4 space-y-4">
         <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl" data-testid="card-meeting-summary">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2 text-white">
@@ -454,7 +455,7 @@ export default function ActionReport({ visitId }: ActionReportProps) {
             data-testid="button-complete"
           >
             {completeVisitMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <IOSSpinner size="sm" color="white" className="mr-2" />
             ) : isCompleted ? (
               <CheckCircle2 className="h-4 w-4 mr-2" />
             ) : null}

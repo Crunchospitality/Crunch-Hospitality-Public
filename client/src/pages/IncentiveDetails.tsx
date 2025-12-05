@@ -107,7 +107,7 @@ export default function IncentiveDetails({ incentiveId }: IncentiveDetailsProps)
         </div>
       </header>
 
-      <main className="flex-1 overflow-auto p-4 space-y-4">
+      <main className="flex-1 overflow-auto ios-scroll p-4 space-y-4">
         <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl p-5">
           <div className="flex items-start gap-4">
             <div className="h-14 w-14 rounded-xl flex items-center justify-center flex-shrink-0 bg-[#F59E0B]/20">

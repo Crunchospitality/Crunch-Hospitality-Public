@@ -4,7 +4,8 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Loader2, Copy, Check, KeyRound, UserPlus } from "lucide-react";
+import { Settings, Copy, Check, KeyRound, UserPlus } from "lucide-react";
+import { IOSSpinner } from "@/components/IOSSpinner";
 import { useAuth } from "@/lib/auth-context";
 
 export default function AdminTools() {
@@ -180,7 +181,7 @@ export default function AdminTools() {
               >
                 {isLoading ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <IOSSpinner size="sm" color="white" className="mr-2" />
                     Generating...
                   </>
                 ) : (
@@ -267,7 +268,7 @@ export default function AdminTools() {
               >
                 {isResetting ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <IOSSpinner size="sm" color="white" className="mr-2" />
                     Resetting...
                   </>
                 ) : (

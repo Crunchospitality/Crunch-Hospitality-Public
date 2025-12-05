@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { ChevronLeft, Sparkles, Loader2, MapPin, Search, X } from "lucide-react";
+import { ChevronLeft, Sparkles, MapPin, Search, X } from "lucide-react";
+import { IOSSpinner } from "@/components/IOSSpinner";
 import { Link, useLocation as useWouterLocation } from "wouter";
 import DocumentUploadZone from "@/components/DocumentUploadZone";
 import StepIndicator from "@/components/StepIndicator";
@@ -272,7 +273,7 @@ export default function Upload() {
         />
       </header>
 
-      <main className="flex-1 overflow-auto">
+      <main className="flex-1 overflow-auto ios-scroll">
         <div className="p-4 space-y-4">
           {/* Account Info step - only shown if no pre-selected account */}
           {step === 1 && !preSelectedAccountId && (
@@ -329,7 +330,9 @@ export default function Upload() {
                           data-testid="input-places-search"
                         />
                         {isSearching && (
-                          <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#0EA5E9] animate-spin" />
+                          <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                            <IOSSpinner size="sm" color="primary" />
+                          </div>
                         )}
                       </div>
 
@@ -575,7 +578,7 @@ export default function Upload() {
                 >
                   {analyzeMutation.isPending ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      <IOSSpinner size="sm" color="white" className="mr-2" />
                       Processing...
                     </>
                   ) : (

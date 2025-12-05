@@ -184,7 +184,7 @@ export default function Brands() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-auto">
+      <main className="flex-1 overflow-auto ios-scroll">
         {filteredIncentives.length > 0 && (
           <div className="p-4 border-b border-[#2a2a2a]">
             <div className="flex items-center gap-2 mb-3">

@@ -430,7 +430,7 @@ export default function Home() {
         </div>
       </div>
 
-      <main className="flex-1 overflow-auto">
+      <main className="flex-1 overflow-auto ios-scroll">
         {/* Stats Card */}
         <div className="px-4 pt-6 pb-4">
           <Card className="bg-[#1a1a1a] border-[#2a2a2a] p-4 rounded-xl">

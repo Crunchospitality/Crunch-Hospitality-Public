@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Lock, Loader2 } from "lucide-react";
+import { Lock } from "lucide-react";
+import { IOSSpinner } from "@/components/IOSSpinner";
 import crunchLogo from "@assets/Gemini_Generated_Image_8ma5hb8ma5hb8ma5_1764827250269.png";
 
 export default function Login() {
@@ -108,7 +109,7 @@ export default function Login() {
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <IOSSpinner size="sm" color="white" className="mr-2" />
                   Signing in...
                 </>
               ) : (

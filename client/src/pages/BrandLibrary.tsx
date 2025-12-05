@@ -80,7 +80,7 @@ export default function CompanyLibrary() {
           <Skeleton className="h-4 w-64 mb-4 bg-[#2a2a2a]" />
           <Skeleton className="h-12 w-full rounded-full bg-[#2a2a2a]" />
         </header>
-        <main className="flex-1 overflow-auto p-4 space-y-4">
+        <main className="flex-1 overflow-auto ios-scroll p-4 space-y-4">
           {[1, 2, 3].map(i => (
             <Skeleton key={i} className="h-20 w-full rounded-xl bg-[#1a1a1a]" />
           ))}
@@ -116,7 +116,7 @@ export default function CompanyLibrary() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-auto p-4">
+      <main className="flex-1 overflow-auto ios-scroll p-4">
         {filteredDocuments.length > 0 ? (
           <div className="space-y-3">
             {filteredDocuments.map((doc) => {

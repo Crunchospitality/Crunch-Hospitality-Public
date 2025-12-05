@@ -1,10 +1,12 @@
 import { Home, Building2, FolderOpen, Tag, Newspaper, User, Settings } from "lucide-react";
 import { Link, useLocation as useWouterLocation } from "wouter";
 import { useAuth } from "@/lib/auth-context";
+import { useHapticFeedback } from "@/hooks/use-haptic-feedback";
 
 export default function BottomNav() {
   const [location] = useWouterLocation();
   const { user } = useAuth();
+  const { selectionTap } = useHapticFeedback();
 
   const navItems = [
     { icon: Home, label: "Home", path: "/" },
@@ -34,14 +36,15 @@ export default function BottomNav() {
             <Link
               key={item.path}
               href={item.path}
-              className={`flex flex-col items-center justify-center flex-1 h-full rounded-lg transition-colors py-1 ${
+              onClick={selectionTap}
+              className={`flex flex-col items-center justify-center flex-1 h-full rounded-lg transition-all duration-150 py-1 ios-tap-highlight ios-no-select ${
                 isActive 
                   ? "text-primary" 
                   : "text-muted-foreground hover:text-foreground"
               }`}
               data-testid={`nav-${item.label.toLowerCase()}`}
             >
-              <Icon className="h-7 w-7" strokeWidth={isActive ? 2.5 : 2} />
+              <Icon className={`h-7 w-7 transition-transform duration-150 ${isActive ? "scale-110" : ""}`} strokeWidth={isActive ? 2.5 : 2} />
               <span className="text-xs mt-1 font-medium">{item.label}</span>
             </Link>
           );

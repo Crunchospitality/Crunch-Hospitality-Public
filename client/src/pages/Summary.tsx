@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, AlertCircle, ChefHat, Gift, ExternalLink, Loader2, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone } from "lucide-react";
+import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, AlertCircle, ChefHat, Gift, ExternalLink, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone } from "lucide-react";
+import { IOSSpinner } from "@/components/IOSSpinner";
 import { Link, useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -610,9 +611,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   if (isFetchingVisit && propVisitId) {
     return (
       <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe bg-background">
-        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-          <Loader2 className="h-8 w-8 text-primary animate-spin" />
-        </div>
+        <IOSSpinner size="lg" color="primary" className="mb-4" />
         <h2 className="text-lg font-semibold text-foreground mb-2">Loading Report</h2>
         <p className="text-muted-foreground">Fetching analysis data...</p>
       </div>
@@ -688,9 +687,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   if (!visitData || !analysis) {
     return (
       <div className="flex flex-col items-center justify-center min-h-dvh pb-nav-safe bg-background">
-        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-          <Loader2 className="h-8 w-8 text-primary animate-spin" />
-        </div>
+        <IOSSpinner size="lg" color="primary" className="mb-4" />
         <h2 className="text-lg font-semibold text-foreground mb-2">Loading Report</h2>
         <p className="text-muted-foreground">Preparing your analysis...</p>
       </div>
@@ -1051,7 +1048,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 >
                   {isGeneratingStage ? (
                     <>
-                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                      <IOSSpinner size="sm" color="white" className="mr-2" />
                       Generating Tactics...
                     </>
                   ) : (
@@ -1289,7 +1286,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 >
                   {isGeneratingStage ? (
                     <>
-                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                      <IOSSpinner size="sm" color="white" className="mr-2" />
                       Generating Analysis...
                     </>
                   ) : (
@@ -1412,7 +1409,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 >
                   {isGeneratingStage ? (
                     <>
-                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                      <IOSSpinner size="sm" color="white" className="mr-2" />
                       Generating Wine Deep Dive...
                     </>
                   ) : (
@@ -1683,7 +1680,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 >
                   {isGeneratingStage ? (
                     <>
-                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                      <IOSSpinner size="sm" color="white" className="mr-2" />
                       Generating Meeting Prep...
                     </>
                   ) : (
@@ -1796,7 +1793,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 >
                   {isGeneratingStage ? (
                     <>
-                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                      <IOSSpinner size="sm" color="white" className="mr-2" />
                       Generating Brand Spotlight...
                     </>
                   ) : (
@@ -2276,7 +2273,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                     >
                       {isGeneratingWine ? (
                         <>
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          <IOSSpinner size="sm" color="white" className="mr-2" />
                           Generating Wine Intelligence...
                         </>
                       ) : (
@@ -2612,7 +2609,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
             title={!hasUrlVisitId ? "Navigate to this visit from your account page to complete it" : undefined}
           >
             {completeVisitMutation.isPending ? (
-              <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+              <IOSSpinner size="sm" color="white" className="mr-2" />
             ) : isCompleted ? (
               <CheckCircle2 className="h-5 w-5 mr-2" />
             ) : null}

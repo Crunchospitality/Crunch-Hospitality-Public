@@ -24,8 +24,9 @@ router.get('/visit/:visitId', async (req: Request, res: Response) => {
     
     const reportSummary = [
       ReportType.OVERVIEW,
-      ReportType.ANALYSIS,
       ReportType.TACTICS,
+      ReportType.ANALYSIS,
+      ReportType.WINE,
       ReportType.PREPARATION,
       ReportType.BRAND_SPOTLIGHT,
     ].map(type => {

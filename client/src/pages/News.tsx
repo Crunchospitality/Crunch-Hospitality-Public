@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/EmptyState";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
+import { IOSSpinner } from "@/components/IOSSpinner";
 
 interface NewsItem {
   id: string;
@@ -73,7 +74,7 @@ export default function News() {
     return (
       <div className="flex items-center justify-center h-full bg-black">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-[#0EA5E9] border-t-transparent rounded-full animate-spin" />
+          <IOSSpinner size="lg" color="primary" />
           <p className="text-[#9CA3AF] text-sm">Loading news...</p>
         </div>
       </div>
@@ -105,7 +106,7 @@ export default function News() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-auto px-3 py-2">
+      <main className="flex-1 overflow-auto ios-scroll px-3 py-2">
         {news.length > 0 ? (
           <div className="grid grid-cols-2 gap-3 auto-rows-[140px]">
             {news.map((item, index) => {

@@ -17,12 +17,14 @@ import {
 import { format } from "date-fns";
 import { Eye, Calendar as CalendarIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { useCollapsingHeader } from "@/hooks/use-collapsing-header";
 
 export default function Accounts() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [isVisitsDialogOpen, setIsVisitsDialogOpen] = useState(false);
   const [, setLocation] = useLocation();
+  const { isCollapsed, setScrollContainer } = useCollapsingHeader();
 
   const { data: accounts = [], isLoading } = useQuery<Account[]>({
     queryKey: ["/api/accounts"],
@@ -98,8 +100,21 @@ export default function Accounts() {
 
   return (
     <div className="flex flex-col h-full bg-background">
-      <header className="bg-background p-4 sticky-top-safe z-10 border-b border-border">
-        <div className="flex items-center justify-between mb-4">
+      <header 
+        className="bg-background sticky-top-safe z-10 border-b border-border transition-all duration-200 ease-out"
+        style={{ 
+          padding: isCollapsed ? '8px 16px' : '16px',
+        }}
+      >
+        <div 
+          className="flex items-center justify-between transition-all duration-200 ease-out"
+          style={{
+            marginBottom: isCollapsed ? '0' : '16px',
+            maxHeight: isCollapsed ? '0' : '60px',
+            opacity: isCollapsed ? 0 : 1,
+            overflow: 'hidden',
+          }}
+        >
           <div>
             <h1 className="text-xl font-bold text-foreground" data-testid="text-page-title">
               Accounts
@@ -130,7 +145,7 @@ export default function Accounts() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-auto px-4 py-2">
+      <main ref={setScrollContainer} className="flex-1 overflow-auto ios-scroll px-4 py-2">
         {filteredAccounts.length > 0 ? (
           <div className="space-y-3">
             {filteredAccounts.map((account) => (
