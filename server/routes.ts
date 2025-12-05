@@ -1638,7 +1638,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.warn(`⚠️ [ROUTES]   - companyId: ${companyId || 'MISSING'}`);
           }
 
-          // Generate HTML report and upload to Object Storage, then attach to Airtable
+          // Generate HTML report and upload to Object Storage (Initial Report only - NO PDF yet)
+          // PDF will only be generated after ALL 5 stages complete (Stage 4 / Brand Spotlight)
           try {
             console.log(`📄 [REPORT] Generating Initial Report HTML for visit ${visit.id}...`);
             const htmlContent = generateInitialReportHTML(analysis, accountName);
@@ -1652,18 +1653,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             await storage.attachInitialReportToVisit(visit.id, publicUrl);
             console.log(`✅ [REPORT] Initial Report attached to visit ${visit.id}`);
             
-            // Generate PDF version for Premeeting Report attachment
-            console.log(`📄 [PREMEETING] Converting report to PDF for Premeeting Report...`);
-            const pdfFilename = `premeeting-report-${visit.id}.pdf`;
-            const { publicUrl: pdfUrl } = await objectStorage.uploadReportAsPdf(htmlContent, pdfFilename);
-            console.log(`✅ [PREMEETING] PDF generated and uploaded: ${pdfUrl}`);
-            
-            // Generate text summary for Report Content field
-            const reportContentText = generateReportContentText(analysis, accountName);
-            console.log(`📄 [PREMEETING] Text summary generated (${reportContentText.length} chars)`);
-            
-            await storage.attachPremeetingReportToVisit(visit.id, pdfUrl, reportContentText);
-            console.log(`✅ [PREMEETING] Premeeting Report (PDF) attached to visit ${visit.id}`);
+            // NOTE: PDF generation moved to Stage 4 (after all 5 stages complete)
+            // This prevents premature PDF attachment that could be overwritten
+            console.log(`📄 [STAGE 1] PDF will be generated after all stages complete`);
           } catch (reportError: any) {
             console.error('❌ [REPORT] Failed to generate/upload Initial Report:');
             console.error('❌ [REPORT]   - Error message:', reportError.message);
