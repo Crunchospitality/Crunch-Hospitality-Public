@@ -148,6 +148,29 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
     },
   });
 
+  const completeVisitMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/visits/${visitId}/complete`, {});
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/visits", visitId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/visits"] });
+      toast({
+        title: "Visit Completed",
+        description: "The visit has been marked as complete.",
+      });
+      setLocation(`/account/${visit?.accountId}`);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to complete visit",
+        variant: "destructive",
+      });
+    },
+  });
+
 
   const getReportStatus = (reportType: string): ReportStatus | undefined => {
     return reportStatuses?.reports?.find(r => r.reportType === reportType);
@@ -309,11 +332,18 @@ export default function ReportDashboard({ visitId }: ReportDashboardProps) {
               <Button
                 variant="outline"
                 size="lg"
-                onClick={() => setLocation(`/visit/${visitId}/complete`)}
+                onClick={() => completeVisitMutation.mutate()}
+                disabled={completeVisitMutation.isPending || !!visit?.isCompleted}
                 data-testid="button-complete-visit"
               >
-                <CheckCircle2 className="h-5 w-5 mr-2" />
-                Complete Visit
+                {completeVisitMutation.isPending ? (
+                  <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                ) : visit?.isCompleted ? (
+                  <CheckCircle2 className="h-5 w-5 mr-2 text-green-500" />
+                ) : (
+                  <CheckCircle2 className="h-5 w-5 mr-2" />
+                )}
+                {visit?.isCompleted ? "Completed" : "Complete Visit"}
               </Button>
             </div>
           )}
