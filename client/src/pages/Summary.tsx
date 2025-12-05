@@ -753,86 +753,88 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
           }
         }} className="w-full">
           <div className="sticky top-0 bg-black z-10 border-b border-[#1a1a1a]">
-            <TabsList className="w-full justify-start rounded-none h-12 bg-transparent px-4">
-              <TabsTrigger
-                value="overview"
-                className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-                data-testid="tab-overview"
-              >
-                Overview
-              </TabsTrigger>
-              <TabsTrigger
-                value="tactics"
-                disabled={currentStage < 1}
-                className={`flex-1 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 1 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
-                data-testid="tab-tactics"
-              >
-                {currentStage < 1 && <Lock className="h-3 w-3 mr-1" />}
-                Tactics
-              </TabsTrigger>
-              <TabsTrigger
-                value="analysis"
-                disabled={currentStage < 2}
-                className={`flex-1 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 2 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
-                data-testid="tab-analysis"
-              >
-                {currentStage < 2 && <Lock className="h-3 w-3 mr-1" />}
-                Analysis
-              </TabsTrigger>
-              {/* Wine Deep Dive tab - Stage 4 comprehensive wine analysis */}
-              <TabsTrigger
-                value="wine"
-                disabled={currentStage < 3}
-                className={`flex-1 data-[state=active]:text-[#722F37] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 3 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
-                data-testid="tab-wine"
-              >
-                {currentStage < 3 && <Lock className="h-3 w-3 mr-1" />}
-                <Wine className="h-4 w-4 mr-1" />
-                Wine
-              </TabsTrigger>
-              <TabsTrigger
-                value="prep"
-                disabled={currentStage < 4}
-                className={`flex-1 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 4 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
-                data-testid="tab-prep"
-              >
-                {currentStage < 4 && <Lock className="h-3 w-3 mr-1" />}
-                Prep
-              </TabsTrigger>
-              {/* Brands tab - Show at Stage 6, or legacy 5-stage reports (Stage 4+ with no wineDeepDive and existing brand data) */}
-              {(currentStage >= 6 || (currentStage >= 4 && !(analysis as any).wineDeepDive && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0)) && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0 && (
+            <div className="overflow-x-auto ios-scroll">
+              <TabsList className="inline-flex min-w-full justify-start rounded-none h-12 bg-transparent px-4 gap-1">
                 <TabsTrigger
-                  value="brands"
-                  className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-                  data-testid="tab-brands"
+                  value="overview"
+                  className="shrink-0 px-4 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-[#0EA5E9]/10 data-[state=active]:shadow-none rounded-full"
+                  data-testid="tab-overview"
                 >
-                  <Gift className="h-4 w-4 mr-1" />
-                  Brands
+                  Overview
                 </TabsTrigger>
-              )}
-              {/* Brand Spotlight tab - Show at Stage 6, or legacy 5-stage reports (Stage 4+ with no wineDeepDive and existing spotlight data) */}
-              {(currentStage >= 6 || (currentStage >= 4 && !(analysis as any).wineDeepDive && (analysis.brandSpotlightByCategory || analysis.brandSpotlight))) && (
                 <TabsTrigger
-                  value="spotlight"
-                  className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-                  data-testid="tab-spotlight"
+                  value="tactics"
+                  disabled={currentStage < 1}
+                  className={`shrink-0 px-4 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-[#0EA5E9]/10 data-[state=active]:shadow-none rounded-full ${currentStage < 1 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
+                  data-testid="tab-tactics"
                 >
-                  <Star className="h-4 w-4 mr-1" />
-                  Spotlight
+                  {currentStage < 1 && <Lock className="h-3 w-3 mr-1" />}
+                  Tactics
                 </TabsTrigger>
-              )}
-              {/* Wine Intelligence tab - Show at Stage 6, or legacy 5-stage reports (Stage 5+ with no wineDeepDive and existing wineIntelligence data) */}
-              {(currentStage >= 6 || (currentStage >= 5 && !(analysis as any).wineDeepDive && analysis.wineIntelligence)) && (
                 <TabsTrigger
-                  value="wineintel"
-                  className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#722F37] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-                  data-testid="tab-wine-intel"
+                  value="analysis"
+                  disabled={currentStage < 2}
+                  className={`shrink-0 px-4 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-[#0EA5E9]/10 data-[state=active]:shadow-none rounded-full ${currentStage < 2 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
+                  data-testid="tab-analysis"
                 >
-                  <Star className="h-4 w-4 mr-1" />
-                  Wine+
+                  {currentStage < 2 && <Lock className="h-3 w-3 mr-1" />}
+                  Analysis
                 </TabsTrigger>
-              )}
-            </TabsList>
+                {/* Wine Deep Dive tab - Stage 4 comprehensive wine analysis */}
+                <TabsTrigger
+                  value="wine"
+                  disabled={currentStage < 3}
+                  className={`shrink-0 px-4 data-[state=active]:text-[#722F37] data-[state=active]:bg-[#722F37]/10 data-[state=active]:shadow-none rounded-full ${currentStage < 3 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
+                  data-testid="tab-wine"
+                >
+                  {currentStage < 3 && <Lock className="h-3 w-3 mr-1" />}
+                  <Wine className="h-4 w-4 mr-1" />
+                  Wine
+                </TabsTrigger>
+                <TabsTrigger
+                  value="prep"
+                  disabled={currentStage < 4}
+                  className={`shrink-0 px-4 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-[#0EA5E9]/10 data-[state=active]:shadow-none rounded-full ${currentStage < 4 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
+                  data-testid="tab-prep"
+                >
+                  {currentStage < 4 && <Lock className="h-3 w-3 mr-1" />}
+                  Prep
+                </TabsTrigger>
+                {/* Brands tab - Show at Stage 6, or legacy 5-stage reports (Stage 4+ with no wineDeepDive and existing brand data) */}
+                {(currentStage >= 6 || (currentStage >= 4 && !(analysis as any).wineDeepDive && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0)) && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0 && (
+                  <TabsTrigger
+                    value="brands"
+                    className="shrink-0 px-4 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-[#0EA5E9]/10 data-[state=active]:shadow-none rounded-full"
+                    data-testid="tab-brands"
+                  >
+                    <Gift className="h-4 w-4 mr-1" />
+                    Brands
+                  </TabsTrigger>
+                )}
+                {/* Brand Spotlight tab - Show at Stage 6, or legacy 5-stage reports (Stage 4+ with no wineDeepDive and existing spotlight data) */}
+                {(currentStage >= 6 || (currentStage >= 4 && !(analysis as any).wineDeepDive && (analysis.brandSpotlightByCategory || analysis.brandSpotlight))) && (
+                  <TabsTrigger
+                    value="spotlight"
+                    className="shrink-0 px-4 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-[#0EA5E9]/10 data-[state=active]:shadow-none rounded-full"
+                    data-testid="tab-spotlight"
+                  >
+                    <Star className="h-4 w-4 mr-1" />
+                    Spotlight
+                  </TabsTrigger>
+                )}
+                {/* Wine Intelligence tab - Show at Stage 6, or legacy 5-stage reports (Stage 5+ with no wineDeepDive and existing wineIntelligence data) */}
+                {(currentStage >= 6 || (currentStage >= 5 && !(analysis as any).wineDeepDive && analysis.wineIntelligence)) && (
+                  <TabsTrigger
+                    value="wineintel"
+                    className="shrink-0 px-4 text-[#9CA3AF] data-[state=active]:text-[#722F37] data-[state=active]:bg-[#722F37]/10 data-[state=active]:shadow-none rounded-full"
+                    data-testid="tab-wine-intel"
+                  >
+                    <Star className="h-4 w-4 mr-1" />
+                    Wine+
+                  </TabsTrigger>
+                )}
+              </TabsList>
+            </div>
           </div>
 
           {/* OVERVIEW TAB */}
