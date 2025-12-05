@@ -2676,23 +2676,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const uploadResult = await objectStorage.uploadReportAsPdf(combinedHtml, pdfFilename);
         console.log(`✅ [STEP 4] Upload result:`, JSON.stringify(uploadResult));
         
-        const objectPath = uploadResult.publicUrl;
+        // uploadResult.publicUrl already contains the full URL from objectStorage
+        // (it builds the URL internally using APP_URL or REPLIT_DEV_DOMAIN)
+        pdfUrl = uploadResult.publicUrl;
         
-        // Construct fully qualified URL for Airtable to access
-        console.log(`📄 [STEP 5] Constructing full URL...`);
-        const baseUrl = process.env.APP_URL || 
-                       (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
-        console.log(`📄 [STEP 5] APP_URL: ${process.env.APP_URL || 'not set'}`);
-        console.log(`📄 [STEP 5] REPLIT_DEV_DOMAIN: ${process.env.REPLIT_DEV_DOMAIN || 'not set'}`);
-        console.log(`📄 [STEP 5] baseUrl resolved to: ${baseUrl}`);
-        
-        if (baseUrl) {
-          pdfUrl = `${baseUrl}${objectPath}`;
-          console.log(`✅ [STEP 5] Full PDF URL: ${pdfUrl}`);
-        } else {
-          pdfUrl = objectPath;
-          console.warn(`⚠️ [STEP 5] Using relative path (no base URL): ${pdfUrl}`);
+        // If the URL is still relative (no base URL was available), try to add it here
+        console.log(`📄 [STEP 5] Checking URL format...`);
+        if (pdfUrl && !pdfUrl.startsWith('http')) {
+          const baseUrl = process.env.APP_URL || 
+                         (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
+          console.log(`📄 [STEP 5] URL is relative, baseUrl: ${baseUrl}`);
+          if (baseUrl) {
+            pdfUrl = `${baseUrl}${pdfUrl}`;
+          }
         }
+        console.log(`✅ [STEP 5] Final PDF URL: ${pdfUrl}`)
         
         // Attach PDF to Airtable Reports table "Premeeting Report" field
         console.log(`📄 [STEP 6] Attaching to Airtable...`);
