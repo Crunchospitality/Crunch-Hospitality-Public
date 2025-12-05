@@ -2209,6 +2209,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Visit not found" });
       }
 
+      const userId = req.session.user?.userId;
+      const companyId = req.session.user?.companyId;
+
       // Parse existing analysis to get stage context
       const currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
       const stageContext = currentAnalysis._stageContext;
@@ -2217,11 +2220,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Stage 1 must be completed first" });
       }
 
-      // Generate Stage 2 with prior stage results
-      const stageOptions = {
-        ...stageContext.stageOptions,
-        priorStages: stageContext.stage1Result,
-      };
+      // Re-fetch stripped data if missing (company docs, training data, etc.)
+      let stageOptions = { ...stageContext.stageOptions };
+      if (companyId && (!stageOptions.companyDocsContext || !stageOptions.trainingDataContext)) {
+        console.log(`[PROGRESSIVE BARSCAN] Re-fetching company context for Stage 2`);
+        const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
+        const accountZone = account?.zone || stageOptions.accountZone || 'USA';
+        
+        // Re-fetch company docs
+        if (!stageOptions.companyDocsContext) {
+          const companyDocs = await storage.getCompanyDocuments(companyId);
+          let fullCompanyText = "";
+          for (const doc of companyDocs) {
+            if (doc.documentUrl) {
+              try {
+                const response = await fetch(doc.documentUrl);
+                if (response.ok) {
+                  const docBuffer = Buffer.from(await response.arrayBuffer());
+                  const docText = await extractTextFromFile(docBuffer, doc.filename || doc.title);
+                  fullCompanyText += `\n\n[${doc.title}]\n${docText}`;
+                }
+              } catch (err) {
+                console.warn(`Failed to fetch company doc: ${doc.title}`);
+              }
+            }
+          }
+          stageOptions.companyDocsContext = `COMPANY PORTFOLIO:\n${fullCompanyText}`;
+        }
+
+        // Re-fetch training data
+        if (!stageOptions.trainingDataContext) {
+          let trainingDataContext = "";
+          const trainingData = await storage.getTrainingData(accountZone, 'USA');
+          for (const doc of trainingData) {
+            trainingDataContext += `\n${doc.name}: ${doc.typeOfDocument || ''}\n`;
+            if (doc.documentUrl) {
+              const docText = await extractTextFromAttachmentURL(doc.documentUrl, doc.filename);
+              if (docText) trainingDataContext += docText + "\n";
+            }
+          }
+          stageOptions.trainingDataContext = trainingDataContext;
+        }
+      }
+
+      // Add prior stage results
+      stageOptions.priorStages = stageContext.stage1Result;
 
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 2 for visit ${visitId}`);
       const stage2Result = await generateStage2Tactics(stageOptions);
