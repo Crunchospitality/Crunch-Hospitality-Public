@@ -582,33 +582,36 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                 )}
                 {account.instagram && (
                   <a
-                    href={`https://instagram.com/${account.instagram.replace('@', '')}`}
+                    href={account.instagram.startsWith('http') ? account.instagram : `https://instagram.com/${account.instagram.replace('@', '')}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-muted-foreground hover:text-pink-500 transition-colors"
                     data-testid="link-instagram"
+                    title="Instagram"
                   >
                     <SiInstagram className="h-4 w-4" />
                   </a>
                 )}
                 {account.facebook && (
                   <a
-                    href={`https://facebook.com/${account.facebook}`}
+                    href={account.facebook.startsWith('http') ? account.facebook : `https://facebook.com/${account.facebook}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-muted-foreground hover:text-blue-600 transition-colors"
                     data-testid="link-facebook"
+                    title="Facebook"
                   >
                     <SiFacebook className="h-4 w-4" />
                   </a>
                 )}
                 {account.tiktok && (
                   <a
-                    href={`https://tiktok.com/@${account.tiktok.replace('@', '')}`}
+                    href={account.tiktok.startsWith('http') ? account.tiktok : `https://tiktok.com/@${account.tiktok.replace('@', '')}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-muted-foreground hover:text-foreground transition-colors"
                     data-testid="link-tiktok"
+                    title="TikTok"
                   >
                     <SiTiktok className="h-4 w-4" />
                   </a>
@@ -620,6 +623,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                     rel="noopener noreferrer"
                     className="text-muted-foreground hover:text-red-500 transition-colors"
                     data-testid="link-yelp"
+                    title="Yelp"
                   >
                     <SiYelp className="h-4 w-4" />
                   </a>

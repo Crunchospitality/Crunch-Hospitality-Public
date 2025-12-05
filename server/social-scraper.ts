@@ -100,45 +100,57 @@ export async function extractSocialLinksFromWebsite(websiteUrl: string): Promise
         const href = link.getAttribute('href') || '';
         const hrefLower = href.toLowerCase();
         
+        // Extract Instagram - save as full URL
         if (hrefLower.includes('instagram.com/') && !results.instagram) {
           const match = href.match(/instagram\.com\/([^/?#]+)/i);
           if (match && match[1] && !['p', 'reel', 'stories', 'explore'].includes(match[1])) {
-            results.instagram = match[1].replace(/\/$/, '');
+            const username = match[1].replace(/\/$/, '');
+            results.instagram = `https://instagram.com/${username}`;
           }
         }
         
+        // Extract Facebook - save as full URL
         if ((hrefLower.includes('facebook.com/') || hrefLower.includes('fb.com/')) && !results.facebook) {
           const match = href.match(/(?:facebook|fb)\.com\/([^/?#]+)/i);
           if (match && match[1] && !['sharer', 'share', 'dialog', 'plugins'].includes(match[1])) {
-            results.facebook = match[1].replace(/\/$/, '');
+            const pageName = match[1].replace(/\/$/, '');
+            results.facebook = `https://facebook.com/${pageName}`;
           }
         }
         
+        // Extract TikTok - save as full URL
         if (hrefLower.includes('tiktok.com/@') && !results.tiktok) {
           const match = href.match(/tiktok\.com\/@([^/?#]+)/i);
           if (match && match[1]) {
-            results.tiktok = match[1].replace(/\/$/, '');
+            const username = match[1].replace(/\/$/, '');
+            results.tiktok = `https://tiktok.com/@${username}`;
           }
         }
         
+        // Extract Twitter/X - save as full URL
         if ((hrefLower.includes('twitter.com/') || hrefLower.includes('x.com/')) && !results.twitter) {
           const match = href.match(/(?:twitter|x)\.com\/([^/?#]+)/i);
           if (match && match[1] && !['intent', 'share', 'home'].includes(match[1])) {
-            results.twitter = match[1].replace(/\/$/, '');
+            const username = match[1].replace(/\/$/, '');
+            results.twitter = `https://x.com/${username}`;
           }
         }
         
+        // Extract YouTube - save as full URL
         if (hrefLower.includes('youtube.com/') && !results.youtube) {
           const match = href.match(/youtube\.com\/(?:@|channel\/|c\/|user\/)?([^/?#]+)/i);
           if (match && match[1] && !['watch', 'embed', 'playlist'].includes(match[1])) {
-            results.youtube = match[1].replace(/\/$/, '');
+            const channel = match[1].replace(/\/$/, '');
+            results.youtube = `https://youtube.com/@${channel}`;
           }
         }
         
+        // Extract Yelp - save as full URL
         if (hrefLower.includes('yelp.com/biz/') && !results.yelp) {
           const match = href.match(/yelp\.com\/biz\/([^/?#]+)/i);
           if (match && match[1]) {
-            results.yelp = match[1].replace(/\/$/, '');
+            const bizId = match[1].replace(/\/$/, '');
+            results.yelp = `https://yelp.com/biz/${bizId}`;
           }
         }
       }
