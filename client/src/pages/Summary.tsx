@@ -349,6 +349,9 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         setActiveTab("spotlight");
       }
       
+      // Scroll to top so user can read from the beginning
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      
       const stageNames: Record<number, string> = {
         2: "Tactics",
         3: "Analysis",
