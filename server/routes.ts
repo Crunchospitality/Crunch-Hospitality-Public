@@ -2295,49 +2295,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Stage 1 must be completed first" });
       }
 
-      // Re-fetch stripped data if missing (company docs, training data, etc.)
-      let stageOptions = { ...stageContext.stageOptions };
-      if (companyId && (!stageOptions.companyDocsContext || !stageOptions.trainingDataContext)) {
-        console.log(`[PROGRESSIVE BARSCAN] Re-fetching company context for Stage 2`);
-        const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
-        const accountZone = account?.zone || stageOptions.accountZone || 'USA';
-        
-        // Re-fetch company docs
-        if (!stageOptions.companyDocsContext) {
-          const companyDocs = await storage.getCompanyDocuments(companyId);
-          let fullCompanyText = "";
-          for (const doc of companyDocs) {
-            if (doc.documentUrl) {
-              try {
-                const response = await fetch(doc.documentUrl);
-                if (response.ok) {
-                  const docBuffer = Buffer.from(await response.arrayBuffer());
-                  const docText = await extractTextFromFile(docBuffer, doc.filename || doc.title);
-                  fullCompanyText += `\n\n[${doc.title}]\n${docText}`;
-                }
-              } catch (err) {
-                console.warn(`Failed to fetch company doc: ${doc.title}`);
-              }
-            }
-          }
-          stageOptions.companyDocsContext = `COMPANY PORTFOLIO:\n${fullCompanyText}`;
-        }
-
-        // Re-fetch training data
-        if (!stageOptions.trainingDataContext) {
-          let trainingDataContext = "";
-          const trainingData = await storage.getTrainingData(accountZone, 'USA');
-          for (const doc of trainingData) {
-            trainingDataContext += `\n${doc.name}: ${doc.typeOfDocument || ''}\n`;
-            if (doc.documentUrl) {
-              const docText = await extractTextFromAttachmentURL(doc.documentUrl, doc.filename);
-              if (docText) trainingDataContext += docText + "\n";
-            }
-          }
-          stageOptions.trainingDataContext = trainingDataContext;
-        }
-      }
-
+      // Re-fetch stripped context data (company docs, training data, brand info)
+      const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
+      const accountZone = account?.zone || stageContext.stageOptions.accountZone || 'USA';
+      const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId || '', accountZone);
+      
       // Add prior stage results
       stageOptions.priorStages = stageContext.stage1Result;
 
