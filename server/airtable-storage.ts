@@ -2330,7 +2330,51 @@ export class AirtableStorage implements IStorage {
         }
       }
 
-      reportData.barscanAnalysis = barscanAnalysis;
+      // Strip large data from barscanAnalysis before storing to Airtable
+      // The _stageContext contains companyDocsContext, brandInformation, trainingDataContext
+      // which can easily exceed Airtable's 100K character limit
+      let strippedAnalysis = barscanAnalysis;
+      try {
+        const analysisObj = JSON.parse(barscanAnalysis);
+        if (analysisObj._stageContext) {
+          // Keep only essential stageContext fields, remove large text blobs
+          const { stageOptions, ...restContext } = analysisObj._stageContext;
+          if (stageOptions) {
+            // Strip large text fields from stageOptions
+            const strippedOptions = {
+              accountName: stageOptions.accountName,
+              accountWebsite: stageOptions.accountWebsite,
+              accountInstagram: stageOptions.accountInstagram,
+              accountFacebook: stageOptions.accountFacebook,
+              accountZone: stageOptions.accountZone,
+              // Don't include: companyDocsContext, brandInformation, trainingDataContext, cocktailMenuText, etc.
+            };
+            analysisObj._stageContext = {
+              ...restContext,
+              stageOptions: strippedOptions,
+            };
+          }
+          // Remove large stage results (they're stored in the main analysis object)
+          delete analysisObj._stageContext.stage1Result;
+          delete analysisObj._stageContext.stage2Result;
+          delete analysisObj._stageContext.stage3Result;
+          delete analysisObj._stageContext.stage4Result;
+          delete analysisObj._stageContext.stage4WineResult;
+          delete analysisObj._stageContext.stage5PrepResult;
+          delete analysisObj._stageContext.stage6Result;
+          delete analysisObj._stageContext.menuText;
+        }
+        // Also remove menuText from top level if it's large
+        if (analysisObj.menuText && analysisObj.menuText.length > 5000) {
+          analysisObj.menuText = analysisObj.menuText.substring(0, 5000) + '... [truncated for storage]';
+        }
+        strippedAnalysis = JSON.stringify(analysisObj);
+        console.log(`📝 [AIRTABLE] Stripped analysis size: ${strippedAnalysis.length} chars (was ${barscanAnalysis.length})`);
+      } catch (e) {
+        console.warn('Could not strip stageContext from analysis:', e);
+      }
+
+      reportData.barscanAnalysis = strippedAnalysis;
 
       const fields: any = {
         'Report Data': JSON.stringify(reportData),

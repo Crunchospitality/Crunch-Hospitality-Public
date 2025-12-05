@@ -733,44 +733,6 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
       </header>
 
       <main className="flex-1 overflow-auto">
-        {/* Progressive BARSCAN Stepper - Only show if not fully complete */}
-        {currentStage < 6 && (
-          <div className="bg-[#0a0a0a] border-b border-[#1a1a1a] px-4 py-3">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-[#9CA3AF]">Report Progress</span>
-              <span className="text-xs text-[#0EA5E9]">
-                {currentStage === 0 ? "Ready to generate" : `Stage ${currentStage} of 6`}
-              </span>
-            </div>
-            <Progress value={(currentStage / 6) * 100} className="h-1 bg-[#1a1a1a]" />
-            <div className="flex justify-between mt-2 text-xs">
-              <span className={currentStage >= 1 ? "text-[#22C55E]" : "text-[#6B7280]"}>
-                {currentStage >= 1 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : null}
-                Overview
-              </span>
-              <span className={currentStage >= 2 ? "text-[#22C55E]" : "text-[#6B7280]"}>
-                {currentStage >= 2 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : <Lock className="h-3 w-3 inline mr-1" />}
-                Tactics
-              </span>
-              <span className={currentStage >= 3 ? "text-[#22C55E]" : "text-[#6B7280]"}>
-                {currentStage >= 3 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : <Lock className="h-3 w-3 inline mr-1" />}
-                Analysis
-              </span>
-              <span className={currentStage >= 4 ? "text-[#722F37]" : "text-[#6B7280]"}>
-                {currentStage >= 4 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : <Lock className="h-3 w-3 inline mr-1" />}
-                Wine
-              </span>
-              <span className={currentStage >= 5 ? "text-[#22C55E]" : "text-[#6B7280]"}>
-                {currentStage >= 5 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : <Lock className="h-3 w-3 inline mr-1" />}
-                Prep
-              </span>
-              <span className={currentStage >= 6 ? "text-[#22C55E]" : "text-[#6B7280]"}>
-                {currentStage >= 6 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : <Lock className="h-3 w-3 inline mr-1" />}
-                Brands
-              </span>
-            </div>
-          </div>
-        )}
         
         <Tabs value={activeTab} onValueChange={(value) => {
           // Only allow switching to tabs that have been generated
