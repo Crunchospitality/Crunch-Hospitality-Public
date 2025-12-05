@@ -1,0 +1,47 @@
+2. Implement Collapsing Header Behavior
+On any screen with scrollable content:
+When scrolling down, the top header (title + top padding) should shrink or slide away.
+When scrolling up, the header should reappear immediately.
+Use fast but smooth iOS-style animation.
+This reduces empty space and makes the app feel like a native Apple app.
+3. Add Elastic iOS Over-Scroll/Bounce
+Enable native iOS bounce behavior on all relevant scroll views:
+Pulling down shows slight stretch
+Releasing snaps back into place
+This removes the "webview" feel and makes the UI feel fully native.
+4. Add Sticky Sub-Navigation (If Applicable)
+If the top segmented control or tabs scroll out of view:
+Make the tab bar stick to the top while the user scrolls inside a section.
+This is standard iOS UX and makes switching sections fast.
+5. Tighten Swipe + Scroll Thresholds
+Reduce the swipe gesture threshold so section changes feel snappy.
+No partial drags or loose floating pages.
+Ensure vertical scroll inside a section does NOT accidentally trigger a horizontal swipe.
+6. Add Classic Apple Loading Indicator (Activity Indicator)
+We want the standard iOS UIActivityIndicatorView-style spinner whenever content is loading or processing.
+Requirements:
+Use the native iOS-style spinner (not custom animation).
+Center it on the screen during major loads (like AI report generation).
+For smaller fetches (switching tabs, pulling data), show a small inline spinner at the top or inside the button.
+Spinner fades in/out smoothly (standard iOS timing curve).
+Disable taps while loading to avoid duplicate actions.
+Trigger Loading Spinner When:
+Loading a new report section
+Processing uploaded images
+Fetching AI-generated content
+Uploading combined PDFs
+Any asynchronous task that takes >300ms
+Goal: feels like Apple Mail / App Store — clean, minimal, premium.
+7. General Style Requirements
+No dead space at top or bottom.
+All transitions should feel tight and intentional.
+Avoid any behavior that feels web-based or wobbly.
+Support iOS haptic feedback if possible (light tap on section change).
+Goal Summary
+Make the app feel:
+Crisp
+Native
+Premium
+Elegant
+Enterprise-ready
+With scrolling, navigation, and loading behavior that matches high-end iOS apps.
