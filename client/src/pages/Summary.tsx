@@ -738,7 +738,9 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
           <div className="bg-[#0a0a0a] border-b border-[#1a1a1a] px-4 py-3">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs text-[#9CA3AF]">Report Progress</span>
-              <span className="text-xs text-[#0EA5E9]">Stage {currentStage} of 6</span>
+              <span className="text-xs text-[#0EA5E9]">
+                {currentStage === 0 ? "Ready to generate" : `Stage ${currentStage} of 6`}
+              </span>
             </div>
             <Progress value={(currentStage / 6) * 100} className="h-1 bg-[#1a1a1a]" />
             <div className="flex justify-between mt-2 text-xs">
@@ -747,23 +749,23 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 Overview
               </span>
               <span className={currentStage >= 2 ? "text-[#22C55E]" : "text-[#6B7280]"}>
-                {currentStage >= 2 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : currentStage === 1 ? <Lock className="h-3 w-3 inline mr-1" /> : null}
+                {currentStage >= 2 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : <Lock className="h-3 w-3 inline mr-1" />}
                 Tactics
               </span>
               <span className={currentStage >= 3 ? "text-[#22C55E]" : "text-[#6B7280]"}>
-                {currentStage >= 3 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : currentStage < 3 ? <Lock className="h-3 w-3 inline mr-1" /> : null}
+                {currentStage >= 3 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : <Lock className="h-3 w-3 inline mr-1" />}
                 Analysis
               </span>
               <span className={currentStage >= 4 ? "text-[#722F37]" : "text-[#6B7280]"}>
-                {currentStage >= 4 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : currentStage < 4 ? <Lock className="h-3 w-3 inline mr-1" /> : null}
+                {currentStage >= 4 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : <Lock className="h-3 w-3 inline mr-1" />}
                 Wine
               </span>
               <span className={currentStage >= 5 ? "text-[#22C55E]" : "text-[#6B7280]"}>
-                {currentStage >= 5 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : currentStage < 5 ? <Lock className="h-3 w-3 inline mr-1" /> : null}
+                {currentStage >= 5 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : <Lock className="h-3 w-3 inline mr-1" />}
                 Prep
               </span>
               <span className={currentStage >= 6 ? "text-[#22C55E]" : "text-[#6B7280]"}>
-                {currentStage >= 6 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : currentStage < 6 ? <Lock className="h-3 w-3 inline mr-1" /> : null}
+                {currentStage >= 6 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : <Lock className="h-3 w-3 inline mr-1" />}
                 Brands
               </span>
             </div>
@@ -772,16 +774,17 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         
         <Tabs value={activeTab} onValueChange={(value) => {
           // Only allow switching to tabs that have been generated
-          // 6-stage workflow: Overview(1) → Tactics(2) → Analysis(3) → Wine(4) → Prep(5) → Spotlight(6)
+          // 6-stage workflow: Overview(0+) → Tactics(1+) → Analysis(2+) → Wine(3+) → Prep(4+) → Spotlight(5+)
+          // Stage 0 = no stages complete yet, but Overview tab is always accessible
           const tabStageMap: Record<string, number> = {
-            overview: 1,
-            tactics: 2,
-            analysis: 3,
-            wine: 4,         // Wine Deep Dive is Stage 4
-            prep: 5,         // Prep is Stage 5
-            brands: 6,       // Brands unlocks at Stage 6
-            spotlight: 6,    // Spotlight unlocks at Stage 6
-            wineintel: 6,    // Wine Intelligence (legacy) can show at Stage 6
+            overview: 0,     // Overview is accessible at stage 0 (shows generate button)
+            tactics: 1,      // Tactics requires Stage 1 complete
+            analysis: 2,     // Analysis requires Stage 2 complete
+            wine: 3,         // Wine Deep Dive requires Stage 3 complete
+            prep: 4,         // Prep requires Stage 4 complete
+            brands: 5,       // Brands requires Stage 5 complete
+            spotlight: 5,    // Spotlight requires Stage 5 complete
+            wineintel: 5,    // Wine Intelligence (legacy) requires Stage 5 complete
           };
           if (tabStageMap[value] <= currentStage) {
             setActiveTab(value);
@@ -798,40 +801,40 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               </TabsTrigger>
               <TabsTrigger
                 value="tactics"
-                disabled={currentStage < 2}
-                className={`flex-1 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 2 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
+                disabled={currentStage < 1}
+                className={`flex-1 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 1 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
                 data-testid="tab-tactics"
               >
-                {currentStage < 2 && <Lock className="h-3 w-3 mr-1" />}
+                {currentStage < 1 && <Lock className="h-3 w-3 mr-1" />}
                 Tactics
               </TabsTrigger>
               <TabsTrigger
                 value="analysis"
-                disabled={currentStage < 3}
-                className={`flex-1 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 3 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
+                disabled={currentStage < 2}
+                className={`flex-1 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 2 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
                 data-testid="tab-analysis"
               >
-                {currentStage < 3 && <Lock className="h-3 w-3 mr-1" />}
+                {currentStage < 2 && <Lock className="h-3 w-3 mr-1" />}
                 Analysis
               </TabsTrigger>
               {/* Wine Deep Dive tab - Stage 4 comprehensive wine analysis */}
               <TabsTrigger
                 value="wine"
-                disabled={currentStage < 4}
-                className={`flex-1 data-[state=active]:text-[#722F37] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 4 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
+                disabled={currentStage < 3}
+                className={`flex-1 data-[state=active]:text-[#722F37] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 3 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
                 data-testid="tab-wine"
               >
-                {currentStage < 4 && <Lock className="h-3 w-3 mr-1" />}
+                {currentStage < 3 && <Lock className="h-3 w-3 mr-1" />}
                 <Wine className="h-4 w-4 mr-1" />
                 Wine
               </TabsTrigger>
               <TabsTrigger
                 value="prep"
-                disabled={currentStage < 5}
-                className={`flex-1 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 5 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
+                disabled={currentStage < 4}
+                className={`flex-1 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 4 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
                 data-testid="tab-prep"
               >
-                {currentStage < 5 && <Lock className="h-3 w-3 mr-1" />}
+                {currentStage < 4 && <Lock className="h-3 w-3 mr-1" />}
                 Prep
               </TabsTrigger>
               {/* Brands tab - Show at Stage 6, or legacy 5-stage reports (Stage 4+ with no wineDeepDive and existing brand data) */}
@@ -1035,6 +1038,40 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                   ))}
                 </CardContent>
               </Card>
+            )}
+
+            {/* Generate Overview Button - Only show if stage 0 (no stages completed yet) */}
+            {currentStage === 0 && (
+              <div className="mt-6 mb-4">
+                <Button
+                  onClick={handleNextStage}
+                  disabled={isGeneratingStage || !hasUrlVisitId}
+                  className="w-full h-14 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold text-base"
+                  data-testid="button-next-stage-1"
+                >
+                  {isGeneratingStage ? (
+                    <>
+                      <IOSSpinner size="sm" color="white" className="mr-2" />
+                      Generating Overview...
+                    </>
+                  ) : (
+                    <>
+                      Generate Overview
+                      <ArrowRight className="h-5 w-5 ml-2" />
+                    </>
+                  )}
+                </Button>
+                {isGeneratingStage ? (
+                  <p className="text-xs text-[#0EA5E9] text-center mt-2 flex items-center justify-center gap-1">
+                    <Smartphone className="h-3 w-3" />
+                    Keep screen on while generating
+                  </p>
+                ) : (
+                  <p className="text-xs text-[#6B7280] text-center mt-2">
+                    Tap to analyze the account and generate your battle plan
+                  </p>
+                )}
+              </div>
             )}
 
             {/* Next Stage Button - Only show if stage 1 is current */}

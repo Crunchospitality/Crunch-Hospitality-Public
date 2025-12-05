@@ -947,11 +947,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
 
         // Create visit with extracted menu text and initial stage status
-        // New visits ALWAYS start at stage 1, waiting for Overview to be generated
+        // New visits start at stage 0, waiting for Overview (Stage 1) to be generated
         // Even if menu text is empty, we initialize _currentStage to enable proper gating
         const initialAnalysis = JSON.stringify({ 
           menuText: combinedMenuText || '',
-          _currentStage: 1  // Start at stage 1 for 6-stage progressive workflow
+          _currentStage: 0  // Start at stage 0 - no stages completed yet
         });
         
         const visit = await storage.createVisit({
@@ -2068,6 +2068,136 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     }
   );
+
+  // Stage 1: Overview - Generate for existing visits that have menu text but no Stage 1 content
+  app.post("/api/visits/:id/barscan/stage1", async (req, res) => {
+    try {
+      const visitId = req.params.id;
+      const visit = await storage.getVisit(visitId);
+      
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+
+      const userId = req.session.user?.userId;
+      const companyId = req.session.user?.companyId;
+
+      if (!companyId) {
+        return res.status(403).json({ error: "Access denied: No company affiliation found" });
+      }
+
+      // Parse existing analysis
+      const currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      const menuText = currentAnalysis.menuText || '';
+
+      // Get account details for zone
+      const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
+      const accountZone = account?.zone || 'USA';
+
+      // Build company context
+      const companyDocs = await storage.getCompanyDocuments(companyId);
+      let fullCompanyText = "";
+      for (const doc of companyDocs) {
+        if (doc.documentUrl) {
+          try {
+            const response = await fetch(doc.documentUrl);
+            if (response.ok) {
+              const docBuffer = Buffer.from(await response.arrayBuffer());
+              const docText = await extractTextFromFile(docBuffer, doc.filename || doc.title);
+              fullCompanyText += `\n\n[${doc.title}]\n${docText}`;
+            }
+          } catch (err) {
+            console.warn(`Failed to fetch company doc: ${doc.title}`);
+          }
+        }
+      }
+      const fullContext = `COMPANY PORTFOLIO:\n${fullCompanyText}`;
+
+      // Get brand information
+      const allBrands = await storage.getAllBrandsByCompany(companyId);
+      const approvedBrandsList = allBrands.map(b => ({
+        id: b.id,
+        name: b.name,
+        category: b.category || 'Spirits',
+        zones: b.zone,
+      }));
+
+      const brands = await storage.getBrandsByCompany(companyId, accountZone || undefined);
+      let brandInformation = "";
+      for (const brand of brands.slice(0, 10)) {
+        brandInformation += `\n\n=== BRAND: ${brand.name} ===\n`;
+        brandInformation += `Category: ${brand.category || 'Spirits'}\n`;
+        brandInformation += `Zones: ${brand.zone.join(', ')}\n`;
+      }
+
+      // Fetch training data
+      let trainingDataContext = "";
+      const trainingData = await storage.getTrainingData(accountZone || undefined, 'USA');
+      for (const doc of trainingData) {
+        trainingDataContext += `\n${doc.name}: ${doc.typeOfDocument || ''}\n`;
+        if (doc.documentUrl) {
+          const docText = await extractTextFromAttachmentURL(doc.documentUrl, doc.filename);
+          if (docText) trainingDataContext += docText + "\n";
+        }
+      }
+
+      // Parse menu text into components (if it's combined)
+      const cocktailMenuText = menuText;
+      const wineListText = null;
+      const foodMenuText = null;
+
+      // Build stage options
+      const stageOptions: StageOptions = {
+        accountName: visit.accountName,
+        accountWebsite: account?.website || null,
+        accountInstagram: account?.instagram || null,
+        accountFacebook: account?.facebook || null,
+        cocktailMenuText,
+        wineListText,
+        foodMenuText,
+        companyDocsContext: fullContext,
+        brandInformation,
+        trainingDataContext,
+        accountZone,
+        approvedBrandsList,
+        brands,
+      };
+
+      // Generate Stage 1: Overview
+      console.log(`[PROGRESSIVE BARSCAN] Starting Stage 1 for existing visit ${visitId}`);
+      const stage1Result = await generateStage1Overview(stageOptions);
+      console.log(`[PROGRESSIVE BARSCAN] Stage 1 complete for visit ${visitId}`);
+
+      // Build stage context
+      const stageContext = {
+        stageOptions,
+        completedStages: ['stage1'],
+        stage1Result,
+        menuText: menuText || undefined,
+      };
+
+      // Update visit with Stage 1 results
+      const combinedAnalysis = {
+        ...stage1Result,
+        menuText: menuText || undefined,
+        _stageContext: stageContext,
+        _currentStage: 1,
+      };
+
+      await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(combinedAnalysis));
+
+      res.json({
+        visitId,
+        stage: 1,
+        analysis: stage1Result,
+        fullAnalysis: combinedAnalysis,
+        nextStage: 2,
+      });
+    } catch (error: any) {
+      console.error("Progressive analyze Stage 1 error:", error);
+      res.status(500).json({ error: error.message || "Stage 1 analysis failed" });
+    }
+  });
 
   // Stage 2: Tactics - Sales Strategy & Questions
   app.post("/api/visits/:id/barscan/stage2", async (req, res) => {
