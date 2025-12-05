@@ -33,20 +33,21 @@ Supports Costa Rica (Spanish UI) and Florida (English UI) with distinct spirit p
 Accounts capture comprehensive Google Places API data on creation for rich AI-powered reports, including duplicate prevention and media uploads.
 
 ### BARSCAN V2 Methodology
-Enhanced AI analysis for pitch generation, covering account profiling, beverage program analysis, opportunity mapping, product recommendations, and pour cost analysis. Integrates Brand Analytics and Brand Documents for Brand Spotlight sections. Features a redesigned 5-tab summary page with share functionality.
+Enhanced AI analysis for pitch generation, covering account profiling, beverage program analysis, opportunity mapping, product recommendations, and pour cost analysis. Integrates Brand Analytics and Brand Documents for Brand Spotlight sections. Features a redesigned 6-tab summary page with share functionality.
 
 ### Airtable Report Sync
 Generated reports automatically sync data back to Airtable, including PDF reports, summarized text content, and uploaded menu files.
 
 ### Progressive BARSCAN Generation
-BARSCAN analysis is generated in 5 sequential stages with focused AI prompts. Each stage requires user progression and context preservation:
+BARSCAN analysis is generated in 6 sequential stages with focused AI prompts. Each stage requires user progression and context preservation:
 - **Stage 1 (Overview):** Account snapshot, venue profile, menu analysis
 - **Stage 2 (Tactics):** Sales tactics, strategic questions, opening lines
 - **Stage 3 (Analysis):** Opportunity mapping, product recommendations, competition analysis, pour cost
-- **Stage 4 (Prep):** Pre-meeting checklist, deal structure, custom cocktails, shareable summary
-- **Stage 5 (Brand Spotlight):** Featured brand content by category, incentives section, PDF generation
+- **Stage 4 (Wine Deep Dive):** Comprehensive wine program analysis including program summary, gap analysis, list architecture & pricing, competitor presence, tactical sales recommendations, and meeting prep notes
+- **Stage 5 (Prep):** Pre-meeting checklist, deal structure, custom cocktails, shareable summary
+- **Stage 6 (Brand Spotlight):** Featured brand content by category, incentives section, PDF generation
 
-**PDF Generation:** The final PDF report is ONLY generated after Stage 5 (Brand Spotlight) completes to ensure all content is included and avoid premature partial reports.
+**PDF Generation:** The final PDF report is ONLY generated after Stage 6 (Brand Spotlight) completes to ensure all content is included and avoid premature partial reports.
 
 ### Visit Deduplication & Data Validation
 The system deduplicates visits created within short intervals and detects corrupted barscanAnalysis data, ensuring data integrity and user-friendly error handling.

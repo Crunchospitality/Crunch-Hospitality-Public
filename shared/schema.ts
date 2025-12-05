@@ -501,6 +501,89 @@ export type BrandSpotlightReportContent = {
   }[];
 };
 
+// Wine Deep Dive Report type - Comprehensive wine analysis for BARSCAN Stage 4
+export type WineDeepDiveReport = {
+  // Wine Program Summary
+  wineProgramSummary: {
+    totalWinesListed: number;
+    categoryBreakdown: {
+      red: number;
+      white: number;
+      rose: number;
+      sparkling: number;
+      orange: number;
+      fortified: number;
+    };
+    btgVsBottleRatio: string;
+    topRegions: string[];
+    topVarietals: string[];
+    categoryImbalances: string[];
+    topOpportunities: string[];
+  };
+  // Gap Analysis
+  gapAnalysis: {
+    missingVarietals: string[];
+    missingRegions: string[];
+    missingPricePoints: string[];
+    missingWineStyles: string[];
+    btgGaps: string[];
+    distributorOverReliance: string[];
+  };
+  // List Architecture & Pricing Insights
+  listArchitecture: {
+    averageGlassPrice: string;
+    averageBottleMarkup: string;
+    priceLadderClarity: string;
+    underpricedSkus: Array<{ sku: string; issue: string; suggestion: string }>;
+    overpricedSkus: Array<{ sku: string; issue: string; suggestion: string }>;
+    vintageIssues: string[];
+    deadZones: string[];
+  };
+  // Competitor Presence
+  competitorPresence: {
+    dominantDistributors: string[];
+    competitorBrands: Array<{ brand: string; placement: string; strength: string }>;
+    overservedCategories: string[];
+    crunchAdvantages: string[];
+    replacementOpportunities: Array<{ currentSku: string; suggestedSku: string; reason: string }>;
+  };
+  // Tactical Sales Recommendations
+  tacticalRecommendations: {
+    fillTheGapPlays: Array<{
+      opportunity: string;
+      suggestedSku: string;
+      placement: string;
+      pitch: string;
+    }>;
+    tradeUpOpportunities: Array<{
+      currentSku: string;
+      upgradeSku: string;
+      benefit: string;
+      marginImprovement: string;
+    }>;
+    portfolioFitSuggestions: Array<{
+      sku: string;
+      whyItFits: string;
+      placement: string;
+      pricePoint: string;
+    }>;
+    seasonalStrategy: {
+      summer: string;
+      fall: string;
+      holiday: string;
+      spring: string;
+    };
+  };
+  // Meeting Preparation Notes
+  meetingPrep: {
+    buyerProfile: string;
+    keyQuestions: string[];
+    menuMappingNotes: string[];
+    supportingMaterials: string[];
+    talkingPoints: string[];
+  };
+};
+
 // Wine Intelligence Report type - AI-generated wine analysis for sales reps
 export type WineIntelligenceReport = {
   wineOverview?: {

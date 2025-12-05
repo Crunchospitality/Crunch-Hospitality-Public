@@ -333,22 +333,32 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
       // Update current stage
       setCurrentStage(stage);
       
-      // Auto-advance to the appropriate tab
+      // Auto-advance to the appropriate tab (6-stage workflow)
       if (stage === 2) {
         setActiveTab("tactics");
       } else if (stage === 3) {
         setActiveTab("analysis");
       } else if (stage === 4) {
-        setActiveTab("prep");
+        setActiveTab("wine");
       } else if (stage === 5) {
+        setActiveTab("prep");
+      } else if (stage === 6) {
         setActiveTab("spotlight");
       }
       
+      const stageNames: Record<number, string> = {
+        2: "Tactics",
+        3: "Analysis",
+        4: "Wine Deep Dive",
+        5: "Prep",
+        6: "Brand Spotlight"
+      };
+      
       toast({
-        title: stage === 5 ? "Analysis Complete" : `Stage ${stage} Complete`,
-        description: stage === 5 
+        title: stage === 6 ? "Analysis Complete" : `Stage ${stage} Complete`,
+        description: stage === 6 
           ? "Your BARSCAN report is ready. Continue to Meeting Mode when ready."
-          : `Moving to ${stage === 2 ? "Tactics" : stage === 3 ? "Analysis" : stage === 4 ? "Prep" : "Brand Spotlight"} section...`,
+          : `Moving to ${stageNames[stage] || `Stage ${stage}`} section...`,
       });
     },
     onError: (error: any, stage) => {
@@ -366,7 +376,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
 
   const handleNextStage = async () => {
     const nextStage = currentStage + 1;
-    if (nextStage <= 5) {
+    if (nextStage <= 6) {
       setIsGeneratingStage(true);
       generateStageMutation.mutate(nextStage);
     }
@@ -417,7 +427,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         queryClient.invalidateQueries({ queryKey: ["/api/visits", propVisitId] });
       }
       
-      setActiveTab("wine");
+      setActiveTab("wineintel");
       toast({
         title: "Wine Intelligence Report Ready",
         description: "Your wine analysis and tactics are ready.",
@@ -701,13 +711,13 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
 
       <main className="flex-1 overflow-auto">
         {/* Progressive BARSCAN Stepper - Only show if not fully complete */}
-        {currentStage < 5 && (
+        {currentStage < 6 && (
           <div className="bg-[#0a0a0a] border-b border-[#1a1a1a] px-4 py-3">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs text-[#9CA3AF]">Generating Analysis</span>
-              <span className="text-xs text-[#0EA5E9]">Stage {currentStage} of 5</span>
+              <span className="text-xs text-[#0EA5E9]">Stage {currentStage} of 6</span>
             </div>
-            <Progress value={(currentStage / 5) * 100} className="h-1 bg-[#1a1a1a]" />
+            <Progress value={(currentStage / 6) * 100} className="h-1 bg-[#1a1a1a]" />
             <div className="flex justify-between mt-2 text-xs">
               <span className={currentStage >= 1 ? "text-[#22C55E]" : "text-[#6B7280]"}>
                 {currentStage >= 1 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : null}
@@ -721,12 +731,16 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 {currentStage >= 3 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : currentStage < 3 ? <Lock className="h-3 w-3 inline mr-1" /> : null}
                 Analysis
               </span>
-              <span className={currentStage >= 4 ? "text-[#22C55E]" : "text-[#6B7280]"}>
+              <span className={currentStage >= 4 ? "text-[#722F37]" : "text-[#6B7280]"}>
                 {currentStage >= 4 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : currentStage < 4 ? <Lock className="h-3 w-3 inline mr-1" /> : null}
-                Prep
+                Wine
               </span>
               <span className={currentStage >= 5 ? "text-[#22C55E]" : "text-[#6B7280]"}>
                 {currentStage >= 5 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : currentStage < 5 ? <Lock className="h-3 w-3 inline mr-1" /> : null}
+                Prep
+              </span>
+              <span className={currentStage >= 6 ? "text-[#22C55E]" : "text-[#6B7280]"}>
+                {currentStage >= 6 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : currentStage < 6 ? <Lock className="h-3 w-3 inline mr-1" /> : null}
                 Brands
               </span>
             </div>
@@ -735,15 +749,16 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         
         <Tabs value={activeTab} onValueChange={(value) => {
           // Only allow switching to tabs that have been generated
-          // Brands/Spotlight/Wine are gated at Stage 5 for NEW reports, but Stage 4 reports with data should still work
+          // 6-stage workflow: Overview(1) → Tactics(2) → Analysis(3) → Wine(4) → Prep(5) → Spotlight(6)
           const tabStageMap: Record<string, number> = {
             overview: 1,
             tactics: 2,
             analysis: 3,
-            prep: 4,
-            brands: 4,     // Brands can show at Stage 4+ if data exists (backwards compat)
-            spotlight: 4,  // Spotlight can show at Stage 4+ if data exists (backwards compat)
-            wine: 4,       // Wine can show at Stage 4+ if data exists (backwards compat)
+            wine: 4,         // Wine Deep Dive is Stage 4
+            prep: 5,         // Prep is Stage 5
+            brands: 6,       // Brands unlocks at Stage 6
+            spotlight: 6,    // Spotlight unlocks at Stage 6
+            wineintel: 6,    // Wine Intelligence (legacy) can show at Stage 6
           };
           if (tabStageMap[value] <= currentStage) {
             setActiveTab(value);
@@ -776,17 +791,28 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 {currentStage < 3 && <Lock className="h-3 w-3 mr-1" />}
                 Analysis
               </TabsTrigger>
+              {/* Wine Deep Dive tab - Stage 4 comprehensive wine analysis */}
               <TabsTrigger
-                value="prep"
+                value="wine"
                 disabled={currentStage < 4}
-                className={`flex-1 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 4 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
-                data-testid="tab-prep"
+                className={`flex-1 data-[state=active]:text-[#722F37] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 4 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
+                data-testid="tab-wine"
               >
                 {currentStage < 4 && <Lock className="h-3 w-3 mr-1" />}
+                <Wine className="h-4 w-4 mr-1" />
+                Wine
+              </TabsTrigger>
+              <TabsTrigger
+                value="prep"
+                disabled={currentStage < 5}
+                className={`flex-1 data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none ${currentStage < 5 ? "text-[#4a4a4a] opacity-50" : "text-[#9CA3AF]"}`}
+                data-testid="tab-prep"
+              >
+                {currentStage < 5 && <Lock className="h-3 w-3 mr-1" />}
                 Prep
               </TabsTrigger>
-              {/* Brands tab - Show at Stage 5, or Stage 4 with existing brand data (backwards compat) */}
-              {(currentStage >= 5 || (currentStage >= 4 && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0)) && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0 && (
+              {/* Brands tab - Show at Stage 6, or legacy 5-stage reports (Stage 4+ with no wineDeepDive and existing brand data) */}
+              {(currentStage >= 6 || (currentStage >= 4 && !(analysis as any).wineDeepDive && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0)) && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0 && (
                 <TabsTrigger
                   value="brands"
                   className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
@@ -796,8 +822,8 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                   Brands
                 </TabsTrigger>
               )}
-              {/* Brand Spotlight tab - Show at Stage 5, or Stage 4 with existing spotlight data (backwards compat) */}
-              {(currentStage >= 5 || (currentStage >= 4 && (analysis.brandSpotlightByCategory || analysis.brandSpotlight))) && (
+              {/* Brand Spotlight tab - Show at Stage 6, or legacy 5-stage reports (Stage 4+ with no wineDeepDive and existing spotlight data) */}
+              {(currentStage >= 6 || (currentStage >= 4 && !(analysis as any).wineDeepDive && (analysis.brandSpotlightByCategory || analysis.brandSpotlight))) && (
                 <TabsTrigger
                   value="spotlight"
                   className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
@@ -807,15 +833,15 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                   Spotlight
                 </TabsTrigger>
               )}
-              {/* Wine Intelligence tab - AI-generated wine analysis for sales reps */}
-              {(currentStage >= 5 || (currentStage >= 4 && analysis.wineIntelligence)) && (
+              {/* Wine Intelligence tab - Show at Stage 6, or legacy 5-stage reports (Stage 5+ with no wineDeepDive and existing wineIntelligence data) */}
+              {(currentStage >= 6 || (currentStage >= 5 && !(analysis as any).wineDeepDive && analysis.wineIntelligence)) && (
                 <TabsTrigger
-                  value="wine"
+                  value="wineintel"
                   className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#722F37] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-                  data-testid="tab-wine"
+                  data-testid="tab-wine-intel"
                 >
-                  <Wine className="h-4 w-4 mr-1" />
-                  Wine
+                  <Star className="h-4 w-4 mr-1" />
+                  Wine+
                 </TabsTrigger>
               )}
             </TabsList>
@@ -1355,8 +1381,279 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 <Button
                   onClick={handleNextStage}
                   disabled={isGeneratingStage || !hasUrlVisitId}
-                  className="w-full h-14 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold text-base"
+                  className="w-full h-14 bg-[#722F37] hover:bg-[#722F37]/90 text-white font-semibold text-base"
                   data-testid="button-next-stage-4"
+                >
+                  {isGeneratingStage ? (
+                    <>
+                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                      Generating Wine Deep Dive...
+                    </>
+                  ) : (
+                    <>
+                      <Wine className="h-5 w-5 mr-2" />
+                      Generate Wine Deep Dive
+                      <ArrowRight className="h-5 w-5 ml-2" />
+                    </>
+                  )}
+                </Button>
+                {isGeneratingStage ? (
+                  <p className="text-xs text-[#722F37] text-center mt-2 flex items-center justify-center gap-1">
+                    <Smartphone className="h-3 w-3" />
+                    Keep screen on while generating
+                  </p>
+                ) : (
+                  <p className="text-xs text-[#6B7280] text-center mt-2">
+                    Tap to generate comprehensive wine program analysis
+                  </p>
+                )}
+              </div>
+            )}
+          </TabsContent>
+
+          {/* WINE DEEP DIVE TAB - Stage 4 */}
+          <TabsContent value="wine" className="p-4 mt-0 space-y-4">
+            {/* Check if Wine Deep Dive data exists */}
+            {(analysis as any).wineDeepDive ? (
+              <>
+                {/* Wine Program Summary */}
+                <Card data-testid="card-wine-program-summary">
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2 text-[#722F37]">
+                      <Wine className="h-5 w-5" />
+                      Wine Program Summary
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="bg-muted/30 rounded-lg p-3 text-center">
+                        <p className="text-2xl font-bold text-[#722F37]">{(analysis as any).wineDeepDive.wineProgramSummary?.totalWinesListed || 0}</p>
+                        <p className="text-xs text-muted-foreground">Total Wines</p>
+                      </div>
+                      <div className="bg-muted/30 rounded-lg p-3 text-center">
+                        <p className="text-lg font-semibold">{(analysis as any).wineDeepDive.wineProgramSummary?.btgVsBottleRatio || 'N/A'}</p>
+                        <p className="text-xs text-muted-foreground">BTG vs Bottle</p>
+                      </div>
+                    </div>
+                    {/* Category Breakdown */}
+                    {(analysis as any).wineDeepDive.wineProgramSummary?.categoryBreakdown && (
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium">Category Breakdown</p>
+                        <div className="grid grid-cols-3 gap-2 text-xs">
+                          <div className="bg-red-500/10 rounded p-2 text-center">
+                            <p className="font-bold text-red-500">{(analysis as any).wineDeepDive.wineProgramSummary.categoryBreakdown.red || 0}</p>
+                            <p>Red</p>
+                          </div>
+                          <div className="bg-yellow-500/10 rounded p-2 text-center">
+                            <p className="font-bold text-yellow-500">{(analysis as any).wineDeepDive.wineProgramSummary.categoryBreakdown.white || 0}</p>
+                            <p>White</p>
+                          </div>
+                          <div className="bg-pink-500/10 rounded p-2 text-center">
+                            <p className="font-bold text-pink-500">{(analysis as any).wineDeepDive.wineProgramSummary.categoryBreakdown.rose || 0}</p>
+                            <p>Rosé</p>
+                          </div>
+                          <div className="bg-amber-500/10 rounded p-2 text-center">
+                            <p className="font-bold text-amber-500">{(analysis as any).wineDeepDive.wineProgramSummary.categoryBreakdown.sparkling || 0}</p>
+                            <p>Sparkling</p>
+                          </div>
+                          <div className="bg-orange-500/10 rounded p-2 text-center">
+                            <p className="font-bold text-orange-500">{(analysis as any).wineDeepDive.wineProgramSummary.categoryBreakdown.orange || 0}</p>
+                            <p>Orange</p>
+                          </div>
+                          <div className="bg-purple-500/10 rounded p-2 text-center">
+                            <p className="font-bold text-purple-500">{(analysis as any).wineDeepDive.wineProgramSummary.categoryBreakdown.fortified || 0}</p>
+                            <p>Fortified</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    {/* Top Opportunities */}
+                    {(analysis as any).wineDeepDive.wineProgramSummary?.topOpportunities?.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium text-[#722F37]">Top Opportunities</p>
+                        <ul className="space-y-1">
+                          {(analysis as any).wineDeepDive.wineProgramSummary.topOpportunities.map((opp: string, idx: number) => (
+                            <li key={idx} className="text-sm flex gap-2">
+                              <span className="text-[#722F37] font-bold">•</span>
+                              <span>{opp}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Gap Analysis */}
+                {(analysis as any).wineDeepDive.gapAnalysis && (
+                  <Card data-testid="card-wine-gap-analysis">
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <AlertCircle className="h-5 w-5 text-amber-500" />
+                        Gap Analysis
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {(analysis as any).wineDeepDive.gapAnalysis.missingVarietals?.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium mb-1">Missing Varietals</p>
+                          <div className="flex flex-wrap gap-1">
+                            {(analysis as any).wineDeepDive.gapAnalysis.missingVarietals.map((v: string, i: number) => (
+                              <span key={i} className="text-xs bg-amber-500/10 text-amber-600 px-2 py-1 rounded">{v}</span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {(analysis as any).wineDeepDive.gapAnalysis.missingRegions?.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium mb-1">Missing Regions</p>
+                          <div className="flex flex-wrap gap-1">
+                            {(analysis as any).wineDeepDive.gapAnalysis.missingRegions.map((r: string, i: number) => (
+                              <span key={i} className="text-xs bg-blue-500/10 text-blue-600 px-2 py-1 rounded">{r}</span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {(analysis as any).wineDeepDive.gapAnalysis.missingPricePoints?.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium mb-1">Missing Price Points</p>
+                          <ul className="text-sm space-y-1">
+                            {(analysis as any).wineDeepDive.gapAnalysis.missingPricePoints.map((p: string, i: number) => (
+                              <li key={i} className="flex gap-2"><span className="text-muted-foreground">•</span>{p}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* List Architecture & Pricing */}
+                {(analysis as any).wineDeepDive.listArchitecture && (
+                  <Card data-testid="card-wine-pricing">
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <DollarSign className="h-5 w-5 text-green-500" />
+                        Pricing Insights
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="bg-muted/30 rounded-lg p-3">
+                          <p className="text-lg font-bold">{(analysis as any).wineDeepDive.listArchitecture.averageGlassPrice || 'N/A'}</p>
+                          <p className="text-xs text-muted-foreground">Avg Glass Price</p>
+                        </div>
+                        <div className="bg-muted/30 rounded-lg p-3">
+                          <p className="text-lg font-bold">{(analysis as any).wineDeepDive.listArchitecture.averageBottleMarkup || 'N/A'}</p>
+                          <p className="text-xs text-muted-foreground">Avg Markup</p>
+                        </div>
+                      </div>
+                      <p className="text-sm">{(analysis as any).wineDeepDive.listArchitecture.priceLadderClarity}</p>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Tactical Recommendations */}
+                {(analysis as any).wineDeepDive.tacticalRecommendations && (
+                  <Card data-testid="card-wine-tactical">
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <Target className="h-5 w-5 text-[#722F37]" />
+                        Tactical Sales Recommendations
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {/* Fill-the-Gap Plays */}
+                      {(analysis as any).wineDeepDive.tacticalRecommendations.fillTheGapPlays?.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium text-[#722F37] mb-2">Fill-the-Gap Plays</p>
+                          <div className="space-y-2">
+                            {(analysis as any).wineDeepDive.tacticalRecommendations.fillTheGapPlays.map((play: any, idx: number) => (
+                              <div key={idx} className="bg-muted/30 rounded-lg p-3">
+                                <p className="text-sm font-medium">{play.opportunity}</p>
+                                <p className="text-xs text-muted-foreground mt-1">SKU: {play.suggestedSku} • {play.placement}</p>
+                                <p className="text-xs mt-1 italic">{play.pitch}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {/* Portfolio Fit Suggestions */}
+                      {(analysis as any).wineDeepDive.tacticalRecommendations.portfolioFitSuggestions?.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium text-[#722F37] mb-2">Portfolio Fit Suggestions</p>
+                          <div className="space-y-2">
+                            {(analysis as any).wineDeepDive.tacticalRecommendations.portfolioFitSuggestions.map((sug: any, idx: number) => (
+                              <div key={idx} className="bg-muted/30 rounded-lg p-3">
+                                <p className="text-sm font-medium">{sug.sku}</p>
+                                <p className="text-xs text-muted-foreground">{sug.placement} • {sug.pricePoint}</p>
+                                <p className="text-xs mt-1">{sug.whyItFits}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Meeting Prep Notes */}
+                {(analysis as any).wineDeepDive.meetingPrep && (
+                  <Card data-testid="card-wine-meeting-prep">
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <FileText className="h-5 w-5" />
+                        Wine Meeting Prep
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {(analysis as any).wineDeepDive.meetingPrep.buyerProfile && (
+                        <div>
+                          <p className="text-sm font-medium mb-1">Buyer Profile</p>
+                          <p className="text-sm text-muted-foreground">{(analysis as any).wineDeepDive.meetingPrep.buyerProfile}</p>
+                        </div>
+                      )}
+                      {(analysis as any).wineDeepDive.meetingPrep.keyQuestions?.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium mb-1">Key Questions</p>
+                          <ul className="text-sm space-y-1">
+                            {(analysis as any).wineDeepDive.meetingPrep.keyQuestions.map((q: string, i: number) => (
+                              <li key={i} className="flex gap-2"><span className="text-[#722F37] font-bold">?</span>{q}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {(analysis as any).wineDeepDive.meetingPrep.talkingPoints?.length > 0 && (
+                        <div>
+                          <p className="text-sm font-medium mb-1">Talking Points</p>
+                          <ul className="text-sm space-y-1">
+                            {(analysis as any).wineDeepDive.meetingPrep.talkingPoints.map((tp: string, i: number) => (
+                              <li key={i} className="flex gap-2"><span className="text-primary font-bold">•</span>{tp}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+              </>
+            ) : (
+              <Card>
+                <CardContent className="p-6 text-center">
+                  <Wine className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <p className="text-muted-foreground">Wine Deep Dive analysis not yet generated.</p>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Next Stage Button - Generate Prep (Stage 5) */}
+            {currentStage === 4 && (
+              <div className="mt-6 mb-4">
+                <Button
+                  onClick={handleNextStage}
+                  disabled={isGeneratingStage || !hasUrlVisitId}
+                  className="w-full h-14 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold text-base"
+                  data-testid="button-next-stage-5"
                 >
                   {isGeneratingStage ? (
                     <>
@@ -1462,14 +1759,14 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               </Card>
             )}
 
-            {/* Next Stage Button - Only show if stage 4 is current (need to generate Brand Spotlight) */}
-            {currentStage === 4 && (
+            {/* Next Stage Button - Only show if stage 5 is current (need to generate Brand Spotlight) */}
+            {currentStage === 5 && (
               <div className="mt-6 mb-4">
                 <Button
                   onClick={handleNextStage}
                   disabled={isGeneratingStage || !hasUrlVisitId}
                   className="w-full h-14 bg-[#F59E0B] hover:bg-[#F59E0B]/90 text-white font-semibold text-base"
-                  data-testid="button-next-stage-5"
+                  data-testid="button-next-stage-6"
                 >
                   {isGeneratingStage ? (
                     <>
@@ -1527,8 +1824,8 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
             )}
           </TabsContent>
 
-          {/* BRAND SPECIALS TAB */}
-          {analysis.brandSpecials && analysis.brandSpecials.brands.length > 0 && (
+          {/* BRAND SPECIALS TAB - Show at Stage 6, or legacy 5-stage reports (Stage 4+ with no wineDeepDive and existing brand data) */}
+          {(currentStage >= 6 || (currentStage >= 4 && !(analysis as any).wineDeepDive && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0)) && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0 && (
             <TabsContent value="brands" className="p-4 mt-0 space-y-4">
               {analysis.brandSpecials.brands.map((brand, idx) => (
                 <Card key={brand.id} data-testid={`card-brand-${idx}`}>
@@ -1640,8 +1937,8 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
             </TabsContent>
           )}
 
-          {/* BRAND SPOTLIGHT TAB - Renders after Stage 5, or Stage 4 with existing spotlight data (backwards compat) */}
-          {(currentStage >= 5 || (currentStage >= 4 && (analysis.brandSpotlightByCategory || analysis.brandSpotlight))) && (
+          {/* BRAND SPOTLIGHT TAB - Show at Stage 6, or legacy 5-stage reports (Stage 4+ with no wineDeepDive and existing spotlight data) */}
+          {(currentStage >= 6 || (currentStage >= 4 && !(analysis as any).wineDeepDive && (analysis.brandSpotlightByCategory || analysis.brandSpotlight))) && (
             <TabsContent value="spotlight" className="p-4 mt-0 space-y-4">
               {(() => {
                 const hasLegacySpotlight = analysis.brandSpotlight && analysis.brandSpotlight.length > 0;
@@ -1933,9 +2230,9 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
             </TabsContent>
           )}
 
-          {/* WINE INTELLIGENCE REPORT TAB - AI-generated wine analysis for sales reps */}
-          {(currentStage >= 5 || (currentStage >= 4 && analysis.wineIntelligence)) && (
-            <TabsContent value="wine" className="p-4 mt-0 space-y-4">
+          {/* WINE INTELLIGENCE REPORT TAB - Show at Stage 6, or legacy 5-stage reports (Stage 5+ with no wineDeepDive and existing wineIntelligence data) */}
+          {(currentStage >= 6 || (currentStage >= 5 && !(analysis as any).wineDeepDive && analysis.wineIntelligence)) && (
+            <TabsContent value="wineintel" className="p-4 mt-0 space-y-4">
               {/* Generate Wine Report Button - show if no wine intelligence data */}
               {!analysis.wineIntelligence && (
                 <Card className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl">

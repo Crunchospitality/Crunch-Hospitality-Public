@@ -1753,8 +1753,13 @@ OUTPUT JSON:
   return parsed;
 }
 
-// STAGE 4: Prep - Meeting Prep, Custom Cocktails (Prep content only)
-export interface Stage4Result {
+// STAGE 4: Wine Deep Dive - Comprehensive wine analysis
+export interface Stage4WineResult {
+  wineDeepDive: import('@shared/schema').WineDeepDiveReport;
+}
+
+// STAGE 5: Prep - Meeting Prep, Custom Cocktails (was Stage 4)
+export interface Stage5PrepResult {
   preMeetingChecklist: string[];
   dealStructure: string;
   followUpPlan: string;
@@ -1762,15 +1767,185 @@ export interface Stage4Result {
   shareableSummary: string[];
 }
 
-// STAGE 5: Brand Spotlight - Brand content only (final stage)
-export interface Stage5Result {
+// STAGE 6: Brand Spotlight - Brand content only (final stage, was Stage 5)
+export interface Stage6BrandSpotlightResult {
   brandSpotlightByCategory?: CategoryBrandSpotlight;
   incentivesSection?: IncentiveItem[];
   brandSpecials?: AnalysisResult['brandSpecials'];
 }
 
-// Generate Stage 4 - Prep content only
-export async function generateStage4Prep(options: StageOptions): Promise<Stage4Result> {
+// Legacy type aliases for backwards compatibility
+export type Stage4Result = Stage5PrepResult;
+export type Stage5Result = Stage6BrandSpotlightResult;
+
+// Generate Stage 4 - Wine Deep Dive (NEW)
+export async function generateStage4WineDeepDive(options: StageOptions): Promise<Stage4WineResult> {
+  const openai = getOpenAIClient();
+  const baseContext = buildBaseContext(options);
+
+  // Build wine portfolio context from brands
+  const winePortfolio = options.brands?.filter(b => 
+    b.category?.toLowerCase().includes('wine') || 
+    b.name?.toLowerCase().includes('wine') ||
+    b.category?.toLowerCase() === 'wine'
+  ) || [];
+
+  const winePortfolioContext = winePortfolio.length > 0 ? `
+## YOUR COMPANY'S WINE PORTFOLIO (Use for recommendations):
+${winePortfolio.map(w => `- ${w.name} (${w.category || 'Wine'})`).join('\n')}
+` : '';
+
+  const priorContext = options.priorStages ? `
+## PRIOR ANALYSIS SUMMARY:
+Account: ${options.priorStages.metadata?.accountName}
+Venue: ${options.priorStages.aboutAccount?.venueType}, ${options.priorStages.aboutAccount?.priceTier}
+Menu Style: ${options.priorStages.menuStyle?.classification}
+Neighborhood: ${(options.priorStages.aboutAccount as any)?.neighborhood || 'Unknown'}
+` : '';
+
+  const systemPrompt = `${baseContext}
+${priorContext}
+${winePortfolioContext}
+
+## YOUR TASK: STAGE 4 - WINE DEEP DIVE
+
+You are a Master Sommelier analyzing this venue's wine program. Provide an extremely detailed, actionable analysis.
+
+ANALYZE THE WINE LIST FOR:
+
+1. **WINE PROGRAM SUMMARY**
+   - Count total wines listed
+   - Break down by category: Red, White, Rosé, Sparkling, Orange, Fortified
+   - Calculate By-the-Glass vs By-the-Bottle ratio
+   - Identify most represented regions and grape varietals
+   - Note category imbalances (red-heavy, no aromatic whites, limited sparkling, etc.)
+   - Identify top 3 quick opportunities
+
+2. **GAP ANALYSIS**
+   What the list is missing compared to similar venues, buyer preferences, and current trends:
+   - Missing varietals (e.g., Grüner, Gamay, Albariño)
+   - Missing regions (e.g., Loire, Spain, Southern Italy, Chile)
+   - Missing price points (no value whites, no mid-tier Champagne, no premium glass pours)
+   - Missing wine styles (organic/natural wines, chilled reds, pét-nat, seasonal rosé, reserve selections)
+   - BTG gaps where competitors have entries
+   - Over-reliance on specific distributors or competitors
+
+3. **LIST ARCHITECTURE & PRICING INSIGHTS**
+   - Average glass price vs market benchmark
+   - Average bottle markup multiplier
+   - Price ladder clarity (clean progression from entry → mid → premium?)
+   - Underpriced or overpriced SKUs compared to regional standards
+   - Vintage inconsistencies or outdated vintages signaling replacement opportunities
+   - "Dead zones" on the list where customers rarely order due to poor price positioning
+
+4. **COMPETITOR PRESENCE**
+   - Dominant distributors on the wine list
+   - Competitor brands with strong placements
+   - Categories where competitors are overserving the venue
+   - Where YOUR portfolio has a clear alternative or advantage
+   - Competitive SKUs that could be replaced with better-positioned options
+
+5. **TACTICAL SALES RECOMMENDATIONS**
+   Actionable, meeting-ready moves:
+   
+   **Fill-the-Gap Plays:**
+   - Introduce varietals or regions missing from the list
+   - Recommend BTG replacements to strengthen the lineup
+   - Add trend-forward categories (chilled reds, natural wines, grower Champagne, crisp aromatics)
+   
+   **Trade-Up & Margin Opportunities:**
+   - Existing list items where you can offer a better margin product, more recognized brand, stronger vintage, or more story-driven offering
+   
+   **Portfolio Fit Suggestions:**
+   - Exact SKUs from your catalog that best fit identified gaps
+   - Why each SKU makes sense (price, style, story, margin, demand)
+   - Where they should be placed (BTG, bottle list, reserve section)
+   
+   **Seasonal Strategy:**
+   - Summertime white + rosé refresh
+   - OND Champagne uplift
+   - Fall red program balance
+   - Holiday premium bottle strategy
+
+6. **MEETING PREPARATION NOTES**
+   Create a sommelier-style cheat sheet:
+   - Buyer profile summary (preferences, past orders, tone/style of program)
+   - Key questions to guide the conversation
+   - Menu mapping: items that appear on the back bar but not on the printed list
+   - Supporting materials needed (sell sheets, tasting notes, margin breakdowns, pairing suggestions)
+   - Quick talking points tailored to the venue's concept and clientele
+
+OUTPUT JSON:
+{
+  "wineDeepDive": {
+    "wineProgramSummary": {
+      "totalWinesListed": <number>,
+      "categoryBreakdown": { "red": <n>, "white": <n>, "rose": <n>, "sparkling": <n>, "orange": <n>, "fortified": <n> },
+      "btgVsBottleRatio": "X BTG / Y Bottle",
+      "topRegions": ["region1", "region2", "region3"],
+      "topVarietals": ["varietal1", "varietal2", "varietal3"],
+      "categoryImbalances": ["issue1", "issue2"],
+      "topOpportunities": ["opportunity1", "opportunity2", "opportunity3"]
+    },
+    "gapAnalysis": {
+      "missingVarietals": ["varietal1", "varietal2"],
+      "missingRegions": ["region1", "region2"],
+      "missingPricePoints": ["point1", "point2"],
+      "missingWineStyles": ["style1", "style2"],
+      "btgGaps": ["gap1", "gap2"],
+      "distributorOverReliance": ["issue1"]
+    },
+    "listArchitecture": {
+      "averageGlassPrice": "$XX",
+      "averageBottleMarkup": "X.Xx",
+      "priceLadderClarity": "Assessment of price progression",
+      "underpricedSkus": [{ "sku": "name", "issue": "why underpriced", "suggestion": "action" }],
+      "overpricedSkus": [{ "sku": "name", "issue": "why overpriced", "suggestion": "action" }],
+      "vintageIssues": ["issue1"],
+      "deadZones": ["zone1"]
+    },
+    "competitorPresence": {
+      "dominantDistributors": ["distributor1", "distributor2"],
+      "competitorBrands": [{ "brand": "name", "placement": "where", "strength": "high/medium/low" }],
+      "overservedCategories": ["category1"],
+      "crunchAdvantages": ["advantage1", "advantage2"],
+      "replacementOpportunities": [{ "currentSku": "theirs", "suggestedSku": "ours", "reason": "why" }]
+    },
+    "tacticalRecommendations": {
+      "fillTheGapPlays": [{ "opportunity": "gap", "suggestedSku": "sku", "placement": "where", "pitch": "how to sell" }],
+      "tradeUpOpportunities": [{ "currentSku": "theirs", "upgradeSku": "ours", "benefit": "why better", "marginImprovement": "X%" }],
+      "portfolioFitSuggestions": [{ "sku": "name", "whyItFits": "reason", "placement": "where", "pricePoint": "$XX" }],
+      "seasonalStrategy": { "summer": "strategy", "fall": "strategy", "holiday": "strategy", "spring": "strategy" }
+    },
+    "meetingPrep": {
+      "buyerProfile": "Summary of buyer preferences and style",
+      "keyQuestions": ["question1", "question2", "question3"],
+      "menuMappingNotes": ["note1", "note2"],
+      "supportingMaterials": ["material1", "material2"],
+      "talkingPoints": ["point1", "point2", "point3"]
+    }
+  }
+}`;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-4o",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: "Generate Stage 4 Wine Deep Dive. Analyze the wine program comprehensively and provide actionable recommendations using our wine portfolio." },
+    ],
+    response_format: { type: "json_object" },
+  });
+
+  const content = response.choices[0].message.content;
+  if (!content) throw new Error("No response from OpenAI for Stage 4 Wine Deep Dive");
+
+  const result = JSON.parse(content) as Stage4WineResult;
+  console.log(`[BARSCAN Stage 4] Generated wine deep dive for ${options.accountName}`);
+  return result;
+}
+
+// Generate Stage 5 - Prep content only (was Stage 4)
+export async function generateStage5Prep(options: StageOptions): Promise<Stage5PrepResult> {
   const openai = getOpenAIClient();
   const baseContext = buildBaseContext(options);
 
@@ -1786,7 +1961,7 @@ Key Opportunities: ${options.priorStages.opportunityMap?.slice(0, 3).map(o => o.
   const systemPrompt = `${baseContext}
 ${priorContext}
 
-## YOUR TASK: STAGE 4 - MEETING PREP & CUSTOM COCKTAILS
+## YOUR TASK: STAGE 5 - MEETING PREP & CUSTOM COCKTAILS
 
 You are generating the PREP section. This is the action-ready content for the sales meeting.
 
@@ -1834,21 +2009,21 @@ OUTPUT JSON:
     model: "gpt-4o",
     messages: [
       { role: "system", content: systemPrompt },
-      { role: "user", content: "Generate Stage 4 Prep. Create actionable meeting prep content and custom cocktails using only approved products." },
+      { role: "user", content: "Generate Stage 5 Prep. Create actionable meeting prep content and custom cocktails using only approved products." },
     ],
     response_format: { type: "json_object" },
   });
 
   const content = response.choices[0].message.content;
-  if (!content) throw new Error("No response from OpenAI for Stage 4");
+  if (!content) throw new Error("No response from OpenAI for Stage 5 Prep");
 
-  const result = JSON.parse(content) as Stage4Result;
-  console.log(`[BARSCAN Stage 4] Generated prep for ${options.accountName}`);
+  const result = JSON.parse(content) as Stage5PrepResult;
+  console.log(`[BARSCAN Stage 5] Generated prep for ${options.accountName}`);
   return result;
 }
 
-// Generate Stage 5 - Brand Spotlight (final stage)
-export async function generateStage5BrandSpotlight(options: StageOptions): Promise<Stage5Result> {
+// Generate Stage 6 - Brand Spotlight (final stage, was Stage 5)
+export async function generateStage6BrandSpotlight(options: StageOptions): Promise<Stage6BrandSpotlightResult> {
   const openai = getOpenAIClient();
   const baseContext = buildBaseContext(options);
 
@@ -1901,7 +2076,7 @@ ${priorContext}
 ${brandSpotlightInstructions}
 ${incentivesContext}
 
-## YOUR TASK: STAGE 5 - BRAND SPOTLIGHT
+## YOUR TASK: STAGE 6 - BRAND SPOTLIGHT
 
 You are generating the BRAND SPOTLIGHT section. This is the final stage with featured brand content.
 
@@ -1933,15 +2108,15 @@ OUTPUT JSON:
     model: "gpt-4o",
     messages: [
       { role: "system", content: systemPrompt },
-      { role: "user", content: "Generate Stage 5 Brand Spotlight. Provide featured brand content and relevant incentives for this account." },
+      { role: "user", content: "Generate Stage 6 Brand Spotlight. Provide featured brand content and relevant incentives for this account." },
     ],
     response_format: { type: "json_object" },
   });
 
   const content = response.choices[0].message.content;
-  if (!content) throw new Error("No response from OpenAI for Stage 5");
+  if (!content) throw new Error("No response from OpenAI for Stage 6 Brand Spotlight");
 
-  const result = JSON.parse(content) as Stage5Result;
+  const result = JSON.parse(content) as Stage6BrandSpotlightResult;
 
   // Construct brandSpecials from brands data for backwards compatibility
   if (options.brands && options.brands.length > 0) {
@@ -1964,9 +2139,15 @@ OUTPUT JSON:
     };
   }
 
-  console.log(`[BARSCAN Stage 5] Generated brand spotlight for ${options.accountName}`);
+  console.log(`[BARSCAN Stage 6] Generated brand spotlight for ${options.accountName}`);
   return result;
 }
+
+// Legacy function alias for backwards compatibility
+export const generateStage5BrandSpotlight = generateStage6BrandSpotlight;
+
+// Legacy function alias for backwards compatibility - generateStage4Prep is now generateStage5Prep
+export const generateStage4Prep = generateStage5Prep;
 
 // LEGACY: Combined Stage 4 function (for backwards compatibility during transition)
 export async function generateStage4PrepAndBrands(options: StageOptions): Promise<Stage4Result & Stage5Result> {
@@ -2127,8 +2308,27 @@ export function combineStageResults(
   stage1: Stage1Result,
   stage2: Stage2Result,
   stage3: Stage3Result,
-  stage4: Stage4Result,
-  stage5?: Stage5Result
+  stage4: Stage4WineResult | Stage5PrepResult,
+  stage5?: Stage5PrepResult | Stage6BrandSpotlightResult,
+  stage6?: Stage6BrandSpotlightResult
+): AnalysisResult {
+  return {
+    ...stage1,
+    ...stage2,
+    ...stage3,
+    ...stage4,
+    ...(stage5 || {}),
+    ...(stage6 || {}),
+  } as AnalysisResult;
+}
+
+// Legacy 5-stage combineStageResults for backwards compatibility
+export function combineStageResults5(
+  stage1: Stage1Result,
+  stage2: Stage2Result,
+  stage3: Stage3Result,
+  stage4: Stage5PrepResult,
+  stage5?: Stage6BrandSpotlightResult
 ): AnalysisResult {
   return {
     ...stage1,
