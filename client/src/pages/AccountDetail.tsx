@@ -40,7 +40,7 @@ import {
   RefreshCcw,
   ExternalLink,
 } from "lucide-react";
-import { SiInstagram, SiFacebook, SiTiktok, SiYelp } from "react-icons/si";
+import { SiInstagram, SiFacebook, SiTiktok, SiYelp, SiGooglemaps } from "react-icons/si";
 import type { Account, Visit } from "@shared/schema";
 import { format } from "date-fns";
 
@@ -556,6 +556,18 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
             {/* Social Links Section */}
             <div className="flex items-center justify-between pt-2 border-t border-border mt-2">
               <div className="flex items-center gap-3">
+                {account.googleMapsUrl && (
+                  <a
+                    href={account.googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground hover:text-green-600 transition-colors"
+                    data-testid="link-google-maps"
+                    title="Open in Google Maps"
+                  >
+                    <SiGooglemaps className="h-4 w-4" />
+                  </a>
+                )}
                 {account.website && (
                   <a
                     href={account.website.startsWith('http') ? account.website : `https://${account.website}`}
@@ -563,6 +575,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                     rel="noopener noreferrer"
                     className="text-muted-foreground hover:text-primary transition-colors"
                     data-testid="link-website"
+                    title="Visit Website"
                   >
                     <Globe className="h-4 w-4" />
                   </a>
