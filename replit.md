@@ -33,13 +33,20 @@ Supports Costa Rica (Spanish UI) and Florida (English UI) with distinct spirit p
 Accounts capture comprehensive Google Places API data on creation for rich AI-powered reports, including duplicate prevention and media uploads.
 
 ### BARSCAN V2 Methodology
-Enhanced AI analysis for pitch generation, covering account profiling, beverage program analysis, opportunity mapping, product recommendations, and pour cost analysis. Integrates Brand Analytics and Brand Documents for Brand Spotlight sections. Features a redesigned 4-tab summary page with share functionality.
+Enhanced AI analysis for pitch generation, covering account profiling, beverage program analysis, opportunity mapping, product recommendations, and pour cost analysis. Integrates Brand Analytics and Brand Documents for Brand Spotlight sections. Features a redesigned 5-tab summary page with share functionality.
 
 ### Airtable Report Sync
 Generated reports automatically sync data back to Airtable, including PDF reports, summarized text content, and uploaded menu files.
 
 ### Progressive BARSCAN Generation
-BARSCAN analysis is generated in 4 sequential stages (Overview, Tactics, Analysis, Prep & Brands) with focused AI prompts. Each stage requires user progression and context preservation.
+BARSCAN analysis is generated in 5 sequential stages with focused AI prompts. Each stage requires user progression and context preservation:
+- **Stage 1 (Overview):** Account snapshot, venue profile, menu analysis
+- **Stage 2 (Tactics):** Sales tactics, strategic questions, opening lines
+- **Stage 3 (Analysis):** Opportunity mapping, product recommendations, competition analysis, pour cost
+- **Stage 4 (Prep):** Pre-meeting checklist, deal structure, custom cocktails, shareable summary
+- **Stage 5 (Brand Spotlight):** Featured brand content by category, incentives section, PDF generation
+
+**PDF Generation:** The final PDF report is ONLY generated after Stage 5 (Brand Spotlight) completes to ensure all content is included and avoid premature partial reports.
 
 ### Visit Deduplication & Data Validation
 The system deduplicates visits created within short intervals and detects corrupted barscanAnalysis data, ensuring data integrity and user-friendly error handling.
@@ -78,7 +85,7 @@ Price list documents should contain "price", "pricing", "cost", or "wholesale" i
 Automatic social media intelligence collection for accounts using Puppeteer, including website link extraction, Instagram profile scraping (bio, followers, posts), and content analysis. Data is gathered in the background upon account creation or manually refreshed, and integrated into BARSCAN reports.
 
 ### Wine Intelligence Report
-AI-powered wine sales analysis available as a separate tab after Stage 4 completion. It provides sections on wine overview, analysis (BTG margin, category gaps), tactics (SKU suggestions, staff scripts), preparation (opportunities, priority SKUs), and a mini Brand Spotlight for wine brands.
+AI-powered wine sales analysis available as a separate tab after Stage 5 completion. It provides sections on wine overview, analysis (BTG margin, category gaps), tactics (SKU suggestions, staff scripts), preparation (opportunities, priority SKUs), and a mini Brand Spotlight for wine brands.
 
 ### Brand Spotlight Subtabs
 The Brand Spotlight tab now supports category-based subtabs for Spirits and Wine, allowing for organized display of brand-controlled content with Paid Intensity.

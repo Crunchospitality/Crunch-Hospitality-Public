@@ -215,7 +215,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   // Stage 2: Tactics (salesTactics, strategicQuestions)
   // Stage 3: Analysis (opportunityMap, recommendedProducts, competition, pourCost)
   // Stage 4: Prep+Brands (checklist, dealStructure, followUp, cocktails, brandSpotlight, incentives, summary)
-  const [currentStage, setCurrentStage] = useState<number>(4); // Default to 4 for completed analyses
+  const [currentStage, setCurrentStage] = useState<number>(5); // Default to 5 for completed analyses
   const [isGeneratingStage, setIsGeneratingStage] = useState(false);
   
   // Brand Spotlight subtab state: "spirits" or "wine"
@@ -340,13 +340,15 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         setActiveTab("analysis");
       } else if (stage === 4) {
         setActiveTab("prep");
+      } else if (stage === 5) {
+        setActiveTab("spotlight");
       }
       
       toast({
-        title: stage === 4 ? "Analysis Complete" : `Stage ${stage} Complete`,
-        description: stage === 4 
+        title: stage === 5 ? "Analysis Complete" : `Stage ${stage} Complete`,
+        description: stage === 5 
           ? "Your BARSCAN report is ready. Continue to Meeting Mode when ready."
-          : `Moving to ${stage === 2 ? "Tactics" : stage === 3 ? "Analysis" : "Prep"} section...`,
+          : `Moving to ${stage === 2 ? "Tactics" : stage === 3 ? "Analysis" : stage === 4 ? "Prep" : "Brand Spotlight"} section...`,
       });
     },
     onError: (error: any, stage) => {
@@ -364,7 +366,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
 
   const handleNextStage = async () => {
     const nextStage = currentStage + 1;
-    if (nextStage <= 4) {
+    if (nextStage <= 5) {
       setIsGeneratingStage(true);
       generateStageMutation.mutate(nextStage);
     }
@@ -699,13 +701,13 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
 
       <main className="flex-1 overflow-auto">
         {/* Progressive BARSCAN Stepper - Only show if not fully complete */}
-        {currentStage < 4 && (
+        {currentStage < 5 && (
           <div className="bg-[#0a0a0a] border-b border-[#1a1a1a] px-4 py-3">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs text-[#9CA3AF]">Generating Analysis</span>
-              <span className="text-xs text-[#0EA5E9]">Stage {currentStage} of 4</span>
+              <span className="text-xs text-[#0EA5E9]">Stage {currentStage} of 5</span>
             </div>
-            <Progress value={(currentStage / 4) * 100} className="h-1 bg-[#1a1a1a]" />
+            <Progress value={(currentStage / 5) * 100} className="h-1 bg-[#1a1a1a]" />
             <div className="flex justify-between mt-2 text-xs">
               <span className={currentStage >= 1 ? "text-[#22C55E]" : "text-[#6B7280]"}>
                 {currentStage >= 1 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : null}
@@ -723,20 +725,25 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 {currentStage >= 4 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : currentStage < 4 ? <Lock className="h-3 w-3 inline mr-1" /> : null}
                 Prep
               </span>
+              <span className={currentStage >= 5 ? "text-[#22C55E]" : "text-[#6B7280]"}>
+                {currentStage >= 5 ? <CheckCircle2 className="h-3 w-3 inline mr-1" /> : currentStage < 5 ? <Lock className="h-3 w-3 inline mr-1" /> : null}
+                Brands
+              </span>
             </div>
           </div>
         )}
         
         <Tabs value={activeTab} onValueChange={(value) => {
           // Only allow switching to tabs that have been generated
+          // Brands/Spotlight/Wine are gated at Stage 5 for NEW reports, but Stage 4 reports with data should still work
           const tabStageMap: Record<string, number> = {
             overview: 1,
             tactics: 2,
             analysis: 3,
             prep: 4,
-            brands: 4,
-            spotlight: 4,
-            wine: 4, // Wine Intelligence requires Stage 4 completion
+            brands: 4,     // Brands can show at Stage 4+ if data exists (backwards compat)
+            spotlight: 4,  // Spotlight can show at Stage 4+ if data exists (backwards compat)
+            wine: 4,       // Wine can show at Stage 4+ if data exists (backwards compat)
           };
           if (tabStageMap[value] <= currentStage) {
             setActiveTab(value);
@@ -778,7 +785,8 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 {currentStage < 4 && <Lock className="h-3 w-3 mr-1" />}
                 Prep
               </TabsTrigger>
-              {currentStage >= 4 && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0 && (
+              {/* Brands tab - Show at Stage 5, or Stage 4 with existing brand data (backwards compat) */}
+              {(currentStage >= 5 || (currentStage >= 4 && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0)) && analysis.brandSpecials && analysis.brandSpecials.brands.length > 0 && (
                 <TabsTrigger
                   value="brands"
                   className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
@@ -788,8 +796,8 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                   Brands
                 </TabsTrigger>
               )}
-              {/* Brand Spotlight tab - ALWAYS show after Stage 4 (shows blank message if no paid brands) */}
-              {currentStage >= 4 && (
+              {/* Brand Spotlight tab - Show at Stage 5, or Stage 4 with existing spotlight data (backwards compat) */}
+              {(currentStage >= 5 || (currentStage >= 4 && (analysis.brandSpotlightByCategory || analysis.brandSpotlight))) && (
                 <TabsTrigger
                   value="spotlight"
                   className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#0EA5E9] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
@@ -800,7 +808,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 </TabsTrigger>
               )}
               {/* Wine Intelligence tab - AI-generated wine analysis for sales reps */}
-              {currentStage >= 4 && (
+              {(currentStage >= 5 || (currentStage >= 4 && analysis.wineIntelligence)) && (
                 <TabsTrigger
                   value="wine"
                   className="flex-1 text-[#9CA3AF] data-[state=active]:text-[#722F37] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
@@ -1353,11 +1361,11 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                   {isGeneratingStage ? (
                     <>
                       <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                      Generating Prep & Brands...
+                      Generating Meeting Prep...
                     </>
                   ) : (
                     <>
-                      Generate Prep & Brands
+                      Generate Meeting Prep
                       <ArrowRight className="h-5 w-5 ml-2" />
                     </>
                   )}
@@ -1369,7 +1377,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                   </p>
                 ) : (
                   <p className="text-xs text-[#6B7280] text-center mt-2">
-                    Tap to generate meeting prep, cocktail proposals, and brand spotlights
+                    Tap to generate meeting prep, custom cocktails, and shareable summary
                   </p>
                 )}
               </div>
@@ -1454,7 +1462,42 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               </Card>
             )}
 
-            {/* Continue to Meeting Mode - Only show when all stages complete and not already completed */}
+            {/* Next Stage Button - Only show if stage 4 is current (need to generate Brand Spotlight) */}
+            {currentStage === 4 && (
+              <div className="mt-6 mb-4">
+                <Button
+                  onClick={handleNextStage}
+                  disabled={isGeneratingStage || !hasUrlVisitId}
+                  className="w-full h-14 bg-[#F59E0B] hover:bg-[#F59E0B]/90 text-white font-semibold text-base"
+                  data-testid="button-next-stage-5"
+                >
+                  {isGeneratingStage ? (
+                    <>
+                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                      Generating Brand Spotlight...
+                    </>
+                  ) : (
+                    <>
+                      <Star className="h-5 w-5 mr-2" />
+                      Generate Brand Spotlight
+                      <ArrowRight className="h-5 w-5 ml-2" />
+                    </>
+                  )}
+                </Button>
+                {isGeneratingStage ? (
+                  <p className="text-xs text-[#F59E0B] text-center mt-2 flex items-center justify-center gap-1">
+                    <Smartphone className="h-3 w-3" />
+                    Keep screen on while generating
+                  </p>
+                ) : (
+                  <p className="text-xs text-[#6B7280] text-center mt-2">
+                    Final step! Tap to generate brand spotlight, incentives, and complete the report
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Continue to Meeting Mode - Show when Stage 4+ complete (backwards compat) or Stage 5 for new reports */}
             {currentStage >= 4 && !isCompleted && (
               <div className="mt-6 mb-4">
                 <Link href={`/meeting/${visitId}`}>
@@ -1597,8 +1640,8 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
             </TabsContent>
           )}
 
-          {/* BRAND SPOTLIGHT TAB - Always renders after Stage 4 with Spirits/Wine subtabs */}
-          {currentStage >= 4 && (
+          {/* BRAND SPOTLIGHT TAB - Renders after Stage 5, or Stage 4 with existing spotlight data (backwards compat) */}
+          {(currentStage >= 5 || (currentStage >= 4 && (analysis.brandSpotlightByCategory || analysis.brandSpotlight))) && (
             <TabsContent value="spotlight" className="p-4 mt-0 space-y-4">
               {(() => {
                 const hasLegacySpotlight = analysis.brandSpotlight && analysis.brandSpotlight.length > 0;
@@ -1891,7 +1934,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
           )}
 
           {/* WINE INTELLIGENCE REPORT TAB - AI-generated wine analysis for sales reps */}
-          {currentStage >= 4 && (
+          {(currentStage >= 5 || (currentStage >= 4 && analysis.wineIntelligence)) && (
             <TabsContent value="wine" className="p-4 mt-0 space-y-4">
               {/* Generate Wine Report Button - show if no wine intelligence data */}
               {!analysis.wineIntelligence && (

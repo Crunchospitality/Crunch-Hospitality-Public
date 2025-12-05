@@ -1753,19 +1753,223 @@ OUTPUT JSON:
   return parsed;
 }
 
-// STAGE 4: Prep & Brands - Meeting Prep, Custom Cocktails, Brand Spotlight
+// STAGE 4: Prep - Meeting Prep, Custom Cocktails (Prep content only)
 export interface Stage4Result {
   preMeetingChecklist: string[];
   dealStructure: string;
   followUpPlan: string;
   customCocktails: CustomCocktail[];
   shareableSummary: string[];
+}
+
+// STAGE 5: Brand Spotlight - Brand content only (final stage)
+export interface Stage5Result {
   brandSpotlightByCategory?: CategoryBrandSpotlight;
   incentivesSection?: IncentiveItem[];
   brandSpecials?: AnalysisResult['brandSpecials'];
 }
 
-export async function generateStage4PrepAndBrands(options: StageOptions): Promise<Stage4Result> {
+// Generate Stage 4 - Prep content only
+export async function generateStage4Prep(options: StageOptions): Promise<Stage4Result> {
+  const openai = getOpenAIClient();
+  const baseContext = buildBaseContext(options);
+
+  const priorContext = options.priorStages ? `
+## PRIOR ANALYSIS SUMMARY:
+Account: ${options.priorStages.metadata?.accountName}
+Venue: ${options.priorStages.aboutAccount?.venueType}, ${options.priorStages.aboutAccount?.priceTier}
+Menu Style: ${options.priorStages.menuStyle?.classification}
+Top Products Recommended: ${options.priorStages.recommendedProducts?.slice(0, 5).map(p => p.skuName).join(', ')}
+Key Opportunities: ${options.priorStages.opportunityMap?.slice(0, 3).map(o => o.cocktailName).join(', ')}
+` : '';
+
+  const systemPrompt = `${baseContext}
+${priorContext}
+
+## YOUR TASK: STAGE 4 - MEETING PREP & CUSTOM COCKTAILS
+
+You are generating the PREP section. This is the action-ready content for the sales meeting.
+
+FOCUS ON:
+1. **Pre-Meeting Checklist** - Specific preparation tasks
+2. **Deal Structure** - Realistic first-step proposal
+3. **Follow-Up Plan** - Post-meeting actions
+4. **Custom Cocktails** - 2-4 signature cocktails designed for THIS venue using OUR products
+5. **Shareable Summary** - Key takeaways for quick sharing
+
+CUSTOM COCKTAILS RULES:
+- Use ONLY products from the approved brands list
+- Design cocktails that fit their menu style and price tier
+- Include exact measurements
+- Price suggestions should match their current menu pricing
+
+OUTPUT JSON:
+{
+  "preMeetingChecklist": [
+    "8-12 specific preparation items",
+    "Include: products to review, materials to bring, people to contact, research to complete"
+  ],
+  "dealStructure": "Suggest a realistic first step: trial program, menu feature, staff training, etc. Don't invent pricing.",
+  "followUpPlan": "Detailed post-meeting actions with timing",
+  "customCocktails": [
+    {
+      "name": "Creative name that fits their concept",
+      "concept": "How it fits their style and menu",
+      "glassware": "Glass type",
+      "ingredients": ["1.5 oz OUR PRODUCT NAME", "0.75 oz modifier", "etc."],
+      "method": "build/shake/stir",
+      "garnish": "Garnish description",
+      "suggestedPrice": "$XX-$XX based on their pricing",
+      "notes": "Why this works for their venue and how it features our brand"
+    }
+  ],
+  "shareableSummary": [
+    "5-7 bullet points with the MOST important insights",
+    "Self-contained: readable as-is for email/text sharing",
+    "Include: key opportunities, top products, main angle"
+  ]
+}`;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-4o",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: "Generate Stage 4 Prep. Create actionable meeting prep content and custom cocktails using only approved products." },
+    ],
+    response_format: { type: "json_object" },
+  });
+
+  const content = response.choices[0].message.content;
+  if (!content) throw new Error("No response from OpenAI for Stage 4");
+
+  const result = JSON.parse(content) as Stage4Result;
+  console.log(`[BARSCAN Stage 4] Generated prep for ${options.accountName}`);
+  return result;
+}
+
+// Generate Stage 5 - Brand Spotlight (final stage)
+export async function generateStage5BrandSpotlight(options: StageOptions): Promise<Stage5Result> {
+  const openai = getOpenAIClient();
+  const baseContext = buildBaseContext(options);
+
+  // Build Brand Spotlight instructions
+  const hasPaidBrands = options.hasPaidBrands ?? false;
+  let brandSpotlightInstructions = '';
+  
+  if (!hasPaidBrands) {
+    brandSpotlightInstructions = `
+BRAND SPOTLIGHT: No featured brands configured.
+Return this structure for brandSpotlightByCategory:
+{
+  "spirits": "NO BRAND SPONSORED",
+  "wine": "NO BRAND SPONSORED",
+  "beer": "NO BRAND SPONSORED",
+  "rtd": "NO BRAND SPONSORED",
+  "na": "NO BRAND SPONSORED",
+  "blankMessage": "We're currently working with your company to bring brand spotlights here. We'll keep you updated!"
+}`;
+  } else if (options.brandSpotlightInfo) {
+    brandSpotlightInstructions = `
+BRAND SPOTLIGHT DATA (Use this for Brand Spotlight section):
+${options.brandSpotlightInfo}
+
+For each spotlight brand, include:
+- Overview from brand documents
+- Why it fits THIS specific venue
+- Product catalog with SKUs
+- Menu pairings specific to their cocktails
+- Pitch strategy for this account`;
+  }
+
+  const priorContext = options.priorStages ? `
+## PRIOR ANALYSIS SUMMARY:
+Account: ${options.priorStages.metadata?.accountName}
+Venue: ${options.priorStages.aboutAccount?.venueType}, ${options.priorStages.aboutAccount?.priceTier}
+Menu Style: ${options.priorStages.menuStyle?.classification}
+Top Products Recommended: ${options.priorStages.recommendedProducts?.slice(0, 5).map(p => p.skuName).join(', ')}
+Key Opportunities: ${options.priorStages.opportunityMap?.slice(0, 3).map(o => o.cocktailName).join(', ')}
+` : '';
+
+  // Build incentives context
+  const incentivesContext = options.incentives && options.incentives.length > 0 ? `
+ACTIVE INCENTIVES:
+${options.incentives.map(inc => `- ${inc.brandName || 'General'}: ${inc.name}${inc.description ? ` - ${inc.description}` : ''}`).join('\n')}
+` : '';
+
+  const systemPrompt = `${baseContext}
+${priorContext}
+${brandSpotlightInstructions}
+${incentivesContext}
+
+## YOUR TASK: STAGE 5 - BRAND SPOTLIGHT
+
+You are generating the BRAND SPOTLIGHT section. This is the final stage with featured brand content.
+
+FOCUS ON:
+1. **Brand Spotlight by Category** - Featured brand content organized by category
+2. **Incentives Section** - Active incentives relevant to this account
+
+OUTPUT JSON:
+{
+  "brandSpotlightByCategory": {
+    "spirits": [/* spotlight items or "NO BRAND SPONSORED" */],
+    "wine": [/* spotlight items or "NO BRAND SPONSORED" */],
+    "beer": [/* spotlight items or "NO BRAND SPONSORED" */],
+    "rtd": [/* spotlight items or "NO BRAND SPONSORED" */],
+    "na": [/* spotlight items or "NO BRAND SPONSORED" */]
+  },
+  "incentivesSection": [
+    {
+      "brandName": "Brand name",
+      "incentiveName": "Incentive name",
+      "description": "Brief description",
+      "validUntil": "Date or null",
+      "relevanceToAccount": "Why this matters for THIS account"
+    }
+  ]
+}`;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-4o",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: "Generate Stage 5 Brand Spotlight. Provide featured brand content and relevant incentives for this account." },
+    ],
+    response_format: { type: "json_object" },
+  });
+
+  const content = response.choices[0].message.content;
+  if (!content) throw new Error("No response from OpenAI for Stage 5");
+
+  const result = JSON.parse(content) as Stage5Result;
+
+  // Construct brandSpecials from brands data for backwards compatibility
+  if (options.brands && options.brands.length > 0) {
+    result.brandSpecials = {
+      brands: options.brands.map((brand, index) => ({
+        id: brand.id,
+        name: brand.name,
+        category: brand.category,
+        zones: brand.zone,
+        paidIntensity: brand.paidIntensity,
+        position: index + 1,
+        trainingDocs: brand.brandTrainingDocs || [],
+        promotions: brand.zonePromotions || [],
+        website: brand.website,
+        instagram: brand.instagram,
+        howToLeverage: brand.zone && brand.zone.length > 0 
+          ? `This brand has active promotions in zones: ${brand.zone.join(', ')}. Check training docs for specific selling points.`
+          : `Featured brand from your portfolio. Use brand training materials to craft your pitch.`
+      }))
+    };
+  }
+
+  console.log(`[BARSCAN Stage 5] Generated brand spotlight for ${options.accountName}`);
+  return result;
+}
+
+// LEGACY: Combined Stage 4 function (for backwards compatibility during transition)
+export async function generateStage4PrepAndBrands(options: StageOptions): Promise<Stage4Result & Stage5Result> {
   const openai = getOpenAIClient();
   const baseContext = buildBaseContext(options);
 
@@ -1891,7 +2095,7 @@ OUTPUT JSON:
   const content = response.choices[0].message.content;
   if (!content) throw new Error("No response from OpenAI for Stage 4");
 
-  const result = JSON.parse(content) as Stage4Result;
+  const result = JSON.parse(content) as Stage4Result & Stage5Result;
 
   // Construct brandSpecials from brands data for backwards compatibility
   if (options.brands && options.brands.length > 0) {
@@ -1918,18 +2122,20 @@ OUTPUT JSON:
   return result;
 }
 
-// Combine all stages into a complete AnalysisResult
+// Combine all stages into a complete AnalysisResult (5 stages)
 export function combineStageResults(
   stage1: Stage1Result,
   stage2: Stage2Result,
   stage3: Stage3Result,
-  stage4: Stage4Result
+  stage4: Stage4Result,
+  stage5?: Stage5Result
 ): AnalysisResult {
   return {
     ...stage1,
     ...stage2,
     ...stage3,
     ...stage4,
+    ...(stage5 || {}),
   };
 }
 

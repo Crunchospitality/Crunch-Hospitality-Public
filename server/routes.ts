@@ -4,7 +4,7 @@ import { storage } from "./airtable-storage";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { analyzeMenusAndGeneratePitch, extractTextFromFile, extractTextFromAttachmentURL, correctAccountName, generateDataCollectionInsights, generateBrandFeedbackDescription, generateStage1Overview, generateStage2Tactics, generateStage3Analysis, generateStage4PrepAndBrands, combineStageResults, StageOptions } from "./ai";
+import { analyzeMenusAndGeneratePitch, extractTextFromFile, extractTextFromAttachmentURL, correctAccountName, generateDataCollectionInsights, generateBrandFeedbackDescription, generateStage1Overview, generateStage2Tactics, generateStage3Analysis, generateStage4Prep, generateStage5BrandSpotlight, generateStage4PrepAndBrands, combineStageResults, StageOptions, Stage5Result } from "./ai";
 import {
   insertAccountSchema,
   insertCompanyDocumentSchema,
@@ -2189,12 +2189,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Stage 4: Prep & Brands - Meeting Prep, Custom Cocktails, Brand Spotlight
+  // Stage 4: Prep - Meeting Prep, Custom Cocktails (NO Brand Spotlight, NO PDF)
   app.post("/api/visits/:id/barscan/stage4", async (req, res) => {
     try {
       const visitId = req.params.id;
       const companyId = req.session.user?.companyId;
-      const userId = req.session.user?.userId;
       const visit = await storage.getVisit(visitId);
       
       if (!visit) {
@@ -2213,6 +2212,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...stageContext.stage1Result,
         ...stageContext.stage2Result,
         ...stageContext.stage3Result,
+      };
+
+      const stageOptions = {
+        ...stageContext.stageOptions,
+        priorStages,
+      };
+
+      console.log(`[PROGRESSIVE BARSCAN] Starting Stage 4 (Prep only) for visit ${visitId}`);
+      const stage4Result = await generateStage4Prep(stageOptions);
+      console.log(`[PROGRESSIVE BARSCAN] Stage 4 complete for visit ${visitId}`);
+
+      // Store stage 4 result in context for Stage 5
+      stageContext.stage4Result = stage4Result;
+
+      // Build combined analysis including stage 4 (but not complete yet - need stage 5)
+      const combinedAnalysis = {
+        ...stageContext.stage1Result,
+        ...stageContext.stage2Result,
+        ...stageContext.stage3Result,
+        ...stage4Result,
+        menuText: stageContext.menuText || currentAnalysis.menuText || undefined,
+        _stageContext: stageContext,
+        _currentStage: 4,
+      };
+
+      await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(combinedAnalysis));
+
+      res.json({
+        visitId,
+        stage: 4,
+        analysis: stage4Result,
+        fullAnalysis: combinedAnalysis,
+        nextStage: 5,
+      });
+    } catch (error: any) {
+      console.error("Progressive analyze Stage 4 error:", error);
+      res.status(500).json({ error: error.message || "Stage 4 analysis failed" });
+    }
+  });
+
+  // Stage 5: Brand Spotlight - Final stage with PDF generation
+  app.post("/api/visits/:id/barscan/stage5", async (req, res) => {
+    try {
+      const visitId = req.params.id;
+      const companyId = req.session.user?.companyId;
+      const userId = req.session.user?.userId;
+      const visit = await storage.getVisit(visitId);
+      
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+
+      const currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      const stageContext = currentAnalysis._stageContext;
+      
+      if (!stageContext || !stageContext.stage4Result) {
+        return res.status(400).json({ error: "Stage 4 must be completed first" });
+      }
+
+      // Combine all prior stages for context
+      const priorStages = {
+        ...stageContext.stage1Result,
+        ...stageContext.stage2Result,
+        ...stageContext.stage3Result,
+        ...stageContext.stage4Result,
       };
 
       // Fetch incentives and brand spotlight info
@@ -2244,16 +2308,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         brandSpotlightInfo,
       };
 
-      console.log(`[PROGRESSIVE BARSCAN] Starting Stage 4 for visit ${visitId}`);
-      const stage4Result = await generateStage4PrepAndBrands(stageOptions);
-      console.log(`[PROGRESSIVE BARSCAN] Stage 4 complete for visit ${visitId}`);
+      console.log(`[PROGRESSIVE BARSCAN] Starting Stage 5 (Brand Spotlight) for visit ${visitId}`);
+      const stage5Result = await generateStage5BrandSpotlight(stageOptions);
+      console.log(`[PROGRESSIVE BARSCAN] Stage 5 complete for visit ${visitId}`);
 
       // Build final combined analysis (without internal stage context)
       const finalAnalysis = combineStageResults(
         stageContext.stage1Result,
         stageContext.stage2Result,
         stageContext.stage3Result,
-        stage4Result
+        stageContext.stage4Result,
+        stage5Result
       );
       
       // Preserve menu text from stageContext for reports (most reliable source)
@@ -2264,14 +2329,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Generate full text Report Content for archiving
       const reportContent = generateReportContentText(finalAnalysis, visit.accountName);
-      console.log(`📝 [STAGE 4] Generated Report Content: ${reportContent.length} chars`);
-      console.log(`📝 [STAGE 4] Report Content preview: ${reportContent.substring(0, 500)}...`);
+      console.log(`📝 [STAGE 5] Generated Report Content: ${reportContent.length} chars`);
+      console.log(`📝 [STAGE 5] Report Content preview: ${reportContent.substring(0, 500)}...`);
 
       // Update visit with final analysis and report content
       await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(finalAnalysis), reportContent);
-      console.log(`📝 [STAGE 4] Called updateVisitBarscanAnalysis with reportContent`);
+      console.log(`📝 [STAGE 5] Called updateVisitBarscanAnalysis with reportContent`);
 
-      // Track usage
+      // Track usage (only after ALL stages complete)
       if (companyId && userId) {
         try {
           await trackReportGenerated(companyId, userId, visit.accountName, visitId);
@@ -2283,35 +2348,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update account last visit
       await storage.updateAccountLastVisit(visit.accountId);
 
-      // Generate combined PDF with all 5 reports and upload to Airtable
+      // Generate combined PDF with all 5 stages and upload to Airtable
       let pdfUrl: string | null = null;
       try {
-        console.log(`📄 [STAGE 4] Generating combined BARSCAN PDF for ${visit.accountName}...`);
+        console.log(`📄 [STAGE 5] Generating combined BARSCAN PDF for ${visit.accountName}...`);
         
-        // Enhanced debug: Log exact data structure before PDF generation with JSON previews
-        console.log(`📄 [STAGE 4] finalAnalysis keys: ${Object.keys(finalAnalysis).join(', ')}`);
-        console.log(`📄 [STAGE 4] opportunityMap type: ${Array.isArray(finalAnalysis.opportunityMap) ? 'array' : typeof finalAnalysis.opportunityMap}`);
-        console.log(`📄 [STAGE 4] opportunityMap: ${Array.isArray(finalAnalysis.opportunityMap) 
+        // Enhanced debug: Log exact data structure before PDF generation
+        console.log(`📄 [STAGE 5] finalAnalysis keys: ${Object.keys(finalAnalysis).join(', ')}`);
+        console.log(`📄 [STAGE 5] opportunityMap type: ${Array.isArray(finalAnalysis.opportunityMap) ? 'array' : typeof finalAnalysis.opportunityMap}`);
+        console.log(`📄 [STAGE 5] opportunityMap: ${Array.isArray(finalAnalysis.opportunityMap) 
           ? `${finalAnalysis.opportunityMap.length} items - ${JSON.stringify(finalAnalysis.opportunityMap.slice(0, 2)).substring(0, 200)}...` 
           : 'object'}`);
-        console.log(`📄 [STAGE 4] recommendedProducts: ${finalAnalysis.recommendedProducts?.length || 0} items`);
-        if (finalAnalysis.recommendedProducts?.length > 0) {
-          console.log(`📄 [STAGE 4] recommendedProducts preview: ${JSON.stringify(finalAnalysis.recommendedProducts[0]).substring(0, 200)}...`);
-        }
-        console.log(`📄 [STAGE 4] competitionAnalysis.topCompetitors: ${finalAnalysis.competitionAnalysis?.topCompetitors?.length || 0} items`);
-        if (finalAnalysis.competitionAnalysis?.topCompetitors?.length > 0) {
-          console.log(`📄 [STAGE 4] topCompetitors preview: ${JSON.stringify(finalAnalysis.competitionAnalysis.topCompetitors[0]).substring(0, 200)}...`);
-        }
-        console.log(`📄 [STAGE 4] pourCostAnalysis.cocktails: ${finalAnalysis.pourCostAnalysis?.cocktails?.length || 0} items`);
-        if (finalAnalysis.pourCostAnalysis?.cocktails?.length > 0) {
-          console.log(`📄 [STAGE 4] pourCostAnalysis preview: ${JSON.stringify(finalAnalysis.pourCostAnalysis).substring(0, 300)}...`);
-        }
-        console.log(`📄 [STAGE 4] strategicQuestions: ${finalAnalysis.strategicQuestions?.length || 0} items`);
-        console.log(`📄 [STAGE 4] preMeetingChecklist: ${finalAnalysis.preMeetingChecklist?.length || 0} items`);
+        console.log(`📄 [STAGE 5] recommendedProducts: ${finalAnalysis.recommendedProducts?.length || 0} items`);
+        console.log(`📄 [STAGE 5] preMeetingChecklist: ${finalAnalysis.preMeetingChecklist?.length || 0} items`);
+        console.log(`📄 [STAGE 5] brandSpotlightByCategory: ${finalAnalysis.brandSpotlightByCategory ? 'present' : 'missing'}`);
         
         // Generate combined HTML with all 5 sections
         const combinedHtml = generateCombinedBarscanReportHTML(finalAnalysis, visit.accountName);
-        console.log(`📄 [STAGE 4] Generated HTML length: ${combinedHtml.length} chars`);
+        console.log(`📄 [STAGE 5] Generated HTML length: ${combinedHtml.length} chars`);
         
         // Convert to PDF and upload
         const pdfFilename = `premeeting-report-${visitId}.pdf`;
@@ -2323,32 +2377,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         if (baseUrl) {
           pdfUrl = `${baseUrl}${objectPath}`;
-          console.log(`✅ [STAGE 4] Combined PDF uploaded: ${pdfUrl}`);
+          console.log(`✅ [STAGE 5] Combined PDF uploaded: ${pdfUrl}`);
         } else {
           pdfUrl = objectPath;
-          console.warn(`⚠️ [STAGE 4] PDF uploaded but no APP_URL/REPLIT_DEV_DOMAIN for full URL`);
+          console.warn(`⚠️ [STAGE 5] PDF uploaded but no APP_URL/REPLIT_DEV_DOMAIN for full URL`);
         }
         
         // Attach PDF to Airtable Reports table "Premeeting Report" field
         await storage.attachPremeetingReportToVisit(visitId, pdfUrl, reportContent);
-        console.log(`✅ [STAGE 4] Premeeting Report attached to Airtable visit ${visitId}`);
+        console.log(`✅ [STAGE 5] Premeeting Report attached to Airtable visit ${visitId}`);
         
       } catch (pdfError: any) {
-        console.error(`❌ [STAGE 4] PDF generation/upload failed: ${pdfError.message}`);
+        console.error(`❌ [STAGE 5] PDF generation/upload failed: ${pdfError.message}`);
         // Don't fail the entire request if PDF upload fails
       }
 
       res.json({
         visitId,
-        stage: 4,
-        analysis: stage4Result,
+        stage: 5,
+        analysis: stage5Result,
         fullAnalysis: finalAnalysis,
         complete: true,
         pdfUrl, // Include PDF URL in response if available
       });
     } catch (error: any) {
-      console.error("Progressive analyze Stage 4 error:", error);
-      res.status(500).json({ error: error.message || "Stage 4 analysis failed" });
+      console.error("Progressive analyze Stage 5 error:", error);
+      res.status(500).json({ error: error.message || "Stage 5 analysis failed" });
     }
   });
 
