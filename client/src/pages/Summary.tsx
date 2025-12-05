@@ -714,7 +714,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         {currentStage < 6 && (
           <div className="bg-[#0a0a0a] border-b border-[#1a1a1a] px-4 py-3">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-[#9CA3AF]">Generating Analysis</span>
+              <span className="text-xs text-[#9CA3AF]">Report Progress</span>
               <span className="text-xs text-[#0EA5E9]">Stage {currentStage} of 6</span>
             </div>
             <Progress value={(currentStage / 6) * 100} className="h-1 bg-[#1a1a1a]" />
