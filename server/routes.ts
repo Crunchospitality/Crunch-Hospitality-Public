@@ -2686,6 +2686,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
       } catch (pdfError: any) {
         console.error(`❌ [STAGE 6] PDF generation/upload failed: ${pdfError.message}`);
+        console.error(`❌ [STAGE 6] PDF error stack:`, pdfError.stack);
+        console.error(`❌ [STAGE 6] Full error:`, pdfError);
         // Don't fail the entire request if PDF upload fails
       }
 
