@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, ChefHat, Gift, ExternalLink, Loader2, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape } from "lucide-react";
+import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, ChefHat, Gift, ExternalLink, Loader2, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import type { Incentive, WineIntelligenceReport } from "@shared/schema";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
+import { useKeepAwake } from "@/hooks/use-keep-awake";
 
 // Helper function to safely render values that might be objects
 function safeRenderValue(value: unknown, fallback: string = "N/A"): string {
@@ -222,6 +223,9 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   
   // Wine Intelligence Report generation state
   const [isGeneratingWine, setIsGeneratingWine] = useState(false);
+  
+  // Keep screen awake during report generation to prevent phone lock from interrupting
+  useKeepAwake(isGeneratingStage || isGeneratingWine);
   
   // Use prop visitId (from URL) as the authoritative source
   // Fall back to visitData's visit.id only for display purposes
@@ -997,9 +1001,16 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                     </>
                   )}
                 </Button>
-                <p className="text-xs text-[#6B7280] text-center mt-2">
-                  Tap to generate sales tactics and strategic questions
-                </p>
+                {isGeneratingStage ? (
+                  <p className="text-xs text-[#0EA5E9] text-center mt-2 flex items-center justify-center gap-1">
+                    <Smartphone className="h-3 w-3" />
+                    Keep screen on while generating
+                  </p>
+                ) : (
+                  <p className="text-xs text-[#6B7280] text-center mt-2">
+                    Tap to generate sales tactics and strategic questions
+                  </p>
+                )}
               </div>
             )}
           </TabsContent>
@@ -1228,9 +1239,16 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                     </>
                   )}
                 </Button>
-                <p className="text-xs text-[#6B7280] text-center mt-2">
-                  Tap to generate opportunity map, products, and pour cost analysis
-                </p>
+                {isGeneratingStage ? (
+                  <p className="text-xs text-[#0EA5E9] text-center mt-2 flex items-center justify-center gap-1">
+                    <Smartphone className="h-3 w-3" />
+                    Keep screen on while generating
+                  </p>
+                ) : (
+                  <p className="text-xs text-[#6B7280] text-center mt-2">
+                    Tap to generate opportunity map, products, and pour cost analysis
+                  </p>
+                )}
               </div>
             )}
           </TabsContent>
@@ -1344,9 +1362,16 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                     </>
                   )}
                 </Button>
-                <p className="text-xs text-[#6B7280] text-center mt-2">
-                  Tap to generate meeting prep, cocktail proposals, and brand spotlights
-                </p>
+                {isGeneratingStage ? (
+                  <p className="text-xs text-[#0EA5E9] text-center mt-2 flex items-center justify-center gap-1">
+                    <Smartphone className="h-3 w-3" />
+                    Keep screen on while generating
+                  </p>
+                ) : (
+                  <p className="text-xs text-[#6B7280] text-center mt-2">
+                    Tap to generate meeting prep, cocktail proposals, and brand spotlights
+                  </p>
+                )}
               </div>
             )}
           </TabsContent>
@@ -1895,6 +1920,12 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                         </>
                       )}
                     </Button>
+                    {isGeneratingWine && (
+                      <p className="text-xs text-[#722F37] text-center mt-3 flex items-center justify-center gap-1">
+                        <Smartphone className="h-3 w-3" />
+                        Keep screen on while generating
+                      </p>
+                    )}
                   </CardContent>
                 </Card>
               )}
