@@ -311,34 +311,66 @@ export class AirtableStorage implements IStorage {
     yelp?: string;
     socialIntelligence?: string;
   }): Promise<void> {
+    console.log(`📱 [SOCIAL UPDATE] Starting social intelligence update for account ${id}`);
+    console.log(`📱 [SOCIAL UPDATE] Input data:`, JSON.stringify(socialData, null, 2));
+    
     const fields: any = {};
     
-    if (socialData.instagram !== undefined) fields['Instagram'] = socialData.instagram || '';
-    if (socialData.facebook !== undefined) fields['Facebook'] = socialData.facebook || '';
-    if (socialData.tiktok !== undefined) fields['TikTok'] = socialData.tiktok || '';
-    if (socialData.twitter !== undefined) fields['Twitter'] = socialData.twitter || '';
-    if (socialData.youtube !== undefined) fields['YouTube'] = socialData.youtube || '';
-    if (socialData.yelp !== undefined) fields['Yelp'] = socialData.yelp || '';
-    if (socialData.socialIntelligence !== undefined) fields['Social Intelligence'] = socialData.socialIntelligence;
+    // Only save if we have a value (don't overwrite with empty strings)
+    if (socialData.instagram) {
+      fields['Instagram'] = socialData.instagram;
+      console.log(`📱 [SOCIAL UPDATE] Will save Instagram: ${socialData.instagram}`);
+    }
+    if (socialData.facebook) {
+      fields['Facebook'] = socialData.facebook;
+      console.log(`📱 [SOCIAL UPDATE] Will save Facebook: ${socialData.facebook}`);
+    }
+    if (socialData.tiktok) {
+      fields['TikTok'] = socialData.tiktok;
+      console.log(`📱 [SOCIAL UPDATE] Will save TikTok: ${socialData.tiktok}`);
+    }
+    if (socialData.twitter) {
+      fields['Twitter'] = socialData.twitter;
+      console.log(`📱 [SOCIAL UPDATE] Will save Twitter: ${socialData.twitter}`);
+    }
+    if (socialData.youtube) {
+      fields['YouTube'] = socialData.youtube;
+      console.log(`📱 [SOCIAL UPDATE] Will save YouTube: ${socialData.youtube}`);
+    }
+    if (socialData.yelp) {
+      fields['Yelp'] = socialData.yelp;
+      console.log(`📱 [SOCIAL UPDATE] Will save Yelp: ${socialData.yelp}`);
+    }
+    if (socialData.socialIntelligence) {
+      fields['Social Intelligence'] = socialData.socialIntelligence;
+    }
     fields['Social Scraped At'] = new Date().toISOString();
     
-    try {
-      await this.base('Accounts').update(id, fields);
-      console.log(`✅ Updated social intelligence for account ${id}`);
-    } catch (error: any) {
-      if (error.message?.includes('Unknown field name')) {
-        const unknownFieldMatch = error.message?.match(/"([^"]+)"/);
-        const unknownField = unknownFieldMatch ? unknownFieldMatch[1] : 'unknown';
-        console.warn(`⚠️ Field "${unknownField}" not found in Accounts table. Skipping that field.`);
-        delete fields[unknownField];
-        try {
-          await this.base('Accounts').update(id, fields);
-          console.log(`✅ Updated social intelligence (partial) for account ${id}`);
-        } catch (retryError: any) {
-          console.error('Error updating social intelligence:', retryError.message);
+    console.log(`📱 [SOCIAL UPDATE] Fields to update:`, Object.keys(fields).join(', '));
+    
+    // Keep retrying while removing unknown fields
+    let attemptsLeft = 5;
+    while (attemptsLeft > 0 && Object.keys(fields).length > 0) {
+      try {
+        await this.base('Accounts').update(id, fields);
+        console.log(`✅ [SOCIAL UPDATE] Successfully saved social intelligence for account ${id}`);
+        return;
+      } catch (error: any) {
+        if (error.message?.includes('Unknown field name')) {
+          const unknownFieldMatch = error.message?.match(/"([^"]+)"/);
+          const unknownField = unknownFieldMatch ? unknownFieldMatch[1] : null;
+          if (unknownField) {
+            console.warn(`⚠️ [SOCIAL UPDATE] Field "${unknownField}" not found in Airtable Accounts table. Removing and retrying.`);
+            delete fields[unknownField];
+            attemptsLeft--;
+          } else {
+            console.error(`❌ [SOCIAL UPDATE] Unknown field error but couldn't parse field name:`, error.message);
+            break;
+          }
+        } else {
+          console.error(`❌ [SOCIAL UPDATE] Error saving social intelligence:`, error.message);
+          break;
         }
-      } else {
-        console.error('Error updating social intelligence:', error.message);
       }
     }
   }

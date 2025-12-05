@@ -624,7 +624,7 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
                     <SiYelp className="h-4 w-4" />
                   </a>
                 )}
-                {!account.website && !account.instagram && !account.facebook && !account.tiktok && !account.yelp && (
+                {!account.googleMapsUrl && !account.website && !account.instagram && !account.facebook && !account.tiktok && !account.yelp && (
                   <span className="text-xs text-muted-foreground">No social links</span>
                 )}
               </div>
