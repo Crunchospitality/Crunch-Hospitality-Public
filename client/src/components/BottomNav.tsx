@@ -37,15 +37,15 @@ export default function BottomNav() {
               key={item.path}
               href={item.path}
               onClick={selectionTap}
-              className={`flex flex-col items-center justify-center flex-1 h-full rounded-lg transition-all duration-150 py-1 ios-tap-highlight ios-no-select ${
+              className={`flex flex-col items-center justify-center flex-1 h-full min-h-[56px] rounded-lg transition-all duration-150 py-1 ios-tap-highlight ios-no-select ${
                 isActive 
                   ? "text-primary" 
                   : "text-muted-foreground hover:text-foreground"
               }`}
               data-testid={`nav-${item.label.toLowerCase()}`}
             >
-              <Icon className={`h-7 w-7 transition-transform duration-150 ${isActive ? "scale-110" : ""}`} strokeWidth={isActive ? 2.5 : 2} />
-              <span className="text-xs mt-1 font-medium">{item.label}</span>
+              <Icon className={`h-6 w-6 flex-shrink-0 transition-transform duration-150 ${isActive ? "scale-110" : ""}`} strokeWidth={isActive ? 2.5 : 2} />
+              <span className="text-[10px] mt-1 font-medium whitespace-nowrap">{item.label}</span>
             </Link>
           );
         })}
