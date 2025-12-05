@@ -486,14 +486,28 @@ export class AirtableStorage implements IStorage {
   async getVisits(): Promise<Visit[]> {
     const visitRecords: any[] = [];
 
-    await this.base('Reports')
-      .select({
-        view: 'Grid view',
-      })
-      .eachPage((records, fetchNextPage) => {
-        visitRecords.push(...records);
-        fetchNextPage();
-      });
+    // Use promise wrapper to ensure ALL pages are fetched before continuing
+    await new Promise<void>((resolve, reject) => {
+      this.base('Reports')
+        .select({
+          view: 'Grid view',
+        })
+        .eachPage(
+          (records, fetchNextPage) => {
+            visitRecords.push(...records);
+            fetchNextPage();
+          },
+          (err) => {
+            if (err) {
+              console.error('[getVisits] Error fetching pages:', err);
+              reject(err);
+            } else {
+              console.log(`[getVisits] Fetched all ${visitRecords.length} records from Reports table`);
+              resolve();
+            }
+          }
+        );
+    });
 
     // Map all records to visits (async)
     const visits = await Promise.all(
@@ -521,21 +535,34 @@ export class AirtableStorage implements IStorage {
       
       // Fetch all reports and filter client-side to avoid formula complexity
       // This is more reliable than Airtable formulas which can have edge cases
-      await this.base('Reports')
-        .select({
-          view: 'Grid view',
-        })
-        .eachPage((records, fetchNextPage) => {
-          records.forEach((record) => {
-            totalRecordsChecked++;
-            const accountIds = record.fields['Account'];
-            // Check if this report is linked to the requested account
-            if (Array.isArray(accountIds) && accountIds.includes(accountId)) {
-              visitRecords.push(record);
+      // Use promise wrapper to ensure ALL pages are fetched before continuing
+      await new Promise<void>((resolve, reject) => {
+        this.base('Reports')
+          .select({
+            view: 'Grid view',
+          })
+          .eachPage(
+            (records, fetchNextPage) => {
+              records.forEach((record) => {
+                totalRecordsChecked++;
+                const accountIds = record.fields['Account'];
+                // Check if this report is linked to the requested account
+                if (Array.isArray(accountIds) && accountIds.includes(accountId)) {
+                  visitRecords.push(record);
+                }
+              });
+              fetchNextPage();
+            },
+            (err) => {
+              if (err) {
+                console.error('[getVisitsByAccount] Error fetching pages:', err);
+                reject(err);
+              } else {
+                resolve();
+              }
             }
-          });
-          fetchNextPage();
-        });
+          );
+      });
       
       console.log(`[getVisitsByAccount] Checked ${totalRecordsChecked} records, found ${visitRecords.length} matching visits`);
       
