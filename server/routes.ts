@@ -2589,6 +2589,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User Messages API - get messages sent by the current user
+  app.get("/api/user-messages", async (req, res) => {
+    try {
+      const session = req.session as any;
+      const userId = session?.userId;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const messages = await storage.getUserMessages(userId);
+      res.json(messages);
+    } catch (error: any) {
+      console.error("Error fetching user messages:", error);
+      res.status(500).json({ error: "Failed to fetch messages" });
+    }
+  });
+
+  // Send a new message from user to admin
+  app.post("/api/user-messages", async (req, res) => {
+    try {
+      const session = req.session as any;
+      const userId = session?.userId;
+      const userName = session?.user?.name;
+      const companyId = session?.user?.companyId;
+      const companyName = session?.user?.companyName;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { content } = req.body;
+      if (!content || typeof content !== 'string' || content.trim().length === 0) {
+        return res.status(400).json({ error: "Message content is required" });
+      }
+
+      const message = await storage.createUserMessage({
+        content: content.trim(),
+        userId,
+        userName,
+        companyId,
+        companyName,
+      });
+      
+      res.json(message);
+    } catch (error: any) {
+      console.error("Error sending user message:", error);
+      res.status(500).json({ error: "Failed to send message" });
+    }
+  });
+
   // Action Items API
   app.get("/api/action-items", async (req, res) => {
     try {

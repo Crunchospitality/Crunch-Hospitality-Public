@@ -1084,3 +1084,17 @@ export type AdminMessage = {
   createdAt: Date;
   isRead?: boolean;
 };
+
+// User Messages - sent from users to admins via the app
+export type UserMessage = {
+  id: string;
+  content: string;
+  userId: string;
+  userName: string | null;
+  companyId: string | null;
+  companyName: string | null;
+  createdAt: Date;
+  isRead: boolean;
+};
+
+export type InsertUserMessage = Omit<UserMessage, 'id' | 'createdAt' | 'isRead'>;

@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Search, Plus, FileText, TrendingUp, Eye, Calendar as CalendarIcon, Bell, MessageSquare, ChevronRight, CheckCircle2, Circle, ClipboardList, AlertCircle, Trash2, Clock, ExternalLink, Megaphone } from "lucide-react";
+import { Search, Plus, FileText, TrendingUp, Eye, Calendar as CalendarIcon, Bell, MessageSquare, ChevronRight, CheckCircle2, Circle, ClipboardList, AlertCircle, Trash2, Clock, ExternalLink, Megaphone, Send, User } from "lucide-react";
 import crunchLogo from "@assets/Gemini_Generated_Image_8ma5hb8ma5hb8ma5_1764827250269.png";
 import { Badge } from "@/components/ui/badge";
 import AccountCard from "@/components/AccountCard";
@@ -10,7 +10,7 @@ import EmptyState from "@/components/EmptyState";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
-import type { Account, Visit, ActionItem, AdminMessage } from "@shared/schema";
+import type { Account, Visit, ActionItem, AdminMessage, UserMessage } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -45,6 +45,7 @@ export default function Home() {
   const [visitToDelete, setVisitToDelete] = useState<Visit | null>(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isMessagesOpen, setIsMessagesOpen] = useState(false);
+  const [newMessage, setNewMessage] = useState("");
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
@@ -79,6 +80,45 @@ export default function Home() {
       });
       if (!response.ok) return [];
       return response.json();
+    },
+  });
+
+  // Fetch user's sent messages
+  const { data: userMessages = [] } = useQuery<UserMessage[]>({
+    queryKey: ["/api/user-messages"],
+    queryFn: async () => {
+      const response = await fetch("/api/user-messages", {
+        credentials: "include",
+      });
+      if (!response.ok) return [];
+      return response.json();
+    },
+  });
+
+  // Send message mutation
+  const sendMessageMutation = useMutation({
+    mutationFn: async (content: string) => {
+      const response = await apiRequest("POST", "/api/user-messages", { content });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to send message");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user-messages"] });
+      setNewMessage("");
+      toast({
+        title: "Message Sent",
+        description: "Your message has been sent to the team.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Send Failed",
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
@@ -228,7 +268,7 @@ export default function Home() {
             data-testid="img-logo"
           />
           <div className="flex items-center gap-1">
-            {/* Admin Messages */}
+            {/* Two-Way Messages */}
             <Popover open={isMessagesOpen} onOpenChange={setIsMessagesOpen}>
               <PopoverTrigger asChild>
                 <Button size="icon" variant="ghost" className="text-white hover:bg-white/10 relative" data-testid="button-messages">
@@ -247,54 +287,60 @@ export default function Home() {
               >
                 <div className="p-3 border-b border-[#2a2a2a]">
                   <h3 className="font-semibold text-white flex items-center gap-2">
-                    <Megaphone className="h-4 w-4 text-[#0EA5E9]" />
+                    <MessageSquare className="h-4 w-4 text-[#0EA5E9]" />
                     Messages
                   </h3>
                   <p className="text-xs text-[#9CA3AF] mt-1">
-                    Updates from your team
+                    Chat with your team
                   </p>
                 </div>
-                <ScrollArea className="max-h-[300px]">
-                  {adminMessages.length === 0 ? (
+                <ScrollArea className="max-h-[280px]">
+                  {adminMessages.length === 0 && userMessages.length === 0 ? (
                     <div className="p-4 text-center">
                       <MessageSquare className="h-8 w-8 text-[#6B7280] mx-auto mb-2" />
-                      <p className="text-sm text-[#9CA3AF]">No messages</p>
-                      <p className="text-xs text-[#6B7280] mt-1">You're all caught up</p>
+                      <p className="text-sm text-[#9CA3AF]">No messages yet</p>
+                      <p className="text-xs text-[#6B7280] mt-1">Send a message to start</p>
                     </div>
                   ) : (
-                    <div className="divide-y divide-[#2a2a2a]">
-                      {adminMessages.map((message) => (
-                        <div
-                          key={message.id}
-                          className="p-3 hover:bg-white/5 transition-colors"
-                          data-testid={`message-${message.id}`}
-                        >
-                          <div className="flex items-start gap-3">
-                            <div className={`h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                              message.priority === 'high' ? 'bg-red-500/20' : 
-                              message.priority === 'normal' ? 'bg-[#0EA5E9]/20' : 'bg-[#6B7280]/20'
+                    <div className="p-3 space-y-3">
+                      {/* Combine and sort messages by date */}
+                      {[
+                        ...adminMessages.map(m => ({ ...m, type: 'admin' as const })),
+                        ...userMessages.map(m => ({ ...m, title: 'You', type: 'user' as const })),
+                      ]
+                        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                        .slice(0, 20)
+                        .map((message) => (
+                          <div
+                            key={message.id}
+                            className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
+                            data-testid={`message-${message.id}`}
+                          >
+                            <div className={`max-w-[85%] rounded-lg p-2.5 ${
+                              message.type === 'user' 
+                                ? 'bg-[#0EA5E9] text-white' 
+                                : message.type === 'admin' && (message as AdminMessage).priority === 'high'
+                                  ? 'bg-red-500/20 border border-red-500/30'
+                                  : 'bg-[#2a2a2a]'
                             }`}>
-                              <Megaphone className={`h-4 w-4 ${
-                                message.priority === 'high' ? 'text-red-500' : 
-                                message.priority === 'normal' ? 'text-[#0EA5E9]' : 'text-[#6B7280]'
-                              }`} />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium text-white">
-                                {message.title}
-                              </p>
-                              <p className="text-xs text-[#9CA3AF] mt-1 line-clamp-2">
+                              {message.type === 'admin' && (
+                                <p className="text-xs font-medium text-[#0EA5E9] mb-1 flex items-center gap-1">
+                                  <Megaphone className="h-3 w-3" />
+                                  {(message as AdminMessage).title}
+                                </p>
+                              )}
+                              <p className={`text-sm ${message.type === 'user' ? 'text-white' : 'text-[#E5E7EB]'}`}>
                                 {message.content}
                               </p>
-                              {message.linkUrl && (
+                              {message.type === 'admin' && (message as AdminMessage).linkUrl && (
                                 <a
-                                  href={message.linkUrl}
+                                  href={(message as AdminMessage).linkUrl!}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-xs text-[#0EA5E9] mt-2 flex items-center gap-1 hover:underline"
+                                  className="text-xs text-[#0EA5E9] mt-1.5 flex items-center gap-1 hover:underline"
                                   onClick={(e) => e.stopPropagation()}
                                 >
-                                  {message.linkText || "Learn more"}
+                                  {(message as AdminMessage).linkText || "Learn more"}
                                   <ExternalLink className="h-3 w-3" />
                                 </a>
                               )}
@@ -303,11 +349,41 @@ export default function Home() {
                               </p>
                             </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
                     </div>
                   )}
                 </ScrollArea>
+                {/* Message Input */}
+                <div className="p-3 border-t border-[#2a2a2a]">
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (newMessage.trim()) {
+                        sendMessageMutation.mutate(newMessage.trim());
+                      }
+                    }}
+                    className="flex gap-2"
+                  >
+                    <Input
+                      type="text"
+                      placeholder="Type a message..."
+                      value={newMessage}
+                      onChange={(e) => setNewMessage(e.target.value)}
+                      className="flex-1 h-9 bg-[#0a0a0a] border-[#2a2a2a] text-white text-sm placeholder:text-[#6B7280]"
+                      disabled={sendMessageMutation.isPending}
+                      data-testid="input-message"
+                    />
+                    <Button
+                      type="submit"
+                      size="icon"
+                      disabled={!newMessage.trim() || sendMessageMutation.isPending}
+                      className="h-9 w-9 bg-[#0EA5E9] hover:bg-[#0EA5E9]/80"
+                      data-testid="button-send-message"
+                    >
+                      <Send className="h-4 w-4" />
+                    </Button>
+                  </form>
+                </div>
               </PopoverContent>
             </Popover>
 

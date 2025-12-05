@@ -20,6 +20,8 @@ import {
   type Incentive,
   type BrandPriority,
   type AdminMessage,
+  type UserMessage,
+  type InsertUserMessage,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -136,6 +138,10 @@ export interface IStorage {
     companyId?: string;
     userId?: string;
   }): Promise<AdminMessage[]>;
+  
+  // User Messages (two-way chat)
+  getUserMessages(userId: string): Promise<UserMessage[]>;
+  createUserMessage(message: InsertUserMessage): Promise<UserMessage>;
 }
 
 export class MemStorage implements IStorage {
@@ -587,6 +593,21 @@ export class MemStorage implements IStorage {
   }): Promise<AdminMessage[]> {
     // MemStorage stub - real implementation in AirtableStorage
     return [];
+  }
+  
+  async getUserMessages(userId: string): Promise<UserMessage[]> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return [];
+  }
+  
+  async createUserMessage(message: InsertUserMessage): Promise<UserMessage> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return {
+      id: randomUUID(),
+      ...message,
+      createdAt: new Date(),
+      isRead: false,
+    };
   }
 }
 

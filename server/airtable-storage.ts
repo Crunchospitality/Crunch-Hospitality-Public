@@ -25,6 +25,8 @@ import {
   type IntelligenceReport,
   type InsertIntelligenceReport,
   type AdminMessage,
+  type UserMessage,
+  type InsertUserMessage,
 } from "@shared/schema";
 import { IStorage, MemStorage } from "./storage";
 
@@ -3031,6 +3033,91 @@ export class AirtableStorage implements IStorage {
       }
       console.error('Error fetching admin messages:', error.message);
       return [];
+    }
+  }
+
+  // User Messages - fetch messages sent by a specific user
+  async getUserMessages(userId: string): Promise<UserMessage[]> {
+    try {
+      const messages: UserMessage[] = [];
+
+      await this.base('User Messages')
+        .select({
+          view: 'Grid view',
+          filterByFormula: `FIND("${userId}", ARRAYJOIN({User}))`,
+          sort: [{ field: 'Created', direction: 'desc' }],
+        })
+        .eachPage((records, fetchNextPage) => {
+          for (const record of records) {
+            const fields = record.fields as any;
+            
+            const userLinks = fields['User'];
+            const msgUserId = Array.isArray(userLinks) && userLinks.length > 0 ? userLinks[0] : null;
+            
+            const companyLinks = fields['Company'];
+            const companyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
+
+            const message: UserMessage = {
+              id: record.id,
+              content: fields['Message'] || '',
+              userId: msgUserId || userId,
+              userName: fields['User Name'] || null,
+              companyId,
+              companyName: fields['Company Name'] || null,
+              createdAt: fields['Created'] ? new Date(fields['Created']) : new Date(),
+              isRead: fields['Read'] === true,
+            };
+
+            messages.push(message);
+          }
+          fetchNextPage();
+        });
+
+      return messages;
+    } catch (error: any) {
+      if (error.message?.includes('Could not find table') || error.statusCode === 404) {
+        console.log('User Messages table not found in Airtable - user messaging feature not configured');
+        return [];
+      }
+      console.error('Error fetching user messages:', error.message);
+      return [];
+    }
+  }
+
+  // Create a new user message in Airtable
+  async createUserMessage(message: InsertUserMessage): Promise<UserMessage> {
+    try {
+      const fields: any = {
+        'Message': message.content,
+        'User Name': message.userName || '',
+        'Company Name': message.companyName || '',
+      };
+
+      // Link to User record if we have userId
+      if (message.userId) {
+        fields['User'] = [message.userId];
+      }
+
+      // Link to Company record if we have companyId
+      if (message.companyId) {
+        fields['Company'] = [message.companyId];
+      }
+
+      const record = await this.base('User Messages').create(fields);
+
+      return {
+        id: record.id,
+        content: message.content,
+        userId: message.userId,
+        userName: message.userName,
+        companyId: message.companyId,
+        companyName: message.companyName,
+        createdAt: new Date(),
+        isRead: false,
+      };
+    } catch (error: any) {
+      console.error('Error creating user message:', error.message);
+      throw new Error('Failed to send message');
     }
   }
 }
