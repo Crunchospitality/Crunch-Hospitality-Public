@@ -825,17 +825,6 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                     Spotlight
                   </TabsTrigger>
                 )}
-                {/* Wine Intelligence tab - Show at Stage 6, or legacy 5-stage reports (Stage 5+ with no wineDeepDive and existing wineIntelligence data) */}
-                {(currentStage >= 6 || (currentStage >= 5 && !(analysis as any).wineDeepDive && analysis.wineIntelligence)) && (
-                  <TabsTrigger
-                    value="wineintel"
-                    className="shrink-0 px-4 text-[#9CA3AF] data-[state=active]:text-[#722F37] data-[state=active]:bg-[#722F37]/10 data-[state=active]:shadow-none rounded-full"
-                    data-testid="tab-wine-intel"
-                  >
-                    <Star className="h-4 w-4 mr-1" />
-                    Wine+
-                  </TabsTrigger>
-                )}
               </TabsList>
             </div>
           </div>
