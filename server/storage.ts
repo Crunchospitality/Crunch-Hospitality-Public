@@ -19,6 +19,7 @@ import {
   type PreferredBrandSetting,
   type Incentive,
   type BrandPriority,
+  type AdminMessage,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -129,6 +130,12 @@ export interface IStorage {
   
   // Incentive Documents
   getIncentiveDocuments(incentiveId: string): Promise<BrandDocument[]>;
+  
+  // Admin Messages
+  getAdminMessages(options: {
+    companyId?: string;
+    userId?: string;
+  }): Promise<AdminMessage[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -570,6 +577,14 @@ export class MemStorage implements IStorage {
   }
   
   async getIncentiveDocuments(incentiveId: string): Promise<BrandDocument[]> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return [];
+  }
+  
+  async getAdminMessages(options: {
+    companyId?: string;
+    userId?: string;
+  }): Promise<AdminMessage[]> {
     // MemStorage stub - real implementation in AirtableStorage
     return [];
   }

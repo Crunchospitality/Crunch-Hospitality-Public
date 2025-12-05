@@ -1068,3 +1068,19 @@ export type MenuDiff = {
   };
   aiInsight: string | null;
 };
+
+// Admin Messages - sent from Airtable to users
+export type AdminMessage = {
+  id: string;
+  title: string;
+  content: string;
+  linkUrl: string | null;
+  linkText: string | null;
+  priority: 'low' | 'normal' | 'high';
+  targetType: 'all' | 'company' | 'user';
+  targetCompanyId: string | null;
+  targetUserId: string | null;
+  expiresAt: Date | null;
+  createdAt: Date;
+  isRead?: boolean;
+};

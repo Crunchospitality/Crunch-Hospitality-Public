@@ -2567,6 +2567,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin Messages API - fetches messages from Airtable for the user
+  app.get("/api/messages", async (req, res) => {
+    try {
+      const session = req.session as any;
+      const userId = session?.userId;
+      const companyId = session?.user?.companyId;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const messages = await storage.getAdminMessages({
+        companyId,
+        userId,
+      });
+      res.json(messages);
+    } catch (error: any) {
+      console.error("Error fetching admin messages:", error);
+      res.status(500).json({ error: "Failed to fetch messages" });
+    }
+  });
+
   // Action Items API
   app.get("/api/action-items", async (req, res) => {
     try {

@@ -24,6 +24,7 @@ import {
   type InsertBugReport,
   type IntelligenceReport,
   type InsertIntelligenceReport,
+  type AdminMessage,
 } from "@shared/schema";
 import { IStorage, MemStorage } from "./storage";
 
@@ -2942,6 +2943,95 @@ export class AirtableStorage implements IStorage {
       produceReport: fields['Produce Report'] === true,
       usageId,
     };
+  }
+
+  // Admin Messages - fetches messages from "Messages" table in Airtable
+  async getAdminMessages(options: {
+    companyId?: string;
+    userId?: string;
+  }): Promise<AdminMessage[]> {
+    try {
+      const messages: AdminMessage[] = [];
+      const now = new Date();
+
+      await this.base('Messages')
+        .select({
+          view: 'Grid view',
+          filterByFormula: `OR({Target Type} = 'all', {Target Type} = '')`,
+        })
+        .eachPage((records, fetchNextPage) => {
+          for (const record of records) {
+            const fields = record.fields as any;
+            
+            // Check if message has expired
+            const expiresAt = fields['Expires At'] ? new Date(fields['Expires At']) : null;
+            if (expiresAt && expiresAt < now) {
+              continue; // Skip expired messages
+            }
+
+            // Check target type and filter accordingly
+            const targetType = (fields['Target Type'] || 'all').toLowerCase();
+            
+            // Get linked company/user IDs
+            const targetCompanyLinks = fields['Target Company'];
+            const targetCompanyId = Array.isArray(targetCompanyLinks) && targetCompanyLinks.length > 0 
+              ? targetCompanyLinks[0] : null;
+            const targetUserLinks = fields['Target User'];
+            const targetUserId = Array.isArray(targetUserLinks) && targetUserLinks.length > 0 
+              ? targetUserLinks[0] : null;
+
+            // Filter based on target type
+            if (targetType === 'company' && options.companyId) {
+              if (targetCompanyId !== options.companyId) {
+                continue; // Skip if not targeted at this company
+              }
+            } else if (targetType === 'user' && options.userId) {
+              if (targetUserId !== options.userId) {
+                continue; // Skip if not targeted at this user
+              }
+            } else if (targetType !== 'all' && targetType !== '') {
+              // For company/user targeted messages without matching IDs, skip
+              if (targetType === 'company' && !options.companyId) continue;
+              if (targetType === 'user' && !options.userId) continue;
+            }
+
+            const message: AdminMessage = {
+              id: record.id,
+              title: fields['Title'] || 'Message',
+              content: fields['Content'] || '',
+              linkUrl: fields['Link URL'] || null,
+              linkText: fields['Link Text'] || null,
+              priority: (fields['Priority'] || 'normal').toLowerCase() as 'low' | 'normal' | 'high',
+              targetType: targetType as 'all' | 'company' | 'user',
+              targetCompanyId,
+              targetUserId,
+              expiresAt,
+              createdAt: fields['Created'] ? new Date(fields['Created']) : new Date(),
+            };
+
+            messages.push(message);
+          }
+          fetchNextPage();
+        });
+
+      // Sort by priority (high first) then by date (newest first)
+      const priorityOrder = { high: 0, normal: 1, low: 2 };
+      messages.sort((a, b) => {
+        const priorityDiff = priorityOrder[a.priority] - priorityOrder[b.priority];
+        if (priorityDiff !== 0) return priorityDiff;
+        return b.createdAt.getTime() - a.createdAt.getTime();
+      });
+
+      return messages;
+    } catch (error: any) {
+      // Table might not exist yet - return empty array
+      if (error.message?.includes('Could not find table') || error.statusCode === 404) {
+        console.log('Messages table not found in Airtable - admin messages feature not configured');
+        return [];
+      }
+      console.error('Error fetching admin messages:', error.message);
+      return [];
+    }
   }
 }
 
