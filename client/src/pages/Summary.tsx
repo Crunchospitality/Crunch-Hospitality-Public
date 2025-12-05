@@ -210,12 +210,14 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   
-  // Progressive BARSCAN state: tracks which stage (1-4) has been completed
+  // Progressive BARSCAN state: tracks which stage (1-6) has been completed
   // Stage 1: Overview (auto-completed on initial analysis)
   // Stage 2: Tactics (salesTactics, strategicQuestions)
   // Stage 3: Analysis (opportunityMap, recommendedProducts, competition, pourCost)
-  // Stage 4: Prep+Brands (checklist, dealStructure, followUp, cocktails, brandSpotlight, incentives, summary)
-  const [currentStage, setCurrentStage] = useState<number>(5); // Default to 5 for completed analyses
+  // Stage 4: Wine Deep Dive (wineDeepDive analysis)
+  // Stage 5: Prep (checklist, dealStructure, followUp, cocktails)
+  // Stage 6: Brand Spotlight (brandSpotlightByCategory, incentives)
+  const [currentStage, setCurrentStage] = useState<number>(1); // Default to 1 for new visits
   const [isGeneratingStage, setIsGeneratingStage] = useState(false);
   
   // Brand Spotlight subtab state: "spirits" or "wine"
@@ -518,8 +520,20 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               if (parsedAnalysis._currentStage !== undefined) {
                 setCurrentStage(parsedAnalysis._currentStage);
               } else {
-                // Legacy analysis - assume fully complete
-                setCurrentStage(4);
+                // Legacy analysis - infer stage from available data
+                if (parsedAnalysis.brandSpotlightByCategory || parsedAnalysis.brandSpotlight) {
+                  setCurrentStage(6);
+                } else if (parsedAnalysis.checklist || parsedAnalysis.dealStructure) {
+                  setCurrentStage(5);
+                } else if (parsedAnalysis.wineDeepDive || parsedAnalysis.wineAnalysis) {
+                  setCurrentStage(4);
+                } else if (parsedAnalysis.opportunityMap || parsedAnalysis.recommendedProducts) {
+                  setCurrentStage(3);
+                } else if (parsedAnalysis.salesTactics || parsedAnalysis.strategicQuestions) {
+                  setCurrentStage(2);
+                } else {
+                  setCurrentStage(1);
+                }
               }
             } else {
               setParseError("Report data has an unexpected format. Please regenerate the report.");
@@ -558,8 +572,20 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         if (parsedAnalysis && parsedAnalysis._currentStage !== undefined) {
           setCurrentStage(parsedAnalysis._currentStage);
         } else if (parsedAnalysis) {
-          // Legacy analysis - assume fully complete
-          setCurrentStage(4);
+          // Legacy analysis - infer stage from available data
+          if (parsedAnalysis.brandSpotlightByCategory || parsedAnalysis.brandSpotlight) {
+            setCurrentStage(6);
+          } else if (parsedAnalysis.checklist || parsedAnalysis.dealStructure) {
+            setCurrentStage(5);
+          } else if (parsedAnalysis.wineDeepDive || parsedAnalysis.wineAnalysis) {
+            setCurrentStage(4);
+          } else if (parsedAnalysis.opportunityMap || parsedAnalysis.recommendedProducts) {
+            setCurrentStage(3);
+          } else if (parsedAnalysis.salesTactics || parsedAnalysis.strategicQuestions) {
+            setCurrentStage(2);
+          } else {
+            setCurrentStage(1);
+          }
         }
       }
     }

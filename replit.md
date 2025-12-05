@@ -35,6 +35,13 @@ Accounts capture comprehensive Google Places API data on creation for rich AI-po
 ### BARSCAN V2 Methodology
 Enhanced AI analysis for pitch generation, covering account profiling, beverage program analysis, opportunity mapping, product recommendations, and pour cost analysis. Integrates Brand Analytics and Brand Documents for Brand Spotlight sections. Features a redesigned 6-tab summary page with share functionality.
 
+### Unified Report Workflow
+The application uses a single, unified report generation workflow through the Summary page. After uploading menus in AccountDetail:
+- User uploads menus → navigates directly to Summary page (`/visit/:id`)
+- Summary page displays the progressive 6-stage BARSCAN workflow
+- AccountDetail only shows "New Visit" and "History" tabs (no separate Reports tab)
+- All report generation and viewing happens through the Summary page's tab-based interface
+
 ### Airtable Report Sync
 Generated reports automatically sync data back to Airtable, including PDF reports, summarized text content, and uploaded menu files.
 
