@@ -1014,8 +1014,15 @@ export function generateCombinedBarscanReportHTML(analysis: any, accountName: st
   
   // Debug: Log normalized data for PDF debugging
   console.log(`[BARSCAN PDF] Generating HTML for ${accountName}`);
+  console.log(`[BARSCAN PDF] currentBeverageAnalysis keys: ${analysis.currentBeverageAnalysis ? Object.keys(analysis.currentBeverageAnalysis).join(', ') : 'null'}`);
   console.log(`[BARSCAN PDF] opportunityMap: ${Array.isArray(normalized.opportunityMap) ? normalized.opportunityMap.length + ' items' : 'object'}`);
+  if (Array.isArray(normalized.opportunityMap) && normalized.opportunityMap.length > 0) {
+    console.log(`[BARSCAN PDF] First opportunity item keys: ${Object.keys(normalized.opportunityMap[0]).join(', ')}`);
+  }
   console.log(`[BARSCAN PDF] recommendedProducts: ${normalized.recommendedProducts.length} items`);
+  if (normalized.recommendedProducts.length > 0) {
+    console.log(`[BARSCAN PDF] First product item keys: ${Object.keys(normalized.recommendedProducts[0]).join(', ')}`);
+  }
   console.log(`[BARSCAN PDF] strategicQuestions: ${normalized.strategicQuestions.length} items`);
   console.log(`[BARSCAN PDF] preMeetingChecklist: ${normalized.preMeetingChecklist.length} items`);
   console.log(`[BARSCAN PDF] competitionAnalysis.topCompetitors: ${normalized.competitionAnalysis.topCompetitors?.length || 0} items`);
@@ -1207,11 +1214,22 @@ export function generateCombinedBarscanReportHTML(analysis: any, accountName: st
   if (bev) {
     html += `
     <div class="section">
-      <h2 class="section-title">Beverage Program Analysis</h2>
-      ${bev.spiritsAssessment || bev.spiritCategories ? `<p><strong>Spirits:</strong> ${escapeHtml(bev.spiritsAssessment || (Array.isArray(bev.spiritCategories) ? bev.spiritCategories.join(', ') : bev.spiritCategories))}</p>` : ''}
+      <h2 class="section-title">Current Beverage Program</h2>
+      <div class="profile-grid">
+        ${bev.categories ? `<div class="profile-item"><label>Categories</label><value>${escapeHtml(bev.categories)}</value></div>` : ''}
+        ${bev.cocktailStyle ? `<div class="profile-item"><label>Cocktail Style</label><value>${escapeHtml(bev.cocktailStyle)}</value></div>` : ''}
+        ${bev.averagePricing ? `<div class="profile-item"><label>Pricing</label><value>${escapeHtml(bev.averagePricing)}</value></div>` : ''}
+      </div>
+      ${bev.gaps ? `
+        <div style="margin-top: 16px;">
+          <strong style="color: #f59e0b;">Gaps & Opportunities:</strong>
+          <p style="margin-top: 8px; color: #555;">${escapeHtml(bev.gaps)}</p>
+        </div>
+      ` : ''}
+      ${bev.spiritsAssessment || bev.spiritCategories ? `<p style="margin-top: 12px;"><strong>Spirits:</strong> ${escapeHtml(bev.spiritsAssessment || (Array.isArray(bev.spiritCategories) ? bev.spiritCategories.join(', ') : bev.spiritCategories))}</p>` : ''}
       ${bev.wineProgram ? `<p><strong>Wine:</strong> ${escapeHtml(bev.wineProgram)}</p>` : ''}
       ${bev.beerSelection ? `<p><strong>Beer:</strong> ${escapeHtml(bev.beerSelection)}</p>` : ''}
-      ${bev.cocktailProgram || bev.cocktailStyle ? `<p><strong>Cocktails:</strong> ${escapeHtml(bev.cocktailProgram || bev.cocktailStyle)}</p>` : ''}
+      ${bev.cocktailProgram ? `<p><strong>Cocktail Program:</strong> ${escapeHtml(bev.cocktailProgram)}</p>` : ''}
       ${bev.naOptions ? `<p><strong>Non-Alcoholic:</strong> ${escapeHtml(bev.naOptions)}</p>` : ''}
       ${bev.pricingTier ? `<p><strong>Pricing Tier:</strong> ${escapeHtml(bev.pricingTier)}</p>` : ''}
       ${bev.programStrength ? `<p><strong>Program Strength:</strong> ${escapeHtml(bev.programStrength)}</p>` : ''}
@@ -1329,22 +1347,24 @@ export function generateCombinedBarscanReportHTML(analysis: any, accountName: st
 `;
   }
 
-  // Recommended Products (use normalized - handles Stage 3 ProductFocus format and legacy format)
+  // Recommended Products / Priority Product Focus (use normalized - handles Stage 3 ProductFocus format and legacy format)
   if (normalized.recommendedProducts.length > 0) {
     html += `
     <div class="section">
-      <h2 class="section-title">Recommended Products</h2>
+      <h2 class="section-title">Priority Product Focus</h2>
       ${normalized.recommendedProducts.map((product: any) => `
         <div class="product-card">
           ${product.category ? `<span class="category">${escapeHtml(product.category)}</span>` : ''}
-          <h4>${escapeHtml(product.productName || product.skuName || product.name || 'Product')}</h4>
+          <h4>${escapeHtml(product.skuName || product.productName || product.name || 'Product')}</h4>
           ${product.description ? `<p>${escapeHtml(product.description)}</p>` : ''}
-          ${product.whyRecommend || product.bestUseCase ? `<p><strong>Best Use:</strong> ${escapeHtml(product.whyRecommend || product.bestUseCase)}</p>` : ''}
+          ${product.bestUseCase || product.whyRecommend ? `<p><strong>Best Use Case:</strong> ${escapeHtml(product.bestUseCase || product.whyRecommend)}</p>` : ''}
           ${product.talkingAngle ? `<p><strong>Talking Angle:</strong> ${escapeHtml(product.talkingAngle)}</p>` : ''}
           ${product.suggestedPosition ? `<p><strong>Position:</strong> ${escapeHtml(product.suggestedPosition)}</p>` : ''}
           ${product.pricingGuidance ? `<p><strong>Pricing:</strong> ${escapeHtml(product.pricingGuidance)}</p>` : ''}
           ${product.whyItFits ? `<p><strong>Why It Fits:</strong> ${escapeHtml(product.whyItFits)}</p>` : ''}
           ${product.menuPitch || product.pitch ? `<p><strong>Pitch:</strong> ${escapeHtml(product.menuPitch || product.pitch)}</p>` : ''}
+          ${product.relevantCocktails && product.relevantCocktails.length > 0 ? `<p><strong>Relevant Cocktails:</strong> ${product.relevantCocktails.join(', ')}</p>` : ''}
+          ${product.substitutionTarget ? `<p><strong>Substitution Target:</strong> ${escapeHtml(product.substitutionTarget)}</p>` : ''}
         </div>
       `).join('')}
     </div>
