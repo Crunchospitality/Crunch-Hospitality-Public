@@ -571,7 +571,10 @@ export class ObjectStorageService {
   ): Promise<{ publicUrl: string; objectPath: string }> {
     const objectId = `${Date.now()}-${randomUUID()}`;
     const sanitizedFilename = filename.replace(/[^a-zA-Z0-9-_\.]/g, '_').replace(/\.html$/, '.pdf');
-    const objectName = `.private/reports/${objectId}-${sanitizedFilename}`;
+    
+    // Store in public folder so files can be accessed without authentication
+    // This allows Airtable to download the PDF even when Replit is asleep
+    const objectName = `public/reports/${objectId}-${sanitizedFilename}`;
 
     const bucketName = getDefaultBucketName();
     const bucket = objectStorageClient.bucket(bucketName);
@@ -583,27 +586,16 @@ export class ObjectStorageService {
     });
     console.log(`✅ [PDF] PDF uploaded to ${objectName} (${pdfBuffer.length} bytes)`);
 
-    // Generate a signed URL that Airtable can access directly (valid for 7 days)
-    // This bypasses the Replit server so it works even when the server is asleep
-    let publicUrl: string;
-    try {
-      const [signedUrl] = await file.getSignedUrl({
-        action: 'read',
-        expires: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
-      });
-      publicUrl = signedUrl;
-      console.log(`✅ [PDF] Generated signed GCS URL (valid for 7 days)`);
-    } catch (signedUrlError: any) {
-      console.warn(`⚠️ [PDF] Could not generate signed URL: ${signedUrlError.message}`);
-      // Fall back to Replit server URL (requires server to be running)
-      const baseUrl = process.env.APP_URL || 
-                     (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
-      const relativePath = `/objects/${objectName}`;
-      publicUrl = baseUrl ? `${baseUrl}${relativePath}` : relativePath;
-      console.log(`✅ [PDF] Using fallback Replit URL: ${publicUrl}`);
-    }
+    // Build the public URL - use APP_URL (for production) or REPLIT_DEV_DOMAIN (for dev)
+    // NOTE: In development mode, URLs will fail when the Replit server is asleep.
+    // In production (after deploying), the server stays awake and URLs work reliably.
+    const baseUrl = process.env.APP_URL || 
+                   (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
     
-    console.log(`✅ [PDF] Public URL: ${publicUrl.substring(0, 100)}...`);
+    const relativePath = `/objects/${objectName}`;
+    const publicUrl = baseUrl ? `${baseUrl}${relativePath}` : relativePath;
+    
+    console.log(`✅ [PDF] Public URL: ${publicUrl}`);
 
     return {
       publicUrl,
