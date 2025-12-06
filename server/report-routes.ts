@@ -482,11 +482,99 @@ router.post('/generate-all', async (req: Request, res: Response) => {
 function generateReportContentText(analysis: any, accountName: string): string {
   const sections: string[] = [];
   
+  // Enhanced toArray that preserves objects
   const toArray = (val: any): any[] => {
     if (!val) return [];
     if (Array.isArray(val)) return val;
     if (typeof val === 'string') return [val];
+    if (typeof val === 'object') return [val]; // Preserve objects as single-item arrays
     return [];
+  };
+  
+  // Helper to format key as readable label
+  const formatKey = (key: string): string => {
+    return key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase()).trim();
+  };
+  
+  // Recursive stringify that formats nested structures readably
+  // Uses both depth limit and path-based cycle detection for safety
+  const stringifyImpl = (val: any, indent: string, depth: number, path: Set<any>): string => {
+    if (val === null || val === undefined) return '';
+    if (typeof val === 'string') return val;
+    if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+    
+    // Stop at max depth to prevent infinite recursion
+    if (depth > 12) {
+      if (typeof val === 'object') {
+        try { return JSON.stringify(val); } catch { return '[max depth reached]'; }
+      }
+      return String(val);
+    }
+    
+    // Cycle detection - only check for same object in current path (not siblings)
+    if (typeof val === 'object') {
+      if (path.has(val)) return '[circular]';
+      path = new Set(path); // Clone the path for this branch
+      path.add(val);
+    }
+    
+    // Limit indent depth to prevent runaway output width
+    const effectiveIndent = indent.length > 80 ? indent.substring(0, 80) : indent;
+    
+    if (Array.isArray(val)) {
+      const lines: string[] = [];
+      val.forEach((item, idx) => {
+        if (typeof item === 'string') {
+          lines.push(`${effectiveIndent}- ${item}`);
+        } else if (typeof item === 'number' || typeof item === 'boolean') {
+          lines.push(`${effectiveIndent}- ${item}`);
+        } else if (typeof item === 'object' && item !== null) {
+          // For objects in arrays, emit header then recurse through ALL fields unconditionally
+          const primaryKey = item.name || item.title || item.brandName || item.cocktailName || item.sku || item.productName || item.tier || item.category || '';
+          const headerLabel = primaryKey || `Item ${idx + 1}`;
+          lines.push(`${effectiveIndent}- ${headerLabel}:`);
+          
+          // ALWAYS recurse through every field - no skipping based on primaryKey
+          Object.entries(item).forEach(([k, v]) => {
+            if (v === null || v === undefined || v === '') return;
+            const label = formatKey(k);
+            if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
+              lines.push(`${effectiveIndent}    ${label}: ${v}`);
+            } else {
+              // Always recurse for arrays and objects - no length check
+              lines.push(`${effectiveIndent}    ${label}:`);
+              const nested = stringifyImpl(v, effectiveIndent + '      ', depth + 1, path);
+              if (nested) lines.push(nested);
+            }
+          });
+        }
+      });
+      return lines.filter(l => l.trim()).join('\n');
+    }
+    
+    if (typeof val === 'object') {
+      const lines: string[] = [];
+      Object.entries(val).forEach(([k, v]) => {
+        if (v === null || v === undefined || v === '') return;
+        const label = formatKey(k);
+        if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
+          lines.push(`${effectiveIndent}${label}: ${v}`);
+        } else {
+          // Always recurse for arrays and objects - no length check
+          lines.push(`${effectiveIndent}${label}:`);
+          const nested = stringifyImpl(v, effectiveIndent + '  ', depth + 1, path);
+          if (nested) lines.push(nested);
+        }
+      });
+      return lines.filter(l => l.trim()).join('\n');
+    }
+    
+    return String(val);
+  };
+  
+  // Public stringify wrapper that starts with empty path and depth 0
+  const stringify = (val: any, indent = ''): string => {
+    return stringifyImpl(val, indent, 0, new Set());
   };
   
   sections.push(`BARSCAN REPORT: ${accountName}`);
@@ -495,28 +583,23 @@ function generateReportContentText(analysis: any, accountName: string): string {
   
   if (analysis.accountSnapshot) {
     sections.push('=== ACCOUNT SNAPSHOT ===');
-    sections.push(analysis.accountSnapshot);
+    const snapshotStr = stringify(analysis.accountSnapshot, '');
+    sections.push(snapshotStr || '(no data)');
     sections.push('');
   }
   
+  // All sections use stringify for complete serialization
   if (analysis.aboutAccount) {
     sections.push('=== VENUE DETAILS ===');
-    sections.push(`Type: ${analysis.aboutAccount.venueType || 'N/A'}`);
-    sections.push(`Concept: ${analysis.aboutAccount.conceptCuisine || 'N/A'}`);
-    sections.push(`Clientele: ${analysis.aboutAccount.clienteleType || 'N/A'}`);
-    sections.push(`Price Tier: ${analysis.aboutAccount.priceTier || 'N/A'}`);
+    const venueStr = stringify(analysis.aboutAccount, '');
+    sections.push(venueStr || '(no data)');
     sections.push('');
   }
   
   if (analysis.menuStyle) {
     sections.push('=== MENU STYLE ===');
-    if (typeof analysis.menuStyle === 'string') {
-      sections.push(analysis.menuStyle);
-    } else if (typeof analysis.menuStyle === 'object') {
-      if (analysis.menuStyle.classification) sections.push(`Classification: ${analysis.menuStyle.classification}`);
-      if (analysis.menuStyle.justification) sections.push(`Justification: ${analysis.menuStyle.justification}`);
-      if (analysis.menuStyle.description) sections.push(analysis.menuStyle.description);
-    }
+    const menuStyleStr = stringify(analysis.menuStyle, '');
+    sections.push(menuStyleStr || '(no data)');
     sections.push('');
   }
   
@@ -524,209 +607,221 @@ function generateReportContentText(analysis: any, accountName: string): string {
   const ba = analysis.beverageAnalysis || analysis.currentBeverageAnalysis;
   if (ba) {
     sections.push('=== BEVERAGE ANALYSIS ===');
-    if (ba.spiritCategories) {
-      sections.push('Spirit Categories:');
-      toArray(ba.spiritCategories).forEach((cat: string) => sections.push(`  - ${cat}`));
-    }
-    if (ba.spiritsAssessment) sections.push(`Spirits: ${ba.spiritsAssessment}`);
-    if (ba.cocktailStyle || ba.cocktailProgram) sections.push(`Cocktail Style: ${ba.cocktailStyle || ba.cocktailProgram}`);
-    if (ba.pricingTier) sections.push(`Pricing Tier: ${ba.pricingTier}`);
-    if (ba.programStrength) sections.push(`Program Strength: ${ba.programStrength}`);
-    if (ba.wineProgram) sections.push(`Wine: ${ba.wineProgram}`);
-    if (ba.beerSelection) sections.push(`Beer: ${ba.beerSelection}`);
+    const baStr = stringify(ba, '');
+    sections.push(baStr || '(no data)');
     sections.push('');
   }
   
   if (analysis.salesTactics) {
     sections.push('=== SALES TACTICS ===');
-    if (analysis.salesTactics.openingLine) {
-      sections.push(`Opening Line: ${analysis.salesTactics.openingLine}`);
-    }
-    if (toArray(analysis.salesTactics.pitchFocus).length) {
-      sections.push('Pitch Focus:');
-      toArray(analysis.salesTactics.pitchFocus).forEach((item: string) => sections.push(`  - ${item}`));
-    }
-    const sampleLines = analysis.salesTactics.sampleLines || analysis.salesTactics.openingLines;
-    if (toArray(sampleLines).length) {
-      sections.push('Sample Lines:');
-      toArray(sampleLines).forEach((item: string) => sections.push(`  - ${item}`));
-    }
+    const tacticsStr = stringify(analysis.salesTactics, '');
+    sections.push(tacticsStr || '(no data)');
     sections.push('');
   }
   
-  if (analysis.strategicQuestions?.length) {
+  if (analysis.strategicQuestions) {
     sections.push('=== STRATEGIC QUESTIONS ===');
-    toArray(analysis.strategicQuestions).forEach((q: any) => {
-      if (typeof q === 'string') sections.push(`  - ${q}`);
-      else if (q.question) sections.push(`  - ${q.question}${q.rationale ? ` (${q.rationale})` : ''}`);
-    });
+    const questionsStr = stringify(analysis.strategicQuestions, '');
+    sections.push(questionsStr || '(no data)');
     sections.push('');
   }
   
   // Opportunity Map (handles Stage 3 array format and legacy object format)
   if (analysis.opportunityMap) {
     sections.push('=== OPPORTUNITY MAP ===');
-    if (Array.isArray(analysis.opportunityMap)) {
-      analysis.opportunityMap.forEach((item: any) => {
-        sections.push(`  ${item.cocktailName || item.name || 'Opportunity'}:`);
-        if (item.currentSpirit) sections.push(`    Current: ${item.currentSpirit}`);
-        if (item.suggestedProduct) sections.push(`    Suggested: ${item.suggestedProduct}`);
-        if (item.rationale) sections.push(`    ${item.rationale}`);
-      });
-    } else {
-      if (toArray(analysis.opportunityMap.menuGaps).length) {
-        sections.push('Menu Gaps:');
-        toArray(analysis.opportunityMap.menuGaps).forEach((gap: any) => {
-          if (typeof gap === 'string') sections.push(`  - ${gap}`);
-          else sections.push(`  - ${gap.gap || gap.category || 'Gap'}: ${gap.opportunity || gap.description || ''}`);
-        });
-      }
-      if (toArray(analysis.opportunityMap.whitespace).length) {
-        sections.push('Whitespace Opportunities:');
-        toArray(analysis.opportunityMap.whitespace).forEach((w: string) => sections.push(`  - ${w}`));
-      }
-    }
+    const oppStr = stringify(analysis.opportunityMap, '');
+    sections.push(oppStr || '(no data)');
     sections.push('');
   }
   
   // Recommended Products (handles Stage 3 ProductFocus format)
-  if (toArray(analysis.recommendedProducts).length) {
+  if (analysis.recommendedProducts) {
     sections.push('=== RECOMMENDED PRODUCTS ===');
-    toArray(analysis.recommendedProducts).forEach((prod: any, idx: number) => {
-      sections.push(`${idx + 1}. ${prod.skuName || prod.productName || prod.name || 'Product'}`);
-      if (prod.description) sections.push(`   Description: ${prod.description}`);
-      if (prod.bestUseCase || prod.whyItFits) sections.push(`   Best Use: ${prod.bestUseCase || prod.whyItFits}`);
-      if (prod.talkingAngle) sections.push(`   Talking Angle: ${prod.talkingAngle}`);
-      if (prod.pitch || prod.menuPitch) sections.push(`   Pitch: ${prod.pitch || prod.menuPitch}`);
-      if (prod.suggestedPrice) sections.push(`   Price: ${prod.suggestedPrice}`);
-    });
+    const prodStr = stringify(analysis.recommendedProducts, '');
+    sections.push(prodStr || '(no data)');
     sections.push('');
   }
   
-  // Competition Analysis (handles Stage 3 topCompetitors format)
+  // Competition Analysis - use stringify for complete serialization
   if (analysis.competitionAnalysis) {
     sections.push('=== COMPETITION ANALYSIS ===');
-    const ca = analysis.competitionAnalysis;
-    if (ca.topCompetitors && ca.topCompetitors.length > 0) {
-      sections.push('Top Competitors:');
-      toArray(ca.topCompetitors).forEach((c: any) => {
-        sections.push(`  - ${c.brandName || c.brand || c} (${c.category || 'N/A'})`);
-        if (c.ourSubstitute) sections.push(`    Our Substitute: ${c.ourSubstitute}`);
-        if (c.substitutionRationale) sections.push(`    Rationale: ${c.substitutionRationale}`);
-      });
-    }
-    if (ca.costComparison) {
-      sections.push(`Cost Comparison: ${ca.costComparison}`);
-    }
-    if (ca.currentBrands && !ca.topCompetitors) {
-      sections.push('Current Brands:');
-      toArray(ca.currentBrands).forEach((b: string) => sections.push(`  - ${b}`));
-    }
-    if (ca.displacementTargets) {
-      sections.push('Displacement Targets:');
-      toArray(ca.displacementTargets).forEach((t: any) => {
-        if (typeof t === 'string') sections.push(`  - ${t}`);
-        else sections.push(`  - ${t.brand || t.target}: ${t.strategy || ''}`);
-      });
-    }
+    const compStr = stringify(analysis.competitionAnalysis, '');
+    sections.push(compStr || '(no data)');
     sections.push('');
   }
   
-  // Pour Cost Analysis (handles Stage 3 format with targetBenchmark and cocktails)
+  // Pour Cost Analysis - use stringify for complete serialization
   if (analysis.pourCostAnalysis) {
     sections.push('=== POUR COST ANALYSIS ===');
-    const pc = analysis.pourCostAnalysis;
-    if (pc.targetBenchmark) sections.push(`Target Benchmark: ${pc.targetBenchmark}`);
-    if (pc.cocktails?.length) {
-      sections.push('Cocktail Pour Costs:');
-      toArray(pc.cocktails).forEach((c: any) => {
-        sections.push(`  ${c.cocktailName || c.name}: ${c.estimatedPourCost || c.pourCost || 'N/A'}`);
-        if (c.menuPrice) sections.push(`    Menu Price: ${c.menuPrice}`);
-        if (c.estimatedCost) sections.push(`    Est. Cost: ${c.estimatedCost}`);
-        if (c.profitabilityTag) sections.push(`    Status: ${c.profitabilityTag}`);
-      });
-    }
-    if (pc.overallNotes) sections.push(`Notes: ${pc.overallNotes}`);
-    if (pc.calculations?.length) {
-      toArray(pc.calculations).forEach((calc: any) => {
-        sections.push(`  ${calc.drink || calc.cocktail}: ${calc.pourCost || calc.cost || 'N/A'}%`);
-      });
-    }
-    if (pc.summary) sections.push(`Summary: ${pc.summary}`);
+    const pcStr = stringify(analysis.pourCostAnalysis, '');
+    sections.push(pcStr || '(no data)');
     sections.push('');
   }
   
-  if (toArray(analysis.brandSpotlight).length) {
+  // Wine Deep Dive (Stage 4) - use stringify for complete serialization
+  // Merge all possible wine data sources
+  const wineData = {
+    ...(analysis.wineProgramAnalysis || {}),
+    ...(analysis.wineDeepDive || {}),
+    ...(analysis.wineAnalysis || {}),
+  };
+  if (Object.keys(wineData).length > 0) {
+    sections.push('=== WINE DEEP DIVE ===');
+    const wineStr = stringify(wineData, '');
+    sections.push(wineStr || '(no data)');
+    sections.push('');
+  }
+
+  // Brand Spotlight - use stringify for complete serialization
+  if (analysis.brandSpotlight) {
     sections.push('=== BRAND SPOTLIGHT ===');
-    toArray(analysis.brandSpotlight).forEach((brand: any) => {
-      sections.push(`Brand: ${brand.brandName || brand.name || 'Brand'}`);
-      if (brand.overview) sections.push(`  Overview: ${brand.overview}`);
-      if (brand.venueFit) sections.push(`  Venue Fit: ${brand.venueFit}`);
-      if (brand.pitchStrategy) sections.push(`  Pitch Strategy: ${brand.pitchStrategy}`);
-      if (brand.keyProducts?.length) {
-        sections.push('  Key Products:');
-        toArray(brand.keyProducts).forEach((p: any) => {
-          if (typeof p === 'string') sections.push(`    - ${p}`);
-          else sections.push(`    - ${p.name || p.sku}: ${p.price || ''}`);
-        });
+    const spotlightStr = stringify(analysis.brandSpotlight, '');
+    sections.push(spotlightStr || '(no data)');
+    sections.push('');
+  }
+
+  // Brand Spotlight by Category (Stage 6 format) - use stringify for complete serialization
+  if (analysis.brandSpotlightByCategory && typeof analysis.brandSpotlightByCategory === 'object') {
+    const categoryLabels: Record<string, string> = {
+      spirits: 'Spirits',
+      wine: 'Wine', 
+      beer: 'Beer',
+      rtd: 'Ready-to-Drink',
+      na: 'Non-Alcoholic',
+      cocktails: 'Cocktails',
+      whiskey: 'Whiskey',
+      lto: 'Limited Time Offers'
+    };
+    
+    for (const [cat, items] of Object.entries(analysis.brandSpotlightByCategory)) {
+      // Skip null, undefined, empty strings, and "NO BRAND SPONSORED" markers only
+      if (items === null || items === undefined || items === '' || items === "NO BRAND SPONSORED") continue;
+      
+      const categoryLabel = categoryLabels[cat] || formatKey(cat);
+      sections.push(`=== BRAND SPOTLIGHT: ${categoryLabel.toUpperCase()} ===`);
+      // Use stringify for all types (arrays, objects, primitives) - even empty arrays
+      const categoryStr = stringify(items, '');
+      if (categoryStr) {
+        sections.push(categoryStr);
+      } else {
+        sections.push('(no items)');
       }
       sections.push('');
-    });
+    }
   }
   
-  if (toArray(analysis.customCocktails).length) {
+  if (analysis.customCocktails) {
     sections.push('=== CUSTOM COCKTAIL SUGGESTIONS ===');
-    toArray(analysis.customCocktails).forEach((cocktail: any) => {
-      sections.push(`  ${cocktail.name || 'Cocktail'}:`);
-      if (cocktail.recipe) sections.push(`    Recipe: ${cocktail.recipe}`);
-      if (cocktail.inspiration) sections.push(`    Inspiration: ${cocktail.inspiration}`);
-    });
+    const cocktailsStr = stringify(analysis.customCocktails, '');
+    sections.push(cocktailsStr || '(no data)');
     sections.push('');
   }
   
-  if (toArray(analysis.incentives).length) {
+  // Incentives - check multiple sources including tiers/benefits structure
+  const incentiveData = analysis.incentives || analysis.incentivesSection || analysis.activeIncentives;
+  if (incentiveData) {
     sections.push('=== ACTIVE INCENTIVES ===');
-    toArray(analysis.incentives).forEach((inc: any) => {
-      if (typeof inc === 'string') sections.push(`  - ${inc}`);
-      else sections.push(`  - ${inc.name || inc.title}: ${inc.description || inc.details || ''}`);
-    });
+    const incentivesStr = stringify(incentiveData, '');
+    sections.push(incentivesStr || '(no data)');
     sections.push('');
   }
   
-  if (toArray(analysis.preMeetingChecklist).length) {
+  // Brand Specials - use stringify for complete serialization
+  if (analysis.brandSpecials) {
+    sections.push('=== BRAND SPECIALS ===');
+    const specialsStr = stringify(analysis.brandSpecials, '');
+    sections.push(specialsStr || '(no data)');
+    sections.push('');
+  }
+  
+  // Pre-meeting Checklist - use stringify for complete serialization
+  if (analysis.preMeetingChecklist) {
     sections.push('=== PRE-MEETING CHECKLIST ===');
-    toArray(analysis.preMeetingChecklist).forEach((item: string) => sections.push(`  [ ] ${item}`));
+    const checklistStr = stringify(analysis.preMeetingChecklist, '');
+    sections.push(checklistStr || '(no data)');
     sections.push('');
   }
   
+  // Deal Structure - use stringify for complete serialization
   if (analysis.dealStructure) {
     sections.push('=== DEAL STRUCTURE ===');
-    const ds = analysis.dealStructure;
-    if (ds.openingOffer) sections.push(`Opening Offer: ${ds.openingOffer}`);
-    if (ds.targetVolume) sections.push(`Target Volume: ${ds.targetVolume}`);
-    if (ds.discountTiers?.length) {
-      sections.push('Discount Tiers:');
-      toArray(ds.discountTiers).forEach((tier: string) => sections.push(`  - ${tier}`));
-    }
+    const dsStr = stringify(analysis.dealStructure, '');
+    sections.push(dsStr || '(no data)');
     sections.push('');
   }
   
+  // Follow-up Plan - use stringify for complete serialization
   if (analysis.followUpPlan) {
     sections.push('=== FOLLOW-UP PLAN ===');
-    if (typeof analysis.followUpPlan === 'string') {
-      sections.push(analysis.followUpPlan);
-    } else {
-      if (analysis.followUpPlan.timeline) sections.push(`Timeline: ${analysis.followUpPlan.timeline}`);
-      if (analysis.followUpPlan.actions?.length) {
-        toArray(analysis.followUpPlan.actions).forEach((a: string) => sections.push(`  - ${a}`));
+    const followUpStr = stringify(analysis.followUpPlan, '');
+    sections.push(followUpStr || '(no data)');
+    sections.push('');
+  }
+  
+  // Shareable Summary - use stringify for complete serialization
+  if (analysis.shareableSummary) {
+    sections.push('=== SHAREABLE SUMMARY ===');
+    const summaryStr = stringify(analysis.shareableSummary, '');
+    sections.push(summaryStr || '(no data)');
+    sections.push('');
+  }
+  
+  // Stage metadata - use stringify for complete serialization
+  if (analysis.metadata) {
+    sections.push('=== REPORT METADATA ===');
+    const metaStr = stringify(analysis.metadata, '');
+    sections.push(metaStr || '(no data)');
+    sections.push('');
+  }
+  
+  // Stage context - use stringify for complete serialization (handle before catch-all)
+  if (analysis.stageContext) {
+    sections.push('=== STAGE CONTEXT ===');
+    const stageCtxStr = stringify(analysis.stageContext, '');
+    sections.push(stageCtxStr || '(no data)');
+    sections.push('');
+  }
+  
+  // Catch-all for any remaining top-level keys not explicitly handled
+  // This ensures no data is missed - includes stageContext, menuText, extractedMenuText in handledKeys
+  const handledKeys = new Set([
+    'accountSnapshot', 'aboutAccount', 'menuStyle', 'beverageAnalysis', 'currentBeverageAnalysis',
+    'salesTactics', 'strategicQuestions', 'opportunityMap', 'recommendedProducts',
+    'competitionAnalysis', 'pourCostAnalysis', 'wineAnalysis', 'wineDeepDive', 'wineProgramAnalysis',
+    'brandSpotlight', 'brandSpotlightByCategory', 'customCocktails', 'incentives', 'incentivesSection',
+    'activeIncentives', 'brandSpecials', 'preMeetingChecklist', 'dealStructure', 'followUpPlan',
+    'shareableSummary', 'metadata', 'accountProfile', 'venueDetails', 'menuStyleAnalysis',
+    'stageContext', 'menuText', 'extractedMenuText', '_stageContext'
+  ]);
+  
+  const remainingKeys = Object.keys(analysis).filter(key => !handledKeys.has(key));
+  if (remainingKeys.length > 0) {
+    sections.push('=== ADDITIONAL DATA ===');
+    for (const key of remainingKeys) {
+      const value = analysis[key];
+      if (value === null || value === undefined) continue;
+      
+      // Format key as readable title
+      const title = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()).trim();
+      
+      if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+        sections.push(`${title}: ${value}`);
+      } else {
+        // Always stringify arrays and objects, even empty ones
+        sections.push(`${title}:`);
+        const content = stringify(value, '');
+        sections.push(content || '(no data)');
       }
     }
     sections.push('');
   }
   
-  if (analysis.shareableSummary) {
-    sections.push('=== SHAREABLE SUMMARY ===');
-    toArray(analysis.shareableSummary).forEach((item: string) => sections.push(`  - ${item}`));
+  // Menu text snapshots if present - use stringify for complete serialization (no truncation)
+  if (analysis.menuText || analysis.extractedMenuText) {
+    sections.push('=== MENU TEXT ===');
+    const menuText = analysis.menuText || analysis.extractedMenuText;
+    const menuStr = stringify(menuText, '');
+    sections.push(menuStr || '(no data)');
     sections.push('');
   }
   
