@@ -1810,20 +1810,34 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               </div>
             )}
 
-            {/* Continue to Meeting Mode - Show when Stage 4+ complete (backwards compat) or Stage 5 for new reports */}
+            {/* Continue to Meeting Mode - Show when Stage 4+ but only enable at Stage 6 */}
             {currentStage >= 4 && !isCompleted && (
               <div className="mt-6 mb-4">
-                <Link href={`/meeting/${visitId}`}>
+                {currentStage >= 6 ? (
+                  <Link href={`/meeting/${visitId}`}>
+                    <Button
+                      className="w-full h-14 bg-[#22C55E] hover:bg-[#22C55E]/90 text-white font-semibold text-base"
+                      data-testid="button-continue-meeting"
+                    >
+                      <CheckCircle2 className="h-5 w-5 mr-2" />
+                      Continue to Meeting Mode
+                    </Button>
+                  </Link>
+                ) : (
                   <Button
-                    className="w-full h-14 bg-[#22C55E] hover:bg-[#22C55E]/90 text-white font-semibold text-base"
+                    className="w-full h-14 bg-[#22C55E]/40 text-white/50 font-semibold text-base cursor-not-allowed"
                     data-testid="button-continue-meeting"
+                    disabled
                   >
                     <CheckCircle2 className="h-5 w-5 mr-2" />
                     Continue to Meeting Mode
                   </Button>
-                </Link>
+                )}
                 <p className="text-xs text-[#6B7280] text-center mt-2">
-                  Ready to document your meeting and generate action items
+                  {currentStage >= 6 
+                    ? "Ready to document your meeting and generate action items"
+                    : "Complete all stages to unlock Meeting Mode"
+                  }
                 </p>
               </div>
             )}
@@ -2585,9 +2599,13 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         <div className="p-4 space-y-3">
           {hasUrlVisitId && (
             <Button 
-              className="w-full h-12 bg-[#F59E0B] hover:bg-[#F59E0B]/90 text-black font-semibold text-base" 
+              className={currentStage >= 6 
+                ? "w-full h-12 bg-[#F59E0B] hover:bg-[#F59E0B]/90 text-black font-semibold text-base"
+                : "w-full h-12 bg-[#F59E0B]/40 text-black/50 font-semibold text-base cursor-not-allowed"
+              }
               data-testid="button-meeting-mode"
-              onClick={() => window.location.href = `/meeting/${propVisitId}`}
+              onClick={() => currentStage >= 6 ? window.location.href = `/meeting/${propVisitId}` : undefined}
+              disabled={currentStage < 6}
             >
               <MessageSquare className="h-5 w-5 mr-2" />
               Continue to Meeting Mode
@@ -2595,11 +2613,14 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
           )}
           <Button 
             variant="outline"
-            className="w-full h-12 border-[#2a2a2a] text-white hover:bg-white/10 text-base" 
+            className={currentStage >= 6 
+              ? "w-full h-12 border-[#2a2a2a] text-white hover:bg-white/10 text-base"
+              : "w-full h-12 border-[#2a2a2a]/50 text-white/50 text-base cursor-not-allowed"
+            }
             data-testid="button-complete"
-            onClick={() => hasUrlVisitId ? completeVisitMutation.mutate() : setLocation("/")}
-            disabled={isCompleted || completeVisitMutation.isPending || !hasUrlVisitId}
-            title={!hasUrlVisitId ? "Navigate to this visit from your account page to complete it" : undefined}
+            onClick={() => hasUrlVisitId && currentStage >= 6 ? completeVisitMutation.mutate() : currentStage >= 6 ? setLocation("/") : undefined}
+            disabled={isCompleted || completeVisitMutation.isPending || !hasUrlVisitId || currentStage < 6}
+            title={currentStage < 6 ? "Complete all 6 stages to enable this option" : !hasUrlVisitId ? "Navigate to this visit from your account page to complete it" : undefined}
           >
             {completeVisitMutation.isPending ? (
               <IOSSpinner size="sm" color="white" className="mr-2" />
@@ -2608,6 +2629,11 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
             ) : null}
             {isCompleted ? "Visit Completed" : "Complete Visit"}
           </Button>
+          {currentStage < 6 && !isCompleted && (
+            <p className="text-xs text-[#6B7280] text-center">
+              Complete all 6 stages to unlock these options
+            </p>
+          )}
         </div>
       </main>
     </div>
