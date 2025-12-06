@@ -181,8 +181,8 @@ export class ObjectStorageService {
     const fontSizeSectionTitle = 12;
     const fontSizeBody = 10;
     const fontSizeBullet = 10;
-    const lineHeight = fontSizeBody + 5;
-    const bulletLineHeight = fontSizeBullet + 4;
+    const lineHeight = fontSizeBody * 1.6; // 16px - proper 1.6x line height to prevent overlap
+    const bulletLineHeight = fontSizeBullet * 1.5; // 15px for bullets
     const pageWidth = 612; // Letter size
     const pageHeight = 792;
     const textWidth = pageWidth - margin * 2;
@@ -406,7 +406,9 @@ export class ObjectStorageService {
           const value = line.substring(colonIndex + 1).trim();
           
           const labelWidth = boldFont.widthOfTextAtSize(label, fontSizeBody);
+          const valueIndent = 15; // Consistent indent for continuation lines
           
+          // Draw the label
           page.drawText(label, {
             x: margin,
             y,
@@ -415,9 +417,33 @@ export class ObjectStorageService {
             color: darkText,
           });
           
-          const valueLines = wrapText(value, textWidth - labelWidth - 5, fontSizeBody);
+          // Calculate how much space is left on the first line after the label
+          const firstLineWidth = textWidth - labelWidth - 5;
+          const continuationWidth = textWidth - valueIndent;
+          
+          // Wrap the value text - first line has less space, continuation lines get more
+          const allValueWords = value.split(/\s+/);
+          const valueLines: string[] = [];
+          let currentLine = '';
+          let isFirstLine = true;
+          
+          for (const word of allValueWords) {
+            const testLine = currentLine ? `${currentLine} ${word}` : word;
+            const maxWidth = isFirstLine ? firstLineWidth : continuationWidth;
+            const width = font.widthOfTextAtSize(testLine, fontSizeBody);
+            
+            if (width > maxWidth && currentLine) {
+              valueLines.push(currentLine);
+              currentLine = word;
+              isFirstLine = false;
+            } else {
+              currentLine = testLine;
+            }
+          }
+          if (currentLine) valueLines.push(currentLine);
+          
           for (let i = 0; i < valueLines.length; i++) {
-            if (y < margin + lineHeight && i > 0) {
+            if (i > 0 && y < margin + lineHeight) {
               pageNum++;
               page = pdfDoc.addPage([pageWidth, pageHeight]);
               drawPageHeader(page, pageNum);
@@ -425,12 +451,17 @@ export class ObjectStorageService {
             }
             
             page.drawText(valueLines[i], {
-              x: i === 0 ? margin + labelWidth + 5 : margin,
-              y,
+              x: i === 0 ? margin + labelWidth + 5 : margin + valueIndent,
+              y: i === 0 ? y : y, // Same y, but we decrement AFTER drawing
               size: fontSizeBody,
               font,
               color: grayText,
             });
+            y -= lineHeight;
+          }
+          
+          // If no value was drawn, still decrement y for the label line
+          if (valueLines.length === 0) {
             y -= lineHeight;
           }
         } else {
