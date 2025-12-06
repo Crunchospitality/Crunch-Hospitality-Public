@@ -586,14 +586,33 @@ export class ObjectStorageService {
     });
     console.log(`✅ [PDF] PDF uploaded to ${objectName} (${pdfBuffer.length} bytes)`);
 
-    // Build the public URL - use APP_URL (for production) or REPLIT_DEV_DOMAIN (for dev)
-    // NOTE: In development mode, URLs will fail when the Replit server is asleep.
-    // In production (after deploying), the server stays awake and URLs work reliably.
-    const baseUrl = process.env.APP_URL || 
-                   (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
+    // Build the public URL
+    // In production: Use REPLIT_DOMAINS (REPLIT_DEV_DOMAIN is NOT available in production)
+    // In development: Use REPLIT_DEV_DOMAIN
+    // APP_URL takes priority if explicitly set
+    let baseUrl = process.env.APP_URL;
+    
+    if (!baseUrl) {
+      // Check production domain first (REPLIT_DOMAINS is available in production)
+      const replitDomains = process.env.REPLIT_DOMAINS;
+      if (replitDomains) {
+        // REPLIT_DOMAINS is comma-separated, take the first one
+        const primaryDomain = replitDomains.split(',')[0].trim();
+        if (primaryDomain) {
+          baseUrl = `https://${primaryDomain}`;
+        }
+      }
+    }
+    
+    if (!baseUrl && process.env.REPLIT_DEV_DOMAIN) {
+      // Fallback to dev domain (only available in development)
+      baseUrl = `https://${process.env.REPLIT_DEV_DOMAIN}`;
+    }
     
     const relativePath = `/objects/${objectName}`;
     const publicUrl = baseUrl ? `${baseUrl}${relativePath}` : relativePath;
+    
+    console.log(`✅ [PDF] Base URL source: ${process.env.APP_URL ? 'APP_URL' : process.env.REPLIT_DOMAINS ? 'REPLIT_DOMAINS' : 'REPLIT_DEV_DOMAIN'}`);
     
     console.log(`✅ [PDF] Public URL: ${publicUrl}`);
 
