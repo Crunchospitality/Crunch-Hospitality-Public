@@ -2463,48 +2463,86 @@ export class AirtableStorage implements IStorage {
     try {
       const fields: any = {
         'Premeeting Report': [{ url: reportUrl }],
+        'Premeeting Report (URL)': reportUrl,
         'Report Content': truncatedContent,
       };
       console.log(`📋 Calling Airtable update for Reports table...`);
-      console.log(`📋 Fields: Premeeting Report = [{ url: "${reportUrl}" }], Report Content = [${truncatedContent.length} chars]`);
+      console.log(`📋 Fields: Premeeting Report = [attachment], Premeeting Report (URL) = "${reportUrl}", Report Content = [${truncatedContent.length} chars]`);
       
       await this.base('Reports').update(visitId, fields);
-      console.log(`✅ SUCCESS: Attached Premeeting Report to visit ${visitId}`);
+      console.log(`✅ SUCCESS: Saved Premeeting Report (attachment + URL) to visit ${visitId}`);
     } catch (error: any) {
       console.error(`❌ Airtable update failed:`, error.message);
       console.error(`❌ Error details:`, error);
       
       if (error.message?.includes('Unknown field name')) {
-        // Try with just the attachment if Report Content field doesn't exist
+        // Handle missing fields gracefully - try with available fields
+        console.warn('⚠️ Some fields not found. Attempting fallback updates...');
+        
+        // Try without the new URL field (for backwards compatibility)
+        if (error.message?.includes('Premeeting Report (URL)')) {
+          console.warn('⚠️ "Premeeting Report (URL)" field not found. Saving attachment and content only.');
+          try {
+            await this.base('Reports').update(visitId, {
+              'Premeeting Report': [{ url: reportUrl }],
+              'Report Content': truncatedContent,
+            });
+            console.log(`✅ Saved Premeeting Report (attachment + content) to visit ${visitId}`);
+            return;
+          } catch (fallbackErr: any) {
+            console.warn('⚠️ Fallback without URL field also failed:', fallbackErr.message);
+          }
+        }
+        
+        // Try without legacy attachment field (new setup without attachment)
+        if (error.message?.includes('Premeeting Report') && !error.message?.includes('Premeeting Report (URL)')) {
+          console.warn('⚠️ "Premeeting Report" attachment field not found. Saving URL and content only.');
+          try {
+            await this.base('Reports').update(visitId, {
+              'Premeeting Report (URL)': reportUrl,
+              'Report Content': truncatedContent,
+            });
+            console.log(`✅ Saved Premeeting Report (URL + content) to visit ${visitId}`);
+            return;
+          } catch (fallbackErr: any) {
+            console.warn('⚠️ Fallback without attachment also failed:', fallbackErr.message);
+          }
+        }
+        
+        // Try without Report Content field
         if (error.message?.includes('Report Content')) {
-          console.warn('⚠️ "Report Content" field not found in Reports table. Uploading attachment only.');
+          console.warn('⚠️ "Report Content" field not found. Saving attachment and URL only.');
+          try {
+            await this.base('Reports').update(visitId, {
+              'Premeeting Report': [{ url: reportUrl }],
+              'Premeeting Report (URL)': reportUrl,
+            });
+            console.log(`✅ Saved Premeeting Report (attachment + URL) to visit ${visitId}`);
+            return;
+          } catch (fallbackErr: any) {
+            console.warn('⚠️ Fallback without content also failed:', fallbackErr.message);
+          }
+        }
+        
+        // Last resort: try just the URL field
+        try {
+          await this.base('Reports').update(visitId, {
+            'Premeeting Report (URL)': reportUrl,
+          });
+          console.log(`✅ Saved Premeeting Report (URL only) to visit ${visitId}`);
+        } catch (urlErr: any) {
+          // Final fallback: try just the attachment
           try {
             await this.base('Reports').update(visitId, {
               'Premeeting Report': [{ url: reportUrl }],
             });
-            console.log(`✅ Attached Premeeting Report (attachment only) to visit ${visitId}`);
+            console.log(`✅ Saved Premeeting Report (attachment only) to visit ${visitId}`);
           } catch (attachErr: any) {
-            console.error(`❌ Attachment-only update also failed:`, attachErr.message);
-            if (attachErr.message?.includes('Premeeting Report')) {
-              console.warn('⚠️ "Premeeting Report" attachment field not found in Reports table. Skipping upload.');
-            } else {
-              console.error('Error attaching Premeeting Report:', attachErr);
-            }
-          }
-        } else if (error.message?.includes('Premeeting Report')) {
-          console.warn('⚠️ "Premeeting Report" attachment field not found in Reports table. Skipping attachment upload.');
-          // Try to at least update Report Content if the attachment field doesn't exist
-          try {
-            await this.base('Reports').update(visitId, {
-              'Report Content': truncatedContent,
-            });
-            console.log(`✅ Saved Report Content (${truncatedContent.length} chars) to visit ${visitId}`);
-          } catch (contentErr: any) {
-            console.warn('⚠️ Could not save Report Content either:', contentErr.message);
+            console.error('❌ Could not save report in any format:', attachErr.message);
           }
         }
       } else {
-        console.error('Error attaching Premeeting Report to visit:', error);
+        console.error('Error saving Premeeting Report to visit:', error);
       }
     }
   }
@@ -2512,6 +2550,12 @@ export class AirtableStorage implements IStorage {
   async getPremeetingReportUrl(visitId: string): Promise<string | null> {
     try {
       const record = await this.base('Reports').find(visitId);
+      // First try the new URL field
+      const urlField = record.fields['Premeeting Report (URL)'] as string | undefined;
+      if (urlField) {
+        return urlField;
+      }
+      // Fallback to old attachment field for backwards compatibility
       const attachments = record.fields['Premeeting Report'];
       if (Array.isArray(attachments) && attachments.length > 0) {
         const attachment = attachments[0] as any;
