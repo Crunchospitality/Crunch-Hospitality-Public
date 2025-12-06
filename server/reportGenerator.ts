@@ -1122,32 +1122,82 @@ export function generateCombinedBarscanReportHTML(analysis: any, accountName: st
 
   // Venue Details (also extracted from aboutAccount if available)
   const venue = analysis.venueDetails || analysis.aboutAccount;
-  if (venue && (venue.cuisineType || venue.serviceStyle || venue.atmosphereVibe || venue.targetDemographic)) {
+  if (venue && (venue.cuisineType || venue.serviceStyle || venue.atmosphereVibe || venue.targetDemographic || venue.atmosphere || venue.demographic || venue.seatingCapacity)) {
     html += `
     <div class="section">
       <h2 class="section-title">Venue Details</h2>
       <div class="profile-grid">
         ${venue.cuisineType ? `<div class="profile-item"><label>Cuisine Type</label><value>${escapeHtml(venue.cuisineType)}</value></div>` : ''}
         ${venue.serviceStyle ? `<div class="profile-item"><label>Service Style</label><value>${escapeHtml(venue.serviceStyle)}</value></div>` : ''}
-        ${venue.atmosphereVibe ? `<div class="profile-item"><label>Atmosphere</label><value>${escapeHtml(venue.atmosphereVibe)}</value></div>` : ''}
-        ${venue.targetDemographic ? `<div class="profile-item"><label>Target Demographic</label><value>${escapeHtml(venue.targetDemographic)}</value></div>` : ''}
+        ${venue.atmosphereVibe || venue.atmosphere ? `<div class="profile-item"><label>Atmosphere</label><value>${escapeHtml(venue.atmosphereVibe || venue.atmosphere)}</value></div>` : ''}
+        ${venue.targetDemographic || venue.demographic ? `<div class="profile-item"><label>Target Demographic</label><value>${escapeHtml(venue.targetDemographic || venue.demographic)}</value></div>` : ''}
+        ${venue.seatingCapacity ? `<div class="profile-item"><label>Seating Capacity</label><value>${escapeHtml(venue.seatingCapacity)}</value></div>` : ''}
       </div>
     </div>
 `;
   }
 
   // Menu Analysis (Stage 1 returns "menuStyle")
-  const menuStyleData = analysis.menuStyleAnalysis || analysis.menuStyle;
+  const menuStyleData = analysis.menuStyleAnalysis || analysis.menuStyle || analysis.menuAnalysis;
   if (menuStyleData) {
-    const menuText = typeof menuStyleData === 'string' 
-      ? menuStyleData 
-      : menuStyleData.classification 
-        ? `${menuStyleData.classification}${menuStyleData.justification ? ' - ' + menuStyleData.justification : ''}`
-        : JSON.stringify(menuStyleData);
     html += `
     <div class="section">
-      <h2 class="section-title">Menu Analysis</h2>
-      <div class="snapshot-box">${escapeHtml(menuText)}</div>
+      <h2 class="section-title">Menu Analysis</h2>`;
+    
+    if (typeof menuStyleData === 'string' && menuStyleData.trim()) {
+      html += `<div class="snapshot-box">${escapeHtml(menuStyleData)}</div>`;
+    } else if (typeof menuStyleData === 'object') {
+      // Handle various legacy and current field names
+      const classification = menuStyleData.classification || menuStyleData.classificationText || menuStyleData.menuType || '';
+      const justification = menuStyleData.justification || menuStyleData.menuSummary || menuStyleData.analysis || menuStyleData.description || '';
+      
+      // Only use structured layout if we have meaningful content
+      if (classification.trim() && justification.trim()) {
+        html += `
+        <div class="profile-grid">
+          <div class="profile-item"><label>Classification</label><value>${escapeHtml(classification)}</value></div>
+        </div>
+        <div style="margin-top: 12px;"><strong>Analysis:</strong><p style="margin-top: 8px; color: #555;">${escapeHtml(justification)}</p></div>`;
+      } else if (classification.trim()) {
+        html += `<div class="snapshot-box"><strong>Classification:</strong> ${escapeHtml(classification)}</div>`;
+      } else if (justification.trim()) {
+        html += `<div class="snapshot-box">${escapeHtml(justification)}</div>`;
+      } else {
+        // Fallback to full JSON for unrecognized structures
+        const jsonStr = JSON.stringify(menuStyleData);
+        if (jsonStr !== '{}') {
+          html += `<div class="snapshot-box">${escapeHtml(jsonStr)}</div>`;
+        }
+      }
+    }
+    
+    html += `</div>`;
+  }
+
+  // Guest Feedback / Reviews (Stage 1 returns "reviewsAndFeedback")
+  const feedback = analysis.reviewsAndFeedback || analysis.guestFeedback;
+  if (feedback && (feedback.guestPraise || feedback.relevantComplaints || feedback.howToUse)) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Guest Feedback</h2>
+      ${feedback.guestPraise ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #10b981;">What Guests Love:</strong>
+          <p style="margin-top: 8px; color: #555;">${escapeHtml(feedback.guestPraise)}</p>
+        </div>
+      ` : ''}
+      ${feedback.relevantComplaints ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #f59e0b;">Areas for Improvement:</strong>
+          <p style="margin-top: 8px; color: #555;">${escapeHtml(feedback.relevantComplaints)}</p>
+        </div>
+      ` : ''}
+      ${feedback.howToUse ? `
+        <div>
+          <strong style="color: #667eea;">How to Leverage:</strong>
+          <p style="margin-top: 8px; color: #555;">${escapeHtml(feedback.howToUse)}</p>
+        </div>
+      ` : ''}
     </div>
 `;
   }
