@@ -3216,21 +3216,58 @@ export class AirtableStorage implements IStorage {
   // User Messages - fetch messages sent TO a specific user (inbox/notifications)
   // Airtable schema: Message (long text), Title (single line), Users (linked to Users table - target recipient),
   // User Name (single line - sender name), Company (linked), Read (checkbox), Created (date)
-  async getMessagesForUser(userId: string, companyId?: string): Promise<UserMessage[]> {
+  async getMessagesForUser(userId: string, companyId: string): Promise<UserMessage[]> {
+    // SECURITY: Both userId and companyId are REQUIRED for multi-tenant data isolation
+    // Throw errors to surface misconfigurations rather than silently returning empty
+    if (!companyId) {
+      const error = new Error('SECURITY: companyId is required for getMessagesForUser - multi-tenant isolation violation');
+      console.error(`[User Messages]`, error.message);
+      throw error;
+    }
+    if (!userId) {
+      const error = new Error('SECURITY: userId is required for getMessagesForUser');
+      console.error(`[User Messages]`, error.message);
+      throw error;
+    }
+    
     try {
       const messages: UserMessage[] = [];
       console.log(`[User Messages] Fetching messages for user: ${userId}, company: ${companyId}`);
 
-      // The 'Users' field is a linked record to the Users table - the target recipient
-      // For linked record fields, we need to check if the RECORD_ID is in the linked records
-      // Airtable stores linked records as record IDs, so we search for the userId in the linked field
+      // SECURITY: Validate Airtable record ID format
+      // Airtable record IDs are system-generated and follow pattern: rec[a-zA-Z0-9]+ (17 chars)
+      // Users cannot inject arbitrary values since these come from session (server-side)
+      const validateAirtableId = (value: string, fieldName: string): string => {
+        if (!value || typeof value !== 'string') {
+          throw new Error(`SECURITY: ${fieldName} is required`);
+        }
+        // Strict validation: Airtable IDs are exactly "rec" + 14 alphanumeric chars
+        if (!/^rec[a-zA-Z0-9]{10,20}$/.test(value)) {
+          console.error(`[User Messages] Invalid ${fieldName} format: ${value}`);
+          throw new Error(`SECURITY: Invalid ${fieldName} format`);
+        }
+        return value;
+      };
+      
+      const safeUserId = validateAirtableId(userId, 'userId');
+      const safeCompanyId = validateAirtableId(companyId, 'companyId');
+
+      // Use FIND for query-level efficiency. Airtable linked records store record IDs.
+      // FIND returns position (>0) if found, 0 if not found.
+      // Defense-in-depth: In-code loop below validates company match even if Airtable filter has edge cases
+      // For single-linked records (typical case), ARRAYJOIN returns just the ID, making FIND exact.
+      // For multi-linked records, there's theoretical substring risk, but our in-code validation catches it.
+      const filterFormula = `AND(LEN(ARRAYJOIN({Company})) > 0, FIND("${safeCompanyId}", ARRAYJOIN({Company})), FIND("${safeUserId}", ARRAYJOIN({Users})))`;
+      console.log(`[User Messages] Using filter formula: ${filterFormula}`);
+      
       await this.base('User Messages')
         .select({
           view: 'Grid view',
+          filterByFormula: filterFormula,
           sort: [{ field: 'Created', direction: 'desc' }],
         })
         .eachPage((records, fetchNextPage) => {
-          console.log(`[User Messages] Found ${records.length} total records in table`);
+          console.log(`[User Messages] Found ${records.length} filtered records matching user and company`);
           
           for (const record of records) {
             const fields = record.fields as any;
@@ -3252,15 +3289,20 @@ export class AirtableStorage implements IStorage {
               continue; // Skip messages not for this user
             }
             
-            // Company link
+            // Company link - REQUIRED for multi-tenant data isolation
             const companyLinks = fields['Company'];
             const msgCompanyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
             
-            // If companyId filter is provided, verify message belongs to user's company
-            // This ensures multi-tenant data isolation
-            if (companyId && msgCompanyId && msgCompanyId !== companyId) {
-              console.log(`[User Messages] Skipping message - company mismatch: ${msgCompanyId} !== ${companyId}`);
-              continue; // Skip messages from other companies
+            // SECURITY: Strictly enforce company matching for multi-tenant isolation
+            // Only allow messages that explicitly belong to the user's company
+            // Reject messages with no company (msgCompanyId null) or mismatched company
+            if (!msgCompanyId || msgCompanyId !== companyId) {
+              if (!msgCompanyId) {
+                console.log(`[User Messages] Skipping message ${record.id} - no company assigned`);
+              } else {
+                console.log(`[User Messages] Skipping message - company mismatch: ${msgCompanyId} !== ${companyId}`);
+              }
+              continue; // Skip messages from other companies or with no company
             }
 
             const message: UserMessage = {

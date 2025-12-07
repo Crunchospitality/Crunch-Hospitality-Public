@@ -2945,6 +2945,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!userId) {
         return res.status(401).json({ error: "Not authenticated" });
       }
+      
+      // companyId is required for multi-tenant data isolation
+      if (!companyId) {
+        console.error(`[Messages API] SECURITY: User ${userId} has no companyId, blocking message access`);
+        return res.status(403).json({ error: "Company association required to access messages" });
+      }
 
       // Fetch messages where this user is the Target User (inbox)
       // Pass companyId for multi-tenant data isolation

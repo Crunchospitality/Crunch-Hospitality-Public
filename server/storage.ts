@@ -142,7 +142,7 @@ export interface IStorage {
   
   // User Messages (two-way chat)
   getUserMessages(userId: string): Promise<UserMessage[]>;
-  getMessagesForUser(userId: string, companyId?: string): Promise<UserMessage[]>; // Messages sent TO the user (inbox)
+  getMessagesForUser(userId: string, companyId: string): Promise<UserMessage[]>; // Messages sent TO the user (inbox), requires companyId for multi-tenant isolation
   createUserMessage(message: InsertUserMessage): Promise<UserMessage>;
   
   // Teammates (users in same company for messaging)
@@ -605,9 +605,18 @@ export class MemStorage implements IStorage {
     return [];
   }
   
-  async getMessagesForUser(userId: string, companyId?: string): Promise<UserMessage[]> {
+  async getMessagesForUser(userId: string, companyId: string): Promise<UserMessage[]> {
     // MemStorage stub - real implementation in AirtableStorage
     // Returns messages sent TO the user (inbox)
+    // companyId is REQUIRED for multi-tenant isolation - throw if missing
+    if (!companyId) {
+      throw new Error('SECURITY: companyId is required for getMessagesForUser');
+    }
+    if (!userId) {
+      throw new Error('SECURITY: userId is required for getMessagesForUser');
+    }
+    // Filter by both userId and companyId for multi-tenant isolation
+    // In-memory storage would filter by: msg.targetUserId === userId && msg.companyId === companyId
     return [];
   }
   
