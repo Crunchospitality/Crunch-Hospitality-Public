@@ -2939,15 +2939,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // These are one-way messages from org admins (via Softr) to sales reps on the iOS app
   app.get("/api/messages", async (req, res) => {
     try {
-      const session = req.session as any;
-      const userId = session?.userId;
+      const userId = req.session.user?.userId;
+      const companyId = req.session.user?.companyId;
       
       if (!userId) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
       // Fetch messages where this user is the Target User (inbox)
-      const messages = await storage.getMessagesForUser(userId);
+      // Pass companyId for multi-tenant data isolation
+      const messages = await storage.getMessagesForUser(userId, companyId);
       
       // Transform UserMessage to the format expected by the frontend (AdminMessage-like)
       const transformedMessages = messages.map(msg => ({
@@ -2975,8 +2976,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User Messages API - get messages sent by the current user
   app.get("/api/user-messages", async (req, res) => {
     try {
-      const session = req.session as any;
-      const userId = session?.userId;
+      const userId = req.session.user?.userId;
       
       if (!userId) {
         return res.status(401).json({ error: "Not authenticated" });
@@ -2993,11 +2993,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Send a new message from user to teammate
   app.post("/api/user-messages", async (req, res) => {
     try {
-      const session = req.session as any;
-      const userId = session?.userId;
-      const userName = session?.user?.name;
-      const companyId = session?.user?.companyId;
-      const companyName = session?.user?.companyName;
+      const userId = req.session.user?.userId;
+      const userName = req.session.user?.name;
+      const companyId = req.session.user?.companyId;
+      const companyName = req.session.user?.companyName;
       
       if (!userId) {
         return res.status(401).json({ error: "Not authenticated" });
@@ -3028,9 +3027,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get teammates in the same company for messaging
   app.get("/api/teammates", async (req, res) => {
     try {
-      const session = req.session as any;
-      const userId = session?.userId;
-      const companyId = session?.user?.companyId;
+      const userId = req.session.user?.userId;
+      const companyId = req.session.user?.companyId;
       
       if (!userId) {
         return res.status(401).json({ error: "Not authenticated" });
@@ -3051,8 +3049,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Action Items API
   app.get("/api/action-items", async (req, res) => {
     try {
-      const session = req.session as any;
-      const userId = session?.userId;
+      const userId = req.session.user?.userId;
       
       if (!userId) {
         return res.status(401).json({ error: "Not authenticated" });
@@ -3092,8 +3089,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { meetingNotes } = req.body;
       const visitId = req.params.id;
-      const session = req.session as any;
-      const userId = session?.userId;
+      const userId = req.session.user?.userId;
 
       if (!meetingNotes) {
         return res.status(400).json({ error: "Meeting notes are required" });

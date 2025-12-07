@@ -3214,40 +3214,64 @@ export class AirtableStorage implements IStorage {
   }
 
   // User Messages - fetch messages sent TO a specific user (inbox/notifications)
-  async getMessagesForUser(userId: string): Promise<UserMessage[]> {
+  // Airtable schema: Message (long text), Title (single line), Users (linked to Users table - target recipient),
+  // User Name (single line - sender name), Company (linked), Read (checkbox), Created (date)
+  async getMessagesForUser(userId: string, companyId?: string): Promise<UserMessage[]> {
     try {
       const messages: UserMessage[] = [];
+      console.log(`[User Messages] Fetching messages for user: ${userId}, company: ${companyId}`);
 
+      // The 'Users' field is a linked record to the Users table - the target recipient
+      // For linked record fields, we need to check if the RECORD_ID is in the linked records
+      // Airtable stores linked records as record IDs, so we search for the userId in the linked field
       await this.base('User Messages')
         .select({
           view: 'Grid view',
-          filterByFormula: `FIND("${userId}", ARRAYJOIN({Target User}))`,
           sort: [{ field: 'Created', direction: 'desc' }],
         })
         .eachPage((records, fetchNextPage) => {
+          console.log(`[User Messages] Found ${records.length} total records in table`);
+          
           for (const record of records) {
             const fields = record.fields as any;
             
-            // Sender info
-            const userLinks = fields['User'];
-            const senderId = Array.isArray(userLinks) && userLinks.length > 0 ? userLinks[0] : null;
+            // Target user (recipient) - this is the linked Users field
+            const userLinks = fields['Users'];
+            const linkedUserIds = Array.isArray(userLinks) ? userLinks : [];
             
+            // Log the first record's structure for debugging
+            if (messages.length === 0 && records.length > 0) {
+              console.log(`[User Messages] Sample record fields:`, Object.keys(fields));
+              console.log(`[User Messages] Users field value:`, userLinks);
+              console.log(`[User Messages] Looking for userId:`, userId);
+            }
+            
+            // Check if this message is for the current user
+            // Airtable linked records store the record IDs directly
+            if (!linkedUserIds.includes(userId)) {
+              continue; // Skip messages not for this user
+            }
+            
+            // Company link
             const companyLinks = fields['Company'];
-            const companyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
-
-            // Target user info (should be the current user)
-            const targetUserLinks = fields['Target User'];
-            const targetUserId = Array.isArray(targetUserLinks) && targetUserLinks.length > 0 ? targetUserLinks[0] : null;
+            const msgCompanyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
+            
+            // If companyId filter is provided, verify message belongs to user's company
+            // This ensures multi-tenant data isolation
+            if (companyId && msgCompanyId && msgCompanyId !== companyId) {
+              console.log(`[User Messages] Skipping message - company mismatch: ${msgCompanyId} !== ${companyId}`);
+              continue; // Skip messages from other companies
+            }
 
             const message: UserMessage = {
               id: record.id,
               content: fields['Message'] || '',
-              userId: senderId || '', // Sender's ID
-              userName: fields['User Name'] || fields['Sender Name'] || null, // Sender's name
-              companyId,
-              companyName: fields['Company Name'] || null,
-              targetUserId,
-              targetUserName: fields['Target User Name'] || null,
+              userId: '', // Sender ID not stored separately - admin sent via Softr
+              userName: fields['Title'] || fields['User Name'] || 'Admin', // Title field is the message title
+              companyId: msgCompanyId,
+              companyName: null, // Not stored separately
+              targetUserId: userId,
+              targetUserName: null,
               createdAt: fields['Created'] ? new Date(fields['Created']) : new Date(),
               isRead: fields['Read'] === true,
             };
