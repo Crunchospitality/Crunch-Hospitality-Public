@@ -3159,7 +3159,7 @@ export class AirtableStorage implements IStorage {
     }
   }
 
-  // User Messages - fetch messages sent by a specific user
+  // User Messages - fetch messages sent BY a specific user (outbox)
   async getUserMessages(userId: string): Promise<UserMessage[]> {
     try {
       const messages: UserMessage[] = [];
@@ -3209,6 +3209,61 @@ export class AirtableStorage implements IStorage {
         return [];
       }
       console.error('Error fetching user messages:', error.message);
+      return [];
+    }
+  }
+
+  // User Messages - fetch messages sent TO a specific user (inbox/notifications)
+  async getMessagesForUser(userId: string): Promise<UserMessage[]> {
+    try {
+      const messages: UserMessage[] = [];
+
+      await this.base('User Messages')
+        .select({
+          view: 'Grid view',
+          filterByFormula: `FIND("${userId}", ARRAYJOIN({Target User}))`,
+          sort: [{ field: 'Created', direction: 'desc' }],
+        })
+        .eachPage((records, fetchNextPage) => {
+          for (const record of records) {
+            const fields = record.fields as any;
+            
+            // Sender info
+            const userLinks = fields['User'];
+            const senderId = Array.isArray(userLinks) && userLinks.length > 0 ? userLinks[0] : null;
+            
+            const companyLinks = fields['Company'];
+            const companyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
+
+            // Target user info (should be the current user)
+            const targetUserLinks = fields['Target User'];
+            const targetUserId = Array.isArray(targetUserLinks) && targetUserLinks.length > 0 ? targetUserLinks[0] : null;
+
+            const message: UserMessage = {
+              id: record.id,
+              content: fields['Message'] || '',
+              userId: senderId || '', // Sender's ID
+              userName: fields['User Name'] || fields['Sender Name'] || null, // Sender's name
+              companyId,
+              companyName: fields['Company Name'] || null,
+              targetUserId,
+              targetUserName: fields['Target User Name'] || null,
+              createdAt: fields['Created'] ? new Date(fields['Created']) : new Date(),
+              isRead: fields['Read'] === true,
+            };
+
+            messages.push(message);
+          }
+          fetchNextPage();
+        });
+
+      return messages;
+    } catch (error: any) {
+      if (error.message?.includes('Could not find table') || error.statusCode === 404) {
+        console.log('User Messages table not found in Airtable - user messaging feature not configured');
+        return [];
+      }
+      console.error('Error fetching messages for user:', error.message);
       return [];
     }
   }

@@ -142,6 +142,7 @@ export interface IStorage {
   
   // User Messages (two-way chat)
   getUserMessages(userId: string): Promise<UserMessage[]>;
+  getMessagesForUser(userId: string): Promise<UserMessage[]>; // Messages sent TO the user (inbox)
   createUserMessage(message: InsertUserMessage): Promise<UserMessage>;
   
   // Teammates (users in same company for messaging)
@@ -601,6 +602,12 @@ export class MemStorage implements IStorage {
   
   async getUserMessages(userId: string): Promise<UserMessage[]> {
     // MemStorage stub - real implementation in AirtableStorage
+    return [];
+  }
+  
+  async getMessagesForUser(userId: string): Promise<UserMessage[]> {
+    // MemStorage stub - real implementation in AirtableStorage
+    // Returns messages sent TO the user (inbox)
     return [];
   }
   

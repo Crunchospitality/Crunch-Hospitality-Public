@@ -2935,24 +2935,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Admin Messages API - fetches messages from Airtable for the user
+  // Messages API - fetches messages sent TO the user from User Messages table in Airtable
+  // These are one-way messages from org admins (via Softr) to sales reps on the iOS app
   app.get("/api/messages", async (req, res) => {
     try {
       const session = req.session as any;
       const userId = session?.userId;
-      const companyId = session?.user?.companyId;
       
       if (!userId) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      const messages = await storage.getAdminMessages({
-        companyId,
-        userId,
-      });
-      res.json(messages);
+      // Fetch messages where this user is the Target User (inbox)
+      const messages = await storage.getMessagesForUser(userId);
+      
+      // Transform UserMessage to the format expected by the frontend (AdminMessage-like)
+      const transformedMessages = messages.map(msg => ({
+        id: msg.id,
+        title: msg.userName || 'Team Message', // Use sender's name as title
+        content: msg.content,
+        linkUrl: null,
+        linkText: null,
+        priority: 'normal' as const,
+        targetType: 'user' as const,
+        targetCompanyId: msg.companyId,
+        targetUserId: msg.targetUserId,
+        expiresAt: null,
+        createdAt: msg.createdAt,
+        isRead: msg.isRead,
+      }));
+      
+      res.json(transformedMessages);
     } catch (error: any) {
-      console.error("Error fetching admin messages:", error);
+      console.error("Error fetching user messages:", error);
       res.status(500).json({ error: "Failed to fetch messages" });
     }
   });
