@@ -14,6 +14,7 @@ __export(ai_exports, {
   analyzeAccountChanges: () => analyzeAccountChanges,
   analyzeMenusAndGeneratePitch: () => analyzeMenusAndGeneratePitch,
   combineStageResults: () => combineStageResults,
+  combineStageResults5: () => combineStageResults5,
   correctAccountName: () => correctAccountName,
   extractTextFromAttachmentURL: () => extractTextFromAttachmentURL,
   extractTextFromFile: () => extractTextFromFile,
@@ -24,7 +25,12 @@ __export(ai_exports, {
   generateStage1Overview: () => generateStage1Overview,
   generateStage2Tactics: () => generateStage2Tactics,
   generateStage3Analysis: () => generateStage3Analysis,
+  generateStage4Prep: () => generateStage4Prep,
   generateStage4PrepAndBrands: () => generateStage4PrepAndBrands,
+  generateStage4WineDeepDive: () => generateStage4WineDeepDive,
+  generateStage5BrandSpotlight: () => generateStage5BrandSpotlight,
+  generateStage5Prep: () => generateStage5Prep,
+  generateStage6BrandSpotlight: () => generateStage6BrandSpotlight,
   generateWineIntelligenceReport: () => generateWineIntelligenceReport,
   getOpenAIClient: () => getOpenAIClient
 });
@@ -1318,6 +1324,335 @@ OUTPUT JSON:
   console.log(`[STAGE 3 AI DEBUG] recommendedProducts: ${JSON.stringify(parsed.recommendedProducts?.slice(0, 2))}`);
   return parsed;
 }
+async function generateStage4WineDeepDive(options) {
+  const openai = getOpenAIClient();
+  const baseContext = buildBaseContext(options);
+  const winePortfolio = options.brands?.filter(
+    (b) => b.category?.toLowerCase().includes("wine") || b.name?.toLowerCase().includes("wine") || b.category?.toLowerCase() === "wine"
+  ) || [];
+  const winePortfolioContext = winePortfolio.length > 0 ? `
+## YOUR COMPANY'S WINE PORTFOLIO (Use for recommendations):
+${winePortfolio.map((w) => `- ${w.name} (${w.category || "Wine"})`).join("\n")}
+` : "";
+  const priorContext = options.priorStages ? `
+## PRIOR ANALYSIS SUMMARY:
+Account: ${options.priorStages.metadata?.accountName}
+Venue: ${options.priorStages.aboutAccount?.venueType}, ${options.priorStages.aboutAccount?.priceTier}
+Menu Style: ${options.priorStages.menuStyle?.classification}
+Neighborhood: ${options.priorStages.aboutAccount?.neighborhood || "Unknown"}
+` : "";
+  const systemPrompt = `${baseContext}
+${priorContext}
+${winePortfolioContext}
+
+## YOUR TASK: STAGE 4 - WINE DEEP DIVE
+
+You are a Master Sommelier analyzing this venue's wine program. Provide an extremely detailed, actionable analysis.
+
+ANALYZE THE WINE LIST FOR:
+
+1. **WINE PROGRAM SUMMARY**
+   - Count total wines listed
+   - Break down by category: Red, White, Ros\xE9, Sparkling, Orange, Fortified
+   - Calculate By-the-Glass vs By-the-Bottle ratio
+   - Identify most represented regions and grape varietals
+   - Note category imbalances (red-heavy, no aromatic whites, limited sparkling, etc.)
+   - Identify top 3 quick opportunities
+
+2. **GAP ANALYSIS**
+   What the list is missing compared to similar venues, buyer preferences, and current trends:
+   - Missing varietals (e.g., Gr\xFCner, Gamay, Albari\xF1o)
+   - Missing regions (e.g., Loire, Spain, Southern Italy, Chile)
+   - Missing price points (no value whites, no mid-tier Champagne, no premium glass pours)
+   - Missing wine styles (organic/natural wines, chilled reds, p\xE9t-nat, seasonal ros\xE9, reserve selections)
+   - BTG gaps where competitors have entries
+   - Over-reliance on specific distributors or competitors
+
+3. **LIST ARCHITECTURE & PRICING INSIGHTS**
+   - Average glass price vs market benchmark
+   - Average bottle markup multiplier
+   - Price ladder clarity (clean progression from entry \u2192 mid \u2192 premium?)
+   - Underpriced or overpriced SKUs compared to regional standards
+   - Vintage inconsistencies or outdated vintages signaling replacement opportunities
+   - "Dead zones" on the list where customers rarely order due to poor price positioning
+
+4. **COMPETITOR PRESENCE**
+   - Dominant distributors on the wine list
+   - Competitor brands with strong placements
+   - Categories where competitors are overserving the venue
+   - Where YOUR portfolio has a clear alternative or advantage
+   - Competitive SKUs that could be replaced with better-positioned options
+
+5. **TACTICAL SALES RECOMMENDATIONS**
+   Actionable, meeting-ready moves:
+   
+   **Fill-the-Gap Plays:**
+   - Introduce varietals or regions missing from the list
+   - Recommend BTG replacements to strengthen the lineup
+   - Add trend-forward categories (chilled reds, natural wines, grower Champagne, crisp aromatics)
+   
+   **Trade-Up & Margin Opportunities:**
+   - Existing list items where you can offer a better margin product, more recognized brand, stronger vintage, or more story-driven offering
+   
+   **Portfolio Fit Suggestions:**
+   - Exact SKUs from your catalog that best fit identified gaps
+   - Why each SKU makes sense (price, style, story, margin, demand)
+   - Where they should be placed (BTG, bottle list, reserve section)
+   
+   **Seasonal Strategy:**
+   - Summertime white + ros\xE9 refresh
+   - OND Champagne uplift
+   - Fall red program balance
+   - Holiday premium bottle strategy
+
+6. **MEETING PREPARATION NOTES**
+   Create a sommelier-style cheat sheet:
+   - Buyer profile summary (preferences, past orders, tone/style of program)
+   - Key questions to guide the conversation
+   - Menu mapping: items that appear on the back bar but not on the printed list
+   - Supporting materials needed (sell sheets, tasting notes, margin breakdowns, pairing suggestions)
+   - Quick talking points tailored to the venue's concept and clientele
+
+OUTPUT JSON:
+{
+  "wineDeepDive": {
+    "wineProgramSummary": {
+      "totalWinesListed": <number>,
+      "categoryBreakdown": { "red": <n>, "white": <n>, "rose": <n>, "sparkling": <n>, "orange": <n>, "fortified": <n> },
+      "btgVsBottleRatio": "X BTG / Y Bottle",
+      "topRegions": ["region1", "region2", "region3"],
+      "topVarietals": ["varietal1", "varietal2", "varietal3"],
+      "categoryImbalances": ["issue1", "issue2"],
+      "topOpportunities": ["opportunity1", "opportunity2", "opportunity3"]
+    },
+    "gapAnalysis": {
+      "missingVarietals": ["varietal1", "varietal2"],
+      "missingRegions": ["region1", "region2"],
+      "missingPricePoints": ["point1", "point2"],
+      "missingWineStyles": ["style1", "style2"],
+      "btgGaps": ["gap1", "gap2"],
+      "distributorOverReliance": ["issue1"]
+    },
+    "listArchitecture": {
+      "averageGlassPrice": "$XX",
+      "averageBottleMarkup": "X.Xx",
+      "priceLadderClarity": "Assessment of price progression",
+      "underpricedSkus": [{ "sku": "name", "issue": "why underpriced", "suggestion": "action" }],
+      "overpricedSkus": [{ "sku": "name", "issue": "why overpriced", "suggestion": "action" }],
+      "vintageIssues": ["issue1"],
+      "deadZones": ["zone1"]
+    },
+    "competitorPresence": {
+      "dominantDistributors": ["distributor1", "distributor2"],
+      "competitorBrands": [{ "brand": "name", "placement": "where", "strength": "high/medium/low" }],
+      "overservedCategories": ["category1"],
+      "crunchAdvantages": ["advantage1", "advantage2"],
+      "replacementOpportunities": [{ "currentSku": "theirs", "suggestedSku": "ours", "reason": "why" }]
+    },
+    "tacticalRecommendations": {
+      "fillTheGapPlays": [{ "opportunity": "gap", "suggestedSku": "sku", "placement": "where", "pitch": "how to sell" }],
+      "tradeUpOpportunities": [{ "currentSku": "theirs", "upgradeSku": "ours", "benefit": "why better", "marginImprovement": "X%" }],
+      "portfolioFitSuggestions": [{ "sku": "name", "whyItFits": "reason", "placement": "where", "pricePoint": "$XX" }],
+      "seasonalStrategy": { "summer": "strategy", "fall": "strategy", "holiday": "strategy", "spring": "strategy" }
+    },
+    "meetingPrep": {
+      "buyerProfile": "Summary of buyer preferences and style",
+      "keyQuestions": ["question1", "question2", "question3"],
+      "menuMappingNotes": ["note1", "note2"],
+      "supportingMaterials": ["material1", "material2"],
+      "talkingPoints": ["point1", "point2", "point3"]
+    }
+  }
+}`;
+  const response = await openai.chat.completions.create({
+    model: "gpt-4o",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: "Generate Stage 4 Wine Deep Dive. Analyze the wine program comprehensively and provide actionable recommendations using our wine portfolio." }
+    ],
+    response_format: { type: "json_object" }
+  });
+  const content = response.choices[0].message.content;
+  if (!content) throw new Error("No response from OpenAI for Stage 4 Wine Deep Dive");
+  const result = JSON.parse(content);
+  console.log(`[BARSCAN Stage 4] Generated wine deep dive for ${options.accountName}`);
+  return result;
+}
+async function generateStage5Prep(options) {
+  const openai = getOpenAIClient();
+  const baseContext = buildBaseContext(options);
+  const priorContext = options.priorStages ? `
+## PRIOR ANALYSIS SUMMARY:
+Account: ${options.priorStages.metadata?.accountName}
+Venue: ${options.priorStages.aboutAccount?.venueType}, ${options.priorStages.aboutAccount?.priceTier}
+Menu Style: ${options.priorStages.menuStyle?.classification}
+Top Products Recommended: ${options.priorStages.recommendedProducts?.slice(0, 5).map((p) => p.skuName).join(", ")}
+Key Opportunities: ${options.priorStages.opportunityMap?.slice(0, 3).map((o) => o.cocktailName).join(", ")}
+` : "";
+  const systemPrompt = `${baseContext}
+${priorContext}
+
+## YOUR TASK: STAGE 5 - MEETING PREP & CUSTOM COCKTAILS
+
+You are generating the PREP section. This is the action-ready content for the sales meeting.
+
+FOCUS ON:
+1. **Pre-Meeting Checklist** - Specific preparation tasks
+2. **Deal Structure** - Realistic first-step proposal
+3. **Follow-Up Plan** - Post-meeting actions
+4. **Custom Cocktails** - 2-4 signature cocktails designed for THIS venue using OUR products
+5. **Shareable Summary** - Key takeaways for quick sharing
+
+CUSTOM COCKTAILS RULES:
+- Use ONLY products from the approved brands list
+- Design cocktails that fit their menu style and price tier
+- Include exact measurements
+- Price suggestions should match their current menu pricing
+
+OUTPUT JSON:
+{
+  "preMeetingChecklist": [
+    "8-12 specific preparation items",
+    "Include: products to review, materials to bring, people to contact, research to complete"
+  ],
+  "dealStructure": "Suggest a realistic first step: trial program, menu feature, staff training, etc. Don't invent pricing.",
+  "followUpPlan": "Detailed post-meeting actions with timing",
+  "customCocktails": [
+    {
+      "name": "Creative name that fits their concept",
+      "concept": "How it fits their style and menu",
+      "glassware": "Glass type",
+      "ingredients": ["1.5 oz OUR PRODUCT NAME", "0.75 oz modifier", "etc."],
+      "method": "build/shake/stir",
+      "garnish": "Garnish description",
+      "suggestedPrice": "$XX-$XX based on their pricing",
+      "notes": "Why this works for their venue and how it features our brand"
+    }
+  ],
+  "shareableSummary": [
+    "5-7 bullet points with the MOST important insights",
+    "Self-contained: readable as-is for email/text sharing",
+    "Include: key opportunities, top products, main angle"
+  ]
+}`;
+  const response = await openai.chat.completions.create({
+    model: "gpt-4o",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: "Generate Stage 5 Prep. Create actionable meeting prep content and custom cocktails using only approved products." }
+    ],
+    response_format: { type: "json_object" }
+  });
+  const content = response.choices[0].message.content;
+  if (!content) throw new Error("No response from OpenAI for Stage 5 Prep");
+  const result = JSON.parse(content);
+  console.log(`[BARSCAN Stage 5] Generated prep for ${options.accountName}`);
+  return result;
+}
+async function generateStage6BrandSpotlight(options) {
+  const openai = getOpenAIClient();
+  const baseContext = buildBaseContext(options);
+  const hasPaidBrands = options.hasPaidBrands ?? false;
+  let brandSpotlightInstructions = "";
+  if (!hasPaidBrands) {
+    brandSpotlightInstructions = `
+BRAND SPOTLIGHT: No featured brands configured.
+Return this structure for brandSpotlightByCategory:
+{
+  "spirits": "NO BRAND SPONSORED",
+  "wine": "NO BRAND SPONSORED",
+  "beer": "NO BRAND SPONSORED",
+  "rtd": "NO BRAND SPONSORED",
+  "na": "NO BRAND SPONSORED",
+  "blankMessage": "We're currently working with your company to bring brand spotlights here. We'll keep you updated!"
+}`;
+  } else if (options.brandSpotlightInfo) {
+    brandSpotlightInstructions = `
+BRAND SPOTLIGHT DATA (Use this for Brand Spotlight section):
+${options.brandSpotlightInfo}
+
+For each spotlight brand, include:
+- Overview from brand documents
+- Why it fits THIS specific venue
+- Product catalog with SKUs
+- Menu pairings specific to their cocktails
+- Pitch strategy for this account`;
+  }
+  const priorContext = options.priorStages ? `
+## PRIOR ANALYSIS SUMMARY:
+Account: ${options.priorStages.metadata?.accountName}
+Venue: ${options.priorStages.aboutAccount?.venueType}, ${options.priorStages.aboutAccount?.priceTier}
+Menu Style: ${options.priorStages.menuStyle?.classification}
+Top Products Recommended: ${options.priorStages.recommendedProducts?.slice(0, 5).map((p) => p.skuName).join(", ")}
+Key Opportunities: ${options.priorStages.opportunityMap?.slice(0, 3).map((o) => o.cocktailName).join(", ")}
+` : "";
+  const incentivesContext = options.incentives && options.incentives.length > 0 ? `
+ACTIVE INCENTIVES:
+${options.incentives.map((inc) => `- ${inc.brandName || "General"}: ${inc.name}${inc.description ? ` - ${inc.description}` : ""}`).join("\n")}
+` : "";
+  const systemPrompt = `${baseContext}
+${priorContext}
+${brandSpotlightInstructions}
+${incentivesContext}
+
+## YOUR TASK: STAGE 6 - BRAND SPOTLIGHT
+
+You are generating the BRAND SPOTLIGHT section. This is the final stage with featured brand content.
+
+FOCUS ON:
+1. **Brand Spotlight by Category** - Featured brand content organized by category
+2. **Incentives Section** - Active incentives relevant to this account
+
+OUTPUT JSON:
+{
+  "brandSpotlightByCategory": {
+    "spirits": [/* spotlight items or "NO BRAND SPONSORED" */],
+    "wine": [/* spotlight items or "NO BRAND SPONSORED" */],
+    "beer": [/* spotlight items or "NO BRAND SPONSORED" */],
+    "rtd": [/* spotlight items or "NO BRAND SPONSORED" */],
+    "na": [/* spotlight items or "NO BRAND SPONSORED" */]
+  },
+  "incentivesSection": [
+    {
+      "brandName": "Brand name",
+      "incentiveName": "Incentive name",
+      "description": "Brief description",
+      "validUntil": "Date or null",
+      "relevanceToAccount": "Why this matters for THIS account"
+    }
+  ]
+}`;
+  const response = await openai.chat.completions.create({
+    model: "gpt-4o",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: "Generate Stage 6 Brand Spotlight. Provide featured brand content and relevant incentives for this account." }
+    ],
+    response_format: { type: "json_object" }
+  });
+  const content = response.choices[0].message.content;
+  if (!content) throw new Error("No response from OpenAI for Stage 6 Brand Spotlight");
+  const result = JSON.parse(content);
+  if (options.brands && options.brands.length > 0) {
+    result.brandSpecials = {
+      brands: options.brands.map((brand, index) => ({
+        id: brand.id,
+        name: brand.name,
+        category: brand.category,
+        zones: brand.zone,
+        paidIntensity: brand.paidIntensity,
+        position: index + 1,
+        trainingDocs: brand.brandTrainingDocs || [],
+        promotions: brand.zonePromotions || [],
+        website: brand.website,
+        instagram: brand.instagram,
+        howToLeverage: brand.zone && brand.zone.length > 0 ? `This brand has active promotions in zones: ${brand.zone.join(", ")}. Check training docs for specific selling points.` : `Featured brand from your portfolio. Use brand training materials to craft your pitch.`
+      }))
+    };
+  }
+  console.log(`[BARSCAN Stage 6] Generated brand spotlight for ${options.accountName}`);
+  return result;
+}
 async function generateStage4PrepAndBrands(options) {
   const openai = getOpenAIClient();
   const baseContext = buildBaseContext(options);
@@ -1455,12 +1790,23 @@ OUTPUT JSON:
   console.log(`[BARSCAN Stage 4] Generated prep & brands for ${options.accountName}`);
   return result;
 }
-function combineStageResults(stage1, stage2, stage3, stage4) {
+function combineStageResults(stage1, stage2, stage3, stage4, stage5, stage6) {
   return {
     ...stage1,
     ...stage2,
     ...stage3,
-    ...stage4
+    ...stage4,
+    ...stage5 || {},
+    ...stage6 || {}
+  };
+}
+function combineStageResults5(stage1, stage2, stage3, stage4, stage5) {
+  return {
+    ...stage1,
+    ...stage2,
+    ...stage3,
+    ...stage4,
+    ...stage5 || {}
   };
 }
 async function generateIntelligenceReport(input) {
@@ -1670,11 +2016,13 @@ Return ONLY valid JSON matching the WineIntelligenceResult structure.`;
     };
   }
 }
-var openaiClient;
+var openaiClient, generateStage5BrandSpotlight, generateStage4Prep;
 var init_ai = __esm({
   "server/ai.ts"() {
     "use strict";
     openaiClient = null;
+    generateStage5BrandSpotlight = generateStage6BrandSpotlight;
+    generateStage4Prep = generateStage5Prep;
   }
 });
 
@@ -1820,8 +2168,8 @@ var init_objectStorage = __esm({
         const fontSizeSectionTitle = 12;
         const fontSizeBody = 10;
         const fontSizeBullet = 10;
-        const lineHeight = fontSizeBody + 5;
-        const bulletLineHeight = fontSizeBullet + 4;
+        const lineHeight = fontSizeBody * 1.6;
+        const bulletLineHeight = fontSizeBullet * 1.5;
         const pageWidth = 612;
         const pageHeight = 792;
         const textWidth = pageWidth - margin * 2;
@@ -1996,6 +2344,7 @@ var init_objectStorage = __esm({
               const label = line.substring(0, colonIndex + 1);
               const value = line.substring(colonIndex + 1).trim();
               const labelWidth = boldFont.widthOfTextAtSize(label, fontSizeBody);
+              const valueIndent = 15;
               page.drawText(label, {
                 x: margin,
                 y,
@@ -2003,21 +2352,43 @@ var init_objectStorage = __esm({
                 font: boldFont,
                 color: darkText
               });
-              const valueLines = wrapText(value, textWidth - labelWidth - 5, fontSizeBody);
+              const firstLineWidth = textWidth - labelWidth - 5;
+              const continuationWidth = textWidth - valueIndent;
+              const allValueWords = value.split(/\s+/);
+              const valueLines = [];
+              let currentLine = "";
+              let isFirstLine = true;
+              for (const word of allValueWords) {
+                const testLine = currentLine ? `${currentLine} ${word}` : word;
+                const maxWidth = isFirstLine ? firstLineWidth : continuationWidth;
+                const width = font.widthOfTextAtSize(testLine, fontSizeBody);
+                if (width > maxWidth && currentLine) {
+                  valueLines.push(currentLine);
+                  currentLine = word;
+                  isFirstLine = false;
+                } else {
+                  currentLine = testLine;
+                }
+              }
+              if (currentLine) valueLines.push(currentLine);
               for (let i = 0; i < valueLines.length; i++) {
-                if (y < margin + lineHeight && i > 0) {
+                if (i > 0 && y < margin + lineHeight) {
                   pageNum++;
                   page = pdfDoc.addPage([pageWidth, pageHeight]);
                   drawPageHeader(page, pageNum);
                   y = pageHeight - headerHeight - 30;
                 }
                 page.drawText(valueLines[i], {
-                  x: i === 0 ? margin + labelWidth + 5 : margin,
-                  y,
+                  x: i === 0 ? margin + labelWidth + 5 : margin + valueIndent,
+                  y: i === 0 ? y : y,
+                  // Same y, but we decrement AFTER drawing
                   size: fontSizeBody,
                   font,
                   color: grayText
                 });
+                y -= lineHeight;
+              }
+              if (valueLines.length === 0) {
                 y -= lineHeight;
               }
             } else {
@@ -2083,7 +2454,7 @@ var init_objectStorage = __esm({
       async uploadPdfBuffer(pdfBuffer, filename) {
         const objectId = `${Date.now()}-${randomUUID2()}`;
         const sanitizedFilename = filename.replace(/[^a-zA-Z0-9-_\.]/g, "_").replace(/\.html$/, ".pdf");
-        const objectName = `.private/reports/${objectId}-${sanitizedFilename}`;
+        const objectName = `public/reports/${objectId}-${sanitizedFilename}`;
         const bucketName = getDefaultBucketName();
         const bucket = objectStorageClient.bucket(bucketName);
         const file = bucket.file(objectName);
@@ -2092,9 +2463,22 @@ var init_objectStorage = __esm({
           resumable: false
         });
         console.log(`\u2705 [PDF] PDF uploaded to ${objectName} (${pdfBuffer.length} bytes)`);
-        const baseUrl = process.env.APP_URL || (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
+        let baseUrl = process.env.APP_URL;
+        if (!baseUrl) {
+          const replitDomains = process.env.REPLIT_DOMAINS;
+          if (replitDomains) {
+            const primaryDomain = replitDomains.split(",")[0].trim();
+            if (primaryDomain) {
+              baseUrl = `https://${primaryDomain}`;
+            }
+          }
+        }
+        if (!baseUrl && process.env.REPLIT_DEV_DOMAIN) {
+          baseUrl = `https://${process.env.REPLIT_DEV_DOMAIN}`;
+        }
         const relativePath = `/objects/${objectName}`;
         const publicUrl = baseUrl ? `${baseUrl}${relativePath}` : relativePath;
+        console.log(`\u2705 [PDF] Base URL source: ${process.env.APP_URL ? "APP_URL" : process.env.REPLIT_DOMAINS ? "REPLIT_DOMAINS" : "REPLIT_DEV_DOMAIN"}`);
         console.log(`\u2705 [PDF] Public URL: ${publicUrl}`);
         return {
           publicUrl,
@@ -2165,20 +2549,7 @@ __export(social_scraper_exports, {
   scrapeInstagramProfile: () => scrapeInstagramProfile,
   shutdownSocialScraper: () => shutdownSocialScraper
 });
-import puppeteer from "puppeteer";
-async function createBrowser() {
-  return await puppeteer.launch({
-    headless: true,
-    args: [
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage",
-      "--disable-accelerated-2d-canvas",
-      "--disable-gpu",
-      "--window-size=1920x1080"
-    ]
-  });
-}
+import { parse as parseHTML } from "node-html-parser";
 async function extractSocialLinksFromWebsite(websiteUrl) {
   const links = {
     instagram: null,
@@ -2189,201 +2560,105 @@ async function extractSocialLinksFromWebsite(websiteUrl) {
     yelp: null
   };
   if (!websiteUrl) {
+    console.log(`[SOCIAL SCRAPER] No website URL provided`);
     return links;
   }
-  let browser = null;
-  let page = null;
   try {
-    browser = await createBrowser();
-    page = await browser.newPage();
-    await page.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
-    await page.setViewport({ width: 1920, height: 1080 });
     const normalizedUrl = websiteUrl.startsWith("http") ? websiteUrl : `https://${websiteUrl}`;
-    await page.goto(normalizedUrl, {
-      waitUntil: "networkidle2",
-      timeout: 15e3
+    console.log(`[SOCIAL SCRAPER] Fetching website: ${normalizedUrl}`);
+    const response = await fetch(normalizedUrl, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.5"
+      },
+      redirect: "follow"
     });
-    const socialLinks = await page.evaluate(() => {
-      const results = {
-        instagram: null,
-        facebook: null,
-        tiktok: null,
-        twitter: null,
-        youtube: null,
-        yelp: null
-      };
-      const allLinks = Array.from(document.querySelectorAll("a[href]"));
-      for (const link of allLinks) {
-        const href = link.getAttribute("href") || "";
-        const hrefLower = href.toLowerCase();
-        if (hrefLower.includes("instagram.com/") && !results.instagram) {
-          const match = href.match(/instagram\.com\/([^/?#]+)/i);
-          if (match && match[1] && !["p", "reel", "stories", "explore"].includes(match[1])) {
-            results.instagram = match[1].replace(/\/$/, "");
-          }
-        }
-        if ((hrefLower.includes("facebook.com/") || hrefLower.includes("fb.com/")) && !results.facebook) {
-          const match = href.match(/(?:facebook|fb)\.com\/([^/?#]+)/i);
-          if (match && match[1] && !["sharer", "share", "dialog", "plugins"].includes(match[1])) {
-            results.facebook = match[1].replace(/\/$/, "");
-          }
-        }
-        if (hrefLower.includes("tiktok.com/@") && !results.tiktok) {
-          const match = href.match(/tiktok\.com\/@([^/?#]+)/i);
-          if (match && match[1]) {
-            results.tiktok = match[1].replace(/\/$/, "");
-          }
-        }
-        if ((hrefLower.includes("twitter.com/") || hrefLower.includes("x.com/")) && !results.twitter) {
-          const match = href.match(/(?:twitter|x)\.com\/([^/?#]+)/i);
-          if (match && match[1] && !["intent", "share", "home"].includes(match[1])) {
-            results.twitter = match[1].replace(/\/$/, "");
-          }
-        }
-        if (hrefLower.includes("youtube.com/") && !results.youtube) {
-          const match = href.match(/youtube\.com\/(?:@|channel\/|c\/|user\/)?([^/?#]+)/i);
-          if (match && match[1] && !["watch", "embed", "playlist"].includes(match[1])) {
-            results.youtube = match[1].replace(/\/$/, "");
-          }
-        }
-        if (hrefLower.includes("yelp.com/biz/") && !results.yelp) {
-          const match = href.match(/yelp\.com\/biz\/([^/?#]+)/i);
-          if (match && match[1]) {
-            results.yelp = match[1].replace(/\/$/, "");
-          }
+    if (!response.ok) {
+      console.log(`[SOCIAL SCRAPER] Failed to fetch ${normalizedUrl}: ${response.status}`);
+      return links;
+    }
+    const html = await response.text();
+    console.log(`[SOCIAL SCRAPER] Got ${html.length} bytes of HTML`);
+    const root = parseHTML(html);
+    const allLinks = root.querySelectorAll("a[href]");
+    console.log(`[SOCIAL SCRAPER] Found ${allLinks.length} links on page`);
+    for (const link of allLinks) {
+      const href = link.getAttribute("href") || "";
+      const hrefLower = href.toLowerCase();
+      if (hrefLower.includes("instagram.com/") && !links.instagram) {
+        const match = href.match(/instagram\.com\/([^/?#]+)/i);
+        if (match && match[1] && !["p", "reel", "stories", "explore"].includes(match[1])) {
+          const username = match[1].replace(/\/$/, "");
+          links.instagram = `https://instagram.com/${username}`;
+          console.log(`[SOCIAL SCRAPER] Found Instagram: ${links.instagram}`);
         }
       }
-      return results;
-    });
-    return socialLinks;
-  } catch (error) {
-    console.error(`Error extracting social links from ${websiteUrl}:`, error);
+      if ((hrefLower.includes("facebook.com/") || hrefLower.includes("fb.com/")) && !links.facebook) {
+        const match = href.match(/(?:facebook|fb)\.com\/([^/?#]+)/i);
+        if (match && match[1] && !["sharer", "share", "dialog", "plugins"].includes(match[1])) {
+          const pageName = match[1].replace(/\/$/, "");
+          links.facebook = `https://facebook.com/${pageName}`;
+          console.log(`[SOCIAL SCRAPER] Found Facebook: ${links.facebook}`);
+        }
+      }
+      if (hrefLower.includes("tiktok.com/@") && !links.tiktok) {
+        const match = href.match(/tiktok\.com\/@([^/?#]+)/i);
+        if (match && match[1]) {
+          const username = match[1].replace(/\/$/, "");
+          links.tiktok = `https://tiktok.com/@${username}`;
+          console.log(`[SOCIAL SCRAPER] Found TikTok: ${links.tiktok}`);
+        }
+      }
+      if ((hrefLower.includes("twitter.com/") || hrefLower.includes("x.com/")) && !links.twitter) {
+        const match = href.match(/(?:twitter|x)\.com\/([^/?#]+)/i);
+        if (match && match[1] && !["intent", "share", "home"].includes(match[1])) {
+          const username = match[1].replace(/\/$/, "");
+          links.twitter = `https://x.com/${username}`;
+          console.log(`[SOCIAL SCRAPER] Found Twitter: ${links.twitter}`);
+        }
+      }
+      if (hrefLower.includes("youtube.com/") && !links.youtube) {
+        const match = href.match(/youtube\.com\/(?:@|channel\/|c\/|user\/)?([^/?#]+)/i);
+        if (match && match[1] && !["watch", "embed", "playlist"].includes(match[1])) {
+          const channel = match[1].replace(/\/$/, "");
+          links.youtube = `https://youtube.com/@${channel}`;
+          console.log(`[SOCIAL SCRAPER] Found YouTube: ${links.youtube}`);
+        }
+      }
+      if (hrefLower.includes("yelp.com/biz/") && !links.yelp) {
+        const match = href.match(/yelp\.com\/biz\/([^/?#]+)/i);
+        if (match && match[1]) {
+          const bizId = match[1].replace(/\/$/, "");
+          links.yelp = `https://yelp.com/biz/${bizId}`;
+          console.log(`[SOCIAL SCRAPER] Found Yelp: ${links.yelp}`);
+        }
+      }
+    }
+    console.log(`[SOCIAL SCRAPER] Final extracted links:`, links);
     return links;
-  } finally {
-    if (page) {
-      await page.close().catch(() => {
-      });
-    }
-    if (browser) {
-      await browser.close().catch(() => {
-      });
-    }
+  } catch (error) {
+    console.error(`[SOCIAL SCRAPER] Error extracting social links from ${websiteUrl}:`, error.message);
+    return links;
   }
 }
 async function scrapeInstagramProfile(handle) {
   if (!handle) {
     return null;
   }
-  const cleanHandle = handle.replace(/^@/, "").replace(/\/$/, "");
-  let browser = null;
-  let page = null;
-  try {
-    browser = await createBrowser();
-    page = await browser.newPage();
-    await page.setUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1");
-    await page.setViewport({ width: 375, height: 812, isMobile: true });
-    const profileUrl = `https://www.instagram.com/${cleanHandle}/`;
-    await page.goto(profileUrl, {
-      waitUntil: "networkidle2",
-      timeout: 2e4
-    });
-    await new Promise((resolve) => setTimeout(resolve, 2e3));
-    const profileData = await page.evaluate(() => {
-      const getText = (selector) => {
-        const el = document.querySelector(selector);
-        return el ? el.textContent?.trim() || null : null;
-      };
-      const parseCount = (text2) => {
-        if (!text2) return null;
-        const normalized = text2.toLowerCase().replace(/,/g, "");
-        if (normalized.includes("k")) {
-          return Math.round(parseFloat(normalized) * 1e3);
-        }
-        if (normalized.includes("m")) {
-          return Math.round(parseFloat(normalized) * 1e6);
-        }
-        const num = parseInt(normalized, 10);
-        return isNaN(num) ? null : num;
-      };
-      let bio = null;
-      const bioSection = document.querySelector("header section > div:last-child");
-      if (bioSection) {
-        const bioSpan = bioSection.querySelector("span");
-        bio = bioSpan?.textContent?.trim() || null;
-      }
-      const metaDescription = document.querySelector('meta[property="og:description"]');
-      if (!bio && metaDescription) {
-        const content = metaDescription.getAttribute("content");
-        if (content) {
-          const bioMatch = content.match(/"([^"]+)"/);
-          bio = bioMatch ? bioMatch[1] : null;
-        }
-      }
-      const statsElements = document.querySelectorAll("header section ul li");
-      let postCount = null;
-      let followerCount = null;
-      let followingCount = null;
-      statsElements.forEach((stat, index) => {
-        const text2 = stat.textContent || "";
-        const count = parseCount(text2.split(" ")[0]);
-        if (index === 0) postCount = count;
-        if (index === 1) followerCount = count;
-        if (index === 2) followingCount = count;
-      });
-      const isVerified = !!document.querySelector('header [aria-label="Verified"]') || !!document.querySelector('header svg[aria-label="Verified"]');
-      const profilePicEl = document.querySelector('header img[alt*="profile"]');
-      const profilePicUrl = profilePicEl?.src || null;
-      const posts = [];
-      const postElements = document.querySelectorAll('article > div > div > div a[href*="/p/"]');
-      postElements.forEach((postEl, index) => {
-        if (index >= 9) return;
-        const img = postEl.querySelector("img");
-        const imageUrl = img?.src || null;
-        const alt = img?.alt || "";
-        const hashtags = alt.match(/#\w+/g) || [];
-        posts.push({
-          imageUrl,
-          caption: alt || null,
-          hashtags,
-          likes: null,
-          comments: null,
-          postedAt: null
-        });
-      });
-      return {
-        bio,
-        followerCount,
-        followingCount,
-        postCount,
-        isVerified,
-        profilePicUrl,
-        posts
-      };
-    });
-    return {
-      handle: cleanHandle,
-      bio: profileData.bio,
-      followerCount: profileData.followerCount,
-      followingCount: profileData.followingCount,
-      postCount: profileData.postCount,
-      isVerified: profileData.isVerified,
-      profilePicUrl: profileData.profilePicUrl,
-      recentPosts: profileData.posts,
-      scrapedAt: /* @__PURE__ */ new Date()
-    };
-  } catch (error) {
-    console.error(`Error scraping Instagram profile @${handle}:`, error);
-    return null;
-  } finally {
-    if (page) {
-      await page.close().catch(() => {
-      });
-    }
-    if (browser) {
-      await browser.close().catch(() => {
-      });
-    }
-  }
+  const cleanHandle = handle.replace(/^@/, "").replace(/\/$/, "").replace(/https?:\/\/instagram\.com\//i, "");
+  console.log(`[SOCIAL SCRAPER] Instagram profile scraping for @${cleanHandle} - returning basic profile`);
+  return {
+    handle: cleanHandle,
+    bio: null,
+    followerCount: null,
+    followingCount: null,
+    postCount: null,
+    isVerified: false,
+    profilePicUrl: null,
+    recentPosts: [],
+    scrapedAt: /* @__PURE__ */ new Date()
+  };
 }
 async function gatherSocialIntelligence(websiteUrl, existingInstagram) {
   const result = {
@@ -2454,7 +2729,6 @@ async function gatherSocialIntelligence(websiteUrl, existingInstagram) {
   return result;
 }
 async function shutdownSocialScraper() {
-  await closeBrowser();
 }
 var init_social_scraper = __esm({
   "server/social-scraper.ts"() {
@@ -2490,8 +2764,11 @@ var MemStorage = class {
     this.pourCostAnalyses = /* @__PURE__ */ new Map();
     this.actionItems = /* @__PURE__ */ new Map();
   }
-  async getAccounts() {
-    const accounts2 = Array.from(this.accounts.values());
+  async getAccounts(companyId) {
+    let accounts2 = Array.from(this.accounts.values());
+    if (companyId) {
+      accounts2 = accounts2.filter((a) => a.companyId === companyId);
+    }
     return accounts2.sort((a, b) => {
       if (!a.lastVisit) return 1;
       if (!b.lastVisit) return -1;
@@ -2646,29 +2923,33 @@ var MemStorage = class {
       id,
       createdAt: /* @__PURE__ */ new Date(),
       updatedAt: null,
+      companyId: companyId ?? insertVisit.companyId ?? null,
+      userId: userId ?? insertVisit.userId ?? null,
       foodMenuFilename: insertVisit.foodMenuFilename ?? null,
       cocktailMenuFilename: insertVisit.cocktailMenuFilename ?? null,
       additionalDocsFilename: insertVisit.additionalDocsFilename ?? null,
       pitchSummary: insertVisit.pitchSummary ?? null,
       barscanAnalysis: insertVisit.barscanAnalysis ?? null,
       meetingNotes: insertVisit.meetingNotes ?? null,
-      actionReport: insertVisit.actionReport ?? null
+      actionReport: insertVisit.actionReport ?? null,
+      isCompleted: insertVisit.isCompleted ?? 0,
+      menuUrls: insertVisit.menuUrls ?? null
     };
     this.visits.set(id, visit);
     return visit;
   }
   async deleteVisit(id) {
-    for (const [itemId, item] of this.actionItems) {
+    for (const [itemId, item] of Array.from(this.actionItems.entries())) {
       if (item.visitId === id) {
         this.actionItems.delete(itemId);
       }
     }
-    for (const [recId, rec] of this.pitchRecommendations) {
+    for (const [recId, rec] of Array.from(this.pitchRecommendations.entries())) {
       if (rec.visitId === id) {
         this.pitchRecommendations.delete(recId);
       }
     }
-    for (const [analysisId, analysis] of this.pourCostAnalyses) {
+    for (const [analysisId, analysis] of Array.from(this.pourCostAnalyses.entries())) {
       if (analysis.visitId === id) {
         this.pourCostAnalyses.delete(analysisId);
       }
@@ -2814,6 +3095,32 @@ var MemStorage = class {
   async getIncentiveDocuments(incentiveId) {
     return [];
   }
+  async getAdminMessages(options) {
+    return [];
+  }
+  async getUserMessages(userId) {
+    return [];
+  }
+  async getMessagesForUser(userId, companyId) {
+    if (!companyId) {
+      throw new Error("SECURITY: companyId is required for getMessagesForUser");
+    }
+    if (!userId) {
+      throw new Error("SECURITY: userId is required for getMessagesForUser");
+    }
+    return [];
+  }
+  async createUserMessage(message) {
+    return {
+      id: randomUUID(),
+      ...message,
+      createdAt: /* @__PURE__ */ new Date(),
+      isRead: false
+    };
+  }
+  async getTeammates(companyId, excludeUserId) {
+    return [];
+  }
 };
 var storage = new MemStorage();
 
@@ -2858,7 +3165,7 @@ var AirtableStorage = class {
     }
   }
   // Accounts
-  async getAccounts() {
+  async getAccounts(companyId) {
     const accounts2 = [];
     await this.base("Accounts").select({
       view: "Grid view"
@@ -2869,7 +3176,13 @@ var AirtableStorage = class {
       });
       fetchNextPage();
     });
-    return accounts2.sort((a, b) => {
+    let filteredAccounts = accounts2;
+    if (companyId) {
+      console.log(`[getAccounts] Filtering accounts by companyId: ${companyId}`);
+      filteredAccounts = accounts2.filter((a) => a.companyId === companyId);
+      console.log(`[getAccounts] Found ${filteredAccounts.length} accounts for company (out of ${accounts2.length} total)`);
+    }
+    return filteredAccounts.sort((a, b) => {
       if (!a.lastVisit) return 1;
       if (!b.lastVisit) return -1;
       return new Date(b.lastVisit).getTime() - new Date(a.lastVisit).getTime();
@@ -3025,32 +3338,60 @@ var AirtableStorage = class {
     }
   }
   async updateAccountSocialIntelligence(id, socialData) {
+    console.log(`\u{1F4F1} [SOCIAL UPDATE] Starting social intelligence update for account ${id}`);
+    console.log(`\u{1F4F1} [SOCIAL UPDATE] Input data:`, JSON.stringify(socialData, null, 2));
     const fields = {};
-    if (socialData.instagram !== void 0) fields["Instagram"] = socialData.instagram || "";
-    if (socialData.facebook !== void 0) fields["Facebook"] = socialData.facebook || "";
-    if (socialData.tiktok !== void 0) fields["TikTok"] = socialData.tiktok || "";
-    if (socialData.twitter !== void 0) fields["Twitter"] = socialData.twitter || "";
-    if (socialData.youtube !== void 0) fields["YouTube"] = socialData.youtube || "";
-    if (socialData.yelp !== void 0) fields["Yelp"] = socialData.yelp || "";
-    if (socialData.socialIntelligence !== void 0) fields["Social Intelligence"] = socialData.socialIntelligence;
+    if (socialData.instagram) {
+      fields["Instagram"] = socialData.instagram;
+      console.log(`\u{1F4F1} [SOCIAL UPDATE] Will save Instagram: ${socialData.instagram}`);
+    }
+    if (socialData.facebook) {
+      fields["Facebook"] = socialData.facebook;
+      console.log(`\u{1F4F1} [SOCIAL UPDATE] Will save Facebook: ${socialData.facebook}`);
+    }
+    if (socialData.tiktok) {
+      fields["TikTok"] = socialData.tiktok;
+      console.log(`\u{1F4F1} [SOCIAL UPDATE] Will save TikTok: ${socialData.tiktok}`);
+    }
+    if (socialData.twitter) {
+      fields["Twitter"] = socialData.twitter;
+      console.log(`\u{1F4F1} [SOCIAL UPDATE] Will save Twitter: ${socialData.twitter}`);
+    }
+    if (socialData.youtube) {
+      fields["YouTube"] = socialData.youtube;
+      console.log(`\u{1F4F1} [SOCIAL UPDATE] Will save YouTube: ${socialData.youtube}`);
+    }
+    if (socialData.yelp) {
+      fields["Yelp"] = socialData.yelp;
+      console.log(`\u{1F4F1} [SOCIAL UPDATE] Will save Yelp: ${socialData.yelp}`);
+    }
+    if (socialData.socialIntelligence) {
+      fields["Social Intelligence"] = socialData.socialIntelligence;
+    }
     fields["Social Scraped At"] = (/* @__PURE__ */ new Date()).toISOString();
-    try {
-      await this.base("Accounts").update(id, fields);
-      console.log(`\u2705 Updated social intelligence for account ${id}`);
-    } catch (error) {
-      if (error.message?.includes("Unknown field name")) {
-        const unknownFieldMatch = error.message?.match(/"([^"]+)"/);
-        const unknownField = unknownFieldMatch ? unknownFieldMatch[1] : "unknown";
-        console.warn(`\u26A0\uFE0F Field "${unknownField}" not found in Accounts table. Skipping that field.`);
-        delete fields[unknownField];
-        try {
-          await this.base("Accounts").update(id, fields);
-          console.log(`\u2705 Updated social intelligence (partial) for account ${id}`);
-        } catch (retryError) {
-          console.error("Error updating social intelligence:", retryError.message);
+    console.log(`\u{1F4F1} [SOCIAL UPDATE] Fields to update:`, Object.keys(fields).join(", "));
+    let attemptsLeft = 5;
+    while (attemptsLeft > 0 && Object.keys(fields).length > 0) {
+      try {
+        await this.base("Accounts").update(id, fields);
+        console.log(`\u2705 [SOCIAL UPDATE] Successfully saved social intelligence for account ${id}`);
+        return;
+      } catch (error) {
+        if (error.message?.includes("Unknown field name")) {
+          const unknownFieldMatch = error.message?.match(/"([^"]+)"/);
+          const unknownField = unknownFieldMatch ? unknownFieldMatch[1] : null;
+          if (unknownField) {
+            console.warn(`\u26A0\uFE0F [SOCIAL UPDATE] Field "${unknownField}" not found in Airtable Accounts table. Removing and retrying.`);
+            delete fields[unknownField];
+            attemptsLeft--;
+          } else {
+            console.error(`\u274C [SOCIAL UPDATE] Unknown field error but couldn't parse field name:`, error.message);
+            break;
+          }
+        } else {
+          console.error(`\u274C [SOCIAL UPDATE] Error saving social intelligence:`, error.message);
+          break;
         }
-      } else {
-        console.error("Error updating social intelligence:", error.message);
       }
     }
   }
@@ -3060,7 +3401,13 @@ var AirtableStorage = class {
     const documents = [];
     let totalRecords = 0;
     let filteredOut = 0;
-    console.log(`getCompanyDocuments: Fetching for companyId=${companyId}, includeSecret=${includeSecret}`);
+    let matchedCompany = 0;
+    console.log(`
+========================================`);
+    console.log(`[COMPANY DOCS] Fetching documents`);
+    console.log(`[COMPANY DOCS] Expected companyId: "${companyId}"`);
+    console.log(`[COMPANY DOCS] Type: ${typeof companyId}`);
+    console.log(`========================================`);
     await this.base("Company Documents").select({
       view: "Grid view"
     }).eachPage((records, fetchNextPage) => {
@@ -3069,24 +3416,35 @@ var AirtableStorage = class {
         const doc = this.mapAirtableRecordToCompanyDocument(record);
         if (companyId && doc.companyId !== companyId) {
           filteredOut++;
-          console.log(`getCompanyDocuments: Doc companyId mismatch - doc.companyId=${doc.companyId}, expected=${companyId}, title=${doc.title}`);
+          if (filteredOut <= 5) {
+            console.log(`[COMPANY DOCS] FILTERED OUT: "${doc.title}"`);
+            console.log(`  - doc.companyId: "${doc.companyId}" (type: ${typeof doc.companyId})`);
+            console.log(`  - expected: "${companyId}" (type: ${typeof companyId})`);
+            console.log(`  - match: ${doc.companyId === companyId}`);
+          }
           return;
+        }
+        if (companyId && doc.companyId === companyId) {
+          matchedCompany++;
+          console.log(`[COMPANY DOCS] MATCHED: "${doc.title}" - companyId="${doc.companyId}"`);
         }
         if (doc.visibleToReps !== 1) {
           filteredOut++;
-          console.log(`getCompanyDocuments: Filtered out (visibleToReps=false): ${doc.title}`);
+          console.log(`[COMPANY DOCS] Filtered out (visibleToReps=false): ${doc.title}`);
           return;
         }
         if (!includeSecret && doc.isSecret === 1) {
           filteredOut++;
-          console.log(`getCompanyDocuments: Filtered out secret doc: ${doc.title}`);
+          console.log(`[COMPANY DOCS] Filtered out secret doc: ${doc.title}`);
           return;
         }
         documents.push(doc);
       });
       fetchNextPage();
     });
-    console.log(`getCompanyDocuments: Found ${totalRecords} total records, returning ${documents.length}, filtered out ${filteredOut}`);
+    console.log(`[COMPANY DOCS] SUMMARY: ${totalRecords} total, ${documents.length} returned, ${filteredOut} filtered out, ${matchedCompany} matched company`);
+    console.log(`========================================
+`);
     return documents.sort(
       (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
     );
@@ -3122,37 +3480,66 @@ var AirtableStorage = class {
   // Visits (mapped to Reports table)
   async getVisits() {
     const visitRecords = [];
-    await this.base("Reports").select({
-      view: "Grid view"
-    }).eachPage((records, fetchNextPage) => {
-      visitRecords.push(...records);
-      fetchNextPage();
+    await new Promise((resolve, reject) => {
+      this.base("Reports").select({
+        view: "Grid view"
+      }).eachPage(
+        (records, fetchNextPage) => {
+          visitRecords.push(...records);
+          fetchNextPage();
+        },
+        (err) => {
+          if (err) {
+            console.error("[getVisits] Error fetching pages:", err);
+            reject(err);
+          } else {
+            console.log(`[getVisits] Fetched all ${visitRecords.length} records from Reports table`);
+            resolve();
+          }
+        }
+      );
     });
     const visits2 = await Promise.all(
       visitRecords.map((record) => this.mapAirtableRecordToVisit(record))
     );
-    const filteredVisits = visits2.filter((visit) => this.getVisitCompletenessScore(visit) > 0);
-    return filteredVisits.sort(
+    return visits2.sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   }
   async getVisitsByAccount(accountId) {
     if (!accountId) {
+      console.log(`[getVisitsByAccount] No accountId provided, returning empty`);
       return [];
     }
+    console.log(`[getVisitsByAccount] Fetching visits for account: ${accountId}`);
     try {
       const visitRecords = [];
-      await this.base("Reports").select({
-        view: "Grid view"
-      }).eachPage((records, fetchNextPage) => {
-        records.forEach((record) => {
-          const accountIds = record.fields["Account"];
-          if (Array.isArray(accountIds) && accountIds.includes(accountId)) {
-            visitRecords.push(record);
+      let totalRecordsChecked = 0;
+      await new Promise((resolve, reject) => {
+        this.base("Reports").select({
+          view: "Grid view"
+        }).eachPage(
+          (records, fetchNextPage) => {
+            records.forEach((record) => {
+              totalRecordsChecked++;
+              const accountIds = record.fields["Account"];
+              if (Array.isArray(accountIds) && accountIds.includes(accountId)) {
+                visitRecords.push(record);
+              }
+            });
+            fetchNextPage();
+          },
+          (err) => {
+            if (err) {
+              console.error("[getVisitsByAccount] Error fetching pages:", err);
+              reject(err);
+            } else {
+              resolve();
+            }
           }
-        });
-        fetchNextPage();
+        );
       });
+      console.log(`[getVisitsByAccount] Checked ${totalRecordsChecked} records, found ${visitRecords.length} matching visits`);
       const visits2 = await Promise.all(
         visitRecords.map((record) => this.mapAirtableRecordToVisit(record))
       );
@@ -3207,27 +3594,18 @@ var AirtableStorage = class {
     const deduped = [];
     for (const group of groups) {
       if (group.length === 1) {
-        const score = this.getVisitCompletenessScore(group[0]);
-        if (score > 0) {
-          deduped.push(group[0]);
-        }
+        deduped.push(group[0]);
       } else {
         const best = group.reduce((best2, current) => {
-          const bestScore2 = this.getVisitCompletenessScore(best2);
+          const bestScore = this.getVisitCompletenessScore(best2);
           const currentScore = this.getVisitCompletenessScore(current);
-          return currentScore > bestScore2 ? current : best2;
+          return currentScore > bestScore ? current : best2;
         });
-        const bestScore = this.getVisitCompletenessScore(best);
-        if (bestScore > 0) {
-          deduped.push(best);
-        }
+        deduped.push(best);
       }
     }
     for (const visit of withoutTimestamp) {
-      const score = this.getVisitCompletenessScore(visit);
-      if (score > 0) {
-        deduped.push(visit);
-      }
+      deduped.push(visit);
     }
     return deduped;
   }
@@ -3468,7 +3846,7 @@ var AirtableStorage = class {
     return reports.find((r) => r.reportType === reportType) || null;
   }
   async getReportById(reportId) {
-    for (const [visitId, reports] of this.visitReportsCache.entries()) {
+    for (const [visitId, reports] of Array.from(this.visitReportsCache.entries())) {
       const report = reports.find((r) => r.id === reportId);
       if (report) {
         return report;
@@ -4493,7 +4871,30 @@ var AirtableStorage = class {
           console.warn("Failed to parse existing Report Data");
         }
       }
-      reportData.barscanAnalysis = barscanAnalysis;
+      let strippedAnalysis = barscanAnalysis;
+      try {
+        const analysisObj = JSON.parse(barscanAnalysis);
+        if (analysisObj._stageContext?.stageOptions) {
+          const opts = analysisObj._stageContext.stageOptions;
+          delete opts.companyDocsContext;
+          delete opts.brandInformation;
+          delete opts.trainingDataContext;
+          delete opts.cocktailMenuText;
+          delete opts.wineListText;
+          delete opts.foodMenuText;
+        }
+        if (analysisObj.menuText && analysisObj.menuText.length > 1e4) {
+          analysisObj.menuText = analysisObj.menuText.substring(0, 1e4) + "... [truncated]";
+        }
+        if (analysisObj._stageContext?.menuText && analysisObj._stageContext.menuText.length > 1e4) {
+          analysisObj._stageContext.menuText = analysisObj._stageContext.menuText.substring(0, 1e4) + "... [truncated]";
+        }
+        strippedAnalysis = JSON.stringify(analysisObj);
+        console.log(`\u{1F4DD} [AIRTABLE] Stripped analysis size: ${strippedAnalysis.length} chars (was ${barscanAnalysis.length})`);
+      } catch (e) {
+        console.warn("Could not strip stageContext from analysis:", e);
+      }
+      reportData.barscanAnalysis = strippedAnalysis;
       const fields = {
         "Report Data": JSON.stringify(reportData)
       };
@@ -4565,48 +4966,98 @@ var AirtableStorage = class {
     }
   }
   async attachPremeetingReportToVisit(visitId, reportUrl, reportContent) {
+    console.log(`
+--- Airtable: attachPremeetingReportToVisit ---`);
+    console.log(`\u{1F4CB} Visit ID: ${visitId}`);
+    console.log(`\u{1F4CB} Report URL: ${reportUrl}`);
+    console.log(`\u{1F4CB} Report Content length: ${reportContent.length} chars`);
+    const maxContentLength = 95e3;
+    let truncatedContent = reportContent;
+    if (reportContent.length > maxContentLength) {
+      truncatedContent = reportContent.substring(0, maxContentLength) + "\n\n[Content truncated due to length limits]";
+      console.log(`\u26A0\uFE0F Report content truncated from ${reportContent.length} to ${truncatedContent.length} chars`);
+    }
     try {
       const fields = {
         "Premeeting Report": [{ url: reportUrl }],
-        "Report Content": reportContent
+        "Premeeting Report (URL)": reportUrl,
+        "Report Content": truncatedContent
       };
+      console.log(`\u{1F4CB} Calling Airtable update for Reports table...`);
+      console.log(`\u{1F4CB} Fields: Premeeting Report = [attachment], Premeeting Report (URL) = "${reportUrl}", Report Content = [${truncatedContent.length} chars]`);
       await this.base("Reports").update(visitId, fields);
-      console.log(`\u2705 Attached Premeeting Report to visit ${visitId} with content (${reportContent.length} chars)`);
+      console.log(`\u2705 SUCCESS: Saved Premeeting Report (attachment + URL) to visit ${visitId}`);
     } catch (error) {
+      console.error(`\u274C Airtable update failed:`, error.message);
+      console.error(`\u274C Error details:`, error);
       if (error.message?.includes("Unknown field name")) {
+        console.warn("\u26A0\uFE0F Some fields not found. Attempting fallback updates...");
+        if (error.message?.includes("Premeeting Report (URL)")) {
+          console.warn('\u26A0\uFE0F "Premeeting Report (URL)" field not found. Saving attachment and content only.');
+          try {
+            await this.base("Reports").update(visitId, {
+              "Premeeting Report": [{ url: reportUrl }],
+              "Report Content": truncatedContent
+            });
+            console.log(`\u2705 Saved Premeeting Report (attachment + content) to visit ${visitId}`);
+            return;
+          } catch (fallbackErr) {
+            console.warn("\u26A0\uFE0F Fallback without URL field also failed:", fallbackErr.message);
+          }
+        }
+        if (error.message?.includes("Premeeting Report") && !error.message?.includes("Premeeting Report (URL)")) {
+          console.warn('\u26A0\uFE0F "Premeeting Report" attachment field not found. Saving URL and content only.');
+          try {
+            await this.base("Reports").update(visitId, {
+              "Premeeting Report (URL)": reportUrl,
+              "Report Content": truncatedContent
+            });
+            console.log(`\u2705 Saved Premeeting Report (URL + content) to visit ${visitId}`);
+            return;
+          } catch (fallbackErr) {
+            console.warn("\u26A0\uFE0F Fallback without attachment also failed:", fallbackErr.message);
+          }
+        }
         if (error.message?.includes("Report Content")) {
-          console.warn('\u26A0\uFE0F "Report Content" field not found in Reports table. Uploading attachment only.');
+          console.warn('\u26A0\uFE0F "Report Content" field not found. Saving attachment and URL only.');
+          try {
+            await this.base("Reports").update(visitId, {
+              "Premeeting Report": [{ url: reportUrl }],
+              "Premeeting Report (URL)": reportUrl
+            });
+            console.log(`\u2705 Saved Premeeting Report (attachment + URL) to visit ${visitId}`);
+            return;
+          } catch (fallbackErr) {
+            console.warn("\u26A0\uFE0F Fallback without content also failed:", fallbackErr.message);
+          }
+        }
+        try {
+          await this.base("Reports").update(visitId, {
+            "Premeeting Report (URL)": reportUrl
+          });
+          console.log(`\u2705 Saved Premeeting Report (URL only) to visit ${visitId}`);
+        } catch (urlErr) {
           try {
             await this.base("Reports").update(visitId, {
               "Premeeting Report": [{ url: reportUrl }]
             });
-            console.log(`\u2705 Attached Premeeting Report (attachment only) to visit ${visitId}`);
+            console.log(`\u2705 Saved Premeeting Report (attachment only) to visit ${visitId}`);
           } catch (attachErr) {
-            if (attachErr.message?.includes("Premeeting Report")) {
-              console.warn('\u26A0\uFE0F "Premeeting Report" attachment field not found in Reports table. Skipping upload.');
-            } else {
-              console.error("Error attaching Premeeting Report:", attachErr);
-            }
-          }
-        } else if (error.message?.includes("Premeeting Report")) {
-          console.warn('\u26A0\uFE0F "Premeeting Report" attachment field not found in Reports table. Skipping attachment upload.');
-          try {
-            await this.base("Reports").update(visitId, {
-              "Report Content": reportContent
-            });
-            console.log(`\u2705 Saved Report Content (${reportContent.length} chars) to visit ${visitId}`);
-          } catch (contentErr) {
-            console.warn("\u26A0\uFE0F Could not save Report Content either:", contentErr.message);
+            console.error("\u274C Could not save report in any format:", attachErr.message);
           }
         }
       } else {
-        console.error("Error attaching Premeeting Report to visit:", error);
+        console.error("Error saving Premeeting Report to visit:", error);
       }
     }
   }
   async getPremeetingReportUrl(visitId) {
     try {
       const record = await this.base("Reports").find(visitId);
+      const urlField = record.fields["Premeeting Report (URL)"];
+      if (urlField) {
+        return urlField;
+      }
       const attachments = record.fields["Premeeting Report"];
       if (Array.isArray(attachments) && attachments.length > 0) {
         const attachment = attachments[0];
@@ -4996,6 +5447,266 @@ var AirtableStorage = class {
       usageId
     };
   }
+  // Admin Messages - fetches messages from "Messages" table in Airtable
+  async getAdminMessages(options) {
+    try {
+      const messages = [];
+      const now = /* @__PURE__ */ new Date();
+      await this.base("Messages").select({
+        view: "Grid view",
+        filterByFormula: `OR({Target Type} = 'all', {Target Type} = '')`
+      }).eachPage((records, fetchNextPage) => {
+        for (const record of records) {
+          const fields = record.fields;
+          const expiresAt = fields["Expires At"] ? new Date(fields["Expires At"]) : null;
+          if (expiresAt && expiresAt < now) {
+            continue;
+          }
+          const targetType = (fields["Target Type"] || "all").toLowerCase();
+          const targetCompanyLinks = fields["Target Company"];
+          const targetCompanyId = Array.isArray(targetCompanyLinks) && targetCompanyLinks.length > 0 ? targetCompanyLinks[0] : null;
+          const targetUserLinks = fields["Target User"];
+          const targetUserId = Array.isArray(targetUserLinks) && targetUserLinks.length > 0 ? targetUserLinks[0] : null;
+          if (targetType === "company" && options.companyId) {
+            if (targetCompanyId !== options.companyId) {
+              continue;
+            }
+          } else if (targetType === "user" && options.userId) {
+            if (targetUserId !== options.userId) {
+              continue;
+            }
+          } else if (targetType !== "all" && targetType !== "") {
+            if (targetType === "company" && !options.companyId) continue;
+            if (targetType === "user" && !options.userId) continue;
+          }
+          const message = {
+            id: record.id,
+            title: fields["Title"] || "Message",
+            content: fields["Content"] || "",
+            linkUrl: fields["Link URL"] || null,
+            linkText: fields["Link Text"] || null,
+            priority: (fields["Priority"] || "normal").toLowerCase(),
+            targetType,
+            targetCompanyId,
+            targetUserId,
+            expiresAt,
+            createdAt: fields["Created"] ? new Date(fields["Created"]) : /* @__PURE__ */ new Date()
+          };
+          messages.push(message);
+        }
+        fetchNextPage();
+      });
+      const priorityOrder = { high: 0, normal: 1, low: 2 };
+      messages.sort((a, b) => {
+        const priorityDiff = priorityOrder[a.priority] - priorityOrder[b.priority];
+        if (priorityDiff !== 0) return priorityDiff;
+        return b.createdAt.getTime() - a.createdAt.getTime();
+      });
+      return messages;
+    } catch (error) {
+      if (error.message?.includes("Could not find table") || error.statusCode === 404) {
+        console.log("Messages table not found in Airtable - admin messages feature not configured");
+        return [];
+      }
+      console.error("Error fetching admin messages:", error.message);
+      return [];
+    }
+  }
+  // User Messages - fetch messages sent BY a specific user (outbox)
+  async getUserMessages(userId) {
+    try {
+      const messages = [];
+      await this.base("User Messages").select({
+        view: "Grid view",
+        filterByFormula: `FIND("${userId}", ARRAYJOIN({User}))`,
+        sort: [{ field: "Created", direction: "desc" }]
+      }).eachPage((records, fetchNextPage) => {
+        for (const record of records) {
+          const fields = record.fields;
+          const userLinks = fields["User"];
+          const msgUserId = Array.isArray(userLinks) && userLinks.length > 0 ? userLinks[0] : null;
+          const companyLinks = fields["Company"];
+          const companyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
+          const targetUserLinks = fields["Target User"];
+          const targetUserId = Array.isArray(targetUserLinks) && targetUserLinks.length > 0 ? targetUserLinks[0] : null;
+          const message = {
+            id: record.id,
+            content: fields["Message"] || "",
+            userId: msgUserId || userId,
+            userName: fields["User Name"] || null,
+            companyId,
+            companyName: fields["Company Name"] || null,
+            targetUserId,
+            targetUserName: fields["Target User Name"] || null,
+            createdAt: fields["Created"] ? new Date(fields["Created"]) : /* @__PURE__ */ new Date(),
+            isRead: fields["Read"] === true
+          };
+          messages.push(message);
+        }
+        fetchNextPage();
+      });
+      return messages;
+    } catch (error) {
+      if (error.message?.includes("Could not find table") || error.statusCode === 404) {
+        console.log("User Messages table not found in Airtable - user messaging feature not configured");
+        return [];
+      }
+      console.error("Error fetching user messages:", error.message);
+      return [];
+    }
+  }
+  // User Messages - fetch messages sent TO a specific user (inbox/notifications)
+  // Airtable schema: Message (long text), Title (single line), Users (linked to Users table - target recipient),
+  // User Name (single line - sender name), Company (linked), Read (checkbox), Created (date)
+  async getMessagesForUser(userId, companyId) {
+    if (!companyId) {
+      const error = new Error("SECURITY: companyId is required for getMessagesForUser - multi-tenant isolation violation");
+      console.error(`[User Messages]`, error.message);
+      throw error;
+    }
+    if (!userId) {
+      const error = new Error("SECURITY: userId is required for getMessagesForUser");
+      console.error(`[User Messages]`, error.message);
+      throw error;
+    }
+    try {
+      const messages = [];
+      console.log(`[User Messages] Fetching messages for user: ${userId}, company: ${companyId}`);
+      const validateAirtableId = (value, fieldName) => {
+        if (!value || typeof value !== "string") {
+          throw new Error(`SECURITY: ${fieldName} is required`);
+        }
+        if (!/^rec[a-zA-Z0-9]{10,20}$/.test(value)) {
+          console.error(`[User Messages] SECURITY: Invalid ${fieldName} format: ${value}`);
+          throw new Error(`SECURITY: Invalid ${fieldName} format - must be valid Airtable record ID`);
+        }
+        return value;
+      };
+      const safeUserId = validateAirtableId(userId, "userId");
+      const safeCompanyId = validateAirtableId(companyId, "companyId");
+      const filterFormula = `AND(LEN(ARRAYJOIN({Company})) > 0, FIND("${safeCompanyId}", ARRAYJOIN({Company})), FIND("${safeUserId}", ARRAYJOIN({Users})))`;
+      console.log(`[User Messages] Using filter formula: ${filterFormula}`);
+      await this.base("User Messages").select({
+        view: "Grid view",
+        filterByFormula: filterFormula,
+        sort: [{ field: "Created", direction: "desc" }]
+      }).eachPage((records, fetchNextPage) => {
+        console.log(`[User Messages] Found ${records.length} filtered records matching user and company`);
+        for (const record of records) {
+          const fields = record.fields;
+          const userLinks = fields["Users"];
+          const linkedUserIds = Array.isArray(userLinks) ? userLinks : [];
+          if (messages.length === 0 && records.length > 0) {
+            console.log(`[User Messages] Sample record fields:`, Object.keys(fields));
+            console.log(`[User Messages] Users field value:`, userLinks);
+            console.log(`[User Messages] Looking for userId:`, userId);
+          }
+          if (!linkedUserIds.includes(userId)) {
+            continue;
+          }
+          const companyLinks = fields["Company"];
+          const msgCompanyId = Array.isArray(companyLinks) && companyLinks.length > 0 ? companyLinks[0] : null;
+          if (!msgCompanyId || msgCompanyId !== companyId) {
+            if (!msgCompanyId) {
+              console.log(`[User Messages] Skipping message ${record.id} - no company assigned`);
+            } else {
+              console.log(`[User Messages] Skipping message - company mismatch: ${msgCompanyId} !== ${companyId}`);
+            }
+            continue;
+          }
+          const message = {
+            id: record.id,
+            content: fields["Message"] || "",
+            userId: "",
+            // Sender ID not stored separately - admin sent via Softr
+            userName: fields["Title"] || fields["User Name"] || "Admin",
+            // Title field is the message title
+            companyId: msgCompanyId,
+            companyName: null,
+            // Not stored separately
+            targetUserId: userId,
+            targetUserName: null,
+            createdAt: fields["Created"] ? new Date(fields["Created"]) : /* @__PURE__ */ new Date(),
+            isRead: fields["Read"] === true
+          };
+          messages.push(message);
+        }
+        fetchNextPage();
+      });
+      return messages;
+    } catch (error) {
+      if (error.message?.includes("Could not find table") || error.statusCode === 404) {
+        console.log("User Messages table not found in Airtable - user messaging feature not configured");
+        return [];
+      }
+      console.error("Error fetching messages for user:", error.message);
+      return [];
+    }
+  }
+  // Create a new user message in Airtable
+  async createUserMessage(message) {
+    try {
+      const fields = {
+        "Message": message.content,
+        "User Name": message.userName || "",
+        "Company Name": message.companyName || ""
+      };
+      if (message.userId) {
+        fields["User"] = [message.userId];
+      }
+      if (message.companyId) {
+        fields["Company"] = [message.companyId];
+      }
+      if (message.targetUserId) {
+        fields["Target User"] = [message.targetUserId];
+        fields["Target User Name"] = message.targetUserName || "";
+      }
+      const record = await this.base("User Messages").create(fields);
+      return {
+        id: record.id,
+        content: message.content,
+        userId: message.userId,
+        userName: message.userName,
+        companyId: message.companyId,
+        companyName: message.companyName,
+        targetUserId: message.targetUserId || null,
+        targetUserName: message.targetUserName || null,
+        createdAt: /* @__PURE__ */ new Date(),
+        isRead: false
+      };
+    } catch (error) {
+      console.error("Error creating user message:", error.message);
+      throw new Error("Failed to send message");
+    }
+  }
+  // Get teammates (users in the same company) for messaging
+  async getTeammates(companyId, excludeUserId) {
+    try {
+      const teammates = [];
+      await this.base("Users").select({
+        view: "Grid view",
+        filterByFormula: `FIND("${companyId}", ARRAYJOIN({Company}))`
+      }).eachPage((records, fetchNextPage) => {
+        for (const record of records) {
+          if (excludeUserId && record.id === excludeUserId) {
+            continue;
+          }
+          const fields = record.fields;
+          teammates.push({
+            id: record.id,
+            name: fields["Name"] || fields["Email"] || "Unknown",
+            email: fields["Email"] || ""
+          });
+        }
+        fetchNextPage();
+      });
+      teammates.sort((a, b) => a.name.localeCompare(b.name));
+      return teammates;
+    } catch (error) {
+      console.error("Error fetching teammates:", error.message);
+      return [];
+    }
+  }
 };
 var storage2 = new AirtableStorage();
 
@@ -5133,6 +5844,7 @@ var ReportType = {
   OVERVIEW: "overview",
   ANALYSIS: "analysis",
   TACTICS: "tactics",
+  WINE: "wine",
   PREPARATION: "preparation",
   BRAND_SPOTLIGHT: "brand-spotlight"
 };
@@ -6177,8 +6889,15 @@ function generateCombinedBarscanReportHTML(analysis, accountName) {
     customCocktails: Array.isArray(analysis.customCocktails) ? analysis.customCocktails : []
   };
   console.log(`[BARSCAN PDF] Generating HTML for ${accountName}`);
+  console.log(`[BARSCAN PDF] currentBeverageAnalysis keys: ${analysis.currentBeverageAnalysis ? Object.keys(analysis.currentBeverageAnalysis).join(", ") : "null"}`);
   console.log(`[BARSCAN PDF] opportunityMap: ${Array.isArray(normalized.opportunityMap) ? normalized.opportunityMap.length + " items" : "object"}`);
+  if (Array.isArray(normalized.opportunityMap) && normalized.opportunityMap.length > 0) {
+    console.log(`[BARSCAN PDF] First opportunity item keys: ${Object.keys(normalized.opportunityMap[0]).join(", ")}`);
+  }
   console.log(`[BARSCAN PDF] recommendedProducts: ${normalized.recommendedProducts.length} items`);
+  if (normalized.recommendedProducts.length > 0) {
+    console.log(`[BARSCAN PDF] First product item keys: ${Object.keys(normalized.recommendedProducts[0]).join(", ")}`);
+  }
   console.log(`[BARSCAN PDF] strategicQuestions: ${normalized.strategicQuestions.length} items`);
   console.log(`[BARSCAN PDF] preMeetingChecklist: ${normalized.preMeetingChecklist.length} items`);
   console.log(`[BARSCAN PDF] competitionAnalysis.topCompetitors: ${normalized.competitionAnalysis.topCompetitors?.length || 0} items`);
@@ -6277,26 +6996,72 @@ function generateCombinedBarscanReportHTML(analysis, accountName) {
 `;
   }
   const venue = analysis.venueDetails || analysis.aboutAccount;
-  if (venue && (venue.cuisineType || venue.serviceStyle || venue.atmosphereVibe || venue.targetDemographic)) {
+  if (venue && (venue.cuisineType || venue.serviceStyle || venue.atmosphereVibe || venue.targetDemographic || venue.atmosphere || venue.demographic || venue.seatingCapacity)) {
     html += `
     <div class="section">
       <h2 class="section-title">Venue Details</h2>
       <div class="profile-grid">
         ${venue.cuisineType ? `<div class="profile-item"><label>Cuisine Type</label><value>${escapeHtml(venue.cuisineType)}</value></div>` : ""}
         ${venue.serviceStyle ? `<div class="profile-item"><label>Service Style</label><value>${escapeHtml(venue.serviceStyle)}</value></div>` : ""}
-        ${venue.atmosphereVibe ? `<div class="profile-item"><label>Atmosphere</label><value>${escapeHtml(venue.atmosphereVibe)}</value></div>` : ""}
-        ${venue.targetDemographic ? `<div class="profile-item"><label>Target Demographic</label><value>${escapeHtml(venue.targetDemographic)}</value></div>` : ""}
+        ${venue.atmosphereVibe || venue.atmosphere ? `<div class="profile-item"><label>Atmosphere</label><value>${escapeHtml(venue.atmosphereVibe || venue.atmosphere)}</value></div>` : ""}
+        ${venue.targetDemographic || venue.demographic ? `<div class="profile-item"><label>Target Demographic</label><value>${escapeHtml(venue.targetDemographic || venue.demographic)}</value></div>` : ""}
+        ${venue.seatingCapacity ? `<div class="profile-item"><label>Seating Capacity</label><value>${escapeHtml(venue.seatingCapacity)}</value></div>` : ""}
       </div>
     </div>
 `;
   }
-  const menuStyleData = analysis.menuStyleAnalysis || analysis.menuStyle;
+  const menuStyleData = analysis.menuStyleAnalysis || analysis.menuStyle || analysis.menuAnalysis;
   if (menuStyleData) {
-    const menuText = typeof menuStyleData === "string" ? menuStyleData : menuStyleData.classification ? `${menuStyleData.classification}${menuStyleData.justification ? " - " + menuStyleData.justification : ""}` : JSON.stringify(menuStyleData);
     html += `
     <div class="section">
-      <h2 class="section-title">Menu Analysis</h2>
-      <div class="snapshot-box">${escapeHtml(menuText)}</div>
+      <h2 class="section-title">Menu Analysis</h2>`;
+    if (typeof menuStyleData === "string" && menuStyleData.trim()) {
+      html += `<div class="snapshot-box">${escapeHtml(menuStyleData)}</div>`;
+    } else if (typeof menuStyleData === "object") {
+      const classification = menuStyleData.classification || menuStyleData.classificationText || menuStyleData.menuType || "";
+      const justification = menuStyleData.justification || menuStyleData.menuSummary || menuStyleData.analysis || menuStyleData.description || "";
+      if (classification.trim() && justification.trim()) {
+        html += `
+        <div class="profile-grid">
+          <div class="profile-item"><label>Classification</label><value>${escapeHtml(classification)}</value></div>
+        </div>
+        <div style="margin-top: 12px;"><strong>Analysis:</strong><p style="margin-top: 8px; color: #555;">${escapeHtml(justification)}</p></div>`;
+      } else if (classification.trim()) {
+        html += `<div class="snapshot-box"><strong>Classification:</strong> ${escapeHtml(classification)}</div>`;
+      } else if (justification.trim()) {
+        html += `<div class="snapshot-box">${escapeHtml(justification)}</div>`;
+      } else {
+        const jsonStr = JSON.stringify(menuStyleData);
+        if (jsonStr !== "{}") {
+          html += `<div class="snapshot-box">${escapeHtml(jsonStr)}</div>`;
+        }
+      }
+    }
+    html += `</div>`;
+  }
+  const feedback = analysis.reviewsAndFeedback || analysis.guestFeedback;
+  if (feedback && (feedback.guestPraise || feedback.relevantComplaints || feedback.howToUse)) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Guest Feedback</h2>
+      ${feedback.guestPraise ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #10b981;">What Guests Love:</strong>
+          <p style="margin-top: 8px; color: #555;">${escapeHtml(feedback.guestPraise)}</p>
+        </div>
+      ` : ""}
+      ${feedback.relevantComplaints ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #f59e0b;">Areas for Improvement:</strong>
+          <p style="margin-top: 8px; color: #555;">${escapeHtml(feedback.relevantComplaints)}</p>
+        </div>
+      ` : ""}
+      ${feedback.howToUse ? `
+        <div>
+          <strong style="color: #667eea;">How to Leverage:</strong>
+          <p style="margin-top: 8px; color: #555;">${escapeHtml(feedback.howToUse)}</p>
+        </div>
+      ` : ""}
     </div>
 `;
   }
@@ -6304,11 +7069,22 @@ function generateCombinedBarscanReportHTML(analysis, accountName) {
   if (bev) {
     html += `
     <div class="section">
-      <h2 class="section-title">Beverage Program Analysis</h2>
-      ${bev.spiritsAssessment || bev.spiritCategories ? `<p><strong>Spirits:</strong> ${escapeHtml(bev.spiritsAssessment || (Array.isArray(bev.spiritCategories) ? bev.spiritCategories.join(", ") : bev.spiritCategories))}</p>` : ""}
+      <h2 class="section-title">Current Beverage Program</h2>
+      <div class="profile-grid">
+        ${bev.categories ? `<div class="profile-item"><label>Categories</label><value>${escapeHtml(bev.categories)}</value></div>` : ""}
+        ${bev.cocktailStyle ? `<div class="profile-item"><label>Cocktail Style</label><value>${escapeHtml(bev.cocktailStyle)}</value></div>` : ""}
+        ${bev.averagePricing ? `<div class="profile-item"><label>Pricing</label><value>${escapeHtml(bev.averagePricing)}</value></div>` : ""}
+      </div>
+      ${bev.gaps ? `
+        <div style="margin-top: 16px;">
+          <strong style="color: #f59e0b;">Gaps & Opportunities:</strong>
+          <p style="margin-top: 8px; color: #555;">${escapeHtml(bev.gaps)}</p>
+        </div>
+      ` : ""}
+      ${bev.spiritsAssessment || bev.spiritCategories ? `<p style="margin-top: 12px;"><strong>Spirits:</strong> ${escapeHtml(bev.spiritsAssessment || (Array.isArray(bev.spiritCategories) ? bev.spiritCategories.join(", ") : bev.spiritCategories))}</p>` : ""}
       ${bev.wineProgram ? `<p><strong>Wine:</strong> ${escapeHtml(bev.wineProgram)}</p>` : ""}
       ${bev.beerSelection ? `<p><strong>Beer:</strong> ${escapeHtml(bev.beerSelection)}</p>` : ""}
-      ${bev.cocktailProgram || bev.cocktailStyle ? `<p><strong>Cocktails:</strong> ${escapeHtml(bev.cocktailProgram || bev.cocktailStyle)}</p>` : ""}
+      ${bev.cocktailProgram ? `<p><strong>Cocktail Program:</strong> ${escapeHtml(bev.cocktailProgram)}</p>` : ""}
       ${bev.naOptions ? `<p><strong>Non-Alcoholic:</strong> ${escapeHtml(bev.naOptions)}</p>` : ""}
       ${bev.pricingTier ? `<p><strong>Pricing Tier:</strong> ${escapeHtml(bev.pricingTier)}</p>` : ""}
       ${bev.programStrength ? `<p><strong>Program Strength:</strong> ${escapeHtml(bev.programStrength)}</p>` : ""}
@@ -6414,18 +7190,20 @@ function generateCombinedBarscanReportHTML(analysis, accountName) {
   if (normalized.recommendedProducts.length > 0) {
     html += `
     <div class="section">
-      <h2 class="section-title">Recommended Products</h2>
+      <h2 class="section-title">Priority Product Focus</h2>
       ${normalized.recommendedProducts.map((product) => `
         <div class="product-card">
           ${product.category ? `<span class="category">${escapeHtml(product.category)}</span>` : ""}
-          <h4>${escapeHtml(product.productName || product.skuName || product.name || "Product")}</h4>
+          <h4>${escapeHtml(product.skuName || product.productName || product.name || "Product")}</h4>
           ${product.description ? `<p>${escapeHtml(product.description)}</p>` : ""}
-          ${product.whyRecommend || product.bestUseCase ? `<p><strong>Best Use:</strong> ${escapeHtml(product.whyRecommend || product.bestUseCase)}</p>` : ""}
+          ${product.bestUseCase || product.whyRecommend ? `<p><strong>Best Use Case:</strong> ${escapeHtml(product.bestUseCase || product.whyRecommend)}</p>` : ""}
           ${product.talkingAngle ? `<p><strong>Talking Angle:</strong> ${escapeHtml(product.talkingAngle)}</p>` : ""}
           ${product.suggestedPosition ? `<p><strong>Position:</strong> ${escapeHtml(product.suggestedPosition)}</p>` : ""}
           ${product.pricingGuidance ? `<p><strong>Pricing:</strong> ${escapeHtml(product.pricingGuidance)}</p>` : ""}
           ${product.whyItFits ? `<p><strong>Why It Fits:</strong> ${escapeHtml(product.whyItFits)}</p>` : ""}
           ${product.menuPitch || product.pitch ? `<p><strong>Pitch:</strong> ${escapeHtml(product.menuPitch || product.pitch)}</p>` : ""}
+          ${product.relevantCocktails && product.relevantCocktails.length > 0 ? `<p><strong>Relevant Cocktails:</strong> ${product.relevantCocktails.join(", ")}</p>` : ""}
+          ${product.substitutionTarget ? `<p><strong>Substitution Target:</strong> ${escapeHtml(product.substitutionTarget)}</p>` : ""}
         </div>
       `).join("")}
     </div>
@@ -7487,6 +8265,76 @@ var upload = multer({
   }),
   limits: { fileSize: 50 * 1024 * 1024 }
 });
+async function hydrateStageContext(stageOptions, companyId, accountZone) {
+  const hydrated = { ...stageOptions };
+  if (!hydrated.companyDocsContext) {
+    console.log(`[BARSCAN HYDRATE] Re-fetching company docs context`);
+    const companyDocs = await storage2.getCompanyDocuments(companyId);
+    let fullCompanyText = "";
+    for (const doc of companyDocs) {
+      if (doc.documentUrl) {
+        try {
+          const response = await fetch(doc.documentUrl);
+          if (response.ok) {
+            const docBuffer = Buffer.from(await response.arrayBuffer());
+            const docText = await extractTextFromFile(docBuffer, doc.filename || doc.title);
+            fullCompanyText += `
+
+[${doc.title}]
+${docText}`;
+          }
+        } catch (err) {
+          console.warn(`Failed to fetch company doc: ${doc.title}`);
+        }
+      }
+    }
+    hydrated.companyDocsContext = `COMPANY PORTFOLIO:
+${fullCompanyText}`;
+  }
+  if (!hydrated.trainingDataContext) {
+    console.log(`[BARSCAN HYDRATE] Re-fetching training data context`);
+    let trainingDataContext = "";
+    const trainingData = await storage2.getTrainingData(accountZone, "USA");
+    for (const doc of trainingData) {
+      trainingDataContext += `
+${doc.name}: ${doc.typeOfDocument || ""}
+`;
+      if (doc.documentUrl) {
+        const docText = await extractTextFromAttachmentURL(doc.documentUrl, doc.filename);
+        if (docText) trainingDataContext += docText + "\n";
+      }
+    }
+    hydrated.trainingDataContext = trainingDataContext;
+  }
+  if (!hydrated.brandInformation) {
+    console.log(`[BARSCAN HYDRATE] Re-fetching brand information`);
+    const brands = await storage2.getBrandsByCompany(companyId, accountZone || void 0);
+    let brandInformation = "";
+    for (const brand of brands.slice(0, 10)) {
+      brandInformation += `
+
+=== BRAND: ${brand.name} ===
+`;
+      brandInformation += `Category: ${brand.category || "Spirits"}
+`;
+      brandInformation += `Zones: ${brand.zone.join(", ")}
+`;
+    }
+    hydrated.brandInformation = brandInformation;
+    hydrated.brands = brands;
+  }
+  if (!hydrated.approvedBrandsList || hydrated.approvedBrandsList.length === 0) {
+    console.log(`[BARSCAN HYDRATE] Re-fetching approved brands list`);
+    const allBrands = await storage2.getAllBrandsByCompany(companyId);
+    hydrated.approvedBrandsList = allBrands.map((b) => ({
+      id: b.id,
+      name: b.name,
+      category: b.category || "Spirits",
+      zones: b.zone
+    }));
+  }
+  return hydrated;
+}
 async function registerRoutes(app2) {
   app2.get("/objects/*", async (req, res) => {
     try {
@@ -7520,7 +8368,10 @@ async function registerRoutes(app2) {
   });
   app2.get("/api/accounts", async (req, res) => {
     try {
-      const accounts2 = await storage2.getAccounts();
+      const companyId = req.session.user?.companyId;
+      const userName = req.session.user?.name;
+      console.log(`[/api/accounts] User: ${userName}, CompanyId: ${companyId}`);
+      const accounts2 = await storage2.getAccounts(companyId);
       res.json(accounts2);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch accounts" });
@@ -7708,14 +8559,25 @@ async function registerRoutes(app2) {
     try {
       const { category } = req.query;
       const companyId = req.session.user?.companyId;
+      const companyName = req.session.user?.companyName;
+      const userName = req.session.user?.name;
+      console.log(`
+========================================`);
+      console.log(`[/api/company-documents] REQUEST`);
+      console.log(`[/api/company-documents] User: ${userName}`);
+      console.log(`[/api/company-documents] Company: ${companyName} (${companyId})`);
+      console.log(`========================================`);
       if (!companyId) {
+        console.log(`[/api/company-documents] BLOCKED: No companyId`);
         return res.status(403).json({
           error: "Access denied: No company affiliation found"
         });
       }
       const documents = category ? await storage2.getCompanyDocumentsByCategory(category, companyId) : await storage2.getCompanyDocuments(companyId);
+      console.log(`[/api/company-documents] Returning ${documents.length} documents`);
       res.json(documents);
     } catch (error) {
+      console.error(`[/api/company-documents] ERROR:`, error);
       res.status(500).json({ error: "Failed to fetch documents" });
     }
   });
@@ -7760,8 +8622,8 @@ async function registerRoutes(app2) {
         filename: sanitizedFilename,
         companyId
       });
-      const document2 = await storage2.createCompanyDocument(validatedData);
-      res.json(document2);
+      const document = await storage2.createCompanyDocument(validatedData);
+      res.json(document);
     } catch (error) {
       console.error("Document upload error:", error);
       if (error.name === "ZodError") {
@@ -7772,8 +8634,8 @@ async function registerRoutes(app2) {
   });
   app2.delete("/api/company-documents/:id", async (req, res) => {
     try {
-      const document2 = await storage2.getCompanyDocument(req.params.id);
-      if (!document2) {
+      const document = await storage2.getCompanyDocument(req.params.id);
+      if (!document) {
         return res.status(404).json({ error: "Document not found" });
       }
       const userCompanyId = req.session.user?.companyId;
@@ -7782,12 +8644,12 @@ async function registerRoutes(app2) {
           error: "Access denied: No company affiliation found"
         });
       }
-      if (document2.companyId !== userCompanyId) {
+      if (document.companyId !== userCompanyId) {
         return res.status(403).json({
           error: "You do not have permission to delete this document"
         });
       }
-      const filePath = path.join(uploadsDir, document2.filename);
+      const filePath = path.join(uploadsDir, document.filename);
       if (fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
       }
@@ -7951,7 +8813,11 @@ async function registerRoutes(app2) {
           if (files2.length === 1) return files2[0].filename;
           return `${files2[0].filename} (+${files2.length - 1} more)`;
         };
-        const initialAnalysis = combinedMenuText ? JSON.stringify({ menuText: combinedMenuText }) : null;
+        const initialAnalysis = JSON.stringify({
+          menuText: combinedMenuText || "",
+          _currentStage: 0
+          // Start at stage 0 - no stages completed yet
+        });
         const visit = await storage2.createVisit({
           accountId: validAccountId,
           accountName,
@@ -8571,14 +9437,7 @@ ${docText}
             console.log(`\u{1F4C4} [REPORT] Attaching report URL to Airtable Reports table...`);
             await storage2.attachInitialReportToVisit(visit.id, publicUrl);
             console.log(`\u2705 [REPORT] Initial Report attached to visit ${visit.id}`);
-            console.log(`\u{1F4C4} [PREMEETING] Converting report to PDF for Premeeting Report...`);
-            const pdfFilename = `premeeting-report-${visit.id}.pdf`;
-            const { publicUrl: pdfUrl } = await objectStorage.uploadReportAsPdf(htmlContent, pdfFilename);
-            console.log(`\u2705 [PREMEETING] PDF generated and uploaded: ${pdfUrl}`);
-            const reportContentText = generateReportContentText(analysis, accountName);
-            console.log(`\u{1F4C4} [PREMEETING] Text summary generated (${reportContentText.length} chars)`);
-            await storage2.attachPremeetingReportToVisit(visit.id, pdfUrl, reportContentText);
-            console.log(`\u2705 [PREMEETING] Premeeting Report (PDF) attached to visit ${visit.id}`);
+            console.log(`\u{1F4C4} [STAGE 1] PDF will be generated after all stages complete`);
           } catch (reportError) {
             console.error("\u274C [REPORT] Failed to generate/upload Initial Report:");
             console.error("\u274C [REPORT]   - Error message:", reportError.message);
@@ -8923,6 +9782,119 @@ ${doc.name}: ${doc.typeOfDocument || ""}
       }
     }
   );
+  app2.post("/api/visits/:id/barscan/stage1", async (req, res) => {
+    try {
+      const visitId = req.params.id;
+      const visit = await storage2.getVisit(visitId);
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+      const userId = req.session.user?.userId;
+      const companyId = req.session.user?.companyId;
+      if (!companyId) {
+        return res.status(403).json({ error: "Access denied: No company affiliation found" });
+      }
+      const currentAnalysis = JSON.parse(visit.barscanAnalysis || "{}");
+      const menuText = currentAnalysis.menuText || "";
+      const account = visit.accountId ? await storage2.getAccount(visit.accountId) : null;
+      const accountZone = account?.zone || "USA";
+      const companyDocs = await storage2.getCompanyDocuments(companyId);
+      let fullCompanyText = "";
+      for (const doc of companyDocs) {
+        if (doc.documentUrl) {
+          try {
+            const response = await fetch(doc.documentUrl);
+            if (response.ok) {
+              const docBuffer = Buffer.from(await response.arrayBuffer());
+              const docText = await extractTextFromFile(docBuffer, doc.filename || doc.title);
+              fullCompanyText += `
+
+[${doc.title}]
+${docText}`;
+            }
+          } catch (err) {
+            console.warn(`Failed to fetch company doc: ${doc.title}`);
+          }
+        }
+      }
+      const fullContext = `COMPANY PORTFOLIO:
+${fullCompanyText}`;
+      const allBrands = await storage2.getAllBrandsByCompany(companyId);
+      const approvedBrandsList = allBrands.map((b) => ({
+        id: b.id,
+        name: b.name,
+        category: b.category || "Spirits",
+        zones: b.zone
+      }));
+      const brands = await storage2.getBrandsByCompany(companyId, accountZone || void 0);
+      let brandInformation = "";
+      for (const brand of brands.slice(0, 10)) {
+        brandInformation += `
+
+=== BRAND: ${brand.name} ===
+`;
+        brandInformation += `Category: ${brand.category || "Spirits"}
+`;
+        brandInformation += `Zones: ${brand.zone.join(", ")}
+`;
+      }
+      let trainingDataContext = "";
+      const trainingData = await storage2.getTrainingData(accountZone || void 0, "USA");
+      for (const doc of trainingData) {
+        trainingDataContext += `
+${doc.name}: ${doc.typeOfDocument || ""}
+`;
+        if (doc.documentUrl) {
+          const docText = await extractTextFromAttachmentURL(doc.documentUrl, doc.filename);
+          if (docText) trainingDataContext += docText + "\n";
+        }
+      }
+      const cocktailMenuText = menuText;
+      const wineListText = null;
+      const foodMenuText = null;
+      const stageOptions = {
+        accountName: visit.accountName,
+        accountWebsite: account?.website || null,
+        accountInstagram: account?.instagram || null,
+        accountFacebook: account?.facebook || null,
+        cocktailMenuText,
+        wineListText,
+        foodMenuText,
+        companyDocsContext: fullContext,
+        brandInformation,
+        trainingDataContext,
+        accountZone,
+        approvedBrandsList,
+        brands
+      };
+      console.log(`[PROGRESSIVE BARSCAN] Starting Stage 1 for existing visit ${visitId}`);
+      const stage1Result = await generateStage1Overview(stageOptions);
+      console.log(`[PROGRESSIVE BARSCAN] Stage 1 complete for visit ${visitId}`);
+      const stageContext = {
+        stageOptions,
+        completedStages: ["stage1"],
+        stage1Result,
+        menuText: menuText || void 0
+      };
+      const combinedAnalysis = {
+        ...stage1Result,
+        menuText: menuText || void 0,
+        _stageContext: stageContext,
+        _currentStage: 1
+      };
+      await storage2.updateVisitBarscanAnalysis(visitId, JSON.stringify(combinedAnalysis));
+      res.json({
+        visitId,
+        stage: 1,
+        analysis: stage1Result,
+        fullAnalysis: combinedAnalysis,
+        nextStage: 2
+      });
+    } catch (error) {
+      console.error("Progressive analyze Stage 1 error:", error);
+      res.status(500).json({ error: error.message || "Stage 1 analysis failed" });
+    }
+  });
   app2.post("/api/visits/:id/barscan/stage2", async (req, res) => {
     try {
       const visitId = req.params.id;
@@ -8930,15 +9902,17 @@ ${doc.name}: ${doc.typeOfDocument || ""}
       if (!visit) {
         return res.status(404).json({ error: "Visit not found" });
       }
+      const userId = req.session.user?.userId;
+      const companyId = req.session.user?.companyId;
       const currentAnalysis = JSON.parse(visit.barscanAnalysis || "{}");
       const stageContext = currentAnalysis._stageContext;
       if (!stageContext || !stageContext.stage1Result) {
         return res.status(400).json({ error: "Stage 1 must be completed first" });
       }
-      const stageOptions = {
-        ...stageContext.stageOptions,
-        priorStages: stageContext.stage1Result
-      };
+      const account = visit.accountId ? await storage2.getAccount(visit.accountId) : null;
+      const accountZone = account?.zone || stageContext.stageOptions.accountZone || "USA";
+      const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId || "", accountZone);
+      stageOptions.priorStages = stageContext.stage1Result;
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 2 for visit ${visitId}`);
       const stage2Result = await generateStage2Tactics(stageOptions);
       console.log(`[PROGRESSIVE BARSCAN] Stage 2 complete for visit ${visitId}`);
@@ -8976,14 +9950,15 @@ ${doc.name}: ${doc.typeOfDocument || ""}
       if (!stageContext || !stageContext.stage2Result) {
         return res.status(400).json({ error: "Stage 2 must be completed first" });
       }
+      const companyId = req.session.user?.companyId || "";
+      const account = visit.accountId ? await storage2.getAccount(visit.accountId) : null;
+      const accountZone = account?.zone || stageContext.stageOptions.accountZone || "USA";
       const priorStages = {
         ...stageContext.stage1Result,
         ...stageContext.stage2Result
       };
-      const stageOptions = {
-        ...stageContext.stageOptions,
-        priorStages
-      };
+      const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId, accountZone);
+      stageOptions.priorStages = priorStages;
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 3 for visit ${visitId}`);
       const stage3Result = await generateStage3Analysis(stageOptions);
       console.log(`[PROGRESSIVE BARSCAN] Stage 3 complete for visit ${visitId}`);
@@ -9021,7 +9996,6 @@ ${doc.name}: ${doc.typeOfDocument || ""}
     try {
       const visitId = req.params.id;
       const companyId = req.session.user?.companyId;
-      const userId = req.session.user?.userId;
       const visit = await storage2.getVisit(visitId);
       if (!visit) {
         return res.status(404).json({ error: "Visit not found" });
@@ -9031,18 +10005,121 @@ ${doc.name}: ${doc.typeOfDocument || ""}
       if (!stageContext || !stageContext.stage3Result) {
         return res.status(400).json({ error: "Stage 3 must be completed first" });
       }
+      const account = visit.accountId ? await storage2.getAccount(visit.accountId) : null;
+      const accountZone = account?.zone || stageContext.stageOptions.accountZone || "USA";
       const priorStages = {
         ...stageContext.stage1Result,
         ...stageContext.stage2Result,
         ...stageContext.stage3Result
       };
-      const accountZone = stageContext.stageOptions.accountZone;
+      const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId || "", accountZone);
+      stageOptions.priorStages = priorStages;
+      console.log(`[PROGRESSIVE BARSCAN] Starting Stage 4 (Wine Deep Dive) for visit ${visitId}`);
+      const stage4Result = await generateStage4WineDeepDive(stageOptions);
+      console.log(`[PROGRESSIVE BARSCAN] Stage 4 Wine Deep Dive complete for visit ${visitId}`);
+      stageContext.stage4WineResult = stage4Result;
+      const combinedAnalysis = {
+        ...stageContext.stage1Result,
+        ...stageContext.stage2Result,
+        ...stageContext.stage3Result,
+        ...stage4Result,
+        menuText: stageContext.menuText || currentAnalysis.menuText || void 0,
+        _stageContext: stageContext,
+        _currentStage: 4
+      };
+      await storage2.updateVisitBarscanAnalysis(visitId, JSON.stringify(combinedAnalysis));
+      res.json({
+        visitId,
+        stage: 4,
+        analysis: stage4Result,
+        fullAnalysis: combinedAnalysis,
+        nextStage: 5
+      });
+    } catch (error) {
+      console.error("Progressive analyze Stage 4 Wine error:", error);
+      res.status(500).json({ error: error.message || "Stage 4 Wine analysis failed" });
+    }
+  });
+  app2.post("/api/visits/:id/barscan/stage5", async (req, res) => {
+    try {
+      const visitId = req.params.id;
+      const companyId = req.session.user?.companyId;
+      const visit = await storage2.getVisit(visitId);
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+      const currentAnalysis = JSON.parse(visit.barscanAnalysis || "{}");
+      const stageContext = currentAnalysis._stageContext;
+      if (!stageContext || !stageContext.stage4WineResult && !stageContext.stage3Result) {
+        return res.status(400).json({ error: "Stage 4 must be completed first" });
+      }
+      const account = visit.accountId ? await storage2.getAccount(visit.accountId) : null;
+      const accountZone = account?.zone || stageContext.stageOptions.accountZone || "USA";
+      const priorStages = {
+        ...stageContext.stage1Result,
+        ...stageContext.stage2Result,
+        ...stageContext.stage3Result,
+        ...stageContext.stage4WineResult || {}
+      };
+      const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId || "", accountZone);
+      stageOptions.priorStages = priorStages;
+      console.log(`[PROGRESSIVE BARSCAN] Starting Stage 5 (Prep) for visit ${visitId}`);
+      const stage5Result = await generateStage5Prep(stageOptions);
+      console.log(`[PROGRESSIVE BARSCAN] Stage 5 Prep complete for visit ${visitId}`);
+      stageContext.stage5PrepResult = stage5Result;
+      const combinedAnalysis = {
+        ...stageContext.stage1Result,
+        ...stageContext.stage2Result,
+        ...stageContext.stage3Result,
+        ...stageContext.stage4WineResult || {},
+        ...stage5Result,
+        menuText: stageContext.menuText || currentAnalysis.menuText || void 0,
+        _stageContext: stageContext,
+        _currentStage: 5
+      };
+      await storage2.updateVisitBarscanAnalysis(visitId, JSON.stringify(combinedAnalysis));
+      res.json({
+        visitId,
+        stage: 5,
+        analysis: stage5Result,
+        fullAnalysis: combinedAnalysis,
+        nextStage: 6
+      });
+    } catch (error) {
+      console.error("Progressive analyze Stage 5 Prep error:", error);
+      res.status(500).json({ error: error.message || "Stage 5 Prep analysis failed" });
+    }
+  });
+  app2.post("/api/visits/:id/barscan/stage6", async (req, res) => {
+    try {
+      const visitId = req.params.id;
+      const companyId = req.session.user?.companyId;
+      const userId = req.session.user?.userId;
+      const visit = await storage2.getVisit(visitId);
+      if (!visit) {
+        return res.status(404).json({ error: "Visit not found" });
+      }
+      const currentAnalysis = JSON.parse(visit.barscanAnalysis || "{}");
+      const stageContext = currentAnalysis._stageContext;
+      if (!stageContext || !stageContext.stage5PrepResult && !stageContext.stage4Result) {
+        return res.status(400).json({ error: "Stage 5 must be completed first" });
+      }
+      const account = visit.accountId ? await storage2.getAccount(visit.accountId) : null;
+      const accountZone = account?.zone || stageContext.stageOptions.accountZone || "USA";
+      const priorStages = {
+        ...stageContext.stage1Result,
+        ...stageContext.stage2Result,
+        ...stageContext.stage3Result,
+        ...stageContext.stage4WineResult || {},
+        ...stageContext.stage5PrepResult || stageContext.stage4Result || {}
+      };
       const activeIncentives = companyId ? await storage2.getIncentives({
         companyId,
         territory: accountZone,
         userId
       }) : [];
-      const paidBrands = stageContext.stageOptions.brands?.filter((b) => b.paidIntensity > 1) || [];
+      const baseStageOptions = await hydrateStageContext(stageContext.stageOptions, companyId || "", accountZone);
+      const paidBrands = baseStageOptions.brands?.filter((b) => b.paidIntensity > 1) || [];
       const hasPaidBrands = paidBrands.length > 0;
       let brandSpotlightInfo = "";
       if (hasPaidBrands) {
@@ -9057,30 +10134,32 @@ ${doc.name}: ${doc.typeOfDocument || ""}
         }
       }
       const stageOptions = {
-        ...stageContext.stageOptions,
+        ...baseStageOptions,
         priorStages,
         incentives: activeIncentives,
         hasPaidBrands,
         brandSpotlightInfo
       };
-      console.log(`[PROGRESSIVE BARSCAN] Starting Stage 4 for visit ${visitId}`);
-      const stage4Result = await generateStage4PrepAndBrands(stageOptions);
-      console.log(`[PROGRESSIVE BARSCAN] Stage 4 complete for visit ${visitId}`);
+      console.log(`[PROGRESSIVE BARSCAN] Starting Stage 6 (Brand Spotlight) for visit ${visitId}`);
+      const stage6Result = await generateStage6BrandSpotlight(stageOptions);
+      console.log(`[PROGRESSIVE BARSCAN] Stage 6 Brand Spotlight complete for visit ${visitId}`);
       const finalAnalysis = combineStageResults(
         stageContext.stage1Result,
         stageContext.stage2Result,
         stageContext.stage3Result,
-        stage4Result
+        stageContext.stage4WineResult || {},
+        stageContext.stage5PrepResult || stageContext.stage4Result || {},
+        stage6Result
       );
       const persistedMenuText = stageContext.menuText || currentAnalysis.menuText;
       if (persistedMenuText) {
         finalAnalysis.menuText = persistedMenuText;
       }
       const reportContent = generateReportContentText(finalAnalysis, visit.accountName);
-      console.log(`\u{1F4DD} [STAGE 4] Generated Report Content: ${reportContent.length} chars`);
-      console.log(`\u{1F4DD} [STAGE 4] Report Content preview: ${reportContent.substring(0, 500)}...`);
+      console.log(`\u{1F4DD} [STAGE 6] Generated Report Content: ${reportContent.length} chars`);
+      console.log(`\u{1F4DD} [STAGE 6] Report Content preview: ${reportContent.substring(0, 500)}...`);
       await storage2.updateVisitBarscanAnalysis(visitId, JSON.stringify(finalAnalysis), reportContent);
-      console.log(`\u{1F4DD} [STAGE 4] Called updateVisitBarscanAnalysis with reportContent`);
+      console.log(`\u{1F4DD} [STAGE 6] Called updateVisitBarscanAnalysis with reportContent`);
       if (companyId && userId) {
         try {
           await trackReportGenerated(companyId, userId, visit.accountName, visitId);
@@ -9091,53 +10170,68 @@ ${doc.name}: ${doc.typeOfDocument || ""}
       await storage2.updateAccountLastVisit(visit.accountId);
       let pdfUrl = null;
       try {
-        console.log(`\u{1F4C4} [STAGE 4] Generating combined BARSCAN PDF for ${visit.accountName}...`);
-        console.log(`\u{1F4C4} [STAGE 4] finalAnalysis keys: ${Object.keys(finalAnalysis).join(", ")}`);
-        console.log(`\u{1F4C4} [STAGE 4] opportunityMap type: ${Array.isArray(finalAnalysis.opportunityMap) ? "array" : typeof finalAnalysis.opportunityMap}`);
-        console.log(`\u{1F4C4} [STAGE 4] opportunityMap: ${Array.isArray(finalAnalysis.opportunityMap) ? `${finalAnalysis.opportunityMap.length} items - ${JSON.stringify(finalAnalysis.opportunityMap.slice(0, 2)).substring(0, 200)}...` : "object"}`);
-        console.log(`\u{1F4C4} [STAGE 4] recommendedProducts: ${finalAnalysis.recommendedProducts?.length || 0} items`);
-        if (finalAnalysis.recommendedProducts?.length > 0) {
-          console.log(`\u{1F4C4} [STAGE 4] recommendedProducts preview: ${JSON.stringify(finalAnalysis.recommendedProducts[0]).substring(0, 200)}...`);
-        }
-        console.log(`\u{1F4C4} [STAGE 4] competitionAnalysis.topCompetitors: ${finalAnalysis.competitionAnalysis?.topCompetitors?.length || 0} items`);
-        if (finalAnalysis.competitionAnalysis?.topCompetitors?.length > 0) {
-          console.log(`\u{1F4C4} [STAGE 4] topCompetitors preview: ${JSON.stringify(finalAnalysis.competitionAnalysis.topCompetitors[0]).substring(0, 200)}...`);
-        }
-        console.log(`\u{1F4C4} [STAGE 4] pourCostAnalysis.cocktails: ${finalAnalysis.pourCostAnalysis?.cocktails?.length || 0} items`);
-        if (finalAnalysis.pourCostAnalysis?.cocktails?.length > 0) {
-          console.log(`\u{1F4C4} [STAGE 4] pourCostAnalysis preview: ${JSON.stringify(finalAnalysis.pourCostAnalysis).substring(0, 300)}...`);
-        }
-        console.log(`\u{1F4C4} [STAGE 4] strategicQuestions: ${finalAnalysis.strategicQuestions?.length || 0} items`);
-        console.log(`\u{1F4C4} [STAGE 4] preMeetingChecklist: ${finalAnalysis.preMeetingChecklist?.length || 0} items`);
+        console.log(`
+========== PDF GENERATION START ==========`);
+        console.log(`\u{1F4C4} [STEP 1] Starting PDF generation for visit: ${visitId}`);
+        console.log(`\u{1F4C4} [STEP 1] Account name: ${visit.accountName}`);
+        console.log(`\u{1F4C4} [STEP 2] Checking finalAnalysis structure...`);
+        console.log(`\u{1F4C4} [STEP 2] finalAnalysis keys: ${Object.keys(finalAnalysis).join(", ")}`);
+        console.log(`\u{1F4C4} [STEP 2] wineDeepDive: ${finalAnalysis.wineDeepDive ? "present" : "missing"}`);
+        console.log(`\u{1F4C4} [STEP 2] opportunityMap: ${Array.isArray(finalAnalysis.opportunityMap) ? `${finalAnalysis.opportunityMap.length} items` : typeof finalAnalysis.opportunityMap}`);
+        console.log(`\u{1F4C4} [STEP 2] recommendedProducts: ${finalAnalysis.recommendedProducts?.length || 0} items`);
+        console.log(`\u{1F4C4} [STEP 2] preMeetingChecklist: ${finalAnalysis.preMeetingChecklist?.length || 0} items`);
+        console.log(`\u{1F4C4} [STEP 2] brandSpotlightByCategory: ${finalAnalysis.brandSpotlightByCategory ? "present" : "missing"}`);
+        console.log(`\u{1F4C4} [STEP 3] Generating HTML...`);
         const combinedHtml = generateCombinedBarscanReportHTML(finalAnalysis, visit.accountName);
-        console.log(`\u{1F4C4} [STAGE 4] Generated HTML length: ${combinedHtml.length} chars`);
+        console.log(`\u2705 [STEP 3] Generated HTML length: ${combinedHtml.length} chars`);
+        console.log(`\u{1F4C4} [STEP 4] Converting HTML to PDF and uploading...`);
         const pdfFilename = `premeeting-report-${visitId}.pdf`;
-        const { publicUrl: objectPath } = await objectStorage.uploadReportAsPdf(combinedHtml, pdfFilename);
-        const baseUrl = process.env.APP_URL || (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
-        if (baseUrl) {
-          pdfUrl = `${baseUrl}${objectPath}`;
-          console.log(`\u2705 [STAGE 4] Combined PDF uploaded: ${pdfUrl}`);
-        } else {
-          pdfUrl = objectPath;
-          console.warn(`\u26A0\uFE0F [STAGE 4] PDF uploaded but no APP_URL/REPLIT_DEV_DOMAIN for full URL`);
+        console.log(`\u{1F4C4} [STEP 4] PDF filename: ${pdfFilename}`);
+        const uploadResult = await objectStorage.uploadReportAsPdf(combinedHtml, pdfFilename);
+        console.log(`\u2705 [STEP 4] Upload result:`, JSON.stringify(uploadResult));
+        pdfUrl = uploadResult.publicUrl;
+        console.log(`\u{1F4C4} [STEP 5] Checking URL format...`);
+        if (pdfUrl && !pdfUrl.startsWith("http")) {
+          const baseUrl = process.env.APP_URL || (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
+          console.log(`\u{1F4C4} [STEP 5] URL is relative, baseUrl: ${baseUrl}`);
+          if (baseUrl) {
+            pdfUrl = `${baseUrl}${pdfUrl}`;
+          }
         }
+        console.log(`\u2705 [STEP 5] Final PDF URL: ${pdfUrl}`);
+        console.log(`\u{1F4C4} [STEP 6] Attaching to Airtable...`);
+        console.log(`\u{1F4C4} [STEP 6] Visit ID: ${visitId}`);
+        console.log(`\u{1F4C4} [STEP 6] PDF URL: ${pdfUrl}`);
+        console.log(`\u{1F4C4} [STEP 6] Report Content length: ${reportContent.length} chars`);
         await storage2.attachPremeetingReportToVisit(visitId, pdfUrl, reportContent);
-        console.log(`\u2705 [STAGE 4] Premeeting Report attached to Airtable visit ${visitId}`);
+        console.log(`\u2705 [STEP 6] Premeeting Report attached to Airtable!`);
+        console.log(`========== PDF GENERATION COMPLETE ==========
+`);
       } catch (pdfError) {
-        console.error(`\u274C [STAGE 4] PDF generation/upload failed: ${pdfError.message}`);
+        console.error(`
+========== PDF GENERATION FAILED ==========`);
+        console.error(`\u274C Error message: ${pdfError.message}`);
+        console.error(`\u274C Error name: ${pdfError.name}`);
+        console.error(`\u274C Error stack:
+${pdfError.stack}`);
+        if (pdfError.code) console.error(`\u274C Error code: ${pdfError.code}`);
+        if (pdfError.statusCode) console.error(`\u274C Status code: ${pdfError.statusCode}`);
+        console.error(`\u274C Full error object:`, pdfError);
+        console.error(`==========================================
+`);
       }
       res.json({
         visitId,
-        stage: 4,
-        analysis: stage4Result,
+        stage: 6,
+        analysis: stage6Result,
         fullAnalysis: finalAnalysis,
         complete: true,
         pdfUrl
         // Include PDF URL in response if available
       });
     } catch (error) {
-      console.error("Progressive analyze Stage 4 error:", error);
-      res.status(500).json({ error: error.message || "Stage 4 analysis failed" });
+      console.error("Progressive analyze Stage 6 error:", error);
+      res.status(500).json({ error: error.message || "Stage 6 analysis failed" });
     }
   });
   app2.post("/api/visits/:id/wine-intelligence", async (req, res) => {
@@ -9274,10 +10368,104 @@ ${doc.name}: ${doc.typeOfDocument || ""}
       res.status(500).json({ error: "Failed to fetch news" });
     }
   });
+  app2.get("/api/messages", async (req, res) => {
+    try {
+      const userId = req.session.user?.userId;
+      const companyId = req.session.user?.companyId;
+      console.log(`[Messages API] Request received - userId: ${userId}, companyId: ${companyId}`);
+      if (!userId) {
+        console.log(`[Messages API] No userId in session, returning 401`);
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      if (!companyId) {
+        console.error(`[Messages API] SECURITY: User ${userId} has no companyId, blocking message access`);
+        return res.status(403).json({ error: "Company association required to access messages" });
+      }
+      console.log(`[Messages API] Fetching messages for user ${userId} in company ${companyId}`);
+      const messages = await storage2.getMessagesForUser(userId, companyId);
+      console.log(`[Messages API] Got ${messages.length} messages from storage`);
+      const transformedMessages = messages.map((msg) => ({
+        id: msg.id,
+        title: msg.userName || "Team Message",
+        // Use sender's name as title
+        content: msg.content,
+        linkUrl: null,
+        linkText: null,
+        priority: "normal",
+        targetType: "user",
+        targetCompanyId: msg.companyId,
+        targetUserId: msg.targetUserId,
+        expiresAt: null,
+        createdAt: msg.createdAt,
+        isRead: msg.isRead
+      }));
+      res.json(transformedMessages);
+    } catch (error) {
+      console.error("Error fetching user messages:", error);
+      res.status(500).json({ error: "Failed to fetch messages" });
+    }
+  });
+  app2.get("/api/user-messages", async (req, res) => {
+    try {
+      const userId = req.session.user?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const messages = await storage2.getUserMessages(userId);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching user messages:", error);
+      res.status(500).json({ error: "Failed to fetch messages" });
+    }
+  });
+  app2.post("/api/user-messages", async (req, res) => {
+    try {
+      const userId = req.session.user?.userId;
+      const userName = req.session.user?.name;
+      const companyId = req.session.user?.companyId;
+      const companyName = req.session.user?.companyName;
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { content, targetUserId, targetUserName } = req.body;
+      if (!content || typeof content !== "string" || content.trim().length === 0) {
+        return res.status(400).json({ error: "Message content is required" });
+      }
+      const message = await storage2.createUserMessage({
+        content: content.trim(),
+        userId,
+        userName: userName ?? null,
+        companyId: companyId ?? null,
+        companyName: companyName ?? null,
+        targetUserId: targetUserId || null,
+        targetUserName: targetUserName || null
+      });
+      res.json(message);
+    } catch (error) {
+      console.error("Error sending user message:", error);
+      res.status(500).json({ error: "Failed to send message" });
+    }
+  });
+  app2.get("/api/teammates", async (req, res) => {
+    try {
+      const userId = req.session.user?.userId;
+      const companyId = req.session.user?.companyId;
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      if (!companyId) {
+        return res.json([]);
+      }
+      const teammates = await storage2.getTeammates(companyId, userId);
+      res.json(teammates);
+    } catch (error) {
+      console.error("Error fetching teammates:", error);
+      res.status(500).json({ error: "Failed to fetch teammates" });
+    }
+  });
   app2.get("/api/action-items", async (req, res) => {
     try {
-      const session2 = req.session;
-      const userId = session2?.userId;
+      const userId = req.session.user?.userId;
       if (!userId) {
         return res.status(401).json({ error: "Not authenticated" });
       }
@@ -9311,8 +10499,7 @@ ${doc.name}: ${doc.typeOfDocument || ""}
     try {
       const { meetingNotes } = req.body;
       const visitId = req.params.id;
-      const session2 = req.session;
-      const userId = session2?.userId;
+      const userId = req.session.user?.userId;
       if (!meetingNotes) {
         return res.status(400).json({ error: "Meeting notes are required" });
       }
@@ -9533,8 +10720,14 @@ ${doc.name}: ${doc.typeOfDocument || ""}
   app2.get("/api/brand-library", async (req, res) => {
     try {
       const companyId = req.session.user?.companyId;
+      const companyName = req.session.user?.companyName;
       const territory = req.session.user?.territory;
-      console.log(`[brand-library] Fetching for companyId=${companyId}, territory=${territory}`);
+      const userName = req.session.user?.name;
+      console.log(`[brand-library] ========================================`);
+      console.log(`[brand-library] USER: ${userName}`);
+      console.log(`[brand-library] COMPANY: ${companyName} (${companyId})`);
+      console.log(`[brand-library] TERRITORY: ${territory}`);
+      console.log(`[brand-library] ========================================`);
       if (!companyId) {
         console.log("[brand-library] No companyId found in session");
         return res.status(403).json({ error: "No company affiliation found" });
@@ -12543,8 +13736,9 @@ router2.get("/visit/:visitId", async (req, res) => {
     const reports = await storage2.getVisitReports(visitId);
     const reportSummary = [
       ReportType.OVERVIEW,
-      ReportType.ANALYSIS,
       ReportType.TACTICS,
+      ReportType.ANALYSIS,
+      ReportType.WINE,
       ReportType.PREPARATION,
       ReportType.BRAND_SPOTLIGHT
     ].map((type) => {
@@ -12651,6 +13845,39 @@ router2.post("/generate/:reportType", async (req, res) => {
       } catch (e) {
         parsedContent = report.content;
       }
+    }
+    try {
+      const allReports = await storage2.getVisitReports(visitId);
+      const completedReports = allReports.filter((r) => r.status === ReportStatus.COMPLETED);
+      if (completedReports.length === 5) {
+        console.log(`[GENERATE INDIVIDUAL] All 5 reports complete for visit ${visitId}. Generating combined PDF...`);
+        const visit = await storage2.getVisit(visitId);
+        const account = await storage2.getAccount(accountId);
+        const accountName = visit?.accountName || account?.name || "Unknown Account";
+        const combinedAnalysis = {};
+        for (const r of completedReports) {
+          try {
+            const content = JSON.parse(r.content || "{}");
+            Object.assign(combinedAnalysis, content);
+          } catch (e) {
+          }
+        }
+        const reportContent = generateReportContentText2(combinedAnalysis, accountName);
+        console.log(`[GENERATE INDIVIDUAL] Generated Report Content: ${reportContent.length} chars`);
+        await storage2.updateVisitBarscanAnalysis(visitId, JSON.stringify(combinedAnalysis), reportContent);
+        console.log(`[GENERATE INDIVIDUAL] Report Content synced to Airtable`);
+        const pdfFilename = `premeeting-report-${visitId}.pdf`;
+        const { publicUrl } = await objectStorage2.uploadCombinedReportPdf(
+          reportContent,
+          accountName,
+          pdfFilename
+        );
+        console.log(`\u2705 [GENERATE INDIVIDUAL] PDF uploaded: ${publicUrl}`);
+        await storage2.attachPremeetingReportToVisit(visitId, publicUrl, reportContent);
+        console.log(`\u2705 [GENERATE INDIVIDUAL] Premeeting Report attached to Airtable`);
+      }
+    } catch (pdfError) {
+      console.error(`[GENERATE INDIVIDUAL] PDF/sync error (non-fatal): ${pdfError.message}`);
     }
     res.json({
       ...report,
@@ -12893,224 +14120,295 @@ function generateReportContentText2(analysis, accountName) {
     if (!val) return [];
     if (Array.isArray(val)) return val;
     if (typeof val === "string") return [val];
+    if (typeof val === "object") return [val];
     return [];
+  };
+  const formatKey = (key) => {
+    return key.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase()).trim();
+  };
+  const stringifyImpl = (val, indent, depth, path4) => {
+    if (val === null || val === void 0) return "";
+    if (typeof val === "string") return val;
+    if (typeof val === "number" || typeof val === "boolean") return String(val);
+    if (depth > 12) {
+      if (typeof val === "object") {
+        try {
+          return JSON.stringify(val);
+        } catch {
+          return "[max depth reached]";
+        }
+      }
+      return String(val);
+    }
+    if (typeof val === "object") {
+      if (path4.has(val)) return "[circular]";
+      path4 = new Set(path4);
+      path4.add(val);
+    }
+    const effectiveIndent = indent.length > 80 ? indent.substring(0, 80) : indent;
+    if (Array.isArray(val)) {
+      const lines = [];
+      val.forEach((item, idx) => {
+        if (typeof item === "string") {
+          lines.push(`${effectiveIndent}- ${item}`);
+        } else if (typeof item === "number" || typeof item === "boolean") {
+          lines.push(`${effectiveIndent}- ${item}`);
+        } else if (typeof item === "object" && item !== null) {
+          const primaryKey = item.name || item.title || item.brandName || item.cocktailName || item.sku || item.productName || item.tier || item.category || "";
+          const headerLabel = primaryKey || `Item ${idx + 1}`;
+          lines.push(`${effectiveIndent}- ${headerLabel}:`);
+          Object.entries(item).forEach(([k, v]) => {
+            if (v === null || v === void 0 || v === "") return;
+            const label = formatKey(k);
+            if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+              lines.push(`${effectiveIndent}    ${label}: ${v}`);
+            } else {
+              lines.push(`${effectiveIndent}    ${label}:`);
+              const nested = stringifyImpl(v, effectiveIndent + "      ", depth + 1, path4);
+              if (nested) lines.push(nested);
+            }
+          });
+        }
+      });
+      return lines.filter((l) => l.trim()).join("\n");
+    }
+    if (typeof val === "object") {
+      const lines = [];
+      Object.entries(val).forEach(([k, v]) => {
+        if (v === null || v === void 0 || v === "") return;
+        const label = formatKey(k);
+        if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+          lines.push(`${effectiveIndent}${label}: ${v}`);
+        } else {
+          lines.push(`${effectiveIndent}${label}:`);
+          const nested = stringifyImpl(v, effectiveIndent + "  ", depth + 1, path4);
+          if (nested) lines.push(nested);
+        }
+      });
+      return lines.filter((l) => l.trim()).join("\n");
+    }
+    return String(val);
+  };
+  const stringify = (val, indent = "") => {
+    return stringifyImpl(val, indent, 0, /* @__PURE__ */ new Set());
   };
   sections.push(`BARSCAN REPORT: ${accountName}`);
   sections.push(`Generated: ${(/* @__PURE__ */ new Date()).toISOString()}`);
   sections.push("");
   if (analysis.accountSnapshot) {
     sections.push("=== ACCOUNT SNAPSHOT ===");
-    sections.push(analysis.accountSnapshot);
+    const snapshotStr = stringify(analysis.accountSnapshot, "");
+    sections.push(snapshotStr || "(no data)");
     sections.push("");
   }
   if (analysis.aboutAccount) {
     sections.push("=== VENUE DETAILS ===");
-    sections.push(`Type: ${analysis.aboutAccount.venueType || "N/A"}`);
-    sections.push(`Concept: ${analysis.aboutAccount.conceptCuisine || "N/A"}`);
-    sections.push(`Clientele: ${analysis.aboutAccount.clienteleType || "N/A"}`);
-    sections.push(`Price Tier: ${analysis.aboutAccount.priceTier || "N/A"}`);
+    const venueStr = stringify(analysis.aboutAccount, "");
+    sections.push(venueStr || "(no data)");
     sections.push("");
   }
   if (analysis.menuStyle) {
     sections.push("=== MENU STYLE ===");
-    if (typeof analysis.menuStyle === "string") {
-      sections.push(analysis.menuStyle);
-    } else if (typeof analysis.menuStyle === "object") {
-      if (analysis.menuStyle.classification) sections.push(`Classification: ${analysis.menuStyle.classification}`);
-      if (analysis.menuStyle.justification) sections.push(`Justification: ${analysis.menuStyle.justification}`);
-      if (analysis.menuStyle.description) sections.push(analysis.menuStyle.description);
-    }
+    const menuStyleStr = stringify(analysis.menuStyle, "");
+    sections.push(menuStyleStr || "(no data)");
     sections.push("");
   }
   const ba = analysis.beverageAnalysis || analysis.currentBeverageAnalysis;
   if (ba) {
     sections.push("=== BEVERAGE ANALYSIS ===");
-    if (ba.spiritCategories) {
-      sections.push("Spirit Categories:");
-      toArray(ba.spiritCategories).forEach((cat) => sections.push(`  - ${cat}`));
-    }
-    if (ba.spiritsAssessment) sections.push(`Spirits: ${ba.spiritsAssessment}`);
-    if (ba.cocktailStyle || ba.cocktailProgram) sections.push(`Cocktail Style: ${ba.cocktailStyle || ba.cocktailProgram}`);
-    if (ba.pricingTier) sections.push(`Pricing Tier: ${ba.pricingTier}`);
-    if (ba.programStrength) sections.push(`Program Strength: ${ba.programStrength}`);
-    if (ba.wineProgram) sections.push(`Wine: ${ba.wineProgram}`);
-    if (ba.beerSelection) sections.push(`Beer: ${ba.beerSelection}`);
+    const baStr = stringify(ba, "");
+    sections.push(baStr || "(no data)");
     sections.push("");
   }
   if (analysis.salesTactics) {
     sections.push("=== SALES TACTICS ===");
-    if (analysis.salesTactics.openingLine) {
-      sections.push(`Opening Line: ${analysis.salesTactics.openingLine}`);
-    }
-    if (toArray(analysis.salesTactics.pitchFocus).length) {
-      sections.push("Pitch Focus:");
-      toArray(analysis.salesTactics.pitchFocus).forEach((item) => sections.push(`  - ${item}`));
-    }
-    const sampleLines = analysis.salesTactics.sampleLines || analysis.salesTactics.openingLines;
-    if (toArray(sampleLines).length) {
-      sections.push("Sample Lines:");
-      toArray(sampleLines).forEach((item) => sections.push(`  - ${item}`));
-    }
+    const tacticsStr = stringify(analysis.salesTactics, "");
+    sections.push(tacticsStr || "(no data)");
     sections.push("");
   }
-  if (analysis.strategicQuestions?.length) {
+  if (analysis.strategicQuestions) {
     sections.push("=== STRATEGIC QUESTIONS ===");
-    toArray(analysis.strategicQuestions).forEach((q) => {
-      if (typeof q === "string") sections.push(`  - ${q}`);
-      else if (q.question) sections.push(`  - ${q.question}${q.rationale ? ` (${q.rationale})` : ""}`);
-    });
+    const questionsStr = stringify(analysis.strategicQuestions, "");
+    sections.push(questionsStr || "(no data)");
     sections.push("");
   }
   if (analysis.opportunityMap) {
     sections.push("=== OPPORTUNITY MAP ===");
-    if (Array.isArray(analysis.opportunityMap)) {
-      analysis.opportunityMap.forEach((item) => {
-        sections.push(`  ${item.cocktailName || item.name || "Opportunity"}:`);
-        if (item.currentSpirit) sections.push(`    Current: ${item.currentSpirit}`);
-        if (item.suggestedProduct) sections.push(`    Suggested: ${item.suggestedProduct}`);
-        if (item.rationale) sections.push(`    ${item.rationale}`);
-      });
-    } else {
-      if (toArray(analysis.opportunityMap.menuGaps).length) {
-        sections.push("Menu Gaps:");
-        toArray(analysis.opportunityMap.menuGaps).forEach((gap) => {
-          if (typeof gap === "string") sections.push(`  - ${gap}`);
-          else sections.push(`  - ${gap.gap || gap.category || "Gap"}: ${gap.opportunity || gap.description || ""}`);
-        });
-      }
-      if (toArray(analysis.opportunityMap.whitespace).length) {
-        sections.push("Whitespace Opportunities:");
-        toArray(analysis.opportunityMap.whitespace).forEach((w) => sections.push(`  - ${w}`));
-      }
-    }
+    const oppStr = stringify(analysis.opportunityMap, "");
+    sections.push(oppStr || "(no data)");
     sections.push("");
   }
-  if (toArray(analysis.recommendedProducts).length) {
+  if (analysis.recommendedProducts) {
     sections.push("=== RECOMMENDED PRODUCTS ===");
-    toArray(analysis.recommendedProducts).forEach((prod, idx) => {
-      sections.push(`${idx + 1}. ${prod.skuName || prod.productName || prod.name || "Product"}`);
-      if (prod.description) sections.push(`   Description: ${prod.description}`);
-      if (prod.bestUseCase || prod.whyItFits) sections.push(`   Best Use: ${prod.bestUseCase || prod.whyItFits}`);
-      if (prod.talkingAngle) sections.push(`   Talking Angle: ${prod.talkingAngle}`);
-      if (prod.pitch || prod.menuPitch) sections.push(`   Pitch: ${prod.pitch || prod.menuPitch}`);
-      if (prod.suggestedPrice) sections.push(`   Price: ${prod.suggestedPrice}`);
-    });
+    const prodStr = stringify(analysis.recommendedProducts, "");
+    sections.push(prodStr || "(no data)");
     sections.push("");
   }
   if (analysis.competitionAnalysis) {
     sections.push("=== COMPETITION ANALYSIS ===");
-    const ca = analysis.competitionAnalysis;
-    if (ca.topCompetitors && ca.topCompetitors.length > 0) {
-      sections.push("Top Competitors:");
-      toArray(ca.topCompetitors).forEach((c) => {
-        sections.push(`  - ${c.brandName || c.brand || c} (${c.category || "N/A"})`);
-        if (c.ourSubstitute) sections.push(`    Our Substitute: ${c.ourSubstitute}`);
-        if (c.substitutionRationale) sections.push(`    Rationale: ${c.substitutionRationale}`);
-      });
-    }
-    if (ca.costComparison) {
-      sections.push(`Cost Comparison: ${ca.costComparison}`);
-    }
-    if (ca.currentBrands && !ca.topCompetitors) {
-      sections.push("Current Brands:");
-      toArray(ca.currentBrands).forEach((b) => sections.push(`  - ${b}`));
-    }
-    if (ca.displacementTargets) {
-      sections.push("Displacement Targets:");
-      toArray(ca.displacementTargets).forEach((t) => {
-        if (typeof t === "string") sections.push(`  - ${t}`);
-        else sections.push(`  - ${t.brand || t.target}: ${t.strategy || ""}`);
-      });
-    }
+    const compStr = stringify(analysis.competitionAnalysis, "");
+    sections.push(compStr || "(no data)");
     sections.push("");
   }
   if (analysis.pourCostAnalysis) {
     sections.push("=== POUR COST ANALYSIS ===");
-    const pc = analysis.pourCostAnalysis;
-    if (pc.targetBenchmark) sections.push(`Target Benchmark: ${pc.targetBenchmark}`);
-    if (pc.cocktails?.length) {
-      sections.push("Cocktail Pour Costs:");
-      toArray(pc.cocktails).forEach((c) => {
-        sections.push(`  ${c.cocktailName || c.name}: ${c.estimatedPourCost || c.pourCost || "N/A"}`);
-        if (c.menuPrice) sections.push(`    Menu Price: ${c.menuPrice}`);
-        if (c.estimatedCost) sections.push(`    Est. Cost: ${c.estimatedCost}`);
-        if (c.profitabilityTag) sections.push(`    Status: ${c.profitabilityTag}`);
-      });
-    }
-    if (pc.overallNotes) sections.push(`Notes: ${pc.overallNotes}`);
-    if (pc.calculations?.length) {
-      toArray(pc.calculations).forEach((calc) => {
-        sections.push(`  ${calc.drink || calc.cocktail}: ${calc.pourCost || calc.cost || "N/A"}%`);
-      });
-    }
-    if (pc.summary) sections.push(`Summary: ${pc.summary}`);
+    const pcStr = stringify(analysis.pourCostAnalysis, "");
+    sections.push(pcStr || "(no data)");
     sections.push("");
   }
-  if (toArray(analysis.brandSpotlight).length) {
+  const wineData = {
+    ...analysis.wineProgramAnalysis || {},
+    ...analysis.wineDeepDive || {},
+    ...analysis.wineAnalysis || {}
+  };
+  if (Object.keys(wineData).length > 0) {
+    sections.push("=== WINE DEEP DIVE ===");
+    const wineStr = stringify(wineData, "");
+    sections.push(wineStr || "(no data)");
+    sections.push("");
+  }
+  if (analysis.brandSpotlight) {
     sections.push("=== BRAND SPOTLIGHT ===");
-    toArray(analysis.brandSpotlight).forEach((brand) => {
-      sections.push(`Brand: ${brand.brandName || brand.name || "Brand"}`);
-      if (brand.overview) sections.push(`  Overview: ${brand.overview}`);
-      if (brand.venueFit) sections.push(`  Venue Fit: ${brand.venueFit}`);
-      if (brand.pitchStrategy) sections.push(`  Pitch Strategy: ${brand.pitchStrategy}`);
-      if (brand.keyProducts?.length) {
-        sections.push("  Key Products:");
-        toArray(brand.keyProducts).forEach((p) => {
-          if (typeof p === "string") sections.push(`    - ${p}`);
-          else sections.push(`    - ${p.name || p.sku}: ${p.price || ""}`);
-        });
+    const spotlightStr = stringify(analysis.brandSpotlight, "");
+    sections.push(spotlightStr || "(no data)");
+    sections.push("");
+  }
+  if (analysis.brandSpotlightByCategory && typeof analysis.brandSpotlightByCategory === "object") {
+    const categoryLabels = {
+      spirits: "Spirits",
+      wine: "Wine",
+      beer: "Beer",
+      rtd: "Ready-to-Drink",
+      na: "Non-Alcoholic",
+      cocktails: "Cocktails",
+      whiskey: "Whiskey",
+      lto: "Limited Time Offers"
+    };
+    for (const [cat, items] of Object.entries(analysis.brandSpotlightByCategory)) {
+      if (items === null || items === void 0 || items === "" || items === "NO BRAND SPONSORED") continue;
+      const categoryLabel = categoryLabels[cat] || formatKey(cat);
+      sections.push(`=== BRAND SPOTLIGHT: ${categoryLabel.toUpperCase()} ===`);
+      const categoryStr = stringify(items, "");
+      if (categoryStr) {
+        sections.push(categoryStr);
+      } else {
+        sections.push("(no items)");
       }
       sections.push("");
-    });
+    }
   }
-  if (toArray(analysis.customCocktails).length) {
+  if (analysis.customCocktails) {
     sections.push("=== CUSTOM COCKTAIL SUGGESTIONS ===");
-    toArray(analysis.customCocktails).forEach((cocktail) => {
-      sections.push(`  ${cocktail.name || "Cocktail"}:`);
-      if (cocktail.recipe) sections.push(`    Recipe: ${cocktail.recipe}`);
-      if (cocktail.inspiration) sections.push(`    Inspiration: ${cocktail.inspiration}`);
-    });
+    const cocktailsStr = stringify(analysis.customCocktails, "");
+    sections.push(cocktailsStr || "(no data)");
     sections.push("");
   }
-  if (toArray(analysis.incentives).length) {
+  const incentiveData = analysis.incentives || analysis.incentivesSection || analysis.activeIncentives;
+  if (incentiveData) {
     sections.push("=== ACTIVE INCENTIVES ===");
-    toArray(analysis.incentives).forEach((inc) => {
-      if (typeof inc === "string") sections.push(`  - ${inc}`);
-      else sections.push(`  - ${inc.name || inc.title}: ${inc.description || inc.details || ""}`);
-    });
+    const incentivesStr = stringify(incentiveData, "");
+    sections.push(incentivesStr || "(no data)");
     sections.push("");
   }
-  if (toArray(analysis.preMeetingChecklist).length) {
+  if (analysis.brandSpecials) {
+    sections.push("=== BRAND SPECIALS ===");
+    const specialsStr = stringify(analysis.brandSpecials, "");
+    sections.push(specialsStr || "(no data)");
+    sections.push("");
+  }
+  if (analysis.preMeetingChecklist) {
     sections.push("=== PRE-MEETING CHECKLIST ===");
-    toArray(analysis.preMeetingChecklist).forEach((item) => sections.push(`  [ ] ${item}`));
+    const checklistStr = stringify(analysis.preMeetingChecklist, "");
+    sections.push(checklistStr || "(no data)");
     sections.push("");
   }
   if (analysis.dealStructure) {
     sections.push("=== DEAL STRUCTURE ===");
-    const ds = analysis.dealStructure;
-    if (ds.openingOffer) sections.push(`Opening Offer: ${ds.openingOffer}`);
-    if (ds.targetVolume) sections.push(`Target Volume: ${ds.targetVolume}`);
-    if (ds.discountTiers?.length) {
-      sections.push("Discount Tiers:");
-      toArray(ds.discountTiers).forEach((tier) => sections.push(`  - ${tier}`));
-    }
+    const dsStr = stringify(analysis.dealStructure, "");
+    sections.push(dsStr || "(no data)");
     sections.push("");
   }
   if (analysis.followUpPlan) {
     sections.push("=== FOLLOW-UP PLAN ===");
-    if (typeof analysis.followUpPlan === "string") {
-      sections.push(analysis.followUpPlan);
-    } else {
-      if (analysis.followUpPlan.timeline) sections.push(`Timeline: ${analysis.followUpPlan.timeline}`);
-      if (analysis.followUpPlan.actions?.length) {
-        toArray(analysis.followUpPlan.actions).forEach((a) => sections.push(`  - ${a}`));
-      }
-    }
+    const followUpStr = stringify(analysis.followUpPlan, "");
+    sections.push(followUpStr || "(no data)");
     sections.push("");
   }
   if (analysis.shareableSummary) {
     sections.push("=== SHAREABLE SUMMARY ===");
-    toArray(analysis.shareableSummary).forEach((item) => sections.push(`  - ${item}`));
+    const summaryStr = stringify(analysis.shareableSummary, "");
+    sections.push(summaryStr || "(no data)");
+    sections.push("");
+  }
+  if (analysis.metadata) {
+    sections.push("=== REPORT METADATA ===");
+    const metaStr = stringify(analysis.metadata, "");
+    sections.push(metaStr || "(no data)");
+    sections.push("");
+  }
+  if (analysis.stageContext) {
+    sections.push("=== STAGE CONTEXT ===");
+    const stageCtxStr = stringify(analysis.stageContext, "");
+    sections.push(stageCtxStr || "(no data)");
+    sections.push("");
+  }
+  const handledKeys = /* @__PURE__ */ new Set([
+    "accountSnapshot",
+    "aboutAccount",
+    "menuStyle",
+    "beverageAnalysis",
+    "currentBeverageAnalysis",
+    "salesTactics",
+    "strategicQuestions",
+    "opportunityMap",
+    "recommendedProducts",
+    "competitionAnalysis",
+    "pourCostAnalysis",
+    "wineAnalysis",
+    "wineDeepDive",
+    "wineProgramAnalysis",
+    "brandSpotlight",
+    "brandSpotlightByCategory",
+    "customCocktails",
+    "incentives",
+    "incentivesSection",
+    "activeIncentives",
+    "brandSpecials",
+    "preMeetingChecklist",
+    "dealStructure",
+    "followUpPlan",
+    "shareableSummary",
+    "metadata",
+    "accountProfile",
+    "venueDetails",
+    "menuStyleAnalysis",
+    "stageContext",
+    "menuText",
+    "extractedMenuText",
+    "_stageContext"
+  ]);
+  const remainingKeys = Object.keys(analysis).filter((key) => !handledKeys.has(key));
+  if (remainingKeys.length > 0) {
+    sections.push("=== ADDITIONAL DATA ===");
+    for (const key of remainingKeys) {
+      const value = analysis[key];
+      if (value === null || value === void 0) continue;
+      const title = key.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase()).trim();
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+        sections.push(`${title}: ${value}`);
+      } else {
+        sections.push(`${title}:`);
+        const content = stringify(value, "");
+        sections.push(content || "(no data)");
+      }
+    }
+    sections.push("");
+  }
+  if (analysis.menuText || analysis.extractedMenuText) {
+    sections.push("=== MENU TEXT ===");
+    const menuText = analysis.menuText || analysis.extractedMenuText;
+    const menuStr = stringify(menuText, "");
+    sections.push(menuStr || "(no data)");
     sections.push("");
   }
   return sections.join("\n");
