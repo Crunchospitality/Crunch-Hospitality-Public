@@ -2942,7 +2942,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.session.user?.userId;
       const companyId = req.session.user?.companyId;
       
+      console.log(`[Messages API] Request received - userId: ${userId}, companyId: ${companyId}`);
+      
       if (!userId) {
+        console.log(`[Messages API] No userId in session, returning 401`);
         return res.status(401).json({ error: "Not authenticated" });
       }
       
@@ -2952,9 +2955,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Company association required to access messages" });
       }
 
+      console.log(`[Messages API] Fetching messages for user ${userId} in company ${companyId}`);
+      
       // Fetch messages where this user is the Target User (inbox)
       // Pass companyId for multi-tenant data isolation
       const messages = await storage.getMessagesForUser(userId, companyId);
+      console.log(`[Messages API] Got ${messages.length} messages from storage`);
       
       // Transform UserMessage to the format expected by the frontend (AdminMessage-like)
       const transformedMessages = messages.map(msg => ({
