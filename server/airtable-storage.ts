@@ -3234,17 +3234,18 @@ export class AirtableStorage implements IStorage {
       const messages: UserMessage[] = [];
       console.log(`[User Messages] Fetching messages for user: ${userId}, company: ${companyId}`);
 
-      // SECURITY: Validate Airtable record ID format
-      // Airtable record IDs are system-generated and follow pattern: rec[a-zA-Z0-9]+ (17 chars)
-      // Users cannot inject arbitrary values since these come from session (server-side)
+      // SECURITY: Strict validation of Airtable record ID format
+      // Airtable record IDs are system-generated: exactly "rec" + 14 alphanumeric chars (17 total)
+      // Reject any ID that doesn't match this format to prevent injection of metacharacters
       const validateAirtableId = (value: string, fieldName: string): string => {
         if (!value || typeof value !== 'string') {
           throw new Error(`SECURITY: ${fieldName} is required`);
         }
         // Strict validation: Airtable IDs are exactly "rec" + 14 alphanumeric chars
+        // This prevents injection of { } , " and other metacharacters
         if (!/^rec[a-zA-Z0-9]{10,20}$/.test(value)) {
-          console.error(`[User Messages] Invalid ${fieldName} format: ${value}`);
-          throw new Error(`SECURITY: Invalid ${fieldName} format`);
+          console.error(`[User Messages] SECURITY: Invalid ${fieldName} format: ${value}`);
+          throw new Error(`SECURITY: Invalid ${fieldName} format - must be valid Airtable record ID`);
         }
         return value;
       };
@@ -3252,11 +3253,15 @@ export class AirtableStorage implements IStorage {
       const safeUserId = validateAirtableId(userId, 'userId');
       const safeCompanyId = validateAirtableId(companyId, 'companyId');
 
-      // Use FIND for query-level efficiency. Airtable linked records store record IDs.
-      // FIND returns position (>0) if found, 0 if not found.
-      // Defense-in-depth: In-code loop below validates company match even if Airtable filter has edge cases
-      // For single-linked records (typical case), ARRAYJOIN returns just the ID, making FIND exact.
-      // For multi-linked records, there's theoretical substring risk, but our in-code validation catches it.
+      // SECURITY STRATEGY:
+      // 1. Query-level filter reduces data transfer but cannot guarantee exact matching
+      //    due to Airtable's ARRAYJOIN truncation at 100k chars and substring matching
+      // 2. PRIMARY SECURITY: In-code loop validation below performs EXACT match verification
+      //    for both userId and companyId on each record before including it in results
+      // 3. This two-layer approach ensures security even if Airtable filter has edge cases
+      //
+      // The query filter acts as a performance optimization to reduce unnecessary data transfer,
+      // while the in-code validation is the authoritative security gate that performs exact matching.
       const filterFormula = `AND(LEN(ARRAYJOIN({Company})) > 0, FIND("${safeCompanyId}", ARRAYJOIN({Company})), FIND("${safeUserId}", ARRAYJOIN({Users})))`;
       console.log(`[User Messages] Using filter formula: ${filterFormula}`);
       

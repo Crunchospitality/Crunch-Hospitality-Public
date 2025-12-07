@@ -98,6 +98,20 @@ AI-powered wine sales analysis available as a separate tab after Stage 5 complet
 ### Brand Spotlight Subtabs
 The Brand Spotlight tab now supports category-based subtabs for Spirits and Wine, allowing for organized display of brand-controlled content with Paid Intensity.
 
+### One-Way Messaging System
+Enables org admins to send messages to sales reps via Softr. Messages appear as notifications on the iOS app Home screen (MessageSquare icon popover). Features multi-tenant data isolation with three-layer security:
+- **Route level:** Requires userId and companyId from session (401/403 if missing)
+- **Input validation:** Strict Airtable record ID format validation prevents injection
+- **In-code authorization:** Exact matching for userId (array includes) and companyId (strict equality)
+
+**Airtable Schema ("User Messages" table):**
+- Message (long text) - message content
+- Title (single line text) - message title from admin
+- Users (linked to Users table) - target recipient(s)
+- Company (linked to Companies table) - company association
+- Read (checkbox) - read status
+- Created (created date) - timestamp
+
 ## External Dependencies
 
 ### AI Services
