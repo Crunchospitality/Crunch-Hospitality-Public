@@ -3022,9 +3022,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const message = await storage.createUserMessage({
         content: content.trim(),
         userId,
-        userName,
-        companyId,
-        companyName,
+        userName: userName ?? null,
+        companyId: companyId ?? null,
+        companyName: companyName ?? null,
         targetUserId: targetUserId || null,
         targetUserName: targetUserName || null,
       });

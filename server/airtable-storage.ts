@@ -956,8 +956,8 @@ export class AirtableStorage implements IStorage {
   }
 
   async getReportById(reportId: string): Promise<any | null> {
-    for (const [visitId, reports] of this.visitReportsCache.entries()) {
-      const report = reports.find(r => r.id === reportId);
+    for (const [visitId, reports] of Array.from(this.visitReportsCache.entries())) {
+      const report = reports.find((r: any) => r.id === reportId);
       if (report) {
         return report;
       }
@@ -2484,7 +2484,7 @@ export class AirtableStorage implements IStorage {
           console.warn('⚠️ "Premeeting Report (URL)" field not found. Saving attachment and content only.');
           try {
             await this.base('Reports').update(visitId, {
-              'Premeeting Report': [{ url: reportUrl }],
+              'Premeeting Report': [{ url: reportUrl }] as any,
               'Report Content': truncatedContent,
             });
             console.log(`✅ Saved Premeeting Report (attachment + content) to visit ${visitId}`);
@@ -2514,7 +2514,7 @@ export class AirtableStorage implements IStorage {
           console.warn('⚠️ "Report Content" field not found. Saving attachment and URL only.');
           try {
             await this.base('Reports').update(visitId, {
-              'Premeeting Report': [{ url: reportUrl }],
+              'Premeeting Report': [{ url: reportUrl }] as any,
               'Premeeting Report (URL)': reportUrl,
             });
             console.log(`✅ Saved Premeeting Report (attachment + URL) to visit ${visitId}`);
@@ -2534,7 +2534,7 @@ export class AirtableStorage implements IStorage {
           // Final fallback: try just the attachment
           try {
             await this.base('Reports').update(visitId, {
-              'Premeeting Report': [{ url: reportUrl }],
+              'Premeeting Report': [{ url: reportUrl }] as any,
             });
             console.log(`✅ Saved Premeeting Report (attachment only) to visit ${visitId}`);
           } catch (attachErr: any) {
@@ -3364,7 +3364,7 @@ export class AirtableStorage implements IStorage {
         fields['Target User Name'] = message.targetUserName || '';
       }
 
-      const record = await this.base('User Messages').create(fields);
+      const record = await this.base('User Messages').create(fields) as any;
 
       return {
         id: record.id,

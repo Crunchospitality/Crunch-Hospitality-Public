@@ -348,13 +348,15 @@ export class MemStorage implements IStorage {
   }
 
   async createVisit(insertVisit: InsertVisit, userId?: string, companyId?: string): Promise<Visit> {
-    // Note: userId and companyId are ignored in MemStorage but accepted for interface compatibility
+    // Note: userId and companyId are accepted for interface compatibility
     const id = randomUUID();
     const visit: Visit = { 
       ...insertVisit, 
       id, 
       createdAt: new Date(),
       updatedAt: null,
+      companyId: companyId ?? insertVisit.companyId ?? null,
+      userId: userId ?? insertVisit.userId ?? null,
       foodMenuFilename: insertVisit.foodMenuFilename ?? null,
       cocktailMenuFilename: insertVisit.cocktailMenuFilename ?? null,
       additionalDocsFilename: insertVisit.additionalDocsFilename ?? null,
@@ -362,6 +364,8 @@ export class MemStorage implements IStorage {
       barscanAnalysis: insertVisit.barscanAnalysis ?? null,
       meetingNotes: insertVisit.meetingNotes ?? null,
       actionReport: insertVisit.actionReport ?? null,
+      isCompleted: insertVisit.isCompleted ?? 0,
+      menuUrls: insertVisit.menuUrls ?? null,
     };
     this.visits.set(id, visit);
     return visit;
@@ -369,19 +373,19 @@ export class MemStorage implements IStorage {
 
   async deleteVisit(id: string): Promise<void> {
     // Delete related action items
-    for (const [itemId, item] of this.actionItems) {
+    for (const [itemId, item] of Array.from(this.actionItems.entries())) {
       if (item.visitId === id) {
         this.actionItems.delete(itemId);
       }
     }
     // Delete related pitch recommendations
-    for (const [recId, rec] of this.pitchRecommendations) {
+    for (const [recId, rec] of Array.from(this.pitchRecommendations.entries())) {
       if (rec.visitId === id) {
         this.pitchRecommendations.delete(recId);
       }
     }
     // Delete related pour cost analyses
-    for (const [analysisId, analysis] of this.pourCostAnalyses) {
+    for (const [analysisId, analysis] of Array.from(this.pourCostAnalyses.entries())) {
       if (analysis.visitId === id) {
         this.pourCostAnalyses.delete(analysisId);
       }

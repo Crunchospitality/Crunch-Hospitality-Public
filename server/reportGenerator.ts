@@ -361,13 +361,13 @@ export function generateInitialReportHTML(analysis: any, accountName: string): s
       ${profile.beverageProgramStrengths && profile.beverageProgramStrengths.length > 0 ? `
         <div style="margin-top: 16px;">
           <strong>Beverage Program Strengths:</strong>
-          ${profile.beverageProgramStrengths.map(s => `<div class="list-item">${escapeHtml(s)}</div>`).join('')}
+          ${profile.beverageProgramStrengths.map((s: any) => `<div class="list-item">${escapeHtml(s)}</div>`).join('')}
         </div>
       ` : ''}
       ${profile.keyOpportunities && profile.keyOpportunities.length > 0 ? `
         <div style="margin-top: 16px;">
           <strong>Key Opportunities:</strong>
-          ${profile.keyOpportunities.map(o => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
+          ${profile.keyOpportunities.map((o: any) => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
         </div>
       ` : ''}
     </div>
@@ -378,7 +378,7 @@ export function generateInitialReportHTML(analysis: any, accountName: string): s
     html += `
     <div class="section">
       <h2 class="section-title">Recommended Products</h2>
-      ${analysis.recommendedProducts.map(product => `
+      ${analysis.recommendedProducts.map((product: any) => `
         <div class="product-card">
           <span class="category">${escapeHtml(product.category)}</span>
           <h4>${escapeHtml(product.productName)}</h4>
@@ -406,7 +406,7 @@ export function generateInitialReportHTML(analysis: any, accountName: string): s
       ${pour.recommendations && pour.recommendations.length > 0 ? `
         <div style="margin-top: 12px;">
           <strong>Recommendations:</strong>
-          ${pour.recommendations.map(r => `<div class="list-item">${escapeHtml(r)}</div>`).join('')}
+          ${pour.recommendations.map((r: any) => `<div class="list-item">${escapeHtml(r)}</div>`).join('')}
         </div>
       ` : ''}
     </div>
@@ -417,11 +417,11 @@ export function generateInitialReportHTML(analysis: any, accountName: string): s
     html += `
     <div class="section">
       <h2 class="section-title">Custom Cocktail Suggestions</h2>
-      ${analysis.customCocktails.map(cocktail => `
+      ${analysis.customCocktails.map((cocktail: any) => `
         <div class="cocktail-card">
           <h4>${escapeHtml(cocktail.name)}</h4>
           <div class="cocktail-details">
-            ${cocktail.ingredients && cocktail.ingredients.length > 0 ? `<p><strong>Ingredients:</strong> ${cocktail.ingredients.map(i => escapeHtml(i)).join(', ')}</p>` : ''}
+            ${cocktail.ingredients && cocktail.ingredients.length > 0 ? `<p><strong>Ingredients:</strong> ${cocktail.ingredients.map((i: any) => escapeHtml(i)).join(', ')}</p>` : ''}
             ${cocktail.method ? `<p><strong>Method:</strong> ${escapeHtml(cocktail.method)}</p>` : ''}
             ${cocktail.glassware ? `<p><strong>Glassware:</strong> ${escapeHtml(cocktail.glassware)}</p>` : ''}
             ${cocktail.garnish ? `<p><strong>Garnish:</strong> ${escapeHtml(cocktail.garnish)}</p>` : ''}
@@ -521,7 +521,7 @@ export function generateInitialReportHTML(analysis: any, accountName: string): s
     <div class="section">
       <h2 class="section-title">Active Incentives</h2>
       <div>
-        ${analysis.incentives.map(inc => `
+        ${analysis.incentives.map((inc: any) => `
           <span class="incentive-badge">${escapeHtml(inc.brandName || '')} - ${escapeHtml(inc.name)}</span>
         `).join('')}
       </div>
@@ -594,7 +594,7 @@ export function generateActionReportHTML(actionReport: any, accountName: string)
     html += `
     <div class="section">
       <h2 class="section-title">Key Outcomes</h2>
-      ${actionReport.keyOutcomes.map(outcome => `<div class="list-item">${escapeHtml(outcome)}</div>`).join('')}
+      ${actionReport.keyOutcomes.map((outcome: any) => `<div class="list-item">${escapeHtml(outcome)}</div>`).join('')}
     </div>
 `;
   }
@@ -603,7 +603,7 @@ export function generateActionReportHTML(actionReport: any, accountName: string)
     html += `
     <div class="section">
       <h2 class="section-title">Action Items</h2>
-      ${actionReport.actionItems.map(item => `
+      ${actionReport.actionItems.map((item: any) => `
         <div class="action-item ${item.priority?.toLowerCase() || ''}">
           <p><strong>${escapeHtml(item.description)}</strong></p>
           <p style="font-size: 13px; color: #666;">
@@ -622,19 +622,19 @@ export function generateActionReportHTML(actionReport: any, accountName: string)
     <div class="section">
       <h2 class="section-title">Compared to Plan</h2>
       ${plan.productsPresented && plan.productsPresented.length > 0 ? `
-        <p><strong>Products Presented:</strong> ${plan.productsPresented.map(p => escapeHtml(p)).join(', ')}</p>
+        <p><strong>Products Presented:</strong> ${plan.productsPresented.map((p: any) => escapeHtml(p)).join(', ')}</p>
       ` : ''}
       ${plan.reactionSummary ? `<p style="margin-top: 8px;"><strong>Buyer Reaction:</strong> ${escapeHtml(plan.reactionSummary)}</p>` : ''}
       ${plan.objectionsHandled && plan.objectionsHandled.length > 0 ? `
         <div style="margin-top: 12px;">
           <strong>Objections Handled:</strong>
-          ${plan.objectionsHandled.map(o => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
+          ${plan.objectionsHandled.map((o: any) => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
         </div>
       ` : ''}
       ${plan.unexpectedOpportunities && plan.unexpectedOpportunities.length > 0 ? `
         <div style="margin-top: 12px;">
           <strong>Unexpected Opportunities:</strong>
-          ${plan.unexpectedOpportunities.map(o => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
+          ${plan.unexpectedOpportunities.map((o: any) => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
         </div>
       ` : ''}
     </div>
@@ -645,7 +645,7 @@ export function generateActionReportHTML(actionReport: any, accountName: string)
     html += `
     <div class="section">
       <h2 class="section-title">Follow-Up Recommendations</h2>
-      ${actionReport.followUpRecommendations.map(rec => `
+      ${actionReport.followUpRecommendations.map((rec: any) => `
         <div class="product-card">
           <h4>${escapeHtml(rec.action)}</h4>
           ${rec.rationale ? `<p><strong>Rationale:</strong> ${escapeHtml(rec.rationale)}</p>` : ''}
@@ -669,7 +669,7 @@ export function generateActionReportHTML(actionReport: any, accountName: string)
     html += `
     <div class="section">
       <h2 class="section-title">Next Meeting Focus</h2>
-      ${actionReport.nextMeetingFocus.map(focus => `<div class="list-item">${escapeHtml(focus)}</div>`).join('')}
+      ${actionReport.nextMeetingFocus.map((focus: any) => `<div class="list-item">${escapeHtml(focus)}</div>`).join('')}
     </div>
 `;
   }
