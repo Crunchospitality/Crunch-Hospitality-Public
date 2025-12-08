@@ -411,9 +411,9 @@ router.post('/generate-all', async (req: Request, res: Response) => {
         }),
       },
       {
-        id: `${visitId}-brand_spotlight`,
+        id: `${visitId}-brand-spotlight`,
         visitId,
-        reportType: 'brand_spotlight',
+        reportType: 'brand-spotlight',
         status: 'completed',
         generatedAt: now,
         content: JSON.stringify({
