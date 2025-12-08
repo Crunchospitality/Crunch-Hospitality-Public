@@ -1,6 +1,50 @@
 import OpenAI from "openai";
 import { PDFParse } from "pdf-parse";
+import sharp from "sharp";
 import type { Brand, PreferredBrandSetting, Incentive } from "@shared/schema";
+
+/**
+ * Preprocess image for better OCR in low-light conditions
+ * Uses Sharp to enhance brightness, contrast, and sharpness
+ */
+async function preprocessImageForOCR(buffer: Buffer, filename: string): Promise<Buffer> {
+  try {
+    console.log(`[ImagePreprocess] Enhancing image for OCR: ${filename}`);
+    
+    // Get image metadata to understand what we're working with
+    const metadata = await sharp(buffer).metadata();
+    console.log(`[ImagePreprocess] Original: ${metadata.width}x${metadata.height}, format: ${metadata.format}`);
+    
+    // Apply low-light enhancement pipeline
+    const enhanced = await sharp(buffer)
+      // Normalize the image (stretch histogram for better contrast)
+      .normalize()
+      // Increase gamma for low-light compensation (1.5-2.0 brightens dark images)
+      .gamma(1.6)
+      // Modulate to boost brightness and saturation slightly
+      .modulate({
+        brightness: 1.15,  // 15% brighter
+        saturation: 1.1,   // Slight saturation boost helps text pop
+      })
+      // Apply mild sharpening to improve text edges
+      .sharpen({
+        sigma: 1.2,
+        m1: 0.8,
+        m2: 0.3,
+      })
+      // Convert to PNG for lossless quality (better for OCR)
+      .png({ quality: 100 })
+      .toBuffer();
+    
+    const enhancedMetadata = await sharp(enhanced).metadata();
+    console.log(`[ImagePreprocess] Enhanced: ${enhancedMetadata.width}x${enhancedMetadata.height}, size: ${enhanced.length} bytes`);
+    
+    return enhanced;
+  } catch (error: any) {
+    console.warn(`[ImagePreprocess] Enhancement failed, using original: ${error.message}`);
+    return buffer;
+  }
+}
 
 let openaiClient: OpenAI | null = null;
 
@@ -795,17 +839,18 @@ export async function extractTextFromFile(buffer: Buffer, filename: string): Pro
     if (isImage) {
       console.log(`Processing image file with OpenAI Vision: ${filename}`);
       
-      // Determine MIME type
-      let mimeType = 'image/jpeg';
-      if (lowerFilename.endsWith('.png')) mimeType = 'image/png';
-      else if (lowerFilename.endsWith('.gif')) mimeType = 'image/gif';
-      else if (lowerFilename.endsWith('.webp')) mimeType = 'image/webp';
+      // Preprocess image for low-light enhancement before OCR
+      const enhancedBuffer = await preprocessImageForOCR(buffer, filename);
       
-      // Convert buffer to base64
-      const base64Image = buffer.toString('base64');
+      // After preprocessing, output is always PNG
+      const mimeType = 'image/png';
+      
+      // Convert enhanced buffer to base64
+      const base64Image = enhancedBuffer.toString('base64');
       const dataUrl = `data:${mimeType};base64,${base64Image}`;
       
       // Use OpenAI Vision API to extract text from image
+      // Enhanced prompt for handling low-light/poor quality images
       const client = getOpenAIClient();
       const response = await client.chat.completions.create({
         model: "gpt-4o",
@@ -816,7 +861,18 @@ export async function extractTextFromFile(buffer: Buffer, filename: string): Pro
             content: [
               {
                 type: "text",
-                text: `Extract ALL text from this menu image. Include every item name, description, price, and any other text visible. Format as a clean, organized list. If there are sections (like "Appetizers", "Cocktails", "Wine"), preserve that structure. Be thorough - don't miss any items.`
+                text: `Extract ALL text from this menu image. This photo may have been taken in a dimly lit restaurant or bar environment, so look carefully for any text that might be partially obscured, faded, or in stylized fonts.
+
+INSTRUCTIONS:
+- Include every item name, description, price, and any other text visible
+- Pay special attention to prices (look for $ signs, numbers near items)
+- If text is partially visible or unclear, make your best reasonable interpretation
+- Format as a clean, organized list preserving section structure
+- Sections might include: Appetizers, Cocktails, Wine, Beer, Spirits, Desserts, etc.
+- Don't skip items even if they're harder to read
+- Be thorough - miss nothing that's legible
+
+Output the extracted text in a structured format.`
               },
               {
                 type: "image_url",
