@@ -851,9 +851,10 @@ export async function extractTextFromFile(buffer: Buffer, filename: string): Pro
       
       // Use OpenAI Vision API to extract text from image
       // Enhanced prompt for handling low-light/poor quality images
+      // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
       const client = getOpenAIClient();
       const response = await client.chat.completions.create({
-        model: "gpt-4o",
+        model: "gpt-5",
         max_completion_tokens: 4096,
         messages: [
           {
