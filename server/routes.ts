@@ -14,6 +14,7 @@ import {
 import { checkCredits, trackReportGenerated } from "./usage-tracking";
 import { ObjectStorageService } from "./objectStorage";
 import { generateInitialReportHTML, generateActionReportHTML, generateIntelligenceReportHTML, generateCombinedBarscanReportHTML } from "./reportGenerator";
+import { buildAccountHistoryContext, type AccountHistoryContext } from "./account-history";
 import { generateIntelligenceReport, generateWineIntelligenceReport, type IntelligenceReportInput } from "./ai";
 import puppeteer from "puppeteer";
 import { buildStructuredMenu, generateMenuDiff, parsePriceListText, enrichBrandsWithPricing, type ApprovedBrand } from "./menu-intelligence";
@@ -403,7 +404,45 @@ async function hydrateStageContext(
     }));
   }
 
+  // Preserve accountHistoryContext from stageOptions (persisted from Stage 1)
+  // This ensures all stages have access to prior visit history
+  if (!hydrated.accountHistoryContext && stageOptions.accountHistoryContext) {
+    hydrated.accountHistoryContext = stageOptions.accountHistoryContext;
+  }
+
   return hydrated;
+}
+
+// Helper function to build account history context for progressive BARSCAN
+async function buildHistoryContextForVisit(
+  accountId: string,
+  accountName: string,
+  currentVisitId: string,
+  currentMenuText?: string | null
+): Promise<string> {
+  try {
+    console.log(`[BARSCAN HISTORY] Building history context for account ${accountId}`);
+    const priorVisits = await storage.getVisitsByAccount(accountId);
+    
+    if (priorVisits.length <= 1) {
+      console.log(`[BARSCAN HISTORY] No prior visits for account ${accountId}`);
+      return `This is the first visit to ${accountName}. No prior visit data available.`;
+    }
+    
+    const historyContext = await buildAccountHistoryContext(
+      accountId,
+      accountName,
+      currentVisitId,
+      priorVisits as any,
+      currentMenuText
+    );
+    
+    console.log(`[BARSCAN HISTORY] Built context with ${historyContext.visitSummaries.length} prior visits`);
+    return historyContext.contextText;
+  } catch (error) {
+    console.error(`[BARSCAN HISTORY] Error building history context:`, error);
+    return '';
+  }
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -2026,6 +2065,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
 
+        // Build account history context for AI (prior visits)
+        const combinedMenuText = [cocktailMenuText, wineListText, foodMenuText]
+          .filter(Boolean)
+          .join('\n\n---\n\n');
+        const accountHistoryContext = accountId 
+          ? await buildHistoryContextForVisit(accountId, accountName, '', combinedMenuText)
+          : '';
+
         // Build stage options
         const stageOptions: StageOptions = {
           accountName,
@@ -2041,6 +2088,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           accountZone,
           approvedBrandsList,
           brands,
+          accountHistoryContext,
         };
 
         // Generate Stage 1: Overview
@@ -2098,17 +2146,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
 
-        // Combine menu text for later use in reports - store in stageContext for persistence
-        const combinedMenuText = [cocktailMenuText, wineListText, foodMenuText]
-          .filter(Boolean)
-          .join('\n\n---\n\n');
-        
         // Create visit with Stage 1 results and context stored for next stages
+        // Note: combinedMenuText and accountHistoryContext are already defined above
         const stageContext = {
           stageOptions,
           completedStages: ['stage1'],
           stage1Result,
-          menuText: combinedMenuText || undefined, // Store in stageContext for persistence
+          menuText: combinedMenuText || undefined,
+          accountHistoryContext: accountHistoryContext || undefined, // Persist for subsequent stages
         };
 
         const visit = await storage.createVisit({
@@ -2221,6 +2266,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const wineListText = null;
       const foodMenuText = null;
 
+      // Build account history context for AI (prior visits)
+      const accountHistoryContext = visit.accountId 
+        ? await buildHistoryContextForVisit(visit.accountId, visit.accountName, visitId, menuText)
+        : '';
+
       // Build stage options
       const stageOptions: StageOptions = {
         accountName: visit.accountName,
@@ -2236,6 +2286,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         accountZone,
         approvedBrandsList,
         brands,
+        accountHistoryContext,
       };
 
       // Generate Stage 1: Overview
@@ -2249,6 +2300,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         completedStages: ['stage1'],
         stage1Result,
         menuText: menuText || undefined,
+        accountHistoryContext: accountHistoryContext || undefined, // Persist for subsequent stages
       };
 
       // Update visit with Stage 1 results

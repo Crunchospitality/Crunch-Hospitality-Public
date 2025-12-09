@@ -1459,6 +1459,7 @@ export interface StageOptions {
   brandSpotlightInfo?: string;
   priorStages?: Partial<AnalysisResult>; // Results from previous stages
   brands?: Brand[];
+  accountHistoryContext?: string; // Prior visit history for this account
 }
 
 // Shared context builder for all stages
@@ -1516,6 +1517,17 @@ ${options.accountFacebook ? `Facebook: ${options.accountFacebook}` : ''}
 Zone: ${options.accountZone || 'Not specified'}
 Country: ${countryName}
 Pour Cost Benchmark: ${pourCostBenchmark}
+
+${options.accountHistoryContext ? `## PRIOR VISIT HISTORY
+${options.accountHistoryContext}
+
+IMPORTANT: Use this history to:
+- Reference what was discussed/recommended in prior visits
+- Identify menu changes since last visit
+- Note what products were previously recommended
+- Track progress on opportunities identified before
+- Avoid repeating the same recommendations without acknowledging prior context
+` : ''}
 
 ## MENU DATA
 ${options.cocktailMenuText ? `=== COCKTAIL/BEVERAGE MENU ===\n${options.cocktailMenuText}\n` : 'No cocktail menu provided.'}

@@ -1097,6 +1097,26 @@ export function generateCombinedBarscanReportHTML(analysis: any, accountName: st
 `;
   }
 
+  // Prior Visit History (if available from account history context)
+  const stageContext = analysis._stageContext;
+  const historyContext = stageContext?.stageOptions?.accountHistoryContext || stageContext?.accountHistoryContext;
+  const hasMeaningfulHistory = historyContext && 
+    historyContext.length > 100 && 
+    historyContext.includes('Prior Visits:') && 
+    !historyContext.toLowerCase().includes('this is the first visit');
+  if (hasMeaningfulHistory) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Prior Visit History</h2>
+      <div class="snapshot-box" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-left: 4px solid #0ea5e9;">
+        <div style="white-space: pre-wrap; font-size: 13px; line-height: 1.6; color: #334155;">
+${escapeHtml(historyContext)}
+        </div>
+      </div>
+    </div>
+`;
+  }
+
   // Account Profile / About Account (Stage 1 returns "aboutAccount")
   const profile = analysis.accountProfile || analysis.aboutAccount;
   if (profile) {
