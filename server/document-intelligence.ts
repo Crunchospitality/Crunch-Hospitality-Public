@@ -185,7 +185,7 @@ async function analyzeCompanyDocument(doc: CompanyDocumentWithAnalysisFields): P
     
     console.log(`[DocIntel] Extracted ${extractedText.length} chars, running AI analysis...`);
     
-    const prompt = `You are an expert sales intelligence analyst for a beverage alcohol distributor. Analyze this company document and extract actionable intelligence that sales reps can use during account visits.
+    const prompt = `You are an expert sales intelligence analyst for a beverage alcohol distributor. Analyze this company document and extract actionable intelligence that sales reps can use during account visits and order processing.
 
 DOCUMENT TITLE: ${doc.title}
 DOCUMENT CATEGORY: ${doc.category || 'General'}
@@ -193,29 +193,63 @@ DOCUMENT CATEGORY: ${doc.category || 'General'}
 DOCUMENT CONTENT:
 ${extractedText.substring(0, 15000)}
 
-Create a structured intelligence summary that includes:
+Create a comprehensive intelligence summary. Extract ALL business-critical information:
 
-1. **KEY PRODUCTS & BRANDS**: List all products, brands, and SKUs mentioned with their key details (size, ABV, pricing if available)
+1. **COMPLETE PRODUCT CATALOG**: For EVERY product mentioned, extract:
+   - Brand name
+   - Product/SKU name
+   - Bottle size (750mL, 1L, etc.)
+   - Case pack size (x6, x12, etc.)
+   - Wholesale/bottle price
+   - Case price
+   - Suggested MSRP
+   - Calculate margin opportunity where possible
+   Format as a scannable table or list.
 
-2. **SELLING POINTS**: Extract compelling selling points, unique value propositions, and competitive advantages
+2. **PRICING TIERS & STRUCTURES**: 
+   - Standard pricing vs. volume discounts
+   - House bar vs. premium bar options
+   - Split case fees
+   - Any seasonal or promotional pricing
 
-3. **TARGET ACCOUNTS**: What types of accounts or venues would benefit most from these products?
+3. **ORDERING & DELIVERY LOGISTICS**:
+   - Minimum order requirements ($ or cases)
+   - Delivery schedule by region/county
+   - Lead time requirements
+   - Re-delivery or late order fees
+   - Warehouse pickup options
 
-4. **PRICING INTELLIGENCE**: Any wholesale prices, case deals, or margin information
+4. **PAYMENT TERMS & POLICIES**:
+   - Accepted payment methods (Zelle, ACH, checks, etc.)
+   - Payment contact/account info
+   - Credit terms and late payment penalties
+   - Return policies and restocking fees
+   - Breakage/shortage claim procedures
 
-5. **TALKING POINTS**: 3-5 conversation starters or objection handlers based on this document
+5. **COMPANY & CONTACT INFORMATION**:
+   - Company name and key personnel
+   - Phone, email, and addresses
+   - Territory coverage
+   - Social media handles
 
-6. **INCENTIVES & PROGRAMS**: Any special programs, incentives, or promotions mentioned
+6. **BRAND PORTFOLIO OVERVIEW**: 
+   - List all brands represented with their origin/category
+   - Highlight any exclusive or allocated products
+   - Note any brands subject to availability
 
-7. **QUICK REFERENCE**: A 2-3 sentence summary a sales rep could use immediately
+7. **SELLING POINTS BY BRAND**: For each major brand, note 2-3 key selling points or story elements
 
-Format your response as clear, scannable sections. Be specific and actionable. Do not fabricate information not present in the document.`;
+8. **ACCOUNT FIT GUIDANCE**: Which account types (fine dining, craft cocktail bars, volume venues, etc.) are best suited for which products?
+
+9. **QUICK REFERENCE CARD**: A compact summary with the most important ordering info (minimums, delivery days, contact, top products)
+
+Format your response with clear headers. Extract EVERY piece of pricing and logistics data - this information is critical for order processing and customer service.`;
 
     const openai = getOpenAIClient();
     const response = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model: 'gpt-4o',
       messages: [{ role: 'user', content: prompt }],
-      max_tokens: 2000,
+      max_tokens: 4000,
       temperature: 0.3
     });
 
