@@ -132,9 +132,15 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
 
     try {
       const userId = req.session.user.userId;
+      console.log(`[Auth Refresh] Refreshing data for user: ${userId}`);
+      console.log(`[Auth Refresh] Current session data: name=${req.session.user.name}, role=${req.session.user.role}, email=${req.session.user.email}`);
       
       // Fetch fresh user data from Airtable
       const user = await auth.getUserById(userId);
+      
+      if (user) {
+        console.log(`[Auth Refresh] Fresh Airtable data: name=${user.name}, role=${user.role}, email=${user.email}`);
+      }
       
       if (!user) {
         // User no longer exists in Airtable
