@@ -2282,17 +2282,32 @@ export class AirtableStorage implements IStorage {
   async getActionItemsByUser(userId: string): Promise<ActionItem[]> {
     const items: ActionItem[] = [];
     
+    console.log(`[Action Items] Fetching for user: ${userId}`);
+    
     try {
+      // Fetch all action items and filter client-side for debugging
+      let totalRecords = 0;
       await this.base('Action Items')
         .select({
-          filterByFormula: `FIND('${userId}', ARRAYJOIN({Sales Rep}))`,
+          maxRecords: 100,
         })
         .eachPage((records, fetchNextPage) => {
+          totalRecords += records.length;
           records.forEach((record) => {
-            items.push(this.mapAirtableRecordToActionItem(record));
+            const fields = record.fields;
+            const salesRepLinks = fields['Sales Rep'] as string[] | undefined;
+            
+            console.log(`[Action Items] Record ${record.id}: Sales Rep=${JSON.stringify(salesRepLinks)}, looking for ${userId}`);
+            
+            // Check if this item belongs to the user
+            if (salesRepLinks && salesRepLinks.includes(userId)) {
+              items.push(this.mapAirtableRecordToActionItem(record));
+            }
           });
           fetchNextPage();
         });
+      
+      console.log(`[Action Items] Found ${items.length} items for user out of ${totalRecords} total`);
     } catch (error) {
       console.error('Error fetching action items by user:', error);
     }
