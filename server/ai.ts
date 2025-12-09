@@ -1990,8 +1990,23 @@ Current Gaps: ${options.priorStages.currentBeverageAnalysis?.gaps}
 Strategic Positioning: ${(options.priorStages as any).strategicPositioning?.join(', ') || 'Not available'}
 ` : '';
 
+  // Build Company Incentives context (from "Company Incentives" table - for trade programs)
+  const companyIncentivesContext = options.companyIncentives && options.companyIncentives.length > 0 ? `
+## COMPANY INCENTIVES (Trade Programs from "Company Incentives" table - USE THESE FOR SECTION 8):
+${options.companyIncentives.map(inc => {
+  let line = `- ${inc.name}`;
+  if (inc.incentiveType) line += ` (${inc.incentiveType})`;
+  if (inc.brandNames && inc.brandNames.length > 0) line += ` - Brands: ${inc.brandNames.join(', ')}`;
+  if (inc.description) line += ` - ${inc.description}`;
+  if (inc.bonusAmount) line += ` - Bonus: ${inc.bonusAmount}`;
+  if (inc.priority) line += ` [Priority: ${inc.priority}]`;
+  return line;
+}).join('\n')}
+` : '';
+
   const systemPrompt = `${baseContext}
 ${priorContext}
+${companyIncentivesContext}
 
 ## YOUR TASK: STAGE 2 - TACTICS REPORT
 

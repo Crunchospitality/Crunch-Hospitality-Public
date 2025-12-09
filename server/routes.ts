@@ -2355,6 +2355,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Add prior stage results
       stageOptions.priorStages = stageContext.stage1Result;
 
+      // Fetch Company Incentives for Tactics (from "Company Incentives" table - trade programs)
+      const companyName = req.session.user?.companyName;
+      const companyIncentives = companyId ? await storage.getCompanyIncentives({
+        companyId,
+        companyName,
+        territory: accountZone,
+        userId,
+      }) : [];
+      stageOptions.companyIncentives = companyIncentives;
+      console.log(`[PROGRESSIVE BARSCAN] Fetched ${companyIncentives.length} company incentives for Stage 2`);
+
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 2 for visit ${visitId}`);
       const stage2Result = await generateStage2Tactics(stageOptions);
       console.log(`[PROGRESSIVE BARSCAN] Stage 2 complete for visit ${visitId}`);

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, AlertCircle, ChefHat, Gift, ExternalLink, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone, Store, User, RotateCcw, GitMerge } from "lucide-react";
+import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, AlertCircle, ChefHat, Gift, ExternalLink, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone, Store, User, RotateCcw, GitMerge, Layers, HelpCircle } from "lucide-react";
 import { IOSSpinner } from "@/components/IOSSpinner";
 import { Link, useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -153,6 +153,30 @@ interface BarScanAnalysisV2 {
     pitchFocus: string[];
   };
   strategicQuestions: string[];
+  // Tactics Whitepaper Sections (Stage 2)
+  primaryObjectives?: string[];
+  tacticalEntryPoints?: string[];
+  categoryTactics?: {
+    agave?: string;
+    whiskey?: string;
+    gin?: string;
+    rum?: string;
+    vodka?: string;
+    aperitifs?: string;
+    liqueurs?: string;
+    rtds?: string;
+    wine?: string;
+  };
+  cocktailProgramTactics?: string[];
+  backBarTactics?: string[];
+  wineProgramTactics?: string[];
+  buyerPsychology?: string[];
+  companyIncentiveTactics?: string[];
+  followUpRoadmap?: {
+    thirtyDays: string[];
+    sixtyDays: string[];
+    ninetyDays: string[];
+  };
   dealStructure: string | {
     eventName?: string;
     concept?: string;
@@ -1065,23 +1089,23 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
             )}
           </TabsContent>
 
-          {/* TACTICS TAB */}
+          {/* TACTICS TAB - 9 Sections per Whitepaper */}
           <TabsContent value="tactics" className="p-4 mt-0 space-y-4">
-            {/* Pitch Focus */}
-            {analysis.salesTactics?.pitchFocus && analysis.salesTactics.pitchFocus.length > 0 && (
-              <Card data-testid="card-pitch-focus">
+            {/* SECTION 1: Primary Sales Objectives */}
+            {analysis.primaryObjectives && analysis.primaryObjectives.length > 0 && (
+              <Card data-testid="card-primary-objectives">
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
-                    <Target className="h-5 w-5" />
-                    How to Adjust Your Pitch
+                    <Target className="h-5 w-5 text-[#0EA5E9]" />
+                    Primary Sales Objectives
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ul className="space-y-2 text-sm">
-                    {analysis.salesTactics.pitchFocus.map((point, idx) => (
-                      <li key={idx} className="flex gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                        <span>{point}</span>
+                    {analysis.primaryObjectives.map((objective, idx) => (
+                      <li key={idx} className="flex gap-2" data-testid={`objective-${idx}`}>
+                        <CheckCircle2 className="h-4 w-4 text-[#22C55E] shrink-0 mt-0.5" />
+                        <span>{safeRenderValue(objective, "")}</span>
                       </li>
                     ))}
                   </ul>
@@ -1089,9 +1113,285 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               </Card>
             )}
 
-            {/* Sales Tactics - Stage 2 data */}
-            {analysis.salesTactics && (
-              <Card data-testid="card-sales-tactics">
+            {/* SECTION 2: Tactical Entry Points */}
+            {analysis.tacticalEntryPoints && analysis.tacticalEntryPoints.length > 0 && (
+              <Card data-testid="card-tactical-entry-points">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <MessageSquare className="h-5 w-5 text-[#F59E0B]" />
+                    Tactical Entry Points
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground">Conversation starters to build trust and lead into your pitch</p>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-3">
+                    {analysis.tacticalEntryPoints.map((entry, idx) => (
+                      <li key={idx} className="text-sm bg-muted/30 p-3 rounded-lg" data-testid={`entry-point-${idx}`}>
+                        <span className="text-[#0EA5E9] font-bold mr-2">{idx + 1}.</span>
+                        {safeRenderValue(entry, "")}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* SECTION 3: Category-Level Tactics */}
+            {analysis.categoryTactics && Object.keys(analysis.categoryTactics).some(k => analysis.categoryTactics?.[k as keyof typeof analysis.categoryTactics]) && (
+              <Card data-testid="card-category-tactics">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Layers className="h-5 w-5 text-[#8B5CF6]" />
+                    Category-Level Tactics
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {analysis.categoryTactics.agave && (
+                    <div className="border-l-2 border-[#F59E0B] pl-3">
+                      <h4 className="font-medium text-sm text-[#F59E0B] mb-1">Agave (Tequila/Mezcal)</h4>
+                      <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.categoryTactics.agave, "")}</p>
+                    </div>
+                  )}
+                  {analysis.categoryTactics.whiskey && (
+                    <div className="border-l-2 border-[#B45309] pl-3">
+                      <h4 className="font-medium text-sm text-[#B45309] mb-1">Whiskey</h4>
+                      <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.categoryTactics.whiskey, "")}</p>
+                    </div>
+                  )}
+                  {analysis.categoryTactics.gin && (
+                    <div className="border-l-2 border-[#10B981] pl-3">
+                      <h4 className="font-medium text-sm text-[#10B981] mb-1">Gin</h4>
+                      <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.categoryTactics.gin, "")}</p>
+                    </div>
+                  )}
+                  {analysis.categoryTactics.rum && (
+                    <div className="border-l-2 border-[#EF4444] pl-3">
+                      <h4 className="font-medium text-sm text-[#EF4444] mb-1">Rum</h4>
+                      <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.categoryTactics.rum, "")}</p>
+                    </div>
+                  )}
+                  {analysis.categoryTactics.vodka && (
+                    <div className="border-l-2 border-[#6366F1] pl-3">
+                      <h4 className="font-medium text-sm text-[#6366F1] mb-1">Vodka</h4>
+                      <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.categoryTactics.vodka, "")}</p>
+                    </div>
+                  )}
+                  {analysis.categoryTactics.aperitifs && (
+                    <div className="border-l-2 border-[#EC4899] pl-3">
+                      <h4 className="font-medium text-sm text-[#EC4899] mb-1">Aperitifs/Amari</h4>
+                      <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.categoryTactics.aperitifs, "")}</p>
+                    </div>
+                  )}
+                  {analysis.categoryTactics.liqueurs && (
+                    <div className="border-l-2 border-[#14B8A6] pl-3">
+                      <h4 className="font-medium text-sm text-[#14B8A6] mb-1">Liqueurs</h4>
+                      <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.categoryTactics.liqueurs, "")}</p>
+                    </div>
+                  )}
+                  {analysis.categoryTactics.rtds && (
+                    <div className="border-l-2 border-[#F97316] pl-3">
+                      <h4 className="font-medium text-sm text-[#F97316] mb-1">RTDs</h4>
+                      <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.categoryTactics.rtds, "")}</p>
+                    </div>
+                  )}
+                  {analysis.categoryTactics.wine && (
+                    <div className="border-l-2 border-[#722F37] pl-3">
+                      <h4 className="font-medium text-sm text-[#722F37] mb-1">Wine</h4>
+                      <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.categoryTactics.wine, "")}</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* SECTION 4: Cocktail Program Tactics */}
+            {analysis.cocktailProgramTactics && analysis.cocktailProgramTactics.length > 0 && (
+              <Card data-testid="card-cocktail-tactics">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <ChefHat className="h-5 w-5 text-[#EC4899]" />
+                    Cocktail Program Tactics
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-2 text-sm">
+                    {analysis.cocktailProgramTactics.map((tactic, idx) => (
+                      <li key={idx} className="flex gap-2" data-testid={`cocktail-tactic-${idx}`}>
+                        <span className="text-[#EC4899] font-bold shrink-0">•</span>
+                        <span>{safeRenderValue(tactic, "")}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* SECTION 5: Back-Bar Tactics */}
+            {analysis.backBarTactics && analysis.backBarTactics.length > 0 && (
+              <Card data-testid="card-back-bar-tactics">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Store className="h-5 w-5 text-[#6366F1]" />
+                    Back-Bar Tactics
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-2 text-sm">
+                    {analysis.backBarTactics.map((tactic, idx) => (
+                      <li key={idx} className="flex gap-2" data-testid={`back-bar-tactic-${idx}`}>
+                        <span className="text-[#6366F1] font-bold shrink-0">•</span>
+                        <span>{safeRenderValue(tactic, "")}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* SECTION 6: Wine Program Tactics */}
+            {analysis.wineProgramTactics && analysis.wineProgramTactics.length > 0 && (
+              <Card data-testid="card-wine-tactics">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Wine className="h-5 w-5 text-[#722F37]" />
+                    Wine Program Tactics
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-2 text-sm">
+                    {analysis.wineProgramTactics.map((tactic, idx) => (
+                      <li key={idx} className="flex gap-2" data-testid={`wine-tactic-${idx}`}>
+                        <span className="text-[#722F37] font-bold shrink-0">•</span>
+                        <span>{safeRenderValue(tactic, "")}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* SECTION 7: Buyer Psychology & Relationship Tactics */}
+            {analysis.buyerPsychology && analysis.buyerPsychology.length > 0 && (
+              <Card data-testid="card-buyer-psychology">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Users className="h-5 w-5 text-[#F59E0B]" />
+                    Buyer Psychology & Relationship Tactics
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground">How to sell to THIS specific buyer</p>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-3">
+                    {analysis.buyerPsychology.map((tactic, idx) => (
+                      <li key={idx} className="text-sm bg-[#F59E0B]/10 p-3 rounded-lg border border-[#F59E0B]/20" data-testid={`buyer-tactic-${idx}`}>
+                        {safeRenderValue(tactic, "")}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* SECTION 8: Company Incentive & Trade Program Tactics */}
+            {analysis.companyIncentiveTactics && analysis.companyIncentiveTactics.length > 0 && (
+              <Card data-testid="card-incentive-tactics">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Gift className="h-5 w-5 text-[#22C55E]" />
+                    Incentive & Trade Program Tactics
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-2 text-sm">
+                    {analysis.companyIncentiveTactics.map((tactic, idx) => (
+                      <li key={idx} className="flex gap-2" data-testid={`incentive-tactic-${idx}`}>
+                        <span className="text-[#22C55E] font-bold shrink-0">•</span>
+                        <span>{safeRenderValue(tactic, "")}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* SECTION 9: Follow-Up Roadmap */}
+            {analysis.followUpRoadmap && (
+              <Card data-testid="card-follow-up-roadmap">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Calendar className="h-5 w-5 text-[#0EA5E9]" />
+                    Follow-Up: 30/60/90 Day Roadmap
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {analysis.followUpRoadmap.thirtyDays && analysis.followUpRoadmap.thirtyDays.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-[#22C55E] mb-2 flex items-center gap-1">
+                        <span className="bg-[#22C55E] text-white text-xs px-2 py-0.5 rounded">30 Days</span>
+                        Immediate Actions
+                      </h4>
+                      <ul className="space-y-1 text-sm text-muted-foreground pl-2">
+                        {analysis.followUpRoadmap.thirtyDays.map((item, idx) => (
+                          <li key={idx}>• {safeRenderValue(item, "")}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {analysis.followUpRoadmap.sixtyDays && analysis.followUpRoadmap.sixtyDays.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-[#F59E0B] mb-2 flex items-center gap-1">
+                        <span className="bg-[#F59E0B] text-white text-xs px-2 py-0.5 rounded">60 Days</span>
+                        Development & Engagement
+                      </h4>
+                      <ul className="space-y-1 text-sm text-muted-foreground pl-2">
+                        {analysis.followUpRoadmap.sixtyDays.map((item, idx) => (
+                          <li key={idx}>• {safeRenderValue(item, "")}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {analysis.followUpRoadmap.ninetyDays && analysis.followUpRoadmap.ninetyDays.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-[#8B5CF6] mb-2 flex items-center gap-1">
+                        <span className="bg-[#8B5CF6] text-white text-xs px-2 py-0.5 rounded">90 Days</span>
+                        Deeper Penetration
+                      </h4>
+                      <ul className="space-y-1 text-sm text-muted-foreground pl-2">
+                        {analysis.followUpRoadmap.ninetyDays.map((item, idx) => (
+                          <li key={idx}>• {safeRenderValue(item, "")}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Strategic Questions (legacy support + still useful) */}
+            {analysis.strategicQuestions && analysis.strategicQuestions.length > 0 && (
+              <Card data-testid="card-strategic-questions">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <HelpCircle className="h-5 w-5" />
+                    Strategic Questions to Ask
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-2">
+                    {analysis.strategicQuestions.map((question, idx) => (
+                      <li key={idx} className="text-sm flex gap-2 items-start" data-testid={`question-${idx}`}>
+                        <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                        <span>{question}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Legacy Sales Tactics Fallback (for existing reports without new whitepaper fields) */}
+            {analysis.salesTactics && !analysis.primaryObjectives && (
+              <Card data-testid="card-legacy-sales-tactics">
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
                     <MessageSquare className="h-5 w-5" />
@@ -1136,134 +1436,19 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                       </ul>
                     </div>
                   )}
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Strategic Questions - Stage 2 data */}
-            {analysis.strategicQuestions && analysis.strategicQuestions.length > 0 && (
-              <Card data-testid="card-strategic-questions">
-                <CardHeader>
-                  <CardTitle className="text-lg">Strategic Questions to Ask</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2">
-                    {analysis.strategicQuestions.map((question, idx) => (
-                      <li key={idx} className="text-sm flex gap-2 items-start" data-testid={`question-${idx}`}>
-                        <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                        <span>{question}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Deal Structure - Only shows after Stage 4 */}
-            {currentStage >= 4 && analysis.dealStructure && (
-              <Card data-testid="card-deal-structure">
-                <CardHeader>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <FileText className="h-5 w-5" />
-                    Suggested Deal Structure
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {typeof analysis.dealStructure === 'string' ? (
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      {safeRenderValue(analysis.dealStructure, "No deal structure available")}
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
-                      {analysis.dealStructure.eventName && (
-                        <div>
-                          <p className="font-medium text-sm">Event Name</p>
-                          <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.dealStructure.eventName, "N/A")}</p>
-                        </div>
-                      )}
-                      {analysis.dealStructure.concept && (
-                        <div>
-                          <p className="font-medium text-sm">Concept</p>
-                          <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.dealStructure.concept, "N/A")}</p>
-                        </div>
-                      )}
-                      {analysis.dealStructure.proposedDateWindow && (
-                        <div>
-                          <p className="font-medium text-sm">Proposed Timing</p>
-                          <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.dealStructure.proposedDateWindow, "N/A")}</p>
-                        </div>
-                      )}
-                      {analysis.dealStructure.featureDrinks && analysis.dealStructure.featureDrinks.length > 0 && (
-                        <div>
-                          <p className="font-medium text-sm">Featured Drinks</p>
-                          <ul className="text-sm text-muted-foreground list-disc pl-4">
-                            {analysis.dealStructure.featureDrinks.map((drink, idx) => (
-                              <li key={idx}>{safeRenderValue(drink, "")}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                      {analysis.dealStructure.incentives && (
-                        <div>
-                          <p className="font-medium text-sm">Incentives</p>
-                          <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.dealStructure.incentives, "N/A")}</p>
-                        </div>
-                      )}
-                      {analysis.dealStructure.supportIncluded && (
-                        <div>
-                          <p className="font-medium text-sm">Support Included</p>
-                          <p className="text-sm text-muted-foreground">{safeRenderValue(analysis.dealStructure.supportIncluded, "N/A")}</p>
-                        </div>
-                      )}
+                  {analysis.salesTactics.pitchFocus && analysis.salesTactics.pitchFocus.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm mb-2">Pitch Focus</h4>
+                      <ul className="space-y-2 text-sm">
+                        {analysis.salesTactics.pitchFocus.map((point, idx) => (
+                          <li key={idx} className="flex gap-2">
+                            <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                            <span>{point}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   )}
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Custom Cocktails - Only shows after Stage 4 */}
-            {currentStage >= 4 && analysis.customCocktails && analysis.customCocktails.length > 0 && (
-              <Card data-testid="card-custom-cocktails">
-                <CardHeader>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <ChefHat className="h-5 w-5" />
-                    Signature Cocktail Proposals
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {analysis.customCocktails.map((cocktail, idx) => (
-                    <div key={idx} className="border rounded-lg p-4" data-testid={`cocktail-${idx}`}>
-                      <h4 className="font-bold text-base mb-1">{safeRenderValue(cocktail.name, "Signature Cocktail")}</h4>
-                      <p className="text-xs text-muted-foreground italic mb-3">{safeRenderValue(cocktail.concept, "")}</p>
-                      
-                      <div className="grid grid-cols-2 gap-2 mb-3 text-xs">
-                        <div>
-                          <span className="font-medium">Glassware:</span> {safeRenderValue(cocktail.glassware, "N/A")}
-                        </div>
-                        <div>
-                          <span className="font-medium">Method:</span> {safeRenderValue(cocktail.method, "N/A")}
-                        </div>
-                        <div>
-                          <span className="font-medium">Garnish:</span> {safeRenderValue(cocktail.garnish, "N/A")}
-                        </div>
-                        <div>
-                          <span className="font-medium">Suggested Price:</span> {safeRenderValue(cocktail.suggestedPrice, "N/A")}
-                        </div>
-                      </div>
-                      
-                      <div className="mb-3">
-                        <p className="font-medium text-xs mb-1">Ingredients:</p>
-                        <ul className="text-xs text-muted-foreground space-y-0.5">
-                          {cocktail.ingredients?.map((ingredient, i) => (
-                            <li key={i}>• {safeRenderValue(ingredient, "")}</li>
-                          ))}
-                        </ul>
-                      </div>
-                      
-                      <p className="text-xs text-muted-foreground bg-muted/30 p-2 rounded">
-                        <span className="font-medium">Why it works:</span> {safeRenderValue(cocktail.notes, "")}</p>
-                    </div>
-                  ))}
                 </CardContent>
               </Card>
             )}
