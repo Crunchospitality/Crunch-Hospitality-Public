@@ -4264,15 +4264,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Fetch pre-digested document intelligence for deeper insights
           let companyIntelligence = "";
           let brandIntelligenceContext = "";
-          try {
-            const { getCompanyIntelligence, getBrandIntelligenceForCompany } = await import('./document-intelligence');
-            companyIntelligence = await getCompanyIntelligence(companyId);
-            const brands = await storage.getBrandsByCompany(companyId);
-            const brandIds = brands.map(b => b.id);
-            brandIntelligenceContext = await getBrandIntelligenceForCompany(companyId, brandIds);
-            console.log(`[IntelReport] Fetched document intelligence: company=${companyIntelligence.length} chars, brands=${brandIntelligenceContext.length} chars`);
-          } catch (intellError) {
-            console.warn('[IntelReport] Failed to fetch document intelligence:', intellError);
+          if (report.companyId) {
+            try {
+              const { getCompanyIntelligence, getBrandIntelligenceForCompany } = await import('./document-intelligence');
+              companyIntelligence = await getCompanyIntelligence(report.companyId);
+              const brands = await storage.getBrandsByCompany(report.companyId);
+              const brandIds = brands.map(b => b.id);
+              brandIntelligenceContext = await getBrandIntelligenceForCompany(report.companyId, brandIds);
+              console.log(`[IntelReport] Fetched document intelligence: company=${companyIntelligence.length} chars, brands=${brandIntelligenceContext.length} chars`);
+            } catch (intellError) {
+              console.warn('[IntelReport] Failed to fetch document intelligence:', intellError);
+            }
           }
 
           // Generate the AI report
