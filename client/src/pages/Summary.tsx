@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, AlertCircle, ChefHat, Gift, ExternalLink, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone, Store, User, RotateCcw, GitMerge, Layers, HelpCircle } from "lucide-react";
+import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, AlertCircle, ChefHat, Gift, ExternalLink, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone, Store, User, RotateCcw, GitMerge, Layers, HelpCircle, Package, Clock } from "lucide-react";
 import { IOSSpinner } from "@/components/IOSSpinner";
 import { Link, useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -176,6 +176,85 @@ interface BarScanAnalysisV2 {
     thirtyDays: string[];
     sixtyDays: string[];
     ninetyDays: string[];
+  };
+  // Analysis Whitepaper Sections (Stage 3)
+  menuStructureBreakdown?: {
+    totalCocktails: number;
+    dominantCategories: string[];
+    classicsVsSignatures: string;
+    menuStyle: string;
+    glasswarePosture: string;
+    seasonalDirection: string;
+    consistencyNotes: string;
+    comparisonToPrior: string;
+  };
+  categoryGapsOpportunities?: {
+    completelyMissing: { category: string; whyItMatters: string }[];
+    underrepresented: { category: string; whyItMatters: string }[];
+    poorlyBalanced: { category: string; whyItMatters: string }[];
+    competitorDominated: { category: string; whyItMatters: string }[];
+    priceTierImbalance: string;
+  };
+  competitiveLandscape?: {
+    frequentCompetitors: { brand: string; category: string; presence: string }[];
+    lostPlacements: string[];
+    newAdditions: string[];
+    growingCategories: string[];
+    shrinkingCategories: string[];
+    vulnerableSpots: string[];
+  };
+  pricePositioning?: {
+    priceBands: { tier: string; range: string; examples: string }[];
+    marginDriverCategories: string[];
+    unusualPricing: string[];
+    historicalPriceChanges: string;
+    higherMarginOpportunities: string[];
+  };
+  wineListAnalysis?: {
+    btgStructure: string;
+    bottlePricingTiers: string;
+    varietalBalance: string;
+    regionFocus: string;
+    portfolioFitGaps: string[];
+    seasonalAlignment: string;
+    placementOpportunities: string[];
+  };
+  backBarAnalysis?: {
+    categoryStrength: string;
+    priceTierEmphasis: string;
+    brandDominance: string[];
+    missingFoundationalSpirits: string[];
+    spaceAvailable: string;
+    replacementOpportunities: string[];
+    decliningSkus: string[];
+    connectionToMenuConcept: string;
+  };
+  historicalEvolution?: {
+    addedSkus: string[];
+    removedSkus: string[];
+    priceChanges: string[];
+    seasonalSwitches: string[];
+    categoryExpansions: string[];
+    categoryContractions: string[];
+    priorRecommendationsActedOn: string[];
+    trajectoryAnalysis: string;
+  };
+  opportunityMapDetailed?: {
+    category: string;
+    gapIdentified: string;
+    reasonItFits: string;
+    portfolioBrands: string[];
+    justification: string;
+    positioningTobuyer: string;
+    opportunityType: string;
+  }[];
+  risksConstraints?: {
+    licensingConstraints: string;
+    menuDirectionMismatches: string[];
+    spaceLimitations: string;
+    priceSensitivity: string;
+    operationalPatterns: string;
+    otherConsiderations: string[];
   };
   dealStructure: string | {
     eventName?: string;
@@ -1488,10 +1567,228 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
             )}
           </TabsContent>
 
-          {/* ANALYSIS TAB */}
+          {/* ANALYSIS TAB - Per Analysis Whitepaper (9 Sections) */}
           <TabsContent value="analysis" className="p-4 mt-0 space-y-4">
-            {/* Pour Cost Analysis - Stage 3 data */}
-            {analysis.pourCostAnalysis && analysis.pourCostAnalysis.cocktails && (
+            
+            {/* Section 1: Menu Structure & Category Breakdown */}
+            {analysis.menuStructureBreakdown && (
+              <Card data-testid="card-menu-structure">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <FileText className="h-5 w-5 text-blue-500" />
+                    Menu Structure & Category Breakdown
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="bg-muted/30 rounded-lg p-3 text-center">
+                      <p className="text-2xl font-bold text-blue-500">{analysis.menuStructureBreakdown.totalCocktails || 0}</p>
+                      <p className="text-xs text-muted-foreground">Total Cocktails</p>
+                    </div>
+                    <div className="bg-muted/30 rounded-lg p-3 text-center">
+                      <p className="text-sm font-semibold">{safeRenderValue(analysis.menuStructureBreakdown.menuStyle, "N/A")}</p>
+                      <p className="text-xs text-muted-foreground">Menu Style</p>
+                    </div>
+                  </div>
+                  {analysis.menuStructureBreakdown.dominantCategories?.length > 0 && (
+                    <div>
+                      <p className="text-sm font-medium mb-2">Dominant Categories</p>
+                      <div className="flex flex-wrap gap-1">
+                        {analysis.menuStructureBreakdown.dominantCategories.map((cat, idx) => (
+                          <Badge key={idx} variant="secondary" className="text-xs">{cat}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {analysis.menuStructureBreakdown.classicsVsSignatures && (
+                    <div className="text-sm">
+                      <span className="font-medium">Classics vs Signatures:</span>
+                      <span className="text-muted-foreground ml-1">{safeRenderValue(analysis.menuStructureBreakdown.classicsVsSignatures, "")}</span>
+                    </div>
+                  )}
+                  {analysis.menuStructureBreakdown.seasonalDirection && (
+                    <div className="text-sm">
+                      <span className="font-medium">Seasonal Direction:</span>
+                      <span className="text-muted-foreground ml-1">{safeRenderValue(analysis.menuStructureBreakdown.seasonalDirection, "")}</span>
+                    </div>
+                  )}
+                  {analysis.menuStructureBreakdown.consistencyNotes && (
+                    <div className="bg-muted/30 rounded-lg p-3 text-sm text-muted-foreground">
+                      {safeRenderValue(analysis.menuStructureBreakdown.consistencyNotes, "")}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 2: Category Gaps & Missed Opportunities */}
+            {analysis.categoryGapsOpportunities && (
+              <Card data-testid="card-category-gaps">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <AlertCircle className="h-5 w-5 text-amber-500" />
+                    Category Gaps & Opportunities
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground">Where the money is</p>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {analysis.categoryGapsOpportunities.completelyMissing?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-red-500 mb-2">Completely Missing</h4>
+                      <div className="space-y-2">
+                        {analysis.categoryGapsOpportunities.completelyMissing.map((item, idx) => (
+                          <div key={idx} className="border-l-2 border-red-500 pl-3 py-1">
+                            <p className="font-medium text-sm">{safeRenderValue(item.category, "")}</p>
+                            <p className="text-xs text-muted-foreground">{safeRenderValue(item.whyItMatters, "")}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {analysis.categoryGapsOpportunities.underrepresented?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-amber-500 mb-2">Underrepresented</h4>
+                      <div className="space-y-2">
+                        {analysis.categoryGapsOpportunities.underrepresented.map((item, idx) => (
+                          <div key={idx} className="border-l-2 border-amber-500 pl-3 py-1">
+                            <p className="font-medium text-sm">{safeRenderValue(item.category, "")}</p>
+                            <p className="text-xs text-muted-foreground">{safeRenderValue(item.whyItMatters, "")}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {analysis.categoryGapsOpportunities.competitorDominated?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-orange-500 mb-2">Competitor Dominated</h4>
+                      <div className="space-y-2">
+                        {analysis.categoryGapsOpportunities.competitorDominated.map((item, idx) => (
+                          <div key={idx} className="border-l-2 border-orange-500 pl-3 py-1">
+                            <p className="font-medium text-sm">{safeRenderValue(item.category, "")}</p>
+                            <p className="text-xs text-muted-foreground">{safeRenderValue(item.whyItMatters, "")}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {analysis.categoryGapsOpportunities.priceTierImbalance && (
+                    <div className="bg-muted/30 rounded-lg p-3 text-sm">
+                      <span className="font-medium">Price Tier Imbalance:</span>
+                      <span className="text-muted-foreground ml-1">{safeRenderValue(analysis.categoryGapsOpportunities.priceTierImbalance, "")}</span>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 3: Competitive Landscape */}
+            {analysis.competitiveLandscape && (
+              <Card data-testid="card-competitive-landscape">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Users className="h-5 w-5 text-orange-500" />
+                    Competitive Landscape
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {analysis.competitiveLandscape.frequentCompetitors?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm mb-2">Frequent Competitors</h4>
+                      <div className="space-y-2">
+                        {analysis.competitiveLandscape.frequentCompetitors.map((comp, idx) => (
+                          <div key={idx} className="flex items-center justify-between gap-2 border-l-2 border-orange-500 pl-3 py-1">
+                            <div>
+                              <p className="font-medium text-sm">{safeRenderValue(comp.brand, "")}</p>
+                              <p className="text-xs text-muted-foreground">{safeRenderValue(comp.category, "")}</p>
+                            </div>
+                            <Badge variant="outline" className="text-xs">{safeRenderValue(comp.presence, "")}</Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {analysis.competitiveLandscape.vulnerableSpots?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-green-500 mb-2">Vulnerable Spots (Our Opportunity)</h4>
+                      <ul className="space-y-1">
+                        {analysis.competitiveLandscape.vulnerableSpots.map((spot, idx) => (
+                          <li key={idx} className="text-sm flex gap-2">
+                            <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 mt-0.5" />
+                            <span>{safeRenderValue(spot, "")}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {analysis.competitiveLandscape.newAdditions?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm mb-2">New Additions</h4>
+                      <div className="flex flex-wrap gap-1">
+                        {analysis.competitiveLandscape.newAdditions.map((item, idx) => (
+                          <Badge key={idx} variant="secondary" className="text-xs bg-green-500/10 text-green-600">{item}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 4: Price Positioning & Pour Cost */}
+            {analysis.pricePositioning && (
+              <Card data-testid="card-price-positioning">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <DollarSign className="h-5 w-5 text-green-500" />
+                    Price Positioning & Pour Cost
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {analysis.pricePositioning.priceBands?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm mb-2">Price Bands</h4>
+                      <div className="space-y-2">
+                        {analysis.pricePositioning.priceBands.map((band, idx) => (
+                          <div key={idx} className="flex items-center justify-between gap-2 bg-muted/30 rounded-lg p-2">
+                            <div>
+                              <p className="font-medium text-sm">{safeRenderValue(band.tier, "")}</p>
+                              <p className="text-xs text-muted-foreground">{safeRenderValue(band.examples, "")}</p>
+                            </div>
+                            <Badge variant="outline" className="text-xs">{safeRenderValue(band.range, "")}</Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {analysis.pricePositioning.marginDriverCategories?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm mb-2">Margin Drivers</h4>
+                      <div className="flex flex-wrap gap-1">
+                        {analysis.pricePositioning.marginDriverCategories.map((cat, idx) => (
+                          <Badge key={idx} variant="secondary" className="text-xs">{cat}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {analysis.pricePositioning.higherMarginOpportunities?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-green-500 mb-2">Higher Margin Opportunities</h4>
+                      <ul className="space-y-1">
+                        {analysis.pricePositioning.higherMarginOpportunities.map((opp, idx) => (
+                          <li key={idx} className="text-sm flex gap-2">
+                            <TrendingUp className="h-4 w-4 text-green-500 shrink-0 mt-0.5" />
+                            <span>{safeRenderValue(opp, "")}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Legacy Pour Cost Analysis - for backwards compatibility */}
+            {analysis.pourCostAnalysis && analysis.pourCostAnalysis.cocktails && !analysis.pricePositioning && (
               <Card data-testid="card-pour-cost-analysis">
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -1536,8 +1833,260 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               </Card>
             )}
 
-            {/* Competition Analysis - Stage 3 data */}
-            {analysis.competitionAnalysis && analysis.competitionAnalysis.topCompetitors && (
+            {/* Section 5: Wine List Analysis */}
+            {analysis.wineListAnalysis && (
+              <Card data-testid="card-wine-list-analysis">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2 text-[#722F37]">
+                    <Wine className="h-5 w-5" />
+                    Wine List Analysis
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    {analysis.wineListAnalysis.btgStructure && (
+                      <div>
+                        <p className="font-medium">BTG Structure</p>
+                        <p className="text-muted-foreground text-xs">{safeRenderValue(analysis.wineListAnalysis.btgStructure, "")}</p>
+                      </div>
+                    )}
+                    {analysis.wineListAnalysis.varietalBalance && (
+                      <div>
+                        <p className="font-medium">Varietal Balance</p>
+                        <p className="text-muted-foreground text-xs">{safeRenderValue(analysis.wineListAnalysis.varietalBalance, "")}</p>
+                      </div>
+                    )}
+                    {analysis.wineListAnalysis.regionFocus && (
+                      <div>
+                        <p className="font-medium">Region Focus</p>
+                        <p className="text-muted-foreground text-xs">{safeRenderValue(analysis.wineListAnalysis.regionFocus, "")}</p>
+                      </div>
+                    )}
+                  </div>
+                  {analysis.wineListAnalysis.placementOpportunities?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-[#722F37] mb-2">Placement Opportunities</h4>
+                      <ul className="space-y-1">
+                        {analysis.wineListAnalysis.placementOpportunities.map((opp, idx) => (
+                          <li key={idx} className="text-sm flex gap-2">
+                            <Wine className="h-4 w-4 text-[#722F37] shrink-0 mt-0.5" />
+                            <span>{safeRenderValue(opp, "")}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 6: Back-Bar Analysis */}
+            {analysis.backBarAnalysis && (
+              <Card data-testid="card-back-bar-analysis">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Package className="h-5 w-5 text-purple-500" />
+                    Back-Bar Analysis
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    {analysis.backBarAnalysis.categoryStrength && (
+                      <div>
+                        <p className="font-medium">Category Strength</p>
+                        <p className="text-muted-foreground text-xs">{safeRenderValue(analysis.backBarAnalysis.categoryStrength, "")}</p>
+                      </div>
+                    )}
+                    {analysis.backBarAnalysis.priceTierEmphasis && (
+                      <div>
+                        <p className="font-medium">Price Tier Focus</p>
+                        <p className="text-muted-foreground text-xs">{safeRenderValue(analysis.backBarAnalysis.priceTierEmphasis, "")}</p>
+                      </div>
+                    )}
+                    {analysis.backBarAnalysis.spaceAvailable && (
+                      <div>
+                        <p className="font-medium">Space Available</p>
+                        <p className="text-muted-foreground text-xs">{safeRenderValue(analysis.backBarAnalysis.spaceAvailable, "")}</p>
+                      </div>
+                    )}
+                  </div>
+                  {analysis.backBarAnalysis.missingFoundationalSpirits?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-amber-500 mb-2">Missing Foundational Spirits</h4>
+                      <div className="flex flex-wrap gap-1">
+                        {analysis.backBarAnalysis.missingFoundationalSpirits.map((spirit, idx) => (
+                          <Badge key={idx} variant="secondary" className="text-xs bg-amber-500/10 text-amber-600">{spirit}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {analysis.backBarAnalysis.replacementOpportunities?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-green-500 mb-2">Replacement Opportunities</h4>
+                      <ul className="space-y-1">
+                        {analysis.backBarAnalysis.replacementOpportunities.map((opp, idx) => (
+                          <li key={idx} className="text-sm flex gap-2">
+                            <ArrowRight className="h-4 w-4 text-green-500 shrink-0 mt-0.5" />
+                            <span>{safeRenderValue(opp, "")}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {analysis.backBarAnalysis.connectionToMenuConcept && (
+                    <div className="bg-muted/30 rounded-lg p-3 text-sm text-muted-foreground">
+                      {safeRenderValue(analysis.backBarAnalysis.connectionToMenuConcept, "")}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 7: Historical Evolution */}
+            {analysis.historicalEvolution && (
+              <Card data-testid="card-historical-evolution">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Clock className="h-5 w-5 text-blue-500" />
+                    Historical Evolution & Trends
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {analysis.historicalEvolution.addedSkus?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-green-500 mb-2">Added SKUs</h4>
+                      <div className="flex flex-wrap gap-1">
+                        {analysis.historicalEvolution.addedSkus.map((sku, idx) => (
+                          <Badge key={idx} variant="secondary" className="text-xs bg-green-500/10 text-green-600">{sku}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {analysis.historicalEvolution.removedSkus?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-red-500 mb-2">Removed SKUs</h4>
+                      <div className="flex flex-wrap gap-1">
+                        {analysis.historicalEvolution.removedSkus.map((sku, idx) => (
+                          <Badge key={idx} variant="secondary" className="text-xs bg-red-500/10 text-red-600">{sku}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {analysis.historicalEvolution.priorRecommendationsActedOn?.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-blue-500 mb-2">Prior Recommendations Acted On</h4>
+                      <ul className="space-y-1">
+                        {analysis.historicalEvolution.priorRecommendationsActedOn.map((rec, idx) => (
+                          <li key={idx} className="text-sm flex gap-2">
+                            <CheckCircle2 className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
+                            <span>{safeRenderValue(rec, "")}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {analysis.historicalEvolution.trajectoryAnalysis && (
+                    <div className="bg-muted/30 rounded-lg p-3 text-sm">
+                      <span className="font-medium">Trajectory:</span>
+                      <span className="text-muted-foreground ml-1">{safeRenderValue(analysis.historicalEvolution.trajectoryAnalysis, "")}</span>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 8: Opportunity Map (Heart of the Report) */}
+            {analysis.opportunityMapDetailed && analysis.opportunityMapDetailed.length > 0 && (
+              <Card data-testid="card-opportunity-map-detailed">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Target className="h-5 w-5 text-primary" />
+                    Opportunity Map
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground">The heart of the report</p>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {analysis.opportunityMapDetailed.map((opp, idx) => (
+                    <div key={idx} className="border rounded-lg p-3 space-y-2" data-testid={`opportunity-detailed-${idx}`}>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-medium text-sm">{safeRenderValue(opp.category, "")}</p>
+                          <p className="text-xs text-muted-foreground">{safeRenderValue(opp.gapIdentified, "")}</p>
+                        </div>
+                        <Badge variant="outline" className="text-xs">{safeRenderValue(opp.opportunityType, "")}</Badge>
+                      </div>
+                      <div className="text-sm">
+                        <span className="font-medium">Why It Fits:</span>
+                        <span className="text-muted-foreground ml-1">{safeRenderValue(opp.reasonItFits, "")}</span>
+                      </div>
+                      {opp.portfolioBrands?.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {opp.portfolioBrands.map((brand, bidx) => (
+                            <Badge key={bidx} variant="secondary" className="text-xs bg-primary/10 text-primary">{brand}</Badge>
+                          ))}
+                        </div>
+                      )}
+                      {opp.positioningTobuyer && (
+                        <div className="bg-muted/30 rounded p-2 text-xs italic">
+                          <span className="font-medium not-italic">How to pitch:</span> "{safeRenderValue(opp.positioningTobuyer, "")}"
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 9: Risks, Constraints & Considerations */}
+            {analysis.risksConstraints && (
+              <Card data-testid="card-risks-constraints">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5 text-amber-500" />
+                    Considerations & Constraints
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {analysis.risksConstraints.licensingConstraints && (
+                    <div className="text-sm">
+                      <span className="font-medium">Licensing:</span>
+                      <span className="text-muted-foreground ml-1">{safeRenderValue(analysis.risksConstraints.licensingConstraints, "")}</span>
+                    </div>
+                  )}
+                  {analysis.risksConstraints.spaceLimitations && (
+                    <div className="text-sm">
+                      <span className="font-medium">Space:</span>
+                      <span className="text-muted-foreground ml-1">{safeRenderValue(analysis.risksConstraints.spaceLimitations, "")}</span>
+                    </div>
+                  )}
+                  {analysis.risksConstraints.priceSensitivity && (
+                    <div className="text-sm">
+                      <span className="font-medium">Price Sensitivity:</span>
+                      <span className="text-muted-foreground ml-1">{safeRenderValue(analysis.risksConstraints.priceSensitivity, "")}</span>
+                    </div>
+                  )}
+                  {analysis.risksConstraints.operationalPatterns && (
+                    <div className="text-sm">
+                      <span className="font-medium">Operations:</span>
+                      <span className="text-muted-foreground ml-1">{safeRenderValue(analysis.risksConstraints.operationalPatterns, "")}</span>
+                    </div>
+                  )}
+                  {analysis.risksConstraints.menuDirectionMismatches?.length > 0 && (
+                    <div>
+                      <p className="font-medium text-sm mb-1">Menu Direction Mismatches</p>
+                      <ul className="space-y-1 text-sm text-muted-foreground">
+                        {analysis.risksConstraints.menuDirectionMismatches.map((item, idx) => (
+                          <li key={idx}>• {safeRenderValue(item, "")}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Legacy Competition Analysis - for backwards compatibility */}
+            {analysis.competitionAnalysis && analysis.competitionAnalysis.topCompetitors && !analysis.competitiveLandscape && (
               <Card data-testid="card-competition-analysis">
                 <CardHeader>
                   <CardTitle className="text-lg">Competition Analysis</CardTitle>

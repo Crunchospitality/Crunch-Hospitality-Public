@@ -2131,13 +2131,113 @@ OUTPUT JSON:
   return JSON.parse(content) as Stage2Result;
 }
 
-// STAGE 3: Analysis - Products, Competition, Pour Cost
+// STAGE 3: Analysis - Per Analysis Whitepaper (9 Sections)
 export interface Stage3Result {
+  // Legacy fields for backwards compatibility
   opportunityMap: OpportunityItem[];
   recommendedProducts: ProductFocus[];
   competitionAnalysis: AnalysisResult['competitionAnalysis'];
   pourCostAnalysis: AnalysisResult['pourCostAnalysis'];
-  // New fields from Analysis Whitepaper
+  
+  // === ANALYSIS WHITEPAPER SECTIONS ===
+  
+  // Section 1: Menu Structure & Category Breakdown
+  menuStructureBreakdown?: {
+    totalCocktails: number;
+    dominantCategories: string[];
+    classicsVsSignatures: string;
+    menuStyle: string; // trend-forward, volume-driven, culinary-focused, luxury-oriented
+    glasswarePosture: string;
+    seasonalDirection: string;
+    consistencyNotes: string;
+    comparisonToPrior: string;
+  };
+  
+  // Section 2: Category Gaps & Missed Opportunities
+  categoryGapsOpportunities?: {
+    completelyMissing: { category: string; whyItMatters: string }[];
+    underrepresented: { category: string; whyItMatters: string }[];
+    poorlyBalanced: { category: string; whyItMatters: string }[];
+    competitorDominated: { category: string; whyItMatters: string }[];
+    priceTierImbalance: string;
+  };
+  
+  // Section 3: Competitive Landscape
+  competitiveLandscape?: {
+    frequentCompetitors: { brand: string; category: string; presence: string }[];
+    lostPlacements: string[];
+    newAdditions: string[];
+    growingCategories: string[];
+    shrinkingCategories: string[];
+    vulnerableSpots: string[];
+  };
+  
+  // Section 4: Price Positioning & Pour Cost
+  pricePositioning?: {
+    priceBands: { tier: string; range: string; examples: string }[];
+    marginDriverCategories: string[];
+    unusualPricing: string[];
+    historicalPriceChanges: string;
+    higherMarginOpportunities: string[];
+  };
+  
+  // Section 5: Wine List Analysis
+  wineListAnalysis?: {
+    btgStructure: string;
+    bottlePricingTiers: string;
+    varietalBalance: string;
+    regionFocus: string;
+    portfolioFitGaps: string[];
+    seasonalAlignment: string;
+    placementOpportunities: string[];
+  };
+  
+  // Section 6: Back-Bar Analysis
+  backBarAnalysis?: {
+    categoryStrength: string;
+    priceTierEmphasis: string;
+    brandDominance: string[];
+    missingFoundationalSpirits: string[];
+    spaceAvailable: string;
+    replacementOpportunities: string[];
+    decliningSkus: string[];
+    connectionToMenuConcept: string;
+  };
+  
+  // Section 7: Historical Evolution & Trends
+  historicalEvolution?: {
+    addedSkus: string[];
+    removedSkus: string[];
+    priceChanges: string[];
+    seasonalSwitches: string[];
+    categoryExpansions: string[];
+    categoryContractions: string[];
+    priorRecommendationsActedOn: string[];
+    trajectoryAnalysis: string;
+  };
+  
+  // Section 8: Opportunity Map (Heart of the Report)
+  opportunityMapDetailed?: {
+    category: string;
+    gapIdentified: string;
+    reasonItFits: string;
+    portfolioBrands: string[];
+    justification: string;
+    positioningTobuyer: string;
+    opportunityType: string; // cocktails, back-bar, wine, seasonal, margin, experience
+  }[];
+  
+  // Section 9: Risks, Constraints & Considerations
+  risksConstraints?: {
+    licensingConstraints: string;
+    menuDirectionMismatches: string[];
+    spaceLimitations: string;
+    priceSensitivity: string;
+    operationalPatterns: string;
+    otherConsiderations: string[];
+  };
+  
+  // Legacy fields for backwards compatibility
   menuBreakdown?: {
     cocktailCount: number;
     wineCount: number;
@@ -2189,108 +2289,195 @@ ${priorContext}
 ## BRAND INFORMATION (for product recommendations):
 ${options.brandInformation}
 
-## YOUR TASK: STAGE 3 - ANALYSIS REPORT
+## YOUR TASK: STAGE 3 - ANALYSIS REPORT (Per Crunch Hospitality Whitepaper)
 
-You are generating the ANALYSIS Report - the data-driven heart of the report.
-This is where menu data is broken down, gaps are mapped, and specific products are recommended.
+You are generating the ANALYSIS Report - a deep comparative analysis of the venue's beverage program that reveals specific, data-driven sales opportunities tied to the distributor's portfolio.
 
-## SECTION 1 — FULL MENU BREAKDOWN
-Provide detailed breakdown of:
-- Total cocktails listed (count)
-- Total wines listed (count)
-- Total beers listed (count)
-- Spirit category distribution (vodka, gin, rum, tequila, whiskey, brandy, mezcal, liqueurs, etc.)
-- Pricing breakdown (entry, mid-tier, premium, luxury if applicable)
-- Structure of the menu (classics vs. signatures, seasonal vs. evergreen, BTG vs. bottle)
-Explain what this tells us about the bar's philosophy.
+Audience: A seasoned professional alcohol sales rep.
+Purpose: Provide a clear, structured breakdown of the venue's program and identify actionable opportunities for the distributor's portfolio.
 
-## SECTION 2 — CATEGORY GAP ANALYSIS
-Identify:
-- Missing spirit categories (e.g., no mezcal, no aperitivo program, no luxury whiskey)
-- Underdeveloped categories (e.g., weak vodka selection, no RTDs)
-- Overweight categories (e.g., tequila-heavy, bourbon-dominated)
-Explain what each gap means for portfolio placement potential.
+## SECTION 1 — MENU STRUCTURE & CATEGORY BREAKDOWN
+Analyze the current menu with precision:
+- Total number of cocktails
+- Which categories dominate (agave, whiskey, gin, rum, vodka, etc.)
+- Presence and strength of classic cocktails vs. signatures
+- Whether menu feels trend-forward, volume-driven, culinary-focused, luxury-oriented
+- Glassware/posture (if visible)
+- Seasonal direction
+- Does the list show consistency or internal conflict?
+- Compare against prior menu structures if they exist
+Tie every observation back to sales relevance.
 
-## SECTION 3 — COMPETITOR PRESENCE & STRATEGY
-Analyze visible competitor brands on menu/back bar:
-- Which competitor brands dominate
-- Which categories they control
-- Which cocktails feature competitor spirits
-For each competitor identified:
-- NOTE: Do NOT describe competitor tasting notes, production methods, or brand stories
-- Only identify the competitor name, category, and how to position our substitute
+## SECTION 2 — CATEGORY GAPS & MISSED OPPORTUNITIES (CRITICAL - This is where the rep sees the "money")
+Using ONLY the distributor's portfolio and venue's menu, identify where:
+- A category is completely missing
+- A category is underrepresented
+- A category is poorly balanced
+- Competitor brands dominate but have weak coverage
+- Price tiers are unbalanced (only premiums / no mid-level options, etc.)
+Explain WHY each gap matters for portfolio placement.
 
-Provide a replacement opportunity for each competitor (with exact portfolio SKU).
+## SECTION 3 — COMPETITIVE LANDSCAPE (Menu & Back-Bar)
+From what is publicly visible:
+- Which competitors appear frequently?
+- Which competitors have lost placements (based on history)?
+- Which SKUs are new additions?
+- Which categories are growing or shrinking?
+- Identify weak spots where competitor's portfolio is vulnerable
+NOTE: Never critique competitors directly — only highlight openings for portfolio brands.
 
-## SECTION 4 — PRODUCT PLACEMENT STRATEGY
-Based on all data, provide:
-**Priority Products (First Pitch):**
-- Exact SKU, specific placement (menu section, cocktail replacement, back-bar tier), and rationale
-**Secondary Products (Follow-Up Pitch):**
-- Exact SKU, placement, and rationale
+## SECTION 4 — PRICE POSITIONING & POUR COST IMPLICATIONS
+If menu shows pricing:
+- Identify price bands
+- Note which cocktail categories drive margin
+- Identify unusually high or low pricing
+- Compare current pricing to historical pricing (if available)
+- Identify opportunities for higher-margin placements from portfolio
+Tie every pricing point to actionable selling implications.
 
-All products MUST come from approved brands list. Use exact names.
+## SECTION 5 — WINE LIST ANALYSIS (If Present)
+If wine list is uploaded, analyze:
+- BTG (by-the-glass) structure
+- By-the-bottle pricing tiers
+- Grape varietal balance
+- Region focus (Old World, New World, natural, luxury, etc.)
+- Gaps where distributor's wine portfolio fits
+- Seasonal, cuisine, and concept alignment
+Highlight specific opportunities for placements.
 
-## SECTION 5 — PRICING STRATEGY & MARGIN ANALYSIS
-Cover:
-- Venue's average cocktail pricing
-- How pricing compares to benchmark ($14–$18 mid-tier, $18–$24 upscale, $24+ premium)
-- Opportunities to suggest higher-margin products
-- How our products fit into their margin model
-- NOTE: Only use menu pricing. Do not invent wholesale costs unless from Company Documents.
+## SECTION 6 — BACK-BAR ANALYSIS
+From back-bar photos, identify:
+- Category strength (tequila focus? whiskey wall?)
+- Price-tier emphasis
+- Brand dominance
+- Missing foundational spirits
+- Space available (visually)
+- Replacement or upgrade opportunities
+- Declining SKUs from previous visit comparisons
+Connect physical back-bar layout to menu direction, concept, and sales strategy.
 
-## SECTION 6 — OPPORTUNITY MAPPING
-For 5-10 specific cocktails on their menu:
-- Cocktail name
-- Current spirit used (if identifiable)
-- Suggested portfolio replacement (exact SKU)
-- Rationale (flavor fit, margin opportunity, brand story, category alignment)
-
-## SECTION 7 — POUR COST ANALYSIS
-For 5-8 key cocktails:
-- Cocktail name and menu price
-- Estimated pour cost (if wholesale data available from Company Documents)
-- Profitability assessment
-- Notes on switching opportunity
-If no wholesale data → estimate based on general knowledge but note uncertainty.
-
-## SECTION 8 — SEASONAL & ROTATIONAL OPPORTUNITIES
-Identify:
-- Seasonal cocktail rotation opportunities
-- Wine list seasonal adjustments
-- Holiday/event-driven opportunities
-- How portfolio products fit seasonal trends
-
-## SECTION 9 — EVOLUTION FROM PRIOR REPORTS (IF ANY)
-Compare current menu data to previous visits:
-- Menu items added/removed
+## SECTION 7 — HISTORICAL EVOLUTION & TRENDS (Critical)
+Compare current menu/bar to previous visits:
+- Added SKUs
+- Removed SKUs
 - Price changes
-- Category shifts
-- New opportunities created
-- Prior recommendations that are still valid or need updating
+- Seasonal switches
+- Category expansions or contractions
+- Whether previous recommendations were acted on
+Show trajectory → Is venue moving toward a direction your portfolio supports?
 
-## WRITING STYLE
-Data-first, detailed, strategic. Every insight tied to portfolio products.
-Use exact SKU names. No fluff. No competitor education.
+## SECTION 8 — OPPORTUNITY MAP (The Heart of the Report)
+This section must identify specific, well-reasoned opportunities tied ONLY to the distributor's portfolio.
+For each opportunity, list:
+- Category / Gap Identified
+- Reason It's a Fit for THIS Venue
+- Portfolio Brand(s) That Fill the Gap
+- Specific justification referencing brand documents
+- How to position the product to the buyer
+Opportunities can relate to: Cocktails, Back-bar, Wine program, Seasonal rotation, Concept alignment, Margin improvement, Guest experience trends.
 
-🚫 DO NOT: Invent products, describe competitor tasting notes/stories, fabricate wholesale prices not in Company Documents, recommend non-portfolio brands.
+## SECTION 9 — RISKS, CONSTRAINTS & CONSIDERATIONS
+Highlight:
+- Licensing constraints
+- Menu direction mismatches
+- Space limitations on back bar
+- Price sensitivity inferred from menu
+- Operational patterns that affect buying (hotel groups, nightlife venues, etc.)
+Always frame these as considerations, not barriers.
+
+## WRITING STYLE REQUIREMENTS
+- Highly detailed, zero fluff, sales-forward, actionable, venue-specific
+- Confident and consultative, never condescending
+- Use exact SKU names from approved portfolio only
+
+🚫 FORBIDDEN:
+- Do NOT invent brands or tasting notes
+- Do NOT fabricate menu items
+- Do NOT provide competitor education
+- Do NOT cite private or unavailable data
+- Do NOT recommend non-portfolio brands
 
 OUTPUT JSON:
 {
-  "menuBreakdown": {
-    "cocktailCount": 0,
-    "wineCount": 0,
-    "beerCount": 0,
-    "spiritCategories": [{"category": "Category name", "count": 0}],
-    "pricingBreakdown": "Entry, mid-tier, premium breakdown",
-    "menuStructure": "Structure analysis (classics vs signatures, etc.)",
-    "signatureVsClassic": "Ratio and style analysis"
+  "menuStructureBreakdown": {
+    "totalCocktails": 0,
+    "dominantCategories": ["agave", "whiskey", "gin", etc.],
+    "classicsVsSignatures": "Ratio and style analysis",
+    "menuStyle": "trend-forward / volume-driven / culinary-focused / luxury-oriented",
+    "glasswarePosture": "Observations about glassware if visible",
+    "seasonalDirection": "Current seasonal focus",
+    "consistencyNotes": "Is the list consistent or conflicted",
+    "comparisonToPrior": "Changes from previous menus if any"
   },
-  "categoryGaps": {
-    "missingCategories": ["Categories completely absent"],
-    "underdevelopedCategories": ["Categories with weak presence"],
-    "overweightCategories": ["Categories that dominate"],
-    "opportunities": ["What each gap means for placement"]
+  "categoryGapsOpportunities": {
+    "completelyMissing": [{"category": "Category name", "whyItMatters": "Sales relevance"}],
+    "underrepresented": [{"category": "Category name", "whyItMatters": "Sales relevance"}],
+    "poorlyBalanced": [{"category": "Category name", "whyItMatters": "Sales relevance"}],
+    "competitorDominated": [{"category": "Category name", "whyItMatters": "Portfolio opportunity"}],
+    "priceTierImbalance": "Analysis of price tier gaps"
+  },
+  "competitiveLandscape": {
+    "frequentCompetitors": [{"brand": "Name", "category": "Category", "presence": "How dominant"}],
+    "lostPlacements": ["Brands that lost placements from history"],
+    "newAdditions": ["New SKUs added since last visit"],
+    "growingCategories": ["Categories expanding"],
+    "shrinkingCategories": ["Categories declining"],
+    "vulnerableSpots": ["Where portfolio can break in"]
+  },
+  "pricePositioning": {
+    "priceBands": [{"tier": "Entry/Mid/Premium/Luxury", "range": "$XX-$XX", "examples": "Cocktails in this tier"}],
+    "marginDriverCategories": ["Categories used to drive margin"],
+    "unusualPricing": ["Any unusual pricing observations"],
+    "historicalPriceChanges": "Changes from prior visits",
+    "higherMarginOpportunities": ["Portfolio products that fit margin goals"]
+  },
+  "wineListAnalysis": {
+    "btgStructure": "By-the-glass structure analysis",
+    "bottlePricingTiers": "Bottle pricing tier breakdown",
+    "varietalBalance": "Grape varietal distribution",
+    "regionFocus": "Old World, New World, natural, etc.",
+    "portfolioFitGaps": ["Where wine portfolio fits"],
+    "seasonalAlignment": "Alignment with seasons/cuisine",
+    "placementOpportunities": ["Specific wine placement opportunities"]
+  },
+  "backBarAnalysis": {
+    "categoryStrength": "Which categories dominate back-bar",
+    "priceTierEmphasis": "Premium vs. value focus",
+    "brandDominance": ["Dominant brands visible"],
+    "missingFoundationalSpirits": ["Missing essentials"],
+    "spaceAvailable": "Visual assessment of available space",
+    "replacementOpportunities": ["Upgrade opportunities"],
+    "decliningSkus": ["SKUs declining from prior visits"],
+    "connectionToMenuConcept": "How bar supports menu direction"
+  },
+  "historicalEvolution": {
+    "addedSkus": ["SKUs added since last visit"],
+    "removedSkus": ["SKUs removed since last visit"],
+    "priceChanges": ["Notable price changes"],
+    "seasonalSwitches": ["Seasonal menu changes"],
+    "categoryExpansions": ["Categories that grew"],
+    "categoryContractions": ["Categories that shrank"],
+    "priorRecommendationsActedOn": ["Previous recommendations that were implemented"],
+    "trajectoryAnalysis": "Is venue moving toward our portfolio?"
+  },
+  "opportunityMapDetailed": [
+    {
+      "category": "Category or gap identified",
+      "gapIdentified": "Specific gap or need",
+      "reasonItFits": "Why this opportunity fits THIS venue",
+      "portfolioBrands": ["EXACT portfolio SKUs that fill the gap"],
+      "justification": "Specific justification from brand documents",
+      "positioningTobuyer": "How to pitch to THIS buyer",
+      "opportunityType": "cocktails / back-bar / wine / seasonal / margin / experience"
+    }
+  ],
+  "risksConstraints": {
+    "licensingConstraints": "Any licensing limitations",
+    "menuDirectionMismatches": ["Where portfolio may not align"],
+    "spaceLimitations": "Physical space constraints",
+    "priceSensitivity": "Price sensitivity inferred from menu",
+    "operationalPatterns": "Hotel groups, nightlife patterns, etc.",
+    "otherConsiderations": ["Other factors to consider"]
   },
   "opportunityMap": [
     {
@@ -2308,10 +2495,6 @@ OUTPUT JSON:
       "talkingAngle": "How to present to THIS buyer"
     }
   ],
-  "productPlacementStrategy": {
-    "priorityProducts": [{"sku": "Exact SKU", "placement": "Where/how", "rationale": "Why"}],
-    "secondaryProducts": [{"sku": "Exact SKU", "placement": "Where/how", "rationale": "Why"}]
-  },
   "competitionAnalysis": {
     "topCompetitors": [
       {
@@ -2325,12 +2508,6 @@ OUTPUT JSON:
     ],
     "costComparison": "Where we win on price/value"
   },
-  "pricingStrategy": {
-    "venueAverage": "Average cocktail price",
-    "benchmarkComparison": "How it compares to market",
-    "pricingOpportunities": ["Margin opportunities"],
-    "marginNotes": "How our products fit their model"
-  },
   "pourCostAnalysis": {
     "targetBenchmark": "20%",
     "cocktails": [
@@ -2343,9 +2520,7 @@ OUTPUT JSON:
       }
     ],
     "overallNotes": "Profitability patterns and switching opportunities"
-  },
-  "seasonalOpportunities": ["Seasonal/rotational opportunities"],
-  "menuEvolution": "Changes from prior visits and new opportunities"
+  }
 }`;
 
   const response = await openai.chat.completions.create({
