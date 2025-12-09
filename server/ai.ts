@@ -2341,17 +2341,37 @@ export async function generateStage4WineDeepDive(options: StageOptions): Promise
   const openai = getOpenAIClient();
   const baseContext = buildBaseContext(options);
 
-  // Build wine portfolio context from brands
-  const winePortfolio = options.brands?.filter(b => 
-    b.category?.toLowerCase().includes('wine') || 
-    b.name?.toLowerCase().includes('wine') ||
-    b.category?.toLowerCase() === 'wine'
-  ) || [];
+  // Build wine portfolio context from brands - STRICT filtering for actual wine products only
+  const winePortfolio = options.brands?.filter(b => {
+    const category = b.category?.toLowerCase() || '';
+    // Only include actual wine categories - NOT spirits with "wine" in the name
+    return category === 'wine' || 
+           category.includes('wine') ||
+           category === 'red wine' ||
+           category === 'white wine' ||
+           category === 'sparkling' ||
+           category === 'rosé' ||
+           category === 'rose';
+  }) || [];
 
-  const winePortfolioContext = winePortfolio.length > 0 ? `
-## YOUR COMPANY'S WINE PORTFOLIO (Use for recommendations):
+  const hasWinePortfolio = winePortfolio.length > 0;
+  
+  const winePortfolioContext = hasWinePortfolio ? `
+## YOUR COMPANY'S WINE PORTFOLIO (ONLY use these exact names for recommendations):
 ${winePortfolio.map(w => `- ${w.name} (${w.category || 'Wine'})`).join('\n')}
-` : '';
+
+⚠️ CRITICAL: You may ONLY recommend wines from the above list. DO NOT invent wine names.
+` : `
+## WINE PORTFOLIO STATUS: NO WINE PRODUCTS AVAILABLE
+Your company does NOT have any wine products in the portfolio.
+
+🚫 CRITICAL ANTI-FABRICATION RULE:
+- DO NOT recommend any specific wine SKUs or brand names
+- DO NOT take spirit brand names and invent wine variations (e.g., DO NOT create "Brand X Chardonnay" if Brand X is a gin)
+- For all recommendation sections, state: "No wine portfolio available - focus on general wine program strategy"
+- Analyze the venue's wine program for intelligence purposes only
+- Provide general strategic guidance without specific product recommendations
+`;
 
   const priorContext = options.priorStages ? `
 ## PRIOR ANALYSIS SUMMARY:
@@ -2429,12 +2449,18 @@ Based on the food menu (if available):
 - Staff training opportunities around pairing
 
 ## SECTION 8 — TACTICAL WINE RECOMMENDATIONS
-Provide:
+${hasWinePortfolio ? `Provide:
 **Fill-the-Gap Plays:** Portfolio SKUs to fill varietal, regional, or price gaps
 **Trade-Up Opportunities:** Existing list items to upgrade with better margin/story
 **BTG Replacements:** Specific swaps for their glass program
 **Seasonal Strategy:** Summer (whites, rosé), Fall (reds), Holiday (sparkling, premium bottles)
-All SKUs MUST be from portfolio. Use exact names.
+All SKUs MUST be from the WINE PORTFOLIO above. Use exact names only.
+🚫 DO NOT invent wine SKUs. DO NOT use spirit brand names as wine products.` : `⚠️ NO WINE PORTFOLIO AVAILABLE - Skip specific SKU recommendations.
+Instead provide:
+- General strategic guidance for wine program improvement
+- Category and style recommendations (without specific brand names)
+- For all SKU fields, use: "No portfolio wines available"
+🚫 DO NOT fabricate wine brand names. DO NOT take spirit brands and create fake wine variations.`}
 
 ## SECTION 9 — MEETING PREPARATION (Wine-Focused)
 Create a sommelier-style cheat sheet:
@@ -2456,7 +2482,13 @@ Sommelier-grade intelligence. Strategic, specific, portfolio-tied.
 Every recommendation uses exact SKU names from portfolio.
 No competitor education. No invented wines.
 
-🚫 DO NOT: Invent wines or brands, describe competitor tasting notes, fabricate pricing not on menu, recommend non-portfolio wines.
+🚫 ABSOLUTE PROHIBITIONS:
+- DO NOT invent wine brand names or SKUs
+- DO NOT take spirit brand names and create fake wine variations (e.g., "Isolation Proof Chardonnay" when Isolation Proof is a gin brand)
+- DO NOT describe competitor tasting notes
+- DO NOT fabricate pricing not on menu
+- DO NOT recommend wines not explicitly listed in the WINE PORTFOLIO section above
+- If no wine portfolio exists, use "No portfolio wines available" for all recommendation fields
 
 OUTPUT JSON:
 {

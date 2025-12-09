@@ -46,3 +46,7 @@ FRONTEND_CANCEL_URL = "https://www.crunchospitality.com/billing"
 STRIPE_PRICE_ADDITIONAL_SEAT = "price_1SXQLG04nWj4SArKdPyGOf1q"
 STRIPE_PRICE_PRO_ANNUAL = "price_1SYAvR04nWj4SArK2Pr0A2hm"
 STRIPE_PRICE_PRO_MONTHLY = "price_1SYAvR04nWj4SArKkBwDUrek"
+
+[[ports]]
+localPort = 35655
+externalPort = 80
