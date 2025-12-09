@@ -1076,48 +1076,45 @@ export async function extractTextFromFile(buffer: Buffer, filename: string): Pro
   try {
     const lowerFilename = filename.toLowerCase();
     
-    // Handle PDF files
+    // Handle PDF files - ALWAYS use Vision OCR (ChatGPT-style approach)
+    // This works for ALL PDFs: text-based, image-based, scanned, presentations
     if (lowerFilename.endsWith('.pdf')) {
-      // Check if this PDF likely contains tabular data (price lists, catalogs, order guides)
-      const isLikelyTabularPDF = /price|catalog|order|guide|sku|wholesale|cost|inventory|list/i.test(filename);
+      console.log(`[PDF] Using Vision OCR for: ${filename}`);
       
-      // First try basic PDF parsing
+      // Primary: Use Vision-based OCR to read the PDF as rendered images
+      const visionText = await extractTextFromPDFUsingVision(buffer, filename);
+      
+      if (visionText && visionText.trim().length > 100) {
+        return visionText;
+      }
+      
+      // Fallback: Try basic PDF text extraction if Vision fails
+      console.log(`[PDF] Vision OCR failed or returned minimal content, trying text extraction: ${filename}`);
       const uint8Array = new Uint8Array(buffer);
       const parser = new PDFParse(uint8Array);
       const result = await parser.getText();
       
-      if (!result.text || result.text.trim().length === 0) {
-        console.log(`[PDF] Empty text from parser, falling back to OCR: ${filename}`);
-        return await extractTextFromPDFUsingVision(buffer, filename);
-      }
-      
-      const basicText = result.text;
-      console.log(`Extracted ${basicText.length} characters from PDF: ${filename}`);
-      
-      // Validate that extracted text is actually readable
-      if (!isReadableText(basicText)) {
-        console.log(`[PDF] Text extraction produced corrupted data, falling back to OCR: ${filename}`);
-        return await extractTextFromPDFUsingVision(buffer, filename);
-      }
-      
-      // For tabular PDFs or if the text looks poorly structured, use enhanced table-aware extraction
-      // Check for signs of poor table extraction: many consecutive numbers, jumbled columns
-      const hasTableIndicators = /\$[\d.,]+/.test(basicText) || /\d{3,}/.test(basicText);
-      const looksJumbled = (basicText.match(/\s{3,}/g) || []).length > 20; // Many large whitespace gaps
-      
-      if (isLikelyTabularPDF || (hasTableIndicators && looksJumbled)) {
-        console.log(`[PDF TABLE] Detected tabular PDF, applying structured extraction: ${filename}`);
+      if (result.text && result.text.trim().length > 100 && isReadableText(result.text)) {
+        const basicText = result.text;
+        console.log(`[PDF] Text extraction fallback: ${basicText.length} characters from ${filename}`);
         
-        // For tabular PDFs, try to reconstruct table structure from the raw text
-        // This is a heuristic approach that works better than raw text for pricing data
-        const structuredText = reconstructTableFromRawText(basicText, filename);
-        if (structuredText && structuredText.length > basicText.length * 0.3) {
-          console.log(`[PDF TABLE] Structured extraction successful: ${structuredText.length} chars`);
-          return structuredText.slice(0, 25000); // Allow more content for detailed tables
+        // Check for tabular data
+        const isLikelyTabularPDF = /price|catalog|order|guide|sku|wholesale|cost|inventory|list/i.test(filename);
+        const hasTableIndicators = /\$[\d.,]+/.test(basicText) || /\d{3,}/.test(basicText);
+        const looksJumbled = (basicText.match(/\s{3,}/g) || []).length > 20;
+        
+        if (isLikelyTabularPDF || (hasTableIndicators && looksJumbled)) {
+          const structuredText = reconstructTableFromRawText(basicText, filename);
+          if (structuredText && structuredText.length > basicText.length * 0.3) {
+            return structuredText.slice(0, 25000);
+          }
         }
+        
+        return basicText.slice(0, 15000);
       }
       
-      return basicText.slice(0, 15000);
+      console.log(`[PDF] Both Vision and text extraction failed for: ${filename}`);
+      return '';
     }
     
     // Handle image files (JPEG, PNG, GIF, WEBP) using OpenAI Vision API
