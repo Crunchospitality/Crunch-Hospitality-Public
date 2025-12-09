@@ -925,6 +925,7 @@ TASK: Create a comprehensive Pre-Meeting Sales Report following the complete str
 }
 
 // Render PDF pages to images and use Vision API for OCR (ChatGPT-style hybrid approach)
+// Process pages individually for better extraction quality
 async function extractTextFromPDFUsingVision(buffer: Buffer, filename: string): Promise<string> {
   const { exec } = await import('child_process');
   const { promisify } = await import('util');
@@ -945,9 +946,9 @@ async function extractTextFromPDFUsingVision(buffer: Buffer, filename: string): 
     await fs.writeFile(pdfPath, buffer);
     
     // Render PDF pages to PNG images using poppler (pdftoppm)
-    // -png: output as PNG, -r 150: 150 DPI for good quality, -l 5: limit to first 5 pages
+    // -png: output as PNG, -r 200: 200 DPI for better quality, -l 8: limit to first 8 pages
     try {
-      await execAsync(`pdftoppm -png -r 150 -l 5 "${pdfPath}" "${outputPrefix}"`, { timeout: 30000 });
+      await execAsync(`pdftoppm -png -r 200 -l 8 "${pdfPath}" "${outputPrefix}"`, { timeout: 60000 });
     } catch (renderError: any) {
       console.error(`[PDF OCR] pdftoppm failed:`, renderError.message);
       // Cleanup and return empty
@@ -967,70 +968,80 @@ async function extractTextFromPDFUsingVision(buffer: Buffer, filename: string): 
       return '';
     }
     
-    console.log(`[PDF OCR] Rendered ${pageImages.length} pages, sending to Vision API`);
+    console.log(`[PDF OCR] Rendered ${pageImages.length} pages, processing each individually for best extraction`);
     
-    // Build content array with all page images
-    const contentParts: any[] = [
-      {
-        type: "text",
-        text: `You are a document text extraction specialist. Extract ALL text content from these ${pageImages.length} PDF page images.
-
-CRITICAL INSTRUCTIONS:
-1. Extract EVERY piece of text visible on each page
-2. Preserve the structure and layout as much as possible
-3. Include all product names, specifications, prices, descriptions
-4. Include all technical details, percentages, measurements
-5. Include any awards, ratings, scores mentioned
-6. Include winemaker notes, tasting notes, food pairings
-7. Do NOT summarize - extract the raw text exactly as it appears
-8. Process pages in order and clearly separate content from each page
-
-For wine/spirits documents, pay special attention to:
-- Varietal composition and percentages
-- Alcohol content, ABV, acidity, pH levels
-- Barrel aging details (type of oak, duration, new vs used)
-- Production notes and harvest information
-- Awards and critic scores with sources
-- Food pairing recommendations
-- Retail prices, MSRP, and case production numbers
-
-Output the extracted text in a clean, readable format.`
-      }
-    ];
+    const client = getOpenAIClient();
+    const allPageTexts: string[] = [];
     
-    // Add each page image
-    for (const pageFile of pageImages) {
+    // Process each page individually for better extraction quality
+    for (let i = 0; i < pageImages.length; i++) {
+      const pageFile = pageImages[i];
       const imagePath = path.join(tempDir, pageFile);
       const imageBuffer = await fs.readFile(imagePath);
       const base64Image = imageBuffer.toString('base64');
-      contentParts.push({
-        type: "image_url",
-        image_url: {
-          url: `data:image/png;base64,${base64Image}`,
-          detail: "high"
+      
+      console.log(`[PDF OCR] Extracting page ${i + 1}/${pageImages.length}: ${pageFile}`);
+      
+      try {
+        const response = await client.chat.completions.create({
+          model: "gpt-5",
+          max_completion_tokens: 4000,
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: `You are an OCR system. Your task is to transcribe ALL text visible in this document page image.
+
+TRANSCRIPTION RULES:
+1. Extract EVERY word, number, and symbol visible on the page
+2. Preserve the reading order (top to bottom, left to right)
+3. Keep section headers, bullet points, and formatting cues
+4. Include ALL numbers, percentages, prices, dates, measurements
+5. Transcribe captions, footnotes, and small print
+6. Do NOT summarize or paraphrase - transcribe verbatim
+7. If text is unclear, make your best interpretation in [brackets]
+8. For tables, preserve the row/column structure as best as possible
+
+This is page ${i + 1} of ${pageImages.length} from: ${filename}
+
+Output the complete transcription:`
+                },
+                {
+                  type: "image_url",
+                  image_url: {
+                    url: `data:image/png;base64,${base64Image}`,
+                    detail: "high"
+                  }
+                }
+              ]
+            }
+          ]
+        });
+        
+        const pageText = response.choices[0]?.message?.content || '';
+        if (pageText.trim().length > 0) {
+          allPageTexts.push(`--- PAGE ${i + 1} ---\n${pageText}`);
+          console.log(`[PDF OCR] Page ${i + 1}: extracted ${pageText.length} characters`);
         }
-      });
+      } catch (pageError: any) {
+        console.error(`[PDF OCR] Failed to extract page ${i + 1}:`, pageError.message);
+      }
     }
-    
-    const client = getOpenAIClient();
-    const response = await client.chat.completions.create({
-      model: "gpt-5",
-      max_completion_tokens: 8000,
-      messages: [
-        {
-          role: "user",
-          content: contentParts
-        }
-      ]
-    });
     
     // Cleanup temp files
     await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
     
-    const extractedText = response.choices[0]?.message?.content || '';
-    console.log(`[PDF OCR] Vision API extracted ${extractedText.length} characters from ${pageImages.length} pages: ${filename}`);
+    const fullText = allPageTexts.join('\n\n');
+    console.log(`[PDF OCR] Vision API extracted ${fullText.length} total characters from ${pageImages.length} pages: ${filename}`);
     
-    return extractedText.slice(0, 20000);
+    // Log warning if extraction seems too short
+    if (fullText.length < 500 && pageImages.length > 1) {
+      console.warn(`[PDF OCR] Warning: Low extraction ratio (${fullText.length} chars for ${pageImages.length} pages) - may indicate image quality issues`);
+    }
+    
+    return fullText.slice(0, 25000);
   } catch (error: any) {
     console.error(`[PDF OCR] Vision extraction failed for ${filename}:`, error.message);
     return '';
