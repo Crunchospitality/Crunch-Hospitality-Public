@@ -56,6 +56,15 @@ BARSCAN analysis is generated in 6 sequential stages with focused AI prompts. Ea
 
 **PDF Generation:** The final PDF report is ONLY generated after Stage 6 (Brand Spotlight) completes to ensure all content is included and avoid premature partial reports.
 
+### Account History Integration
+Reports now incorporate prior visit data to provide contextual insights for sales reps. The `server/account-history.ts` module fetches and summarizes up to 3 prior completed visits (within 90 days) for each account. History context includes:
+- **Visit summaries:** Key findings, products recommended, and meeting outcomes
+- **Menu changes:** Comparison between current and prior menus highlighting additions, removals, and price changes
+- **Media references:** Links to photos and documents from previous visits
+- **Token management:** History context is capped at ~2,500 tokens to prevent AI context overflow
+
+The history context is injected at Stage 1 and persisted through all subsequent stages via `stageContext`, ensuring AI has access to historical data throughout the workflow. The final PDF includes a "Prior Visit History" section when meaningful history exists.
+
 ### Visit Deduplication & Data Validation
 The system deduplicates visits created within short intervals and detects corrupted barscanAnalysis data, ensuring data integrity and user-friendly error handling.
 
