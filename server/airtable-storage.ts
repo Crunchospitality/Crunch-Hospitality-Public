@@ -2393,8 +2393,8 @@ export class AirtableStorage implements IStorage {
     const fields: any = {};
 
     if (updates.status !== undefined) {
-      // Airtable uses capitalized status values
-      fields['Status'] = updates.status === 'complete' ? 'Complete' : 'Open';
+      // Use "Completed ?" checkbox field instead of Status select
+      fields['Completed ?'] = updates.status === 'complete';
     }
     if (updates.description !== undefined) {
       fields['Description'] = updates.description;
@@ -2403,6 +2403,7 @@ export class AirtableStorage implements IStorage {
       fields['Due Date'] = updates.dueDate;
     }
 
+    console.log(`[Action Items] Updating ${id} with fields:`, fields);
     await this.base('Action Items').update(id, fields);
   }
 
@@ -2849,9 +2850,9 @@ export class AirtableStorage implements IStorage {
       }
     }
 
-    // Map status to lowercase
-    const airtableStatus = record.fields['Status'] || 'Open';
-    const status = airtableStatus.toLowerCase() === 'complete' ? 'complete' : 'open';
+    // Map status from "Completed ?" checkbox field
+    const isCompleted = record.fields['Completed ?'] === true;
+    const status = isCompleted ? 'complete' : 'open';
 
     return {
       id: record.id,
