@@ -4188,24 +4188,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Generate HTML
           const html = generateIntelligenceReportHTML(reportData);
 
-          // Convert to PDF using Puppeteer and upload (same method as Premeeting Reports)
+          // Convert to PDF and upload (objectStorage.uploadReportAsPdf returns full URL)
           let pdfUrl: string | null = null;
           try {
             const pdfFilename = `intelligence-report-${report.id}.pdf`;
-            const { publicUrl: objectPath } = await objectStorage.uploadReportAsPdf(html, pdfFilename);
+            const { publicUrl } = await objectStorage.uploadReportAsPdf(html, pdfFilename);
             
-            // Construct fully qualified URL for Airtable to access
-            // Use REPLIT_DEV_DOMAIN in development or a configured APP_URL for production
-            const baseUrl = process.env.APP_URL || 
-                           (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null);
-            
-            if (baseUrl) {
-              pdfUrl = `${baseUrl}${objectPath}`;
-              console.log(`[IntelReport] PDF generated and uploaded: ${pdfUrl}`);
-            } else {
-              console.warn(`[IntelReport] PDF generated but no APP_URL or REPLIT_DEV_DOMAIN set for full URL`);
-              pdfUrl = objectPath; // Fall back to relative path
-            }
+            // publicUrl already contains the full URL (built in uploadPdfBuffer using APP_URL/REPLIT_DOMAINS)
+            pdfUrl = publicUrl;
+            console.log(`[IntelReport] PDF generated and uploaded: ${pdfUrl}`);
           } catch (pdfError: any) {
             console.error(`[IntelReport] PDF generation failed: ${pdfError.message}`);
           }
