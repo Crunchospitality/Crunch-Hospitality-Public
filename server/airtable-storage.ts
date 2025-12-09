@@ -2393,10 +2393,10 @@ export class AirtableStorage implements IStorage {
     const fields: any = {};
 
     if (updates.status !== undefined) {
-      // Use "Completed ?" checkbox field instead of Status select
-      const isComplete = updates.status === 'complete';
-      fields['Completed ?'] = isComplete;
-      console.log(`[Action Items] Setting Completed ? to: ${isComplete} (status was: ${updates.status})`);
+      // Use Status select field with capitalized values: "Complete" or "Open"
+      const statusValue = updates.status === 'complete' ? 'Complete' : 'Open';
+      fields['Status'] = statusValue;
+      console.log(`[Action Items] Setting Status to: ${statusValue} (input was: ${updates.status})`);
     }
     if (updates.description !== undefined) {
       fields['Description'] = updates.description;
@@ -2859,9 +2859,9 @@ export class AirtableStorage implements IStorage {
       }
     }
 
-    // Map status from "Completed ?" checkbox field
-    const isCompleted = record.fields['Completed ?'] === true;
-    const status = isCompleted ? 'complete' : 'open';
+    // Map status from "Status" select field (values: "Complete" or "Open")
+    const statusField = record.fields['Status'] as string | undefined;
+    const status = statusField?.toLowerCase() === 'complete' ? 'complete' : 'open';
 
     return {
       id: record.id,
