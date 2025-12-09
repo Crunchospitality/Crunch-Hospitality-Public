@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 import { PDFParse } from "pdf-parse";
 import sharp from "sharp";
-import type { Brand, PreferredBrandSetting, Incentive } from "@shared/schema";
+import type { Brand, PreferredBrandSetting, Incentive, CompanyIncentive } from "@shared/schema";
 
 /**
  * Preprocess image for better OCR in low-light conditions
@@ -1587,7 +1587,8 @@ export interface StageOptions {
   approvedBrandsList: ApprovedBrand[];
   preferredBrandMode?: "simple" | "advanced" | null;
   preferredBrandSettings?: PreferredBrandSetting[];
-  incentives?: Incentive[];
+  incentives?: Incentive[]; // Brand Incentives from "Incentives" table (for Brand Spotlight)
+  companyIncentives?: CompanyIncentive[]; // Company Incentives from "Company Incentives" table (for Prep)
   hasPaidBrands?: boolean;
   brandSpotlightInfo?: string;
   priorStages?: Partial<AnalysisResult>; // Results from previous stages
@@ -2660,10 +2661,18 @@ Strategic Positioning: ${(options.priorStages as any).strategicPositioning?.join
 Primary Objectives: ${(options.priorStages as any).primaryObjectives?.join(', ') || 'Not available'}
 ` : '';
 
-  // Build Company Incentives context (not Incentives table - that's for Brand Spotlight)
-  const companyIncentivesContext = options.incentives && options.incentives.length > 0 ? `
-## COMPANY INCENTIVES (from "Company Incentives" table - use for trade programs):
-${options.incentives.map(inc => `- ${inc.brandName || 'General'}: ${inc.name}${inc.description ? ` - ${inc.description}` : ''}`).join('\n')}
+  // Build Company Incentives context (from "Company Incentives" table - for trade programs)
+  const companyIncentivesContext = options.companyIncentives && options.companyIncentives.length > 0 ? `
+## COMPANY INCENTIVES (Trade Programs from "Company Incentives" table):
+${options.companyIncentives.map(inc => {
+  let line = `- ${inc.name}`;
+  if (inc.incentiveType) line += ` (${inc.incentiveType})`;
+  if (inc.brandNames && inc.brandNames.length > 0) line += ` - Brands: ${inc.brandNames.join(', ')}`;
+  if (inc.description) line += ` - ${inc.description}`;
+  if (inc.bonusAmount) line += ` - Bonus: ${inc.bonusAmount}`;
+  if (inc.priority) line += ` [Priority: ${inc.priority}]`;
+  return line;
+}).join('\n')}
 ` : '';
 
   const systemPrompt = `${baseContext}

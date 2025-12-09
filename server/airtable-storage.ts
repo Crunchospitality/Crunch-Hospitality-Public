@@ -19,6 +19,7 @@ import {
   type Company,
   type PreferredBrandSetting,
   type Incentive,
+  type CompanyIncentive,
   type BrandPriority,
   type BugReport,
   type InsertBugReport,
@@ -1805,6 +1806,133 @@ export class AirtableStorage implements IStorage {
       territories: Array.isArray(territories) ? territories : [],
       eligibleReps: Array.isArray(eligibleReps) ? eligibleReps : [],
       documentIds: Array.isArray(documentIds) ? documentIds : [],
+    };
+  }
+
+  // =============================================================================
+  // Company Incentives (from "Company Incentives" table - trade programs)
+  // =============================================================================
+
+  async getCompanyIncentives(options: {
+    companyId: string;
+    companyName?: string | null;
+    territory?: string | null;
+    userId?: string | null;
+  }): Promise<CompanyIncentive[]> {
+    const { companyId, companyName, territory, userId } = options;
+    const incentives: CompanyIncentive[] = [];
+    const now = new Date();
+
+    try {
+      await this.base('Company Incentives')
+        .select({
+          view: 'Grid view',
+        })
+        .eachPage((records, fetchNextPage) => {
+          if (records.length > 0) {
+            console.log('[getCompanyIncentives] First record field names:', Object.keys(records[0].fields));
+          }
+          
+          records.forEach((record) => {
+            const incentive = this.mapAirtableRecordToCompanyIncentive(record);
+            
+            // Check if Active
+            if (!incentive.active) {
+              return;
+            }
+            
+            // Check company match via "Companies (from Brands)" lookup
+            const hasCompanyMatch = incentive.companyIds.length === 0 || 
+              incentive.companyIds.includes(companyId) ||
+              (companyName && incentive.companyIds.some(c => 
+                c.toLowerCase().includes(companyName.toLowerCase()) ||
+                companyName.toLowerCase().includes(c.toLowerCase())
+              ));
+            
+            if (!hasCompanyMatch) {
+              return;
+            }
+            
+            // Check date range
+            if (!this.isCompanyIncentiveActive(incentive, now)) {
+              return;
+            }
+            
+            // Check territory match
+            if (territory && incentive.territories.length > 0) {
+              const territoryMatch = incentive.territories.some(t =>
+                t.toLowerCase() === territory.toLowerCase() ||
+                t.toLowerCase().includes(territory.toLowerCase()) ||
+                territory.toLowerCase().includes(t.toLowerCase())
+              );
+              if (!territoryMatch) {
+                return;
+              }
+            }
+            
+            // Check eligible reps
+            if (userId && incentive.eligibleReps.length > 0 && !incentive.eligibleReps.includes(userId)) {
+              return;
+            }
+            
+            console.log(`[getCompanyIncentives] Including: ${incentive.name}`);
+            incentives.push(incentive);
+          });
+          fetchNextPage();
+        });
+        
+      console.log(`[getCompanyIncentives] Returning ${incentives.length} company incentives`);
+    } catch (error: any) {
+      console.log('Company Incentives table not configured or fields missing:', error.message);
+    }
+
+    return incentives;
+  }
+
+  private isCompanyIncentiveActive(incentive: CompanyIncentive, now: Date): boolean {
+    if (!incentive.active) return false;
+    if (incentive.startDate && now < incentive.startDate) return false;
+    if (incentive.endDate && now > incentive.endDate) return false;
+    return true;
+  }
+
+  private mapAirtableRecordToCompanyIncentive(record: any): CompanyIncentive {
+    const brandIds = record.fields['Brands'] || [];
+    const brandNames = record.fields['Brand Descriptions'] || record.fields['Brand Name'] || [];
+    const companyIds = record.fields['Companies (from Brands)'] || [];
+    const territories = record.fields['Territories'] || [];
+    const eligibleReps = record.fields['Eligible Reps'] || [];
+    const visibilityMode = record.fields['Visibility Mode'] || [];
+
+    let startDate: Date | null = null;
+    let endDate: Date | null = null;
+    
+    if (record.fields['Start Date'] || record.fields['$ Start Date']) {
+      try { 
+        startDate = new Date(record.fields['Start Date'] || record.fields['$ Start Date']); 
+      } catch (e) { /* ignore */ }
+    }
+    if (record.fields['End Date']) {
+      try { endDate = new Date(record.fields['End Date']); } catch (e) { /* ignore */ }
+    }
+
+    return {
+      id: record.id,
+      name: record.fields['Company Incentive'] || record.fields['Name'] || 'Untitled Incentive',
+      incentiveType: record.fields['Incentive Type'] || null,
+      description: record.fields['Description'] || null,
+      brandIds: Array.isArray(brandIds) ? brandIds : [],
+      brandNames: Array.isArray(brandNames) ? brandNames : (brandNames ? [brandNames] : []),
+      companyIds: Array.isArray(companyIds) ? companyIds : (companyIds ? [companyIds] : []),
+      territories: Array.isArray(territories) ? territories : [],
+      startDate,
+      endDate,
+      bonusAmount: record.fields['Bonus Amount'] || null,
+      active: record.fields['Active'] === true || record.fields['Active?'] === true,
+      priority: record.fields['Priority'] || null,
+      visibilityMode: Array.isArray(visibilityMode) ? visibilityMode : [],
+      requiredPriorityBoost: record.fields['Required Priority Boost'] === true,
+      eligibleReps: Array.isArray(eligibleReps) ? eligibleReps : [],
     };
   }
 

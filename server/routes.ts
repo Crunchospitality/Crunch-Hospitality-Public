@@ -2555,8 +2555,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...(stageContext.stage4WineResult || {}),
       };
 
+      // Fetch Company Incentives (from "Company Incentives" table - for trade programs)
+      const userId = req.session.user?.userId;
+      const companyName = req.session.user?.companyName;
+      const companyIncentives = companyId ? await storage.getCompanyIncentives({
+        companyId,
+        companyName,
+        territory: accountZone,
+        userId,
+      }) : [];
+      console.log(`[PROGRESSIVE BARSCAN] Fetched ${companyIncentives.length} company incentives for Stage 5`);
+
       const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId || '', accountZone);
       stageOptions.priorStages = priorStages;
+      stageOptions.companyIncentives = companyIncentives;
 
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 5 (Prep) for visit ${visitId}`);
       const stage5Result = await generateStage5Prep(stageOptions);

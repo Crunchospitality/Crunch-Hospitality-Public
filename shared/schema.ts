@@ -874,7 +874,27 @@ export const IncentiveVisibilityMode = {
   HIGHLIGHT_IN_RECOMMENDATIONS: 'Highlight in Recommendations',
 } as const;
 
-// Incentive type - sourced from Airtable Incentives table
+// Company Incentive type - sourced from Airtable "Company Incentives" table (trade programs)
+export type CompanyIncentive = {
+  id: string;
+  name: string; // "Company Incentive" field
+  incentiveType: string | null; // "Incentive Type" field
+  description: string | null;
+  brandIds: string[]; // "Brands" linked field
+  brandNames: string[]; // Resolved from "Brand Descriptions" lookup or Brands
+  companyIds: string[]; // "Companies (from Brands)" lookup
+  territories: string[]; // "Territories" multi-select
+  startDate: Date | null;
+  endDate: Date | null;
+  bonusAmount: string | null; // "Bonus Amount" field
+  active: boolean;
+  priority: string | null; // "Priority" field
+  visibilityMode: string[]; // "Visibility Mode" multi-select
+  requiredPriorityBoost: boolean;
+  eligibleReps: string[]; // "Eligible Reps" linked field
+};
+
+// Incentive type - sourced from Airtable Incentives table (Brand Incentives for paid partnerships)
 export type Incentive = {
   id: string;
   name: string;
