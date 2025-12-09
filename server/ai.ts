@@ -924,62 +924,111 @@ TASK: Create a comprehensive Pre-Meeting Sales Report following the complete str
   return analysis;
 }
 
-// Fallback function to extract text from PDF using OpenAI Vision when PDF parsing fails
+// Render PDF pages to images and use Vision API for OCR (ChatGPT-style hybrid approach)
 async function extractTextFromPDFUsingVision(buffer: Buffer, filename: string): Promise<string> {
+  const { exec } = await import('child_process');
+  const { promisify } = await import('util');
+  const execAsync = promisify(exec);
+  const fs = await import('fs/promises');
+  const path = await import('path');
+  const os = await import('os');
+  
   try {
-    console.log(`[PDF OCR] Using Vision API to extract text from: ${filename}`);
+    console.log(`[PDF OCR] Rendering PDF pages as images for Vision API: ${filename}`);
     
-    // Convert PDF buffer to base64 for sending to OpenAI
-    const base64PDF = buffer.toString('base64');
+    // Create temp directory for PDF processing
+    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pdf-ocr-'));
+    const pdfPath = path.join(tempDir, 'input.pdf');
+    const outputPrefix = path.join(tempDir, 'page');
     
-    const client = getOpenAIClient();
+    // Write PDF to temp file
+    await fs.writeFile(pdfPath, buffer);
     
-    // GPT-5 can directly process PDFs via file input
-    const response = await client.chat.completions.create({
-      model: "gpt-5",
-      max_completion_tokens: 8000,
-      messages: [
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: `You are a document text extraction specialist. Extract ALL text content from this document. 
+    // Render PDF pages to PNG images using poppler (pdftoppm)
+    // -png: output as PNG, -r 150: 150 DPI for good quality, -l 5: limit to first 5 pages
+    try {
+      await execAsync(`pdftoppm -png -r 150 -l 5 "${pdfPath}" "${outputPrefix}"`, { timeout: 30000 });
+    } catch (renderError: any) {
+      console.error(`[PDF OCR] pdftoppm failed:`, renderError.message);
+      // Cleanup and return empty
+      await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
+      return '';
+    }
+    
+    // Read all generated page images
+    const files = await fs.readdir(tempDir);
+    const pageImages = files
+      .filter(f => f.startsWith('page') && f.endsWith('.png'))
+      .sort();
+    
+    if (pageImages.length === 0) {
+      console.log(`[PDF OCR] No pages rendered from PDF: ${filename}`);
+      await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
+      return '';
+    }
+    
+    console.log(`[PDF OCR] Rendered ${pageImages.length} pages, sending to Vision API`);
+    
+    // Build content array with all page images
+    const contentParts: any[] = [
+      {
+        type: "text",
+        text: `You are a document text extraction specialist. Extract ALL text content from these ${pageImages.length} PDF page images.
 
 CRITICAL INSTRUCTIONS:
-1. Extract EVERY piece of text visible in the document
+1. Extract EVERY piece of text visible on each page
 2. Preserve the structure and layout as much as possible
 3. Include all product names, specifications, prices, descriptions
 4. Include all technical details, percentages, measurements
 5. Include any awards, ratings, scores mentioned
 6. Include winemaker notes, tasting notes, food pairings
 7. Do NOT summarize - extract the raw text exactly as it appears
+8. Process pages in order and clearly separate content from each page
 
-If this is a wine/spirits document, pay special attention to:
+For wine/spirits documents, pay special attention to:
 - Varietal composition and percentages
-- Alcohol content, acidity, pH levels
+- Alcohol content, ABV, acidity, pH levels
 - Barrel aging details (type of oak, duration, new vs used)
 - Production notes and harvest information
 - Awards and critic scores with sources
 - Food pairing recommendations
-- Retail prices and case production numbers
+- Retail prices, MSRP, and case production numbers
 
 Output the extracted text in a clean, readable format.`
-            },
-            {
-              type: "file",
-              file: {
-                filename: filename,
-                file_data: `data:application/pdf;base64,${base64PDF}`
-              }
-            } as any
-          ]
+      }
+    ];
+    
+    // Add each page image
+    for (const pageFile of pageImages) {
+      const imagePath = path.join(tempDir, pageFile);
+      const imageBuffer = await fs.readFile(imagePath);
+      const base64Image = imageBuffer.toString('base64');
+      contentParts.push({
+        type: "image_url",
+        image_url: {
+          url: `data:image/png;base64,${base64Image}`,
+          detail: "high"
+        }
+      });
+    }
+    
+    const client = getOpenAIClient();
+    const response = await client.chat.completions.create({
+      model: "gpt-5",
+      max_completion_tokens: 8000,
+      messages: [
+        {
+          role: "user",
+          content: contentParts
         }
       ]
     });
     
+    // Cleanup temp files
+    await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
+    
     const extractedText = response.choices[0]?.message?.content || '';
-    console.log(`[PDF OCR] Vision API extracted ${extractedText.length} characters from: ${filename}`);
+    console.log(`[PDF OCR] Vision API extracted ${extractedText.length} characters from ${pageImages.length} pages: ${filename}`);
     
     return extractedText.slice(0, 20000);
   } catch (error: any) {
