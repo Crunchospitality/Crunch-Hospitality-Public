@@ -214,6 +214,11 @@ export class ObjectStorageService {
       return lines;
     };
     
+    // Determine report type branding
+    const isActionReport = reportTitle.toLowerCase().includes('action');
+    const headerText = isActionReport ? 'ACTION REPORT' : 'BARSCAN PRE-MEETING REPORT';
+    const headerColor = isActionReport ? rgb(0.06, 0.72, 0.51) : primaryColor; // Green for action reports
+    
     // Helper to draw page header
     const drawPageHeader = (page: any, pageNum: number) => {
       // Header bar
@@ -222,11 +227,11 @@ export class ObjectStorageService {
         y: pageHeight - headerHeight,
         width: pageWidth,
         height: headerHeight,
-        color: primaryColor,
+        color: headerColor,
       });
       
-      // Header text
-      page.drawText('BARSCAN PRE-MEETING REPORT', {
+      // Header text - use dynamic report title
+      page.drawText(headerText, {
         x: margin,
         y: pageHeight - 26,
         size: 11,
@@ -259,17 +264,20 @@ export class ObjectStorageService {
     // Title page
     let page = pdfDoc.addPage([pageWidth, pageHeight]);
     
-    // Title page header bar (larger)
+    // Title page header bar (larger) - use dynamic color
     page.drawRectangle({
       x: 0,
       y: pageHeight - 120,
       width: pageWidth,
       height: 120,
-      color: primaryColor,
+      color: headerColor,
     });
     
-    // Main title
-    page.drawText('BARSCAN', {
+    // Main title - use dynamic report type
+    const mainTitle = isActionReport ? 'ACTION' : 'BARSCAN';
+    const subtitle = isActionReport ? 'POST-MEETING SUMMARY REPORT' : 'PRE-MEETING INTELLIGENCE REPORT';
+    
+    page.drawText(mainTitle, {
       x: margin,
       y: pageHeight - 55,
       size: 32,
@@ -277,7 +285,7 @@ export class ObjectStorageService {
       color: rgb(1, 1, 1),
     });
     
-    page.drawText('PRE-MEETING INTELLIGENCE REPORT', {
+    page.drawText(subtitle, {
       x: margin,
       y: pageHeight - 85,
       size: 14,
@@ -562,6 +570,117 @@ export class ObjectStorageService {
     
     // Pass account name to generate nicely formatted PDF with branding
     const pdfBuffer = await this.generatePdfFromSections(sections, `BARSCAN Report`, accountName);
+    return this.uploadPdfBuffer(pdfBuffer, filename);
+  }
+
+  async uploadActionReportPdf(
+    actionReport: any,
+    accountName: string,
+    filename: string
+  ): Promise<{ publicUrl: string; objectPath: string }> {
+    console.log(`📄 [PDF-LIB] Generating Action Report PDF for ${accountName}...`);
+    
+    // Build structured sections from the action report data
+    const sections: { title: string; body: string }[] = [];
+    
+    // Meeting Score section
+    if (actionReport.overallMeetingScore !== undefined) {
+      sections.push({
+        title: 'Meeting Score',
+        body: `Score: ${actionReport.overallMeetingScore}/10\n\nThis meeting was rated ${actionReport.overallMeetingScore >= 7 ? 'successful' : actionReport.overallMeetingScore >= 5 ? 'neutral' : 'needs improvement'}.`
+      });
+    }
+    
+    // Meeting Summary
+    if (actionReport.meetingSummary) {
+      sections.push({
+        title: 'Meeting Summary',
+        body: actionReport.meetingSummary
+      });
+    }
+    
+    // Key Outcomes
+    if (actionReport.keyOutcomes && actionReport.keyOutcomes.length > 0) {
+      sections.push({
+        title: 'Key Outcomes',
+        body: actionReport.keyOutcomes.map((outcome: string, i: number) => `${i + 1}. ${outcome}`).join('\n')
+      });
+    }
+    
+    // Action Items
+    if (actionReport.actionItems && actionReport.actionItems.length > 0) {
+      const itemsText = actionReport.actionItems.map((item: any, i: number) => {
+        let text = `${i + 1}. ${item.name || item.description}`;
+        if (item.description && item.name) {
+          text += `\n   ${item.description}`;
+        }
+        if (item.priority) {
+          text += `\n   Priority: ${item.priority.toUpperCase()}`;
+        }
+        if (item.dueDate) {
+          const dueDate = new Date(item.dueDate).toLocaleDateString();
+          text += `\n   Due: ${dueDate}`;
+        }
+        return text;
+      }).join('\n\n');
+      
+      sections.push({
+        title: 'Action Items',
+        body: itemsText
+      });
+    }
+    
+    // Compared to Plan
+    const plan = actionReport.comparedToPlan || actionReport.comparedToplan;
+    if (plan) {
+      let planText = '';
+      if (plan.productsPresented && plan.productsPresented.length > 0) {
+        planText += `Products Presented:\n${plan.productsPresented.map((p: string) => `  - ${p}`).join('\n')}\n\n`;
+      }
+      if (plan.reactionSummary) {
+        planText += `Buyer Reaction:\n${plan.reactionSummary}\n\n`;
+      }
+      if (plan.objectionsHandled && plan.objectionsHandled.length > 0) {
+        planText += `Objections Handled:\n${plan.objectionsHandled.map((o: string) => `  - ${o}`).join('\n')}\n\n`;
+      }
+      if (plan.unexpectedOpportunities && plan.unexpectedOpportunities.length > 0) {
+        planText += `Unexpected Opportunities:\n${plan.unexpectedOpportunities.map((o: string) => `  - ${o}`).join('\n')}`;
+      }
+      if (planText.trim()) {
+        sections.push({
+          title: 'Compared to Plan',
+          body: planText.trim()
+        });
+      }
+    }
+    
+    // Relationship Notes
+    if (actionReport.relationshipNotes) {
+      sections.push({
+        title: 'Relationship Notes',
+        body: actionReport.relationshipNotes
+      });
+    }
+    
+    // Next Meeting Focus
+    if (actionReport.nextMeetingFocus && actionReport.nextMeetingFocus.length > 0) {
+      sections.push({
+        title: 'Next Meeting Focus',
+        body: actionReport.nextMeetingFocus.map((focus: string, i: number) => `${i + 1}. ${focus}`).join('\n')
+      });
+    }
+    
+    // Follow-up date
+    if (actionReport.followUpDate) {
+      const followUpDate = new Date(actionReport.followUpDate).toLocaleDateString();
+      sections.push({
+        title: 'Follow-Up Date',
+        body: `Next follow-up scheduled for: ${followUpDate}`
+      });
+    }
+    
+    // Generate the PDF with the Action Report branding
+    const pdfBuffer = await this.generatePdfFromSections(sections, 'Action Report', accountName);
     return this.uploadPdfBuffer(pdfBuffer, filename);
   }
 

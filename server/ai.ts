@@ -1075,16 +1075,18 @@ interface ActionReportResult {
     createdAt: string;
     meetingDate: string;
   };
+  overallMeetingScore: number;
   meetingSummary: string;
   keyOutcomes: string[];
   actionItems: ActionReportItem[];
-  comparedToplan: {
+  comparedToPlan: {
     productsPresented: string[];
     reactionSummary: string;
     objectionsHandled: string[];
     unexpectedOpportunities: string[];
   };
-  nextSteps: string;
+  relationshipNotes: string;
+  nextMeetingFocus: string[];
   followUpDate: string;
 }
 
@@ -1149,6 +1151,7 @@ You must respond with a valid JSON object following this exact structure:
     "createdAt": "ISO date string",
     "meetingDate": "ISO date string (infer from notes or use today)"
   },
+  "overallMeetingScore": "number 1-10 rating the meeting success (10=exceptional, 7+=good, 5=neutral, <5=needs improvement)",
   "meetingSummary": "2-3 sentence summary of what happened in the meeting",
   "keyOutcomes": ["array of 3-5 key outcomes/wins from the meeting"],
   "actionItems": [
@@ -1159,13 +1162,14 @@ You must respond with a valid JSON object following this exact structure:
       "priority": "high/medium/low"
     }
   ],
-  "comparedToplan": {
+  "comparedToPlan": {
     "productsPresented": ["list of products that were actually presented"],
     "reactionSummary": "summary of buyer's reaction to products",
     "objectionsHandled": ["objections that came up and how they were handled"],
     "unexpectedOpportunities": ["any unexpected opportunities discovered"]
   },
-  "nextSteps": "summary of next steps agreed upon",
+  "relationshipNotes": "notes on the relationship with the buyer - their communication style, preferences, key interests, and any personal details to remember for future meetings",
+  "nextMeetingFocus": ["array of 2-4 focus areas for the next meeting based on this meeting's outcomes"],
   "followUpDate": "ISO date string for follow-up"
 }`;
 
@@ -1180,14 +1184,19 @@ ${meetingNotes}
 
 IMPORTANT: Only the meeting notes above tell you what actually happened. Generate an Action Report that:
 1. Summarizes ONLY what the sales rep wrote in their meeting notes
-2. Lists key outcomes/wins ONLY if explicitly mentioned in the notes
-3. Creates follow-up items based on what the notes say needs to happen
-4. For "productsPresented" - ONLY list products the notes say were discussed
-5. For "reactionSummary" - ONLY describe reactions mentioned in the notes
-6. For "objectionsHandled" - ONLY include if the notes mention objections
-7. For "unexpectedOpportunities" - ONLY include if explicitly stated in notes
+2. Assigns an "overallMeetingScore" from 1-10 based on meeting success described in notes
+3. Lists key outcomes/wins ONLY if explicitly mentioned in the notes
+4. Creates follow-up items based on what the notes say needs to happen
+5. For "productsPresented" - ONLY list products the notes say were discussed
+6. For "reactionSummary" - ONLY describe reactions mentioned in the notes
+7. For "objectionsHandled" - ONLY include if the notes mention objections
+8. For "unexpectedOpportunities" - ONLY include if explicitly stated in notes
+9. For "relationshipNotes" - capture any relationship-building details mentioned (buyer preferences, communication style, personal details)
+10. For "nextMeetingFocus" - suggest 2-4 focus areas for the next meeting based on outcomes
 
-If the meeting notes are brief or don't mention something, leave that field empty or say "Not specified in meeting notes."
+If the meeting notes are brief or don't mention something, use reasonable defaults:
+- For relationshipNotes: "No specific relationship details noted - consider building rapport on next visit"
+- For nextMeetingFocus: derive from action items and outcomes
 Do NOT infer that BARSCAN recommendations were presented unless the notes explicitly say so.
 
 Generate 3-7 specific action items based ONLY on what the meeting notes indicate needs follow-up.

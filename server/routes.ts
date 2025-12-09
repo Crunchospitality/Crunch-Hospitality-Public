@@ -3317,15 +3317,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      // Generate PDF Action Report and upload to Object Storage (same pattern as Pre-meeting Reports)
+      // Generate PDF Action Report and upload to Object Storage with proper structured sections
       try {
-        const htmlContent = generateActionReportHTML(actionReport, visit.accountName);
         const pdfFilename = `action-report-${visitId}.pdf`;
         
         console.log(`📄 [ACTION REPORT] Generating PDF for visit ${visitId}...`);
         
-        // Use uploadReportAsPdf (same as Pre-meeting Reports) instead of uploadReportDocument
-        const { publicUrl } = await objectStorage.uploadReportAsPdf(htmlContent, pdfFilename);
+        // Use dedicated Action Report PDF generator with structured sections (Meeting Score, Summary, Outcomes, Actions, etc.)
+        const { publicUrl } = await objectStorage.uploadActionReportPdf(actionReport, visit.accountName, pdfFilename);
         console.log(`✅ Action Report PDF uploaded to Object Storage: ${publicUrl}`);
         
         // Generate text content for "Action Report Content" field
