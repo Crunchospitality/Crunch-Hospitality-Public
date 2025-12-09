@@ -1580,6 +1580,7 @@ export interface StageOptions {
   cocktailMenuText: string | null;
   wineListText: string | null;
   foodMenuText: string | null;
+  menuText?: string | null; // Combined menu text fallback (used when individual fields are empty)
   companyDocsContext: string;
   brandInformation: string;
   trainingDataContext: string;
@@ -1753,9 +1754,13 @@ Use this history to:
 ` : ''}
 
 ## MENU DATA
-${options.cocktailMenuText ? `=== COCKTAIL/BEVERAGE MENU ===\n${options.cocktailMenuText}\n` : 'No cocktail menu provided.'}
-${options.wineListText ? `=== WINE LIST ===\n${options.wineListText}\n` : ''}
+${options.cocktailMenuText ? `=== COCKTAIL/BEVERAGE MENU ===\n${options.cocktailMenuText}\n` : 
+  (options.menuText ? `=== COCKTAIL/BEVERAGE MENU (from combined upload) ===\n${options.menuText}\n` : '')}
+${options.wineListText ? `=== WINE LIST ===\n${options.wineListText}\n` : 
+  (options.menuText ? `=== WINE LIST (from combined upload) ===\n${options.menuText}\n` : '')}
 ${options.foodMenuText ? `=== FOOD MENU ===\n${options.foodMenuText}\n` : ''}
+${(!options.cocktailMenuText && !options.wineListText && !options.foodMenuText && !options.menuText) ? 
+  'No menu data provided.' : ''}
 `;
 }
 

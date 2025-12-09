@@ -410,6 +410,14 @@ async function hydrateStageContext(
     hydrated.accountHistoryContext = stageOptions.accountHistoryContext;
   }
 
+  // Ensure menuText is preserved (critical for Stage 3/4 when individual menu fields are missing)
+  if (!hydrated.menuText && stageOptions.menuText) {
+    hydrated.menuText = stageOptions.menuText;
+  }
+
+  // Log menu text availability for debugging
+  console.log(`[BARSCAN HYDRATE] Menu text check: cocktail=${hydrated.cocktailMenuText?.length || 0}, wine=${hydrated.wineListText?.length || 0}, food=${hydrated.foodMenuText?.length || 0}, combined=${hydrated.menuText?.length || 0}`);
+
   return hydrated;
 }
 
@@ -2073,7 +2081,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ? await buildHistoryContextForVisit(accountId, accountName, '', combinedMenuText)
           : '';
 
-        // Build stage options
+        // Build stage options - include menuText as fallback for later stages
         const stageOptions: StageOptions = {
           accountName,
           accountWebsite: website || accountDetails?.website || null,
@@ -2082,6 +2090,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           cocktailMenuText,
           wineListText,
           foodMenuText,
+          menuText: combinedMenuText || null, // Combined text fallback for later stages
           companyDocsContext: fullContext,
           brandInformation,
           trainingDataContext,
@@ -2261,17 +2270,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      // Parse menu text into components (if it's combined)
-      const cocktailMenuText = menuText;
-      const wineListText = null;
-      const foodMenuText = null;
+      // Parse menu text into components (combined menuText uses "---" separators)
+      // Try to detect wine list content from the combined text
+      let cocktailMenuText: string | null = null;
+      let wineListText: string | null = null;
+      let foodMenuText: string | null = null;
+      
+      if (menuText) {
+        // Check if text contains wine-related keywords to identify wine list
+        const lowerMenu = menuText.toLowerCase();
+        const hasWineContent = lowerMenu.includes('wine') || lowerMenu.includes('cabernet') || 
+          lowerMenu.includes('chardonnay') || lowerMenu.includes('pinot') || lowerMenu.includes('merlot') ||
+          lowerMenu.includes('by the glass') || lowerMenu.includes('btg') || lowerMenu.includes('varietal');
+        const hasCocktailContent = lowerMenu.includes('cocktail') || lowerMenu.includes('margarita') ||
+          lowerMenu.includes('martini') || lowerMenu.includes('old fashioned') || lowerMenu.includes('mojito');
+        
+        if (hasWineContent && hasCocktailContent) {
+          // Both types present - try to split on common separators
+          const sections = menuText.split(/---+/);
+          
+          // If split didn't create multiple sections, use full text for both
+          if (sections.length <= 1) {
+            cocktailMenuText = menuText;
+            wineListText = menuText; // Let AI extract relevant parts
+            console.log(`[STAGE 1 REGEN] No clear separator found, using full text for both cocktail and wine`);
+          } else {
+            for (const section of sections) {
+              const sectionLower = section.toLowerCase();
+              if (sectionLower.includes('wine') || sectionLower.includes('cabernet') || sectionLower.includes('chardonnay')) {
+                wineListText = wineListText ? wineListText + '\n\n' + section.trim() : section.trim();
+              } else if (sectionLower.includes('cocktail') || sectionLower.includes('beverage')) {
+                cocktailMenuText = cocktailMenuText ? cocktailMenuText + '\n\n' + section.trim() : section.trim();
+              } else {
+                // Default to cocktail menu for unclassified sections
+                cocktailMenuText = cocktailMenuText ? cocktailMenuText + '\n\n' + section.trim() : section.trim();
+              }
+            }
+          }
+        } else if (hasWineContent) {
+          // Primarily wine content
+          wineListText = menuText;
+        } else {
+          // Primarily cocktail/other content
+          cocktailMenuText = menuText;
+        }
+      }
+      
+      console.log(`[STAGE 1 REGEN] Menu parsing: cocktail=${cocktailMenuText?.length || 0} chars, wine=${wineListText?.length || 0} chars`);
 
       // Build account history context for AI (prior visits)
       const accountHistoryContext = visit.accountId 
         ? await buildHistoryContextForVisit(visit.accountId, visit.accountName, visitId, menuText)
         : '';
 
-      // Build stage options
+      // Build stage options - include menuText as fallback for later stages
       const stageOptions: StageOptions = {
         accountName: visit.accountName,
         accountWebsite: account?.website || null,
@@ -2280,6 +2332,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         cocktailMenuText,
         wineListText,
         foodMenuText,
+        menuText: menuText || null, // Combined text fallback for later stages
         companyDocsContext: fullContext,
         brandInformation,
         trainingDataContext,
@@ -2428,6 +2481,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId, accountZone);
       stageOptions.priorStages = priorStages;
+      
+      // Ensure menuText is passed to stageOptions as fallback for individual menu fields
+      if (!stageOptions.cocktailMenuText && !stageOptions.wineListText && !stageOptions.foodMenuText) {
+        stageOptions.menuText = stageContext.menuText || currentAnalysis.menuText;
+        console.log(`[STAGE 3] Using combined menuText fallback: ${stageOptions.menuText?.length || 0} chars`);
+      }
 
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 3 for visit ${visitId}`);
       const stage3Result = await generateStage3Analysis(stageOptions);
@@ -2501,6 +2560,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId || '', accountZone);
       stageOptions.priorStages = priorStages;
+      
+      // Ensure menuText is passed to stageOptions as fallback for wine analysis
+      if (!stageOptions.wineListText) {
+        stageOptions.menuText = stageContext.menuText || currentAnalysis.menuText;
+        console.log(`[STAGE 4] Using combined menuText for wine analysis: ${stageOptions.menuText?.length || 0} chars`);
+      }
 
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 4 (Wine Deep Dive) for visit ${visitId}`);
       const stage4Result = await generateStage4WineDeepDive(stageOptions);
