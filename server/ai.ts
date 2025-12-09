@@ -1098,12 +1098,24 @@ export async function generateActionReport(
   options?: {
     preferredBrandSettings?: PreferredBrandSetting[];
     incentives?: Incentive[];
+    companyIntelligence?: string;
+    brandIntelligence?: string;
   }
 ): Promise<ActionReportResult> {
   const openai = getOpenAIClient();
   
   const incentives = options?.incentives || [];
   const preferredBrandSettings = options?.preferredBrandSettings || [];
+  const companyIntelligence = options?.companyIntelligence || '';
+  const brandIntelligence = options?.brandIntelligence || '';
+
+  const intelligenceSection = (companyIntelligence || brandIntelligence) ? `
+## PRE-ANALYZED DOCUMENT INTELLIGENCE
+${companyIntelligence ? `### Company Intelligence:\n${companyIntelligence}\n` : ''}
+${brandIntelligence ? `### Brand Intelligence:\n${brandIntelligence}\n` : ''}
+
+Use this intelligence to provide deeper, more specific follow-up recommendations.
+` : '';
 
   const trainingSection = trainingDataContext ? `
 You have been trained on Crunch Hospitality's best practices and methodologies:
@@ -1126,7 +1138,7 @@ Consider these incentives when generating action items and follow-up recommendat
 
   const systemPrompt = `You are an expert sales coach analyzing meeting notes from a spirits/beverage sales meeting.
 Your job is to summarize what the sales rep reported and generate actionable follow-up items.
-${trainingSection}${incentivesContext}
+${intelligenceSection}${trainingSection}${incentivesContext}
 
 CRITICAL - MEETING NOTES ARE THE ONLY SOURCE OF TRUTH:
 - The meeting notes from the sales rep are the ONLY evidence of what happened
@@ -1604,6 +1616,8 @@ export interface StageOptions {
   priorStages?: Partial<AnalysisResult>; // Results from previous stages
   brands?: Brand[];
   accountHistoryContext?: string; // Prior visit history for this account
+  companyIntelligence?: string; // Pre-digested company document intelligence
+  brandIntelligence?: string; // Pre-digested brand document intelligence
 }
 
 // Shared context builder for all stages - Implements Master Ruleset
@@ -1760,6 +1774,16 @@ Use this history to:
 - Track progress on opportunities identified before
 - Determine what stayed the same vs. what evolved
 - Ensure reports feel continuous, not isolated
+` : ''}
+
+${options.companyIntelligence ? `## PRE-ANALYZED COMPANY INTELLIGENCE (HIGH PRIORITY)
+The following insights have been pre-analyzed from company documents. Use this intelligence to deepen your analysis and recommendations:
+${options.companyIntelligence}
+` : ''}
+
+${options.brandIntelligence ? `## PRE-ANALYZED BRAND INTELLIGENCE (HIGH PRIORITY)
+The following insights have been pre-analyzed from brand documents. Use this intelligence to provide richer, more specific brand recommendations:
+${options.brandIntelligence}
 ` : ''}
 
 ## MENU DATA

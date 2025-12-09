@@ -121,6 +121,28 @@ Enables org admins to send messages to sales reps via Softr. Messages appear as 
 - Read (checkbox) - read status
 - Created (created date) - timestamp
 
+### Document Intelligence Analysis
+Pre-digests documents marked with "Add to Analysis" checkbox in Airtable to deepen report quality. Uses a 60-second debounce to batch multiple document uploads efficiently.
+
+**Webhook Endpoints:**
+- `POST /api/internal/document-intelligence/company` - Triggers company document analysis
+- `POST /api/internal/document-intelligence/brand` - Triggers brand document analysis
+
+**Flow:**
+1. Admin checks "Add to Analysis" on documents in Airtable
+2. Airtable automation triggers webhook with 60-second debounce window
+3. System fetches all checked documents, extracts text (PDF/images), runs AI analysis
+4. Analyzed intelligence stored back in "Analyzed Intelligence" field, checkbox unchecked
+5. Pre-digested intelligence automatically injected into BARSCAN, Action, and Intelligence reports
+
+**Airtable Fields Required:**
+- `Add to Analysis` (Checkbox) - Triggers analysis when checked
+- `Analyzed Intelligence` (Long Text) - Stores AI-generated summary
+- `Analysis Date` (Date) - Tracks when analysis was last run
+
+**Company Documents Intelligence:** Stored per company/distributor for contextual company-wide insights.
+**Brand Documents Intelligence:** Stored per brand, only for brands the distributor represents, used for richer product recommendations.
+
 ## External Dependencies
 
 ### AI Services

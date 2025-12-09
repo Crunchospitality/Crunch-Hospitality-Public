@@ -2081,6 +2081,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ? await buildHistoryContextForVisit(accountId, accountName, '', combinedMenuText)
           : '';
 
+        // Fetch pre-digested document intelligence
+        const { getCompanyIntelligence, getBrandIntelligenceForCompany } = await import('./document-intelligence');
+        const companyIntelligence = await getCompanyIntelligence(companyId);
+        const brandIds = brands.map(b => b.id);
+        const brandIntelligenceContext = await getBrandIntelligenceForCompany(companyId, brandIds);
+        console.log(`[PROGRESSIVE BARSCAN] Fetched intelligence: company=${companyIntelligence.length} chars, brands=${brandIntelligenceContext.length} chars`);
+
         // Build stage options - include menuText as fallback for later stages
         const stageOptions: StageOptions = {
           accountName,
@@ -2098,6 +2105,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           approvedBrandsList,
           brands,
           accountHistoryContext,
+          companyIntelligence,
+          brandIntelligence: brandIntelligenceContext,
         };
 
         // Generate Stage 1: Overview
@@ -2323,6 +2332,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? await buildHistoryContextForVisit(visit.accountId, visit.accountName, visitId, menuText)
         : '';
 
+      // Fetch pre-digested document intelligence
+      const { getCompanyIntelligence, getBrandIntelligenceForCompany } = await import('./document-intelligence');
+      const companyIntelligence = await getCompanyIntelligence(companyId);
+      const brandIds = brands.map(b => b.id);
+      const brandIntelligenceContext = await getBrandIntelligenceForCompany(companyId, brandIds);
+      console.log(`[PROGRESSIVE BARSCAN] Fetched intelligence for regen: company=${companyIntelligence.length} chars, brands=${brandIntelligenceContext.length} chars`);
+
       // Build stage options - include menuText as fallback for later stages
       const stageOptions: StageOptions = {
         accountName: visit.accountName,
@@ -2340,6 +2356,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         approvedBrandsList,
         brands,
         accountHistoryContext,
+        companyIntelligence,
+        brandIntelligence: brandIntelligenceContext,
       };
 
       // Generate Stage 1: Overview
@@ -3287,13 +3305,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get companyId from session for linking action items
       const companyId = (req.session as any)?.user?.companyId;
 
+      // Fetch pre-digested document intelligence for deeper action report
+      let companyIntelligence = "";
+      let brandIntelligenceContext = "";
+      if (companyId) {
+        try {
+          const { getCompanyIntelligence, getBrandIntelligenceForCompany } = await import('./document-intelligence');
+          companyIntelligence = await getCompanyIntelligence(companyId);
+          const brands = await storage.getBrandsByCompany(companyId, accountZone);
+          const brandIds = brands.map(b => b.id);
+          brandIntelligenceContext = await getBrandIntelligenceForCompany(companyId, brandIds);
+          console.log(`[ACTION REPORT] Fetched intelligence: company=${companyIntelligence.length} chars, brands=${brandIntelligenceContext.length} chars`);
+        } catch (intellError) {
+          console.warn('[ACTION REPORT] Failed to fetch document intelligence:', intellError);
+        }
+      }
+
       // Generate action report using AI
       const { generateActionReport } = await import("./ai");
       const actionReport = await generateActionReport(
         meetingNotes,
         visit.barscanAnalysis || "",
         visit.accountName,
-        trainingDataContext
+        trainingDataContext,
+        {
+          companyIntelligence,
+          brandIntelligence: brandIntelligenceContext,
+        }
       );
 
       // Save action report
@@ -4299,6 +4337,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     } catch (error: any) {
       console.error("[IntelReport] Webhook error:", error);
+      res.status(500).json({ error: error.message || "Failed to process request" });
+    }
+  });
+
+  // =====================================================
+  // DOCUMENT INTELLIGENCE - WEBHOOK ENDPOINTS
+  // Triggered by Airtable automation when "Add to Analysis" checkbox is checked
+  // Uses 60-second debounce to batch multiple document uploads
+  // =====================================================
+  
+  app.post("/api/internal/document-intelligence/company", async (req, res) => {
+    try {
+      const automationSecret = req.headers['x-airtable-automation-secret'] || req.headers['authorization']?.replace('Bearer ', '');
+      
+      if (!automationSecret || automationSecret !== process.env.AIRTABLE_AUTOMATION_SECRET) {
+        console.warn("[DocIntel] Invalid or missing automation secret for company docs");
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      console.log("[DocIntel] Company document analysis webhook triggered");
+      
+      const { triggerCompanyDocumentAnalysis } = await import('./document-intelligence');
+      triggerCompanyDocumentAnalysis();
+      
+      res.status(202).json({ 
+        success: true, 
+        message: "Company document analysis queued with 60s debounce" 
+      });
+    } catch (error: any) {
+      console.error("[DocIntel] Company webhook error:", error);
+      res.status(500).json({ error: error.message || "Failed to process request" });
+    }
+  });
+
+  app.post("/api/internal/document-intelligence/brand", async (req, res) => {
+    try {
+      const automationSecret = req.headers['x-airtable-automation-secret'] || req.headers['authorization']?.replace('Bearer ', '');
+      
+      if (!automationSecret || automationSecret !== process.env.AIRTABLE_AUTOMATION_SECRET) {
+        console.warn("[DocIntel] Invalid or missing automation secret for brand docs");
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      console.log("[DocIntel] Brand document analysis webhook triggered");
+      
+      const { triggerBrandDocumentAnalysis } = await import('./document-intelligence');
+      triggerBrandDocumentAnalysis();
+      
+      res.status(202).json({ 
+        success: true, 
+        message: "Brand document analysis queued with 60s debounce" 
+      });
+    } catch (error: any) {
+      console.error("[DocIntel] Brand webhook error:", error);
       res.status(500).json({ error: error.message || "Failed to process request" });
     }
   });
