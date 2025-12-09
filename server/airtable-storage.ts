@@ -2516,8 +2516,46 @@ export class AirtableStorage implements IStorage {
 
       reportData.barscanAnalysis = strippedAnalysis;
 
+      let reportDataString = JSON.stringify(reportData);
+      
+      // Airtable Long Text field limit is 100,000 characters
+      // If we're approaching that limit, aggressively truncate
+      const MAX_REPORT_DATA_SIZE = 95000;
+      if (reportDataString.length > MAX_REPORT_DATA_SIZE) {
+        console.warn(`⚠️ [AIRTABLE] Report Data too large (${reportDataString.length} chars), truncating...`);
+        
+        // Try to parse and remove large fields more aggressively
+        try {
+          const analysisObj = JSON.parse(strippedAnalysis);
+          
+          // Remove stageContext entirely if it's making things too large
+          if (analysisObj._stageContext) {
+            // Keep only essential stage results, remove stageOptions entirely
+            delete analysisObj._stageContext.stageOptions;
+            delete analysisObj._stageContext.menuText;
+          }
+          
+          // Truncate menuText more aggressively
+          if (analysisObj.menuText && analysisObj.menuText.length > 2000) {
+            analysisObj.menuText = analysisObj.menuText.substring(0, 2000) + '... [truncated for storage]';
+          }
+          
+          reportData.barscanAnalysis = JSON.stringify(analysisObj);
+          reportDataString = JSON.stringify(reportData);
+          console.log(`📝 [AIRTABLE] After aggressive truncation: ${reportDataString.length} chars`);
+        } catch (e) {
+          console.warn('Could not truncate analysis:', e);
+        }
+        
+        // If still too large, truncate the string directly
+        if (reportDataString.length > MAX_REPORT_DATA_SIZE) {
+          reportDataString = reportDataString.substring(0, MAX_REPORT_DATA_SIZE - 100) + '"}';
+          console.warn(`⚠️ [AIRTABLE] Hard truncated to ${reportDataString.length} chars`);
+        }
+      }
+
       const fields: any = {
-        'Report Data': JSON.stringify(reportData),
+        'Report Data': reportDataString,
       };
       
       // Also store Report Content (full text of the report) if provided
@@ -2526,7 +2564,7 @@ export class AirtableStorage implements IStorage {
         console.log(`📝 [AIRTABLE] Adding Report Content field to update`);
       }
 
-      console.log(`📝 [AIRTABLE] Updating Airtable with fields: ${Object.keys(fields).join(', ')}`);
+      console.log(`📝 [AIRTABLE] Updating Airtable with fields: ${Object.keys(fields).join(', ')} (${reportDataString.length} chars)`);
       await this.base('Reports').update(visitId, fields);
       console.log(`✅ Updated BARSCAN analysis for visit ${visitId}`);
     } catch (error: any) {
