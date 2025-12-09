@@ -1,0 +1,226 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ArrowLeft, CheckCircle2, Circle, ClipboardList, Calendar as CalendarIcon, Building2, ChevronRight } from "lucide-react";
+import { useLocation } from "wouter";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/lib/auth-context";
+import type { ActionItem, Account } from "@shared/schema";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { format, formatDistanceToNow } from "date-fns";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export default function ActionItems() {
+  const [, setLocation] = useLocation();
+  useAuth(); // Ensure user is authenticated
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState<"open" | "completed">("open");
+
+  const { data: actionItems = [], isLoading } = useQuery<ActionItem[]>({
+    queryKey: ["/api/action-items"],
+    queryFn: async () => {
+      const response = await fetch("/api/action-items", {
+        credentials: "include",
+      });
+      if (!response.ok) return [];
+      return response.json();
+    },
+  });
+
+  const { data: accounts = [] } = useQuery<Account[]>({
+    queryKey: ["/api/accounts"],
+    queryFn: async () => {
+      const response = await fetch("/api/accounts");
+      if (!response.ok) throw new Error("Failed to fetch accounts");
+      return response.json();
+    },
+  });
+
+  const toggleItemMutation = useMutation({
+    mutationFn: async ({ itemId, status }: { itemId: string; status: string }) => {
+      const newStatus = status === "open" ? "complete" : "open";
+      const response = await apiRequest("PATCH", `/api/action-items/${itemId}`, {
+        status: newStatus,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/action-items"] });
+      toast({
+        title: "Item Updated",
+        description: "Action item status changed.",
+      });
+    },
+  });
+
+  const openItems = actionItems.filter(item => item.status === "open");
+  const completedItems = actionItems.filter(item => item.status === "complete");
+
+  const getAccountName = (accountId: string) => {
+    const account = accounts.find(a => a.id === accountId);
+    return account?.name || "Unknown Account";
+  };
+
+  const renderActionItem = (item: ActionItem) => (
+    <Card
+      key={item.id}
+      className="bg-[#1a1a1a] border-[#2a2a2a] p-4 rounded-xl"
+      data-testid={`action-item-card-${item.id}`}
+    >
+      <div className="flex items-start gap-3">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleItemMutation.mutate({ itemId: item.id, status: item.status });
+          }}
+          className="mt-0.5 flex-shrink-0"
+          data-testid={`button-toggle-${item.id}`}
+        >
+          {item.status === "complete" ? (
+            <CheckCircle2 className="h-6 w-6 text-[#22C55E]" />
+          ) : (
+            <Circle className="h-6 w-6 text-[#6B7280] hover:text-[#0EA5E9] transition-colors" />
+          )}
+        </button>
+        <div className="flex-1 min-w-0">
+          {item.name && (
+            <p className={`font-medium text-base mb-1 ${item.status === "complete" ? "line-through text-[#6B7280]" : "text-white"}`} data-testid={`text-item-name-${item.id}`}>
+              {item.name}
+            </p>
+          )}
+          <p className={`text-sm ${item.status === "complete" ? "line-through text-[#6B7280]" : "text-[#9CA3AF]"}`} data-testid={`text-item-description-${item.id}`}>
+            {item.description}
+          </p>
+          <div className="flex flex-wrap items-center gap-3 mt-2">
+            <button
+              onClick={() => setLocation(`/account/${item.accountId}`)}
+              className="text-xs text-[#0EA5E9] flex items-center gap-1 hover:underline"
+              data-testid={`link-account-${item.id}`}
+            >
+              <Building2 className="h-3 w-3" />
+              {getAccountName(item.accountId)}
+              <ChevronRight className="h-3 w-3" />
+            </button>
+            {item.dueDate && (
+              <span className="text-xs text-[#6B7280] flex items-center gap-1" data-testid={`text-due-date-${item.id}`}>
+                <CalendarIcon className="h-3 w-3" />
+                Due: {format(new Date(item.dueDate), "MMM d, yyyy")}
+              </span>
+            )}
+            {item.createdAt && (
+              <span className="text-xs text-[#6B7280]" data-testid={`text-created-${item.id}`}>
+                Created {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+
+  const renderSkeleton = () => (
+    <div className="space-y-3">
+      {[1, 2, 3].map((i) => (
+        <Card key={i} className="bg-[#1a1a1a] border-[#2a2a2a] p-4 rounded-xl">
+          <div className="flex items-start gap-3">
+            <Skeleton className="h-6 w-6 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#0a0a0a]">
+      <header className="bg-gradient-to-b from-[#1a1a1a] to-[#0a0a0a] px-4 pb-4 pt-6">
+        <div className="flex items-center gap-3 mb-4">
+          <Button
+            size="icon"
+            variant="ghost"
+            className="text-white hover:bg-white/10"
+            onClick={() => setLocation("/")}
+            data-testid="button-back"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div className="flex items-center gap-2">
+            <ClipboardList className="h-6 w-6 text-[#F59E0B]" />
+            <h1 className="text-xl font-bold text-white">My Action Items</h1>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 text-sm">
+          <div className="flex items-center gap-2">
+            <Circle className="h-4 w-4 text-[#6B7280]" />
+            <span className="text-[#9CA3AF]">{openItems.length} Open</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-[#22C55E]" />
+            <span className="text-[#9CA3AF]">{completedItems.length} Completed</span>
+          </div>
+        </div>
+      </header>
+
+      <main className="px-4 pb-24">
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "open" | "completed")} className="w-full">
+          <TabsList className="grid w-full grid-cols-2 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 mb-4">
+            <TabsTrigger 
+              value="open" 
+              className="data-[state=active]:bg-[#F59E0B] data-[state=active]:text-black rounded-md"
+              data-testid="tab-open"
+            >
+              Open ({openItems.length})
+            </TabsTrigger>
+            <TabsTrigger 
+              value="completed" 
+              className="data-[state=active]:bg-[#22C55E] data-[state=active]:text-black rounded-md"
+              data-testid="tab-completed"
+            >
+              Completed ({completedItems.length})
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="open" className="mt-0">
+            {isLoading ? (
+              renderSkeleton()
+            ) : openItems.length === 0 ? (
+              <Card className="bg-[#1a1a1a] border-[#2a2a2a] p-8 rounded-xl text-center">
+                <CheckCircle2 className="h-12 w-12 text-[#22C55E] mx-auto mb-3" />
+                <p className="text-white font-medium mb-1">All caught up!</p>
+                <p className="text-[#9CA3AF] text-sm">No open action items</p>
+              </Card>
+            ) : (
+              <div className="space-y-3" data-testid="list-open-items">
+                {openItems.map(renderActionItem)}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="completed" className="mt-0">
+            {isLoading ? (
+              renderSkeleton()
+            ) : completedItems.length === 0 ? (
+              <Card className="bg-[#1a1a1a] border-[#2a2a2a] p-8 rounded-xl text-center">
+                <ClipboardList className="h-12 w-12 text-[#6B7280] mx-auto mb-3" />
+                <p className="text-white font-medium mb-1">No completed items yet</p>
+                <p className="text-[#9CA3AF] text-sm">Complete your action items to see them here</p>
+              </Card>
+            ) : (
+              <div className="space-y-3" data-testid="list-completed-items">
+                {completedItems.map(renderActionItem)}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+}

@@ -50,11 +50,3 @@ STRIPE_PRICE_PRO_MONTHLY = "price_1SYAvR04nWj4SArKkBwDUrek"
 [[ports]]
 localPort = 5000
 externalPort = 80
-
-[[ports]]
-localPort = 39593
-externalPort = 3001
-
-[[ports]]
-localPort = 42707
-externalPort = 3000

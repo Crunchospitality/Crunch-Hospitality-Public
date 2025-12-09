@@ -23,6 +23,7 @@ import Profile from "@/pages/Profile";
 import AccountDetail from "@/pages/AccountDetail";
 import IncentiveDetails from "@/pages/IncentiveDetails";
 import ReportView from "@/pages/ReportView";
+import ActionItems from "@/pages/ActionItems";
 import BottomNav from "@/components/BottomNav";
 
 function ProtectedRoute({ component: Component, ...rest }: any) {
@@ -102,6 +103,9 @@ function Router() {
       </Route>
       <Route path="/action-report/:id">
         {(params) => <ProtectedRoute component={ActionReport} visitId={params.id} />}
+      </Route>
+      <Route path="/action-items">
+        {() => <ProtectedRoute component={ActionItems} />}
       </Route>
       <Route path="/documents">
         {() => <ProtectedRoute component={Documents} />}

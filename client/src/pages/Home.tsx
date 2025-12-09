@@ -124,23 +124,6 @@ export default function Home() {
     return allVisits.filter(v => v.accountId === accountId && v.isCompleted).length;
   };
 
-  const toggleItemMutation = useMutation({
-    mutationFn: async ({ itemId, status }: { itemId: string; status: string }) => {
-      const newStatus = status === "open" ? "complete" : "open";
-      const response = await apiRequest("PATCH", `/api/action-items/${itemId}`, {
-        status: newStatus,
-      });
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/action-items"] });
-      toast({
-        title: "Item Updated",
-        description: "Action item status changed.",
-      });
-    },
-  });
-
   const deleteVisitMutation = useMutation({
     mutationFn: async (visitId: string) => {
       const response = await apiRequest("DELETE", `/api/visits/${visitId}`);
@@ -465,19 +448,26 @@ export default function Home() {
         {/* Action Items Section */}
         {openActionItems.length > 0 && (
           <div className="px-4 pb-4">
-            <div className="flex items-center justify-between mb-3">
+            <button
+              className="flex items-center justify-between mb-3 w-full text-left"
+              onClick={() => setLocation("/action-items")}
+              data-testid="button-view-all-action-items"
+            >
               <h2 className="font-semibold text-white text-lg flex items-center gap-2">
                 <ClipboardList className="h-5 w-5 text-[#F59E0B]" />
                 My Action Items
+                <span className="text-[#9CA3AF] text-sm font-normal">({openActionItems.length})</span>
               </h2>
-              <span className="text-[#9CA3AF] text-sm">{openActionItems.length} pending</span>
-            </div>
+              <span className="text-[#0EA5E9] text-sm flex items-center gap-1">
+                View All <ChevronRight className="h-4 w-4" />
+              </span>
+            </button>
             <div className="space-y-2">
               {openActionItems.slice(0, 5).map((item) => (
                 <Card
                   key={item.id}
                   className="bg-[#1a1a1a] border-[#2a2a2a] p-3 rounded-xl cursor-pointer"
-                  onClick={() => toggleItemMutation.mutate({ itemId: item.id, status: item.status })}
+                  onClick={() => setLocation("/action-items")}
                   data-testid={`action-item-${item.id}`}
                 >
                   <div className="flex items-start gap-3">
@@ -501,9 +491,13 @@ export default function Home() {
                 </Card>
               ))}
               {openActionItems.length > 5 && (
-                <p className="text-center text-[#9CA3AF] text-sm py-2">
+                <button
+                  className="text-center text-[#0EA5E9] text-sm py-2 w-full hover:underline"
+                  onClick={() => setLocation("/action-items")}
+                  data-testid="button-view-more-items"
+                >
                   +{openActionItems.length - 5} more items
-                </p>
+                </button>
               )}
             </div>
           </div>
