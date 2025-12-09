@@ -46,6 +46,74 @@ async function preprocessImageForOCR(buffer: Buffer, filename: string): Promise<
   }
 }
 
+/**
+ * Reconstruct table structure from raw PDF text for price lists and catalogs
+ * This heuristic approach attempts to identify and format tabular data
+ */
+function reconstructTableFromRawText(rawText: string, filename: string): string {
+  try {
+    const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    const output: string[] = [];
+    let currentCategory = '';
+    
+    // Detect if this is a price list by looking for price patterns
+    const pricePattern = /\$?\d+\.?\d{0,2}/;
+    const hasPrices = lines.some(line => pricePattern.test(line));
+    
+    if (!hasPrices) {
+      // Not a price list, return cleaned raw text
+      return lines.join('\n');
+    }
+    
+    output.push(`=== EXTRACTED PRICE LIST: ${filename} ===\n`);
+    
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      
+      // Detect category headers (ALL CAPS, no prices)
+      if (/^[A-Z\s&]+$/.test(line) && line.length > 3 && !pricePattern.test(line)) {
+        currentCategory = line;
+        output.push(`\n--- CATEGORY: ${currentCategory} ---`);
+        continue;
+      }
+      
+      // Try to extract product entries with prices
+      const priceMatches = line.match(/\$?\d+\.?\d{0,2}/g);
+      if (priceMatches && priceMatches.length > 0) {
+        // Extract the first significant text before numbers as product name
+        const parts = line.split(/\s{2,}/).filter(p => p.trim());
+        
+        if (parts.length >= 2) {
+          // Format: likely has separate columns
+          const productInfo = parts.filter(p => !pricePattern.test(p)).join(' | ');
+          const prices = parts.filter(p => pricePattern.test(p)).join(' | ');
+          output.push(`${productInfo} | Price: ${prices}`);
+        } else {
+          // Single string, try to parse inline
+          const nameMatch = line.match(/^([A-Za-z][A-Za-z\s'&\-]+)/);
+          const name = nameMatch ? nameMatch[1].trim() : 'Unknown';
+          const price = priceMatches[priceMatches.length - 1]; // Usually last price is retail
+          if (name !== 'Unknown') {
+            output.push(`${name} | ${price}`);
+          }
+        }
+      } else if (line.length > 10 && /[A-Za-z]/.test(line)) {
+        // Non-price line with text, might be a product without visible price on this line
+        output.push(line);
+      }
+    }
+    
+    if (currentCategory) {
+      output.push(`\n--- END OF PRICE LIST ---`);
+    }
+    
+    return output.join('\n');
+  } catch (error: any) {
+    console.warn(`[PDF TABLE] Reconstruction failed: ${error.message}`);
+    return rawText;
+  }
+}
+
 let openaiClient: OpenAI | null = null;
 
 export function getOpenAIClient(): OpenAI {
@@ -820,6 +888,10 @@ export async function extractTextFromFile(buffer: Buffer, filename: string): Pro
     
     // Handle PDF files
     if (lowerFilename.endsWith('.pdf')) {
+      // Check if this PDF likely contains tabular data (price lists, catalogs, order guides)
+      const isLikelyTabularPDF = /price|catalog|order|guide|sku|wholesale|cost|inventory|list/i.test(filename);
+      
+      // First try basic PDF parsing
       const uint8Array = new Uint8Array(buffer);
       const parser = new PDFParse(uint8Array);
       const result = await parser.getText();
@@ -828,8 +900,27 @@ export async function extractTextFromFile(buffer: Buffer, filename: string): Pro
         throw new Error("PDF parsing resulted in empty text");
       }
       
-      console.log(`Extracted ${result.text.length} characters from PDF: ${filename}`);
-      return result.text.slice(0, 15000);
+      const basicText = result.text;
+      console.log(`Extracted ${basicText.length} characters from PDF: ${filename}`);
+      
+      // For tabular PDFs or if the text looks poorly structured, use enhanced table-aware extraction
+      // Check for signs of poor table extraction: many consecutive numbers, jumbled columns
+      const hasTableIndicators = /\$[\d.,]+/.test(basicText) || /\d{3,}/.test(basicText);
+      const looksJumbled = (basicText.match(/\s{3,}/g) || []).length > 20; // Many large whitespace gaps
+      
+      if (isLikelyTabularPDF || (hasTableIndicators && looksJumbled)) {
+        console.log(`[PDF TABLE] Detected tabular PDF, applying structured extraction: ${filename}`);
+        
+        // For tabular PDFs, try to reconstruct table structure from the raw text
+        // This is a heuristic approach that works better than raw text for pricing data
+        const structuredText = reconstructTableFromRawText(basicText, filename);
+        if (structuredText && structuredText.length > basicText.length * 0.3) {
+          console.log(`[PDF TABLE] Structured extraction successful: ${structuredText.length} chars`);
+          return structuredText.slice(0, 25000); // Allow more content for detailed tables
+        }
+      }
+      
+      return basicText.slice(0, 15000);
     }
     
     // Handle image files (JPEG, PNG, GIF, WEBP) using OpenAI Vision API
