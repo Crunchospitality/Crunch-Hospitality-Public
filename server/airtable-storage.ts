@@ -2394,7 +2394,9 @@ export class AirtableStorage implements IStorage {
 
     if (updates.status !== undefined) {
       // Use "Completed ?" checkbox field instead of Status select
-      fields['Completed ?'] = updates.status === 'complete';
+      const isComplete = updates.status === 'complete';
+      fields['Completed ?'] = isComplete;
+      console.log(`[Action Items] Setting Completed ? to: ${isComplete} (status was: ${updates.status})`);
     }
     if (updates.description !== undefined) {
       fields['Description'] = updates.description;
@@ -2403,8 +2405,15 @@ export class AirtableStorage implements IStorage {
       fields['Due Date'] = updates.dueDate;
     }
 
-    console.log(`[Action Items] Updating ${id} with fields:`, fields);
-    await this.base('Action Items').update(id, fields);
+    console.log(`[Action Items] Updating ${id} with fields:`, JSON.stringify(fields));
+    try {
+      await this.base('Action Items').update(id, fields);
+      console.log(`[Action Items] Update successful for ${id}`);
+    } catch (error: any) {
+      console.error(`[Action Items] Update failed for ${id}:`, error.message);
+      console.error(`[Action Items] Error details:`, error.error, error.statusCode);
+      throw error;
+    }
   }
 
   async updateVisitMeetingNotes(visitId: string, meetingNotes: string): Promise<void> {
