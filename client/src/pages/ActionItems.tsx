@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ArrowLeft, CheckCircle2, Circle, ClipboardList, Calendar as CalendarIcon, Building2, ChevronRight } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
-import type { ActionItem, Account } from "@shared/schema";
+import type { ActionItem, Account, Visit } from "@shared/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format, formatDistanceToNow } from "date-fns";
 import { apiRequest } from "@/lib/queryClient";
@@ -39,6 +39,15 @@ export default function ActionItems() {
     },
   });
 
+  const { data: visits = [] } = useQuery<Visit[]>({
+    queryKey: ["/api/visits"],
+    queryFn: async () => {
+      const response = await fetch("/api/visits", { credentials: "include" });
+      if (!response.ok) return [];
+      return response.json();
+    },
+  });
+
   const toggleItemMutation = useMutation({
     mutationFn: async ({ itemId, status }: { itemId: string; status: string }) => {
       const newStatus = status === "open" ? "complete" : "open";
@@ -54,56 +63,98 @@ export default function ActionItems() {
         description: "Action item status changed.",
       });
     },
+    onError: (error: Error) => {
+      toast({
+        title: "Update Failed",
+        description: error.message || "Could not update action item",
+        variant: "destructive",
+      });
+    },
   });
 
   const openItems = actionItems.filter(item => item.status === "open");
   const completedItems = actionItems.filter(item => item.status === "complete");
 
-  const getAccountName = (accountId: string) => {
-    const account = accounts.find(a => a.id === accountId);
-    return account?.name || "Unknown Account";
+  // Build a map of visitId -> accountId from visits
+  const visitAccountMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    visits.forEach(v => {
+      if (v.id && v.accountId) {
+        map[v.id] = v.accountId;
+      }
+    });
+    return map;
+  }, [visits]);
+
+  // Get account info for an action item (via visitId -> accountId -> account)
+  const getAccountForItem = (item: ActionItem) => {
+    // First try direct accountId
+    if (item.accountId) {
+      const account = accounts.find(a => a.id === item.accountId);
+      if (account) return { id: account.id, name: account.name };
+    }
+    // Fall back to looking up via visitId
+    if (item.visitId) {
+      const accountId = visitAccountMap[item.visitId];
+      if (accountId) {
+        const account = accounts.find(a => a.id === accountId);
+        if (account) return { id: account.id, name: account.name };
+      }
+    }
+    return null;
   };
 
-  const renderActionItem = (item: ActionItem) => (
-    <Card
-      key={item.id}
-      className="bg-[#1a1a1a] border-[#2a2a2a] p-4 rounded-xl"
-      data-testid={`action-item-card-${item.id}`}
-    >
-      <div className="flex items-start gap-3">
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleItemMutation.mutate({ itemId: item.id, status: item.status });
-          }}
-          className="mt-0.5 flex-shrink-0"
-          data-testid={`button-toggle-${item.id}`}
-        >
-          {item.status === "complete" ? (
-            <CheckCircle2 className="h-6 w-6 text-[#22C55E]" />
-          ) : (
-            <Circle className="h-6 w-6 text-[#6B7280] hover:text-[#0EA5E9] transition-colors" />
-          )}
-        </button>
-        <div className="flex-1 min-w-0">
-          {item.name && (
-            <p className={`font-medium text-base mb-1 ${item.status === "complete" ? "line-through text-[#6B7280]" : "text-white"}`} data-testid={`text-item-name-${item.id}`}>
-              {item.name}
+  const renderActionItem = (item: ActionItem) => {
+    const accountInfo = getAccountForItem(item);
+    
+    return (
+      <Card
+        key={item.id}
+        className="bg-[#1a1a1a] border-[#2a2a2a] p-4 rounded-xl"
+        data-testid={`action-item-card-${item.id}`}
+      >
+        <div className="flex items-start gap-3">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleItemMutation.mutate({ itemId: item.id, status: item.status });
+            }}
+            className="mt-0.5 flex-shrink-0"
+            data-testid={`button-toggle-${item.id}`}
+            disabled={toggleItemMutation.isPending}
+          >
+            {item.status === "complete" ? (
+              <CheckCircle2 className="h-6 w-6 text-[#22C55E]" />
+            ) : (
+              <Circle className={`h-6 w-6 ${toggleItemMutation.isPending ? "text-[#4B5563]" : "text-[#6B7280] hover:text-[#0EA5E9]"} transition-colors`} />
+            )}
+          </button>
+          <div className="flex-1 min-w-0">
+            {item.name && (
+              <p className={`font-medium text-base mb-1 ${item.status === "complete" ? "line-through text-[#6B7280]" : "text-white"}`} data-testid={`text-item-name-${item.id}`}>
+                {item.name}
+              </p>
+            )}
+            <p className={`text-sm ${item.status === "complete" ? "line-through text-[#6B7280]" : "text-[#9CA3AF]"}`} data-testid={`text-item-description-${item.id}`}>
+              {item.description}
             </p>
-          )}
-          <p className={`text-sm ${item.status === "complete" ? "line-through text-[#6B7280]" : "text-[#9CA3AF]"}`} data-testid={`text-item-description-${item.id}`}>
-            {item.description}
-          </p>
-          <div className="flex flex-wrap items-center gap-3 mt-2">
-            <button
-              onClick={() => setLocation(`/account/${item.accountId}`)}
-              className="text-xs text-[#0EA5E9] flex items-center gap-1 hover:underline"
-              data-testid={`link-account-${item.id}`}
-            >
-              <Building2 className="h-3 w-3" />
-              {getAccountName(item.accountId)}
-              <ChevronRight className="h-3 w-3" />
-            </button>
+            <div className="flex flex-wrap items-center gap-3 mt-2">
+              {accountInfo ? (
+                <button
+                  onClick={() => setLocation(`/account/${accountInfo.id}`)}
+                  className="text-xs text-[#0EA5E9] flex items-center gap-1 hover:underline"
+                  data-testid={`link-account-${item.id}`}
+                >
+                  <Building2 className="h-3 w-3" />
+                  {accountInfo.name}
+                  <ChevronRight className="h-3 w-3" />
+                </button>
+              ) : (
+                <span className="text-xs text-[#6B7280] flex items-center gap-1">
+                  <Building2 className="h-3 w-3" />
+                  No linked account
+                </span>
+              )}
             {item.dueDate && (
               <span className="text-xs text-[#6B7280] flex items-center gap-1" data-testid={`text-due-date-${item.id}`}>
                 <CalendarIcon className="h-3 w-3" />
@@ -118,8 +169,9 @@ export default function ActionItems() {
           </div>
         </div>
       </div>
-    </Card>
-  );
+      </Card>
+    );
+  };
 
   const renderSkeleton = () => (
     <div className="space-y-3">

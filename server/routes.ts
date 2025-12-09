@@ -3228,7 +3228,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/action-items/:id", async (req, res) => {
     try {
       const { status } = req.body;
-      await storage.updateActionItem(req.params.id, { status });
+      // Normalize status to lowercase for consistency
+      const normalizedStatus = status?.toLowerCase() === 'complete' ? 'complete' : 'open';
+      console.log(`[Action Items] Updating ${req.params.id} status to: ${normalizedStatus}`);
+      await storage.updateActionItem(req.params.id, { status: normalizedStatus });
       res.json({ success: true });
     } catch (error: any) {
       console.error("Error updating action item:", error);
