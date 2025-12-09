@@ -1021,16 +1021,18 @@ Output the complete transcription:`;
       }
     };
     
-    // Process each page individually for better extraction quality
-    for (let i = 0; i < pageImages.length; i++) {
-      const pageFile = pageImages[i];
+    // Process pages in parallel batches for much faster extraction
+    const BATCH_SIZE = 5; // Process 5 pages at a time
+    const pageResults: Array<{index: number, text: string}> = [];
+    
+    const processPage = async (pageIndex: number, pageFile: string) => {
       const imagePath = path.join(tempDir, pageFile);
       const imageBuffer = await fs.readFile(imagePath);
       const base64Image = imageBuffer.toString('base64');
       
-      console.log(`[PDF OCR] Extracting page ${i + 1}/${pageImages.length}: ${pageFile}`);
+      console.log(`[PDF OCR] Extracting page ${pageIndex + 1}/${pageImages.length}: ${pageFile}`);
       
-      const promptText = getPromptForPage(i + 1, pageImages.length);
+      const promptText = getPromptForPage(pageIndex + 1, pageImages.length);
       
       try {
         const response = await client.chat.completions.create({
@@ -1058,12 +1060,32 @@ Output the complete transcription:`;
         
         const pageText = response.choices[0]?.message?.content || '';
         if (pageText.trim().length > 0) {
-          allPageTexts.push(`--- PAGE ${i + 1} ---\n${pageText}`);
-          console.log(`[PDF OCR] Page ${i + 1}: extracted ${pageText.length} characters`);
+          console.log(`[PDF OCR] Page ${pageIndex + 1}: extracted ${pageText.length} characters`);
+          return { index: pageIndex, text: `--- PAGE ${pageIndex + 1} ---\n${pageText}` };
         }
       } catch (pageError: any) {
-        console.error(`[PDF OCR] Failed to extract page ${i + 1}:`, pageError.message);
+        console.error(`[PDF OCR] Failed to extract page ${pageIndex + 1}:`, pageError.message);
       }
+      return { index: pageIndex, text: '' };
+    };
+
+    // Process in batches of BATCH_SIZE pages at a time
+    for (let batchStart = 0; batchStart < pageImages.length; batchStart += BATCH_SIZE) {
+      const batchEnd = Math.min(batchStart + BATCH_SIZE, pageImages.length);
+      const batchPromises = [];
+      
+      for (let i = batchStart; i < batchEnd; i++) {
+        batchPromises.push(processPage(i, pageImages[i]));
+      }
+      
+      const batchResults = await Promise.all(batchPromises);
+      pageResults.push(...batchResults.filter(r => r.text.length > 0));
+    }
+    
+    // Sort by page index and combine texts
+    pageResults.sort((a, b) => a.index - b.index);
+    for (const result of pageResults) {
+      allPageTexts.push(result.text);
     }
     
     // Cleanup temp files
