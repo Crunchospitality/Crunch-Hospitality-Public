@@ -14,10 +14,8 @@ import type {
   Incentive,
   Company,
   PreferredBrandSetting,
-  BrandIntelligence,
 } from '@shared/schema';
 import { ReportType, ReportStatus } from '@shared/schema';
-import { getBrandIntelligenceContext } from './brand-intelligence';
 
 let openaiClient: OpenAI | null = null;
 
@@ -42,7 +40,6 @@ interface ReportContext {
   incentives?: Incentive[];
   preferredBrandSettings?: PreferredBrandSetting[];
   previousReports?: Record<string, any>;
-  brandIntelligenceContext?: string; // Pre-analyzed brand knowledge for richer AI context
 }
 
 async function getFilteredBrands(
@@ -436,7 +433,7 @@ Return ONLY valid JSON.`;
 }
 
 export async function generateTacticsReport(ctx: ReportContext): Promise<TacticsReportContent> {
-  const { account, brands, previousReports, company, brandIntelligenceContext } = ctx;
+  const { account, brands, previousReports, company } = ctx;
   
   const overviewReport = previousReports?.overview as OverviewReportContent | undefined;
   const analysisReport = previousReports?.analysis as AnalysisReportContent | undefined;
@@ -468,13 +465,7 @@ export async function generateTacticsReport(ctx: ReportContext): Promise<Tactics
     } as TacticsReportContent;
   }
   
-  // Include brand intelligence for richer context
-  const brandIntelSection = brandIntelligenceContext 
-    ? `\n${brandIntelligenceContext}\nUse this brand intelligence to craft compelling stories and talking points for each recommendation.\n`
-    : '';
-  
   const prompt = `You are an expert liquor sales strategist. Create a concrete TACTICS report that converts venue analysis into a sales plan using ONLY the distributor's brands.
-${brandIntelSection}
 
 VENUE: ${account.name}
 TYPE: ${overviewReport?.venueType || account.type || 'Restaurant/Bar'}
@@ -717,7 +708,7 @@ function getOnePerCategory(brands: Brand[]): Brand[] {
 }
 
 export async function generateBrandSpotlightReport(ctx: ReportContext): Promise<BrandSpotlightReportContent> {
-  const { account, brands, incentives, previousReports, brandIntelligenceContext } = ctx;
+  const { account, brands, incentives, previousReports } = ctx;
   
   const paidBrands = getPaidIntensityBrands(brands || []);
   
@@ -753,13 +744,7 @@ export async function generateBrandSpotlightReport(ctx: ReportContext): Promise<
     };
   });
   
-  // Include brand intelligence for compelling brand stories
-  const brandIntelSection = brandIntelligenceContext 
-    ? `\n${brandIntelligenceContext}\nUSE THIS BRAND INTELLIGENCE to write authentic, compelling brand overviews with real ownership, heritage, and production details.\n`
-    : '';
-  
   const prompt = `You are a brand marketing specialist. Create a BRAND SPOTLIGHT report featuring ONE brand per spirit category for this venue.
-${brandIntelSection}
 
 VENUE: ${account.name}
 TYPE: ${overviewReport?.venueType || account.type || 'Restaurant/Bar'}
@@ -904,18 +889,6 @@ export async function generateReport(
     }
   }
   
-  // Fetch brand intelligence for richer AI context
-  const brandIds = narrowedBrands.map(b => b.id);
-  let brandIntelligenceContext = '';
-  try {
-    brandIntelligenceContext = await getBrandIntelligenceContext(companyId, brandIds);
-    if (brandIntelligenceContext) {
-      console.log(`[generateReport] Loaded brand intelligence for ${brandIds.length} brands`);
-    }
-  } catch (e) {
-    console.warn('Could not load brand intelligence:', e);
-  }
-  
   const ctx: ReportContext = {
     account,
     visit,
@@ -925,7 +898,6 @@ export async function generateReport(
     incentives,
     preferredBrandSettings: preferredSettings,
     previousReports,
-    brandIntelligenceContext,
   };
   
   let content: any;
