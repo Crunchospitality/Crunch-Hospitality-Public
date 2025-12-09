@@ -2470,7 +2470,9 @@ export class AirtableStorage implements IStorage {
   async updateVisitBarscanAnalysis(visitId: string, barscanAnalysis: string, reportContent?: string): Promise<void> {
     // Get current Report Data and update the barscanAnalysis field
     console.log(`📝 [AIRTABLE] updateVisitBarscanAnalysis called for ${visitId}`);
+    console.log(`📝 [AIRTABLE] barscanAnalysis size: ${barscanAnalysis.length} chars`);
     console.log(`📝 [AIRTABLE] reportContent provided: ${reportContent ? 'YES (' + reportContent.length + ' chars)' : 'NO'}`);
+    
     try {
       const record = await this.base('Reports').find(visitId);
       let reportData: any = {};
@@ -2483,15 +2485,13 @@ export class AirtableStorage implements IStorage {
         }
       }
 
-      // Strip only REGENERABLE large data from barscanAnalysis before storing to Airtable
+      // Strip only REGENERABLE large data from barscanAnalysis before storing
       // IMPORTANT: Keep stage results (stage1Result, etc.) as they're needed for progressive workflow
-      // Only strip: companyDocsContext, brandInformation, trainingDataContext, cocktailMenuText
       let strippedAnalysis = barscanAnalysis;
       try {
         const analysisObj = JSON.parse(barscanAnalysis);
         if (analysisObj._stageContext?.stageOptions) {
           // Strip only the large regenerable text blobs from stageOptions
-          // These can be fetched again when generating next stages
           const opts = analysisObj._stageContext.stageOptions;
           delete opts.companyDocsContext;
           delete opts.brandInformation;
@@ -2499,59 +2499,78 @@ export class AirtableStorage implements IStorage {
           delete opts.cocktailMenuText;
           delete opts.wineListText;
           delete opts.foodMenuText;
-          // Keep: accountName, accountWebsite, accountInstagram, accountFacebook, accountZone, approvedBrandsList, brands
-        }
-        // Truncate menuText if very large (keep some for reference)
-        if (analysisObj.menuText && analysisObj.menuText.length > 10000) {
-          analysisObj.menuText = analysisObj.menuText.substring(0, 10000) + '... [truncated]';
-        }
-        if (analysisObj._stageContext?.menuText && analysisObj._stageContext.menuText.length > 10000) {
-          analysisObj._stageContext.menuText = analysisObj._stageContext.menuText.substring(0, 10000) + '... [truncated]';
         }
         strippedAnalysis = JSON.stringify(analysisObj);
-        console.log(`📝 [AIRTABLE] Stripped analysis size: ${strippedAnalysis.length} chars (was ${barscanAnalysis.length})`);
+        console.log(`📝 [AIRTABLE] Stripped analysis size: ${strippedAnalysis.length} chars`);
       } catch (e) {
         console.warn('Could not strip stageContext from analysis:', e);
       }
 
-      reportData.barscanAnalysis = strippedAnalysis;
-
-      let reportDataString = JSON.stringify(reportData);
+      // Check if we need to use object storage for large reports
+      const MAX_AIRTABLE_SIZE = 80000; // Leave buffer below 100k limit
+      let reportDataString: string;
       
-      // Airtable Long Text field limit is 100,000 characters
-      // If we're approaching that limit, aggressively truncate
-      const MAX_REPORT_DATA_SIZE = 95000;
-      if (reportDataString.length > MAX_REPORT_DATA_SIZE) {
-        console.warn(`⚠️ [AIRTABLE] Report Data too large (${reportDataString.length} chars), truncating...`);
+      if (strippedAnalysis.length > MAX_AIRTABLE_SIZE) {
+        console.log(`📦 [OBJECT STORAGE] Report too large for Airtable (${strippedAnalysis.length} chars), storing in object storage...`);
         
-        // Try to parse and remove large fields more aggressively
+        // Import object storage and save full analysis there
+        const { ObjectStorageService } = await import('./objectStorage');
+        const objectStorage = new ObjectStorageService();
+        const storageKey = `barscan-analysis/${visitId}-${Date.now()}.json`;
+        
         try {
+          // Upload full analysis to object storage
+          const storagePath = await objectStorage.uploadBuffer(
+            Buffer.from(strippedAnalysis, 'utf-8'),
+            storageKey,
+            'application/json'
+          );
+          
+          console.log(`📦 [OBJECT STORAGE] Saved full analysis to: ${storagePath}`);
+          
+          // Store only a reference in Airtable, plus essential metadata for the app to function
           const analysisObj = JSON.parse(strippedAnalysis);
+          const lightweightAnalysis = {
+            _storageKey: storagePath,
+            _storedAt: new Date().toISOString(),
+            _fullSize: strippedAnalysis.length,
+            _currentStage: analysisObj._currentStage,
+            // Keep stageContext with stage results but remove menuText
+            _stageContext: analysisObj._stageContext ? {
+              ...analysisObj._stageContext,
+              menuText: undefined, // Remove large menuText
+              stageOptions: analysisObj._stageContext.stageOptions ? {
+                accountName: analysisObj._stageContext.stageOptions.accountName,
+                accountZone: analysisObj._stageContext.stageOptions.accountZone,
+              } : undefined,
+            } : undefined,
+            // Keep top-level stage results for display
+            ...Object.fromEntries(
+              Object.entries(analysisObj).filter(([key]) => 
+                !key.startsWith('_') && key !== 'menuText'
+              )
+            ),
+          };
           
-          // Remove stageContext entirely if it's making things too large
-          if (analysisObj._stageContext) {
-            // Keep only essential stage results, remove stageOptions entirely
-            delete analysisObj._stageContext.stageOptions;
-            delete analysisObj._stageContext.menuText;
+          reportData.barscanAnalysis = JSON.stringify(lightweightAnalysis);
+          reportDataString = JSON.stringify(reportData);
+          console.log(`📝 [AIRTABLE] Lightweight analysis for Airtable: ${reportDataString.length} chars`);
+        } catch (storageError) {
+          console.error('Failed to save to object storage, falling back to truncation:', storageError);
+          // Fallback: truncate menuText aggressively
+          const analysisObj = JSON.parse(strippedAnalysis);
+          if (analysisObj.menuText) {
+            analysisObj.menuText = analysisObj.menuText.substring(0, 5000) + '... [truncated]';
           }
-          
-          // Truncate menuText more aggressively
-          if (analysisObj.menuText && analysisObj.menuText.length > 2000) {
-            analysisObj.menuText = analysisObj.menuText.substring(0, 2000) + '... [truncated for storage]';
+          if (analysisObj._stageContext?.menuText) {
+            analysisObj._stageContext.menuText = analysisObj._stageContext.menuText.substring(0, 5000) + '... [truncated]';
           }
-          
           reportData.barscanAnalysis = JSON.stringify(analysisObj);
           reportDataString = JSON.stringify(reportData);
-          console.log(`📝 [AIRTABLE] After aggressive truncation: ${reportDataString.length} chars`);
-        } catch (e) {
-          console.warn('Could not truncate analysis:', e);
         }
-        
-        // If still too large, truncate the string directly
-        if (reportDataString.length > MAX_REPORT_DATA_SIZE) {
-          reportDataString = reportDataString.substring(0, MAX_REPORT_DATA_SIZE - 100) + '"}';
-          console.warn(`⚠️ [AIRTABLE] Hard truncated to ${reportDataString.length} chars`);
-        }
+      } else {
+        reportData.barscanAnalysis = strippedAnalysis;
+        reportDataString = JSON.stringify(reportData);
       }
 
       const fields: any = {
@@ -2578,6 +2597,22 @@ export class AirtableStorage implements IStorage {
           try { reportData = JSON.parse(record.fields['Report Data'] as string); } catch (e) {}
         }
         reportData.barscanAnalysis = barscanAnalysis;
+        
+        // Check size and potentially use object storage
+        const reportDataString = JSON.stringify(reportData);
+        if (reportDataString.length > 80000) {
+          // Save to object storage
+          const { ObjectStorageService } = await import('./objectStorage');
+          const objectStorage = new ObjectStorageService();
+          const storageKey = `barscan-analysis/${visitId}-${Date.now()}.json`;
+          await objectStorage.uploadBuffer(
+            Buffer.from(barscanAnalysis, 'utf-8'),
+            storageKey,
+            'application/json'
+          );
+          reportData.barscanAnalysis = JSON.stringify({ _storageKey: storageKey });
+        }
+        
         await this.base('Reports').update(visitId, { 'Report Data': JSON.stringify(reportData) });
       } else {
         console.error('Error updating BARSCAN analysis:', error);
