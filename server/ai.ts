@@ -937,6 +937,16 @@ async function extractTextFromPDFUsingVision(buffer: Buffer, filename: string): 
   try {
     console.log(`[PDF OCR] Rendering PDF pages as images for Vision API: ${filename}`);
     
+    // Detect if this is a large catalog/price list that needs extended processing
+    const lowerFilename = filename.toLowerCase();
+    const isLargeCatalog = /price|catalog|order|guide|inventory|sku|wholesale|portfolio/i.test(lowerFilename);
+    const pageLimit = isLargeCatalog ? 30 : 10; // More pages for catalogs
+    const maxTokensPerPage = isLargeCatalog ? 6000 : 4000; // More tokens for dense tables
+    
+    if (isLargeCatalog) {
+      console.log(`[PDF OCR] Detected catalog/price list - using extended extraction (${pageLimit} pages, ${maxTokensPerPage} tokens/page)`);
+    }
+    
     // Create temp directory for PDF processing
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pdf-ocr-'));
     const pdfPath = path.join(tempDir, 'input.pdf');
@@ -946,9 +956,9 @@ async function extractTextFromPDFUsingVision(buffer: Buffer, filename: string): 
     await fs.writeFile(pdfPath, buffer);
     
     // Render PDF pages to PNG images using poppler (pdftoppm)
-    // -png: output as PNG, -r 200: 200 DPI for better quality, -l 8: limit to first 8 pages
+    // -png: output as PNG, -r 200: 200 DPI for better quality
     try {
-      await execAsync(`pdftoppm -png -r 200 -l 8 "${pdfPath}" "${outputPrefix}"`, { timeout: 60000 });
+      await execAsync(`pdftoppm -png -r 200 -l ${pageLimit} "${pdfPath}" "${outputPrefix}"`, { timeout: 120000 });
     } catch (renderError: any) {
       console.error(`[PDF OCR] pdftoppm failed:`, renderError.message);
       // Cleanup and return empty
@@ -973,26 +983,27 @@ async function extractTextFromPDFUsingVision(buffer: Buffer, filename: string): 
     const client = getOpenAIClient();
     const allPageTexts: string[] = [];
     
-    // Process each page individually for better extraction quality
-    for (let i = 0; i < pageImages.length; i++) {
-      const pageFile = pageImages[i];
-      const imagePath = path.join(tempDir, pageFile);
-      const imageBuffer = await fs.readFile(imagePath);
-      const base64Image = imageBuffer.toString('base64');
-      
-      console.log(`[PDF OCR] Extracting page ${i + 1}/${pageImages.length}: ${pageFile}`);
-      
-      try {
-        const response = await client.chat.completions.create({
-          model: "gpt-5",
-          max_completion_tokens: 4000,
-          messages: [
-            {
-              role: "user",
-              content: [
-                {
-                  type: "text",
-                  text: `You are an OCR system. Your task is to transcribe ALL text visible in this document page image.
+    // Helper to generate page-specific prompts
+    const getPromptForPage = (pageNum: number, totalPages: number): string => {
+      if (isLargeCatalog) {
+        return `You are an OCR system specialized in extracting tabular pricing data. Your task is to transcribe ALL text from this price list/catalog page.
+
+CRITICAL TABLE EXTRACTION RULES:
+1. Extract EVERY row of data - do not skip any products or prices
+2. For each row, capture: Code, Brand Name, Size, Pack, Price (all price columns)
+3. Preserve column alignment - use tabs or consistent spacing
+4. Include ALL product codes, SKU numbers, and item numbers
+5. Capture every price point (Base, Licensee, Shelf, etc.)
+6. Include proof/ABV, size in ML, pack quantities
+7. Do NOT summarize - extract the complete data verbatim
+8. If a cell is unclear, use [?] but don't skip the row
+9. Include section headers (e.g., "AMERICAN BLEND", "VODKA", etc.)
+
+This is page ${pageNum} of ${totalPages} from: ${filename}
+
+Output the complete table data:`;
+      } else {
+        return `You are an OCR system. Your task is to transcribe ALL text visible in this document page image.
 
 TRANSCRIPTION RULES:
 1. Extract EVERY word, number, and symbol visible on the page
@@ -1004,9 +1015,34 @@ TRANSCRIPTION RULES:
 7. If text is unclear, make your best interpretation in [brackets]
 8. For tables, preserve the row/column structure as best as possible
 
-This is page ${i + 1} of ${pageImages.length} from: ${filename}
+This is page ${pageNum} of ${totalPages} from: ${filename}
 
-Output the complete transcription:`
+Output the complete transcription:`;
+      }
+    };
+    
+    // Process each page individually for better extraction quality
+    for (let i = 0; i < pageImages.length; i++) {
+      const pageFile = pageImages[i];
+      const imagePath = path.join(tempDir, pageFile);
+      const imageBuffer = await fs.readFile(imagePath);
+      const base64Image = imageBuffer.toString('base64');
+      
+      console.log(`[PDF OCR] Extracting page ${i + 1}/${pageImages.length}: ${pageFile}`);
+      
+      const promptText = getPromptForPage(i + 1, pageImages.length);
+      
+      try {
+        const response = await client.chat.completions.create({
+          model: "gpt-5",
+          max_completion_tokens: maxTokensPerPage,
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: promptText
                 },
                 {
                   type: "image_url",
@@ -1041,7 +1077,9 @@ Output the complete transcription:`
       console.warn(`[PDF OCR] Warning: Low extraction ratio (${fullText.length} chars for ${pageImages.length} pages) - may indicate image quality issues`);
     }
     
-    return fullText.slice(0, 25000);
+    // Higher limit for catalogs to capture more product data
+    const outputLimit = isLargeCatalog ? 60000 : 25000;
+    return fullText.slice(0, outputLimit);
   } catch (error: any) {
     console.error(`[PDF OCR] Vision extraction failed for ${filename}:`, error.message);
     return '';
