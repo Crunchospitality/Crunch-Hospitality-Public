@@ -1257,7 +1257,7 @@ ${escapeHtml(historyContext)}
 `;
   }
 
-  // SECTION 2: TACTICS
+  // SECTION 2: TACTICS (9 sections per whitepaper)
   html += `
     <!-- SECTION 2: TACTICS -->
     <div class="report-section-header page-break">
@@ -1265,12 +1265,179 @@ ${escapeHtml(historyContext)}
     </div>
 `;
 
-  // Sales Tactics
-  if (analysis.salesTactics) {
-    const tactics = analysis.salesTactics;
+  // Section 2.1: Primary Sales Objectives
+  if (analysis.primaryObjectives && Array.isArray(analysis.primaryObjectives) && analysis.primaryObjectives.length > 0) {
     html += `
     <div class="section">
-      <h2 class="section-title">Sales Tactics</h2>
+      <h2 class="section-title">Primary Sales Objectives</h2>
+      ${analysis.primaryObjectives.map((obj: string, i: number) => `
+        <div class="list-item"><strong>${i + 1}.</strong> ${escapeHtml(obj)}</div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // Section 2.2: Tactical Entry Points
+  if (analysis.tacticalEntryPoints && Array.isArray(analysis.tacticalEntryPoints) && analysis.tacticalEntryPoints.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Tactical Entry Points</h2>
+      ${analysis.tacticalEntryPoints.map((entry: string) => `
+        <div style="background: #f0f7ff; padding: 12px; border-radius: 6px; margin: 8px 0; font-style: italic;">
+          "${escapeHtml(entry)}"
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // Section 2.3: Category-Level Tactics
+  if (analysis.categoryTactics && typeof analysis.categoryTactics === 'object') {
+    const cats = analysis.categoryTactics;
+    const categoryLabels: Record<string, string> = {
+      agave: 'Agave/Tequila/Mezcal',
+      whiskey: 'Whiskey/Bourbon',
+      gin: 'Gin',
+      rum: 'Rum',
+      vodka: 'Vodka',
+      aperitifs: 'Aperitifs/Amari',
+      liqueurs: 'Liqueurs',
+      rtds: 'RTDs',
+      wine: 'Wine'
+    };
+    const hasCategories = Object.entries(cats).some(([_, v]) => v && String(v).trim());
+    if (hasCategories) {
+      html += `
+    <div class="section">
+      <h2 class="section-title">Category-Level Tactics</h2>
+      <div class="profile-grid">
+        ${Object.entries(cats).filter(([_, v]) => v && String(v).trim()).map(([key, value]) => `
+          <div class="profile-item">
+            <label>${categoryLabels[key] || key}</label>
+            <value>${escapeHtml(String(value))}</value>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+`;
+    }
+  }
+
+  // Section 2.4: Cocktail Program Tactics
+  if (analysis.cocktailProgramTactics && Array.isArray(analysis.cocktailProgramTactics) && analysis.cocktailProgramTactics.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Cocktail Program Tactics</h2>
+      ${analysis.cocktailProgramTactics.map((t: string) => `<div class="list-item">${escapeHtml(t)}</div>`).join('')}
+    </div>
+`;
+  }
+
+  // Section 2.5: Back-Bar Tactics
+  if (analysis.backBarTactics && Array.isArray(analysis.backBarTactics) && analysis.backBarTactics.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Back-Bar Tactics</h2>
+      ${analysis.backBarTactics.map((t: string) => `<div class="list-item">${escapeHtml(t)}</div>`).join('')}
+    </div>
+`;
+  }
+
+  // Section 2.6: Wine Program Tactics
+  if (analysis.wineProgramTactics && Array.isArray(analysis.wineProgramTactics) && analysis.wineProgramTactics.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Wine Program Tactics</h2>
+      ${analysis.wineProgramTactics.map((t: string) => `<div class="list-item">${escapeHtml(t)}</div>`).join('')}
+    </div>
+`;
+  }
+
+  // Section 2.7: Buyer Psychology & Relationship Tactics
+  if (analysis.buyerPsychology && Array.isArray(analysis.buyerPsychology) && analysis.buyerPsychology.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Buyer Psychology & Relationship Tactics</h2>
+      ${analysis.buyerPsychology.map((t: string) => `
+        <div style="background: #fef3c7; padding: 12px; border-radius: 6px; margin: 8px 0; border-left: 4px solid #f59e0b;">
+          ${escapeHtml(t)}
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // Section 2.8: Company Incentive Tactics
+  if (analysis.companyIncentiveTactics && Array.isArray(analysis.companyIncentiveTactics) && analysis.companyIncentiveTactics.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Company Incentive & Trade Program Tactics</h2>
+      ${analysis.companyIncentiveTactics.map((t: string) => `
+        <div style="background: #d1fae5; padding: 12px; border-radius: 6px; margin: 8px 0; border-left: 4px solid #10b981;">
+          ${escapeHtml(t)}
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // Section 2.9: 30/60/90 Day Tactical Roadmap
+  if (analysis.followUpRoadmap && typeof analysis.followUpRoadmap === 'object') {
+    const roadmap = analysis.followUpRoadmap;
+    const hasRoadmap = (roadmap.thirtyDays && roadmap.thirtyDays.length > 0) || 
+                       (roadmap.sixtyDays && roadmap.sixtyDays.length > 0) || 
+                       (roadmap.ninetyDays && roadmap.ninetyDays.length > 0);
+    if (hasRoadmap) {
+      html += `
+    <div class="section">
+      <h2 class="section-title">30/60/90 Day Tactical Roadmap</h2>
+      ${roadmap.thirtyDays && roadmap.thirtyDays.length > 0 ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #10b981;">30 Days - Immediate Actions:</strong>
+          ${roadmap.thirtyDays.map((t: string) => `<div class="list-item">${escapeHtml(t)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${roadmap.sixtyDays && roadmap.sixtyDays.length > 0 ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #f59e0b;">60 Days - Development & Engagement:</strong>
+          ${roadmap.sixtyDays.map((t: string) => `<div class="list-item">${escapeHtml(t)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${roadmap.ninetyDays && roadmap.ninetyDays.length > 0 ? `
+        <div>
+          <strong style="color: #3b82f6;">90 Days - Expansion & Penetration:</strong>
+          ${roadmap.ninetyDays.map((t: string) => `<div class="list-item">${escapeHtml(t)}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+    }
+  }
+
+  // Legacy: Sales Tactics (opening line, pitch focus, sample lines) - kept for backwards compatibility
+  if (analysis.salesTactics) {
+    const tactics = analysis.salesTactics;
+    const hasSalesTactics = tactics.openingLine || 
+                            (tactics.pitchFocus && tactics.pitchFocus.length > 0) || 
+                            (tactics.sampleLines && tactics.sampleLines.length > 0);
+    if (hasSalesTactics) {
+      html += `
+    <div class="section">
+      <h2 class="section-title">Opening & Pitch Strategy</h2>
+      ${tactics.openingLine ? `
+        <div style="margin-bottom: 16px;">
+          <strong>Opening Line:</strong>
+          <div style="background: #f0f7ff; padding: 12px; border-radius: 6px; margin: 8px 0; font-style: italic;">
+            "${escapeHtml(tactics.openingLine)}"
+          </div>
+        </div>
+      ` : ''}
+      ${tactics.positioningAngle ? `
+        <div style="margin-bottom: 16px;">
+          <strong>Positioning Angle:</strong>
+          <p style="color: #555;">${escapeHtml(tactics.positioningAngle)}</p>
+        </div>
+      ` : ''}
       ${tactics.pitchFocus && tactics.pitchFocus.length > 0 ? `
         <div style="margin-bottom: 16px;">
           <strong>Pitch Focus Areas:</strong>
@@ -1278,8 +1445,8 @@ ${escapeHtml(historyContext)}
         </div>
       ` : ''}
       ${tactics.sampleLines && tactics.sampleLines.length > 0 ? `
-        <div style="margin-bottom: 16px;">
-          <strong>Opening Lines:</strong>
+        <div>
+          <strong>Sample Lines:</strong>
           ${tactics.sampleLines.map((l: string) => `
             <div style="background: #f0f7ff; padding: 12px; border-radius: 6px; margin: 8px 0; font-style: italic;">
               "${escapeHtml(l)}"
@@ -1287,26 +1454,16 @@ ${escapeHtml(historyContext)}
           `).join('')}
         </div>
       ` : ''}
-      ${tactics.objectionHandlers && tactics.objectionHandlers.length > 0 ? `
-        <div>
-          <strong>Objection Handlers:</strong>
-          ${tactics.objectionHandlers.map((h: any) => `
-            <div class="product-card">
-              <p><strong>If they say:</strong> "${escapeHtml(h.objection || h)}"</p>
-              ${h.response ? `<p><strong>You respond:</strong> "${escapeHtml(h.response)}"</p>` : ''}
-            </div>
-          `).join('')}
-        </div>
-      ` : ''}
     </div>
 `;
+    }
   }
 
-  // Strategic Questions (use normalized array)
+  // Strategic Questions (kept at end as discovery questions)
   if (normalized.strategicQuestions.length > 0) {
     html += `
     <div class="section">
-      <h2 class="section-title">Strategic Questions to Ask</h2>
+      <h2 class="section-title">Discovery Questions</h2>
       ${normalized.strategicQuestions.map((q: string, i: number) => `
         <div class="list-item"><strong>${i + 1}.</strong> ${escapeHtml(q)}</div>
       `).join('')}
