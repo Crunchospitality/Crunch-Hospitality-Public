@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, AlertCircle, ChefHat, Gift, ExternalLink, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone } from "lucide-react";
+import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, AlertCircle, ChefHat, Gift, ExternalLink, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone, Store, User, RotateCcw, GitMerge } from "lucide-react";
 import { IOSSpinner } from "@/components/IOSSpinner";
 import { Link, useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -1712,8 +1712,211 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
             {/* Pre-Meeting Documents - Brand Library materials for review */}
             {visitId && <PreMeetingDocuments visitId={visitId} />}
             
-            {/* Pre-Meeting Checklist - Stage 4 data */}
-            {analysis.preMeetingChecklist && analysis.preMeetingChecklist.length > 0 && (
+            {/* Section 1: Quick Account Snapshot */}
+            {(analysis as any).quickAccountSnapshot && (
+              <Card data-testid="card-quick-account-snapshot">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Store className="h-5 w-5" />
+                    Quick Account Snapshot
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  {(analysis as any).quickAccountSnapshot.venueType && (
+                    <p><strong>Venue:</strong> {(analysis as any).quickAccountSnapshot.venueType}</p>
+                  )}
+                  {(analysis as any).quickAccountSnapshot.menuDirection && (
+                    <p><strong>Menu Direction:</strong> {(analysis as any).quickAccountSnapshot.menuDirection}</p>
+                  )}
+                  {(analysis as any).quickAccountSnapshot.backBarIdentity && (
+                    <p><strong>Back-Bar:</strong> {(analysis as any).quickAccountSnapshot.backBarIdentity}</p>
+                  )}
+                  {(analysis as any).quickAccountSnapshot.licensingType && (
+                    <p><strong>License:</strong> {(analysis as any).quickAccountSnapshot.licensingType}</p>
+                  )}
+                  {(analysis as any).quickAccountSnapshot.neighborhoodContext && (
+                    <p><strong>Neighborhood:</strong> {(analysis as any).quickAccountSnapshot.neighborhoodContext}</p>
+                  )}
+                  {(analysis as any).quickAccountSnapshot.publicPerception && (
+                    <p><strong>Public Perception:</strong> {(analysis as any).quickAccountSnapshot.publicPerception}</p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 2: Today's Top 3 Sales Objectives */}
+            {(analysis as any).top3SalesObjectives && (analysis as any).top3SalesObjectives.length > 0 && (
+              <Card data-testid="card-sales-objectives">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Target className="h-5 w-5" />
+                    Today's Top 3 Sales Objectives
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ol className="space-y-2 list-decimal list-inside">
+                    {(analysis as any).top3SalesObjectives.map((obj: string, idx: number) => (
+                      <li key={idx} className="text-sm" data-testid={`objective-${idx}`}>{obj}</li>
+                    ))}
+                  </ol>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 3: Primary Opportunity Highlights */}
+            {(analysis as any).primaryOpportunityHighlights && (analysis as any).primaryOpportunityHighlights.length > 0 && (
+              <Card data-testid="card-opportunity-highlights">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Lightbulb className="h-5 w-5" />
+                    Primary Opportunity Highlights
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {(analysis as any).primaryOpportunityHighlights.map((opp: any, idx: number) => (
+                    <div key={idx} className="border-l-2 border-primary pl-3" data-testid={`opportunity-${idx}`}>
+                      <p className="text-sm font-medium">{opp.opportunity}</p>
+                      {opp.portfolioBrand && <p className="text-xs text-primary">Brand: {opp.portfolioBrand}</p>}
+                      {opp.whyItFits && <p className="text-xs text-muted-foreground">{opp.whyItFits}</p>}
+                      {opp.buyerBenefit && <p className="text-xs text-muted-foreground">Benefit: {opp.buyerBenefit}</p>}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 4: Competitor Check */}
+            {(analysis as any).competitorCheck && (
+              <Card data-testid="card-competitor-check">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5" />
+                    Competitor Check
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  {(analysis as any).competitorCheck.dominantCategories?.length > 0 && (
+                    <div><strong>Dominant:</strong> {(analysis as any).competitorCheck.dominantCategories.join(', ')}</div>
+                  )}
+                  {(analysis as any).competitorCheck.competitorGaps?.length > 0 && (
+                    <div><strong>Gaps:</strong> {(analysis as any).competitorCheck.competitorGaps.join(', ')}</div>
+                  )}
+                  {(analysis as any).competitorCheck.weakPlacements?.length > 0 && (
+                    <div><strong>Weak Points:</strong> {(analysis as any).competitorCheck.weakPlacements.join(', ')}</div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 5: Buyer Profile & Meeting Approach */}
+            {(analysis as any).buyerProfile && (
+              <Card data-testid="card-buyer-profile">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <User className="h-5 w-5" />
+                    Buyer Profile & Meeting Approach
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  {(analysis as any).buyerProfile.howTheyThink && (
+                    <p><strong>How They Think:</strong> {(analysis as any).buyerProfile.howTheyThink}</p>
+                  )}
+                  {(analysis as any).buyerProfile.whatTheyValue && (
+                    <p><strong>What They Value:</strong> {(analysis as any).buyerProfile.whatTheyValue}</p>
+                  )}
+                  {(analysis as any).buyerProfile.messagingThatResonates && (
+                    <p><strong>Messaging:</strong> {(analysis as any).buyerProfile.messagingThatResonates}</p>
+                  )}
+                  {(analysis as any).buyerProfile.whatToAvoid && (
+                    <p className="text-destructive"><strong>Avoid:</strong> {(analysis as any).buyerProfile.whatToAvoid}</p>
+                  )}
+                  {(analysis as any).buyerProfile.effectiveApproach && (
+                    <p><strong>Approach:</strong> {(analysis as any).buyerProfile.effectiveApproach}</p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 6: Prior Report Follow-Up Items */}
+            {(analysis as any).priorReportFollowUp && (analysis as any).priorReportFollowUp.length > 0 && (
+              <Card data-testid="card-prior-follow-up">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <RotateCcw className="h-5 w-5" />
+                    Prior Report Follow-Up
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-1">
+                    {(analysis as any).priorReportFollowUp.map((item: string, idx: number) => (
+                      <li key={idx} className="text-sm flex gap-2" data-testid={`follow-up-${idx}`}>
+                        <span className="text-primary">•</span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 7: Quick Pitches for Portfolio Brands */}
+            {(analysis as any).quickPitches && (analysis as any).quickPitches.length > 0 && (
+              <Card data-testid="card-quick-pitches">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <MessageSquare className="h-5 w-5" />
+                    Quick Pitches
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {(analysis as any).quickPitches.map((pitch: any, idx: number) => (
+                    <div key={idx} className="bg-muted/30 rounded-lg p-2" data-testid={`pitch-${idx}`}>
+                      <p className="text-xs font-semibold text-primary">{pitch.brand}</p>
+                      <p className="text-sm">{pitch.pitch}</p>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 8: Suggested Meeting Flow */}
+            {(analysis as any).suggestedMeetingFlow && (
+              <Card data-testid="card-meeting-flow">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <GitMerge className="h-5 w-5" />
+                    Suggested Meeting Flow
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ol className="space-y-2 text-sm">
+                    <li className="flex gap-2">
+                      <span className="text-primary font-bold">1.</span>
+                      <span><strong>Open:</strong> {(analysis as any).suggestedMeetingFlow.openWithInsight}</span>
+                    </li>
+                    <li className="flex gap-2">
+                      <span className="text-primary font-bold">2.</span>
+                      <span><strong>Validate:</strong> {(analysis as any).suggestedMeetingFlow.validateWithSpecific}</span>
+                    </li>
+                    <li className="flex gap-2">
+                      <span className="text-primary font-bold">3.</span>
+                      <span><strong>Opportunity:</strong> {(analysis as any).suggestedMeetingFlow.introduceTopOpportunity}</span>
+                    </li>
+                    <li className="flex gap-2">
+                      <span className="text-primary font-bold">4.</span>
+                      <span><strong>Present SKU:</strong> {(analysis as any).suggestedMeetingFlow.presentStrongestSku}</span>
+                    </li>
+                    <li className="flex gap-2">
+                      <span className="text-primary font-bold">5.</span>
+                      <span><strong>Close:</strong> {(analysis as any).suggestedMeetingFlow.closingQuestion}</span>
+                    </li>
+                  </ol>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Legacy: Pre-Meeting Checklist - for backwards compatibility */}
+            {analysis.preMeetingChecklist && analysis.preMeetingChecklist.length > 0 && !(analysis as any).quickAccountSnapshot && (
               <Card data-testid="card-pre-meeting-checklist">
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -1734,8 +1937,8 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               </Card>
             )}
 
-            {/* Follow-Up Plan - Stage 4 data */}
-            {analysis.followUpPlan && (
+            {/* Legacy: Follow-Up Plan - for backwards compatibility */}
+            {analysis.followUpPlan && !(analysis as any).quickAccountSnapshot && (
               <Card data-testid="card-follow-up-plan">
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -1747,30 +1950,6 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                   <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
                     {safeRenderValue(analysis.followUpPlan, "No follow-up plan available")}
                   </p>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Key Takeaways Summary - Stage 4 data */}
-            {analysis.shareableSummary && analysis.shareableSummary.length > 0 && (
-              <Card data-testid="card-shareable-summary">
-                <CardHeader>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <CheckCircle2 className="h-5 w-5" />
-                    Key Takeaways
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="bg-muted/30 rounded-lg p-3">
-                    <ul className="space-y-2 text-sm">
-                      {analysis.shareableSummary.map((point, idx) => (
-                        <li key={idx} className="flex gap-2" data-testid={`summary-${idx}`}>
-                          <span className="text-primary font-bold">•</span>
-                          <span>{point}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
                 </CardContent>
               </Card>
             )}

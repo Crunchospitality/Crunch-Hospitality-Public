@@ -323,7 +323,7 @@ router.post('/generate-all', async (req: Request, res: Response) => {
       hasPaidBrands: paidBrands.length > 0,
       brandSpotlightInfo,
     });
-    console.log(`[GENERATE-ALL PROGRESSIVE] Stage 4 complete - preMeetingChecklist: ${stage4Result.preMeetingChecklist?.length || 0}`);
+    console.log(`[GENERATE-ALL PROGRESSIVE] Stage 4 complete - top3SalesObjectives: ${(stage4Result as any).top3SalesObjectives?.length || 0}`);
     
     // Combine all stages into final analysis
     const finalAnalysis: any = {
@@ -339,11 +339,16 @@ router.post('/generate-all', async (req: Request, res: Response) => {
       recommendedProducts: stage3Result.recommendedProducts,
       competitionAnalysis: stage3Result.competitionAnalysis,
       pourCostAnalysis: stage3Result.pourCostAnalysis,
-      preMeetingChecklist: stage4Result.preMeetingChecklist,
-      dealStructure: stage4Result.dealStructure,
-      followUpPlan: stage4Result.followUpPlan,
-      customCocktails: stage4Result.customCocktails,
-      shareableSummary: stage4Result.shareableSummary,
+      // New Stage 5 Prep fields (per whitepaper)
+      quickAccountSnapshot: (stage4Result as any).quickAccountSnapshot,
+      top3SalesObjectives: (stage4Result as any).top3SalesObjectives,
+      primaryOpportunityHighlights: (stage4Result as any).primaryOpportunityHighlights,
+      competitorCheck: (stage4Result as any).competitorCheck,
+      buyerProfile: (stage4Result as any).buyerProfile,
+      priorReportFollowUp: (stage4Result as any).priorReportFollowUp,
+      quickPitches: (stage4Result as any).quickPitches,
+      suggestedMeetingFlow: (stage4Result as any).suggestedMeetingFlow,
+      // Brand Spotlight fields
       brandSpotlightByCategory: stage4Result.brandSpotlightByCategory,
       incentivesSection: stage4Result.incentivesSection,
       brandSpecials: stage4Result.brandSpecials,
@@ -403,11 +408,14 @@ router.post('/generate-all', async (req: Request, res: Response) => {
         status: 'completed',
         generatedAt: now,
         content: JSON.stringify({
-          preMeetingChecklist: finalAnalysis.preMeetingChecklist,
-          dealStructure: finalAnalysis.dealStructure,
-          followUpPlan: finalAnalysis.followUpPlan,
-          customCocktails: finalAnalysis.customCocktails,
-          shareableSummary: finalAnalysis.shareableSummary,
+          quickAccountSnapshot: finalAnalysis.quickAccountSnapshot,
+          top3SalesObjectives: finalAnalysis.top3SalesObjectives,
+          primaryOpportunityHighlights: finalAnalysis.primaryOpportunityHighlights,
+          competitorCheck: finalAnalysis.competitorCheck,
+          buyerProfile: finalAnalysis.buyerProfile,
+          priorReportFollowUp: finalAnalysis.priorReportFollowUp,
+          quickPitches: finalAnalysis.quickPitches,
+          suggestedMeetingFlow: finalAnalysis.suggestedMeetingFlow,
         }),
       },
       {
@@ -710,13 +718,6 @@ function generateReportContentText(analysis: any, accountName: string): string {
     }
   }
   
-  if (analysis.customCocktails) {
-    sections.push('=== CUSTOM COCKTAIL SUGGESTIONS ===');
-    const cocktailsStr = stringify(analysis.customCocktails, '');
-    sections.push(cocktailsStr || '(no data)');
-    sections.push('');
-  }
-  
   // Incentives - check multiple sources including tiers/benefits structure
   const incentiveData = analysis.incentives || analysis.incentivesSection || analysis.activeIncentives;
   if (incentiveData) {
@@ -734,33 +735,102 @@ function generateReportContentText(analysis: any, accountName: string): string {
     sections.push('');
   }
   
-  // Pre-meeting Checklist - use stringify for complete serialization
+  // NEW PREP SECTIONS (per whitepaper)
+  // Section 1: Quick Account Snapshot
+  if (analysis.quickAccountSnapshot) {
+    sections.push('=== QUICK ACCOUNT SNAPSHOT ===');
+    const snapshotStr = stringify(analysis.quickAccountSnapshot, '');
+    sections.push(snapshotStr || '(no data)');
+    sections.push('');
+  }
+  
+  // Section 2: Top 3 Sales Objectives
+  if (analysis.top3SalesObjectives) {
+    sections.push('=== TODAY\'S TOP 3 SALES OBJECTIVES ===');
+    const objectivesStr = stringify(analysis.top3SalesObjectives, '');
+    sections.push(objectivesStr || '(no data)');
+    sections.push('');
+  }
+  
+  // Section 3: Primary Opportunity Highlights
+  if (analysis.primaryOpportunityHighlights) {
+    sections.push('=== PRIMARY OPPORTUNITY HIGHLIGHTS ===');
+    const highlightsStr = stringify(analysis.primaryOpportunityHighlights, '');
+    sections.push(highlightsStr || '(no data)');
+    sections.push('');
+  }
+  
+  // Section 4: Competitor Check
+  if (analysis.competitorCheck) {
+    sections.push('=== COMPETITOR CHECK ===');
+    const competitorStr = stringify(analysis.competitorCheck, '');
+    sections.push(competitorStr || '(no data)');
+    sections.push('');
+  }
+  
+  // Section 5: Buyer Profile
+  if (analysis.buyerProfile) {
+    sections.push('=== BUYER PROFILE & MEETING APPROACH ===');
+    const buyerStr = stringify(analysis.buyerProfile, '');
+    sections.push(buyerStr || '(no data)');
+    sections.push('');
+  }
+  
+  // Section 6: Prior Report Follow-Up
+  if (analysis.priorReportFollowUp) {
+    sections.push('=== PRIOR REPORT FOLLOW-UP ITEMS ===');
+    const followUpStr = stringify(analysis.priorReportFollowUp, '');
+    sections.push(followUpStr || '(no data)');
+    sections.push('');
+  }
+  
+  // Section 7: Quick Pitches
+  if (analysis.quickPitches) {
+    sections.push('=== QUICK PITCHES FOR PORTFOLIO BRANDS ===');
+    const pitchesStr = stringify(analysis.quickPitches, '');
+    sections.push(pitchesStr || '(no data)');
+    sections.push('');
+  }
+  
+  // Section 8: Suggested Meeting Flow
+  if (analysis.suggestedMeetingFlow) {
+    sections.push('=== SUGGESTED MEETING FLOW ===');
+    const flowStr = stringify(analysis.suggestedMeetingFlow, '');
+    sections.push(flowStr || '(no data)');
+    sections.push('');
+  }
+  
+  // Legacy fields for backwards compatibility
+  if (analysis.customCocktails) {
+    sections.push('=== CUSTOM COCKTAIL SUGGESTIONS ===');
+    const cocktailsStr = stringify(analysis.customCocktails, '');
+    sections.push(cocktailsStr || '(no data)');
+    sections.push('');
+  }
+  
   if (analysis.preMeetingChecklist) {
-    sections.push('=== PRE-MEETING CHECKLIST ===');
+    sections.push('=== PRE-MEETING CHECKLIST (LEGACY) ===');
     const checklistStr = stringify(analysis.preMeetingChecklist, '');
     sections.push(checklistStr || '(no data)');
     sections.push('');
   }
   
-  // Deal Structure - use stringify for complete serialization
   if (analysis.dealStructure) {
-    sections.push('=== DEAL STRUCTURE ===');
+    sections.push('=== DEAL STRUCTURE (LEGACY) ===');
     const dsStr = stringify(analysis.dealStructure, '');
     sections.push(dsStr || '(no data)');
     sections.push('');
   }
   
-  // Follow-up Plan - use stringify for complete serialization
   if (analysis.followUpPlan) {
-    sections.push('=== FOLLOW-UP PLAN ===');
+    sections.push('=== FOLLOW-UP PLAN (LEGACY) ===');
     const followUpStr = stringify(analysis.followUpPlan, '');
     sections.push(followUpStr || '(no data)');
     sections.push('');
   }
   
-  // Shareable Summary - use stringify for complete serialization
   if (analysis.shareableSummary) {
-    sections.push('=== SHAREABLE SUMMARY ===');
+    sections.push('=== SHAREABLE SUMMARY (LEGACY) ===');
     const summaryStr = stringify(analysis.shareableSummary, '');
     sections.push(summaryStr || '(no data)');
     sections.push('');
@@ -791,7 +861,10 @@ function generateReportContentText(analysis: any, accountName: string): string {
     'brandSpotlight', 'brandSpotlightByCategory', 'customCocktails', 'incentives', 'incentivesSection',
     'activeIncentives', 'brandSpecials', 'preMeetingChecklist', 'dealStructure', 'followUpPlan',
     'shareableSummary', 'metadata', 'accountProfile', 'venueDetails', 'menuStyleAnalysis',
-    'stageContext', 'menuText', 'extractedMenuText', '_stageContext'
+    'stageContext', 'menuText', 'extractedMenuText', '_stageContext',
+    // New Prep fields (per whitepaper)
+    'quickAccountSnapshot', 'top3SalesObjectives', 'primaryOpportunityHighlights',
+    'competitorCheck', 'buyerProfile', 'priorReportFollowUp', 'quickPitches', 'suggestedMeetingFlow'
   ]);
   
   const remainingKeys = Object.keys(analysis).filter(key => !handledKeys.has(key));
