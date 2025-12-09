@@ -3797,6 +3797,16 @@ ${input.menuStats.length > 0 ? input.menuStats.map(m =>
   `- ${m.accountName}: ${m.cocktailCount} cocktails, ${m.wineCount} wines, ${m.beerCount} beers${m.avgCocktailPrice ? `, avg cocktail $${m.avgCocktailPrice.toFixed(2)}` : ''}`
 ).join('\n') : 'No menu statistics available'}
 
+${input.companyIntelligence ? `
+COMPANY DOCUMENT INTELLIGENCE (Pre-analyzed):
+${input.companyIntelligence}
+` : ''}
+
+${input.brandIntelligence ? `
+BRAND DOCUMENT INTELLIGENCE (Pre-analyzed):
+${input.brandIntelligence}
+` : ''}
+
 Generate the complete IntelligenceReportResult with:
 1. executiveSummary - 2-3 paragraph overview
 2. accountProgress - Array with entry for each account
