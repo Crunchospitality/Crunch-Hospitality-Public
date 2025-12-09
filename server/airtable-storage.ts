@@ -3696,6 +3696,192 @@ export class AirtableStorage implements IStorage {
       return [];
     }
   }
+
+  // =====================================================
+  // DOCUMENT INTELLIGENCE METHODS
+  // For pre-analyzing documents marked with "Add to Analysis"
+  // =====================================================
+
+  async getAllBrands(): Promise<Brand[]> {
+    const brands: Brand[] = [];
+    
+    await this.base('Brands')
+      .select({ view: 'Grid view' })
+      .eachPage((records, fetchNextPage) => {
+        for (const record of records) {
+          const fields = record.fields as any;
+          
+          const brandTrainingDocs = Array.isArray(fields['Brand Training Docs'])
+            ? fields['Brand Training Docs'].map((att: any) => ({ url: att.url, filename: att.filename }))
+            : null;
+          const zonePromotions = Array.isArray(fields['Zone Promotions'])
+            ? fields['Zone Promotions'].map((att: any) => ({ url: att.url, filename: att.filename }))
+            : null;
+            
+          brands.push({
+            id: record.id,
+            name: fields['Name'] || 'Unknown Brand',
+            active: fields['Active'] !== false,
+            category: fields['Category'] || null,
+            zone: Array.isArray(fields['Zone']) ? fields['Zone'] : [],
+            paidIntensity: fields['Paid Intensity'] || 0,
+            brandTrainingDocs,
+            zonePromotions,
+            companies: Array.isArray(fields['Companies']) ? fields['Companies'] : [],
+            users: Array.isArray(fields['Users']) ? fields['Users'] : null,
+            reports: Array.isArray(fields['Reports']) ? fields['Reports'] : null,
+            website: fields['Website'] || null,
+            instagram: fields['Instagram'] || null,
+          });
+        }
+        fetchNextPage();
+      });
+    
+    return brands;
+  }
+
+  async getCompanyDocumentsForAnalysis(): Promise<(CompanyDocument & { addToAnalysis?: boolean })[]> {
+    const documents: (CompanyDocument & { addToAnalysis?: boolean })[] = [];
+    
+    console.log('[DocIntel] Fetching company documents with "Add to Analysis" checked...');
+    
+    await this.base('Company Documents')
+      .select({
+        view: 'Grid view',
+        filterByFormula: '{Add to Analysis} = TRUE()',
+      })
+      .eachPage((records, fetchNextPage) => {
+        for (const record of records) {
+          const doc = this.mapAirtableRecordToCompanyDocument(record);
+          documents.push({
+            ...doc,
+            addToAnalysis: true,
+          });
+        }
+        fetchNextPage();
+      });
+    
+    console.log(`[DocIntel] Found ${documents.length} company documents marked for analysis`);
+    return documents;
+  }
+
+  async getBrandDocumentsForAnalysis(): Promise<(BrandDocument & { addToAnalysis?: boolean })[]> {
+    const documents: (BrandDocument & { addToAnalysis?: boolean })[] = [];
+    
+    console.log('[DocIntel] Fetching brand documents with "Add to Analysis" checked...');
+    
+    await this.base('Brand Documents')
+      .select({
+        view: 'Grid view',
+        filterByFormula: '{Add to Analysis} = TRUE()',
+      })
+      .eachPage((records, fetchNextPage) => {
+        for (const record of records) {
+          const doc = this.mapAirtableRecordToBrandDocument(record);
+          documents.push({
+            ...doc,
+            addToAnalysis: true,
+          });
+        }
+        fetchNextPage();
+      });
+    
+    console.log(`[DocIntel] Found ${documents.length} brand documents marked for analysis`);
+    return documents;
+  }
+
+  async updateCompanyDocumentIntelligence(
+    documentId: string, 
+    data: { analyzedIntelligence: string; analysisDate: Date; addToAnalysis: boolean }
+  ): Promise<void> {
+    try {
+      const fields: any = {
+        'Analyzed Intelligence': data.analyzedIntelligence,
+        'Analysis Date': data.analysisDate.toISOString(),
+        'Add to Analysis': data.addToAnalysis,
+      };
+
+      await this.base('Company Documents').update(documentId, fields);
+      console.log(`[DocIntel] Updated company document ${documentId} with intelligence`);
+    } catch (error: any) {
+      console.error(`[DocIntel] Error updating company document ${documentId}:`, error.message);
+      throw error;
+    }
+  }
+
+  async updateBrandDocumentIntelligence(
+    documentId: string, 
+    data: { analyzedIntelligence: string; analysisDate: Date; addToAnalysis: boolean }
+  ): Promise<void> {
+    try {
+      const fields: any = {
+        'Analyzed Intelligence': data.analyzedIntelligence,
+        'Analysis Date': data.analysisDate.toISOString(),
+        'Add to Analysis': data.addToAnalysis,
+      };
+
+      await this.base('Brand Documents').update(documentId, fields);
+      console.log(`[DocIntel] Updated brand document ${documentId} with intelligence`);
+    } catch (error: any) {
+      console.error(`[DocIntel] Error updating brand document ${documentId}:`, error.message);
+      throw error;
+    }
+  }
+
+  async getCompanyDocumentsWithIntelligence(companyId: string): Promise<(CompanyDocument & { analyzedIntelligence?: string | null })[]> {
+    const documents: (CompanyDocument & { analyzedIntelligence?: string | null })[] = [];
+    
+    await this.base('Company Documents')
+      .select({
+        view: 'Grid view',
+      })
+      .eachPage((records, fetchNextPage) => {
+        for (const record of records) {
+          const fields = record.fields as any;
+          const companyIds = fields['Companies'] || fields['Company'];
+          const docCompanyId = (Array.isArray(companyIds) && companyIds.length > 0) ? companyIds[0] : null;
+          
+          if (docCompanyId === companyId && fields['Analyzed Intelligence']) {
+            const doc = this.mapAirtableRecordToCompanyDocument(record);
+            documents.push({
+              ...doc,
+              analyzedIntelligence: fields['Analyzed Intelligence'] || null,
+            });
+          }
+        }
+        fetchNextPage();
+      });
+    
+    return documents;
+  }
+
+  async getBrandDocumentsWithIntelligence(brandIds: string[]): Promise<(BrandDocument & { analyzedIntelligence?: string | null })[]> {
+    const documents: (BrandDocument & { analyzedIntelligence?: string | null })[] = [];
+    const brandIdSet = new Set(brandIds);
+    
+    await this.base('Brand Documents')
+      .select({
+        view: 'Grid view',
+      })
+      .eachPage((records, fetchNextPage) => {
+        for (const record of records) {
+          const fields = record.fields as any;
+          const docBrandIds = fields['Brands'];
+          const docBrandId = (Array.isArray(docBrandIds) && docBrandIds.length > 0) ? docBrandIds[0] : '';
+          
+          if (brandIdSet.has(docBrandId) && fields['Analyzed Intelligence']) {
+            const doc = this.mapAirtableRecordToBrandDocument(record);
+            documents.push({
+              ...doc,
+              analyzedIntelligence: fields['Analyzed Intelligence'] || null,
+            });
+          }
+        }
+        fetchNextPage();
+      });
+    
+    return documents;
+  }
 }
 
 export const storage = new AirtableStorage();
