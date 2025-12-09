@@ -284,7 +284,7 @@ router.post('/generate-all', async (req: Request, res: Response) => {
       accountZone: account.zone || null,
       approvedBrandsList: brands.map(b => ({ id: b.id, name: b.name, category: b.category || 'General', zones: b.zone || [] })),
       brands,
-      hasPaidBrands: brands.some((b: any) => b.paidIntensity > 1),
+      hasPaidBrands: brands.some((b: any) => b.paidIntensity > 0),
     };
     
     console.log(`[GENERATE-ALL PROGRESSIVE] Running Stage 1 (Overview)...`);
@@ -305,8 +305,8 @@ router.post('/generate-all', async (req: Request, res: Response) => {
     });
     console.log(`[GENERATE-ALL PROGRESSIVE] Stage 3 complete - recommendedProducts: ${stage3Result.recommendedProducts?.length || 0}`);
     
-    // Build paid brands info for Stage 4
-    const paidBrands = brands.filter((b: any) => b.paidIntensity > 1);
+    // Build paid brands info for Stage 4 (any positive Paid Intensity qualifies)
+    const paidBrands = brands.filter((b: any) => b.paidIntensity > 0);
     let brandSpotlightInfo = '';
     if (paidBrands.length > 0) {
       for (const brand of paidBrands) {

@@ -1393,12 +1393,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
         
-        // BRAND SPOTLIGHT: Filter brands that have Paid Intensity > 1% (these are spotlight placements)
-        // Only brands with more than 1% Paid Intensity qualify for Brand Spotlight
-        const paidBrands = brands.filter(b => b.paidIntensity > 1);
+        // BRAND SPOTLIGHT: Filter brands that have Paid Intensity > 0% (these are spotlight placements)
+        // Any brand with positive Paid Intensity qualifies for Brand Spotlight
+        const paidBrands = brands.filter(b => b.paidIntensity > 0);
         const hasPaidBrands = paidBrands.length > 0;
         
-        console.log(`Brand Spotlight: Found ${paidBrands.length} brands with Paid Intensity > 1%`);
+        console.log(`Brand Spotlight: Found ${paidBrands.length} brands with Paid Intensity > 0%`);
         if (hasPaidBrands) {
           // Log the qualifying brands and their paid intensity for debugging
           const sortedForLog = [...paidBrands].sort((a, b) => b.paidIntensity - a.paidIntensity);
@@ -2635,8 +2635,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Hydrate the context first
       const baseStageOptions = await hydrateStageContext(stageContext.stageOptions, companyId || '', accountZone);
 
-      // Check for paid brands
-      const paidBrands = baseStageOptions.brands?.filter((b: any) => b.paidIntensity > 1) || [];
+      // Check for paid brands (any positive Paid Intensity qualifies)
+      const paidBrands = baseStageOptions.brands?.filter((b: any) => b.paidIntensity > 0) || [];
       const hasPaidBrands = paidBrands.length > 0;
       
       let brandSpotlightInfo = "";
