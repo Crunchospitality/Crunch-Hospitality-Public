@@ -719,6 +719,54 @@ export type Brand = {
   instagram: string | null;
 };
 
+// Brand Intelligence type - pre-analyzed brand knowledge for AI reports
+export type BrandIntelligence = {
+  id: string;
+  brandId: string; // Link to Brands table
+  brandName: string;
+  companyId: string; // Link to Companies table
+  
+  // Brand Story & Heritage
+  brandStory: string; // Full brand story and heritage
+  ownership: string; // Who owns the brand, parent company
+  countryOfOrigin: string | null;
+  foundedYear: string | null;
+  founder: string | null;
+  
+  // Production & Quality
+  productionMethod: string | null; // How it's made, distillation process, aging
+  keyIngredients: string | null; // Special ingredients or sourcing
+  qualityDifferentiators: string[]; // What makes it unique/premium
+  
+  // Portfolio & SKUs
+  heroProducts: Array<{
+    name: string;
+    description: string;
+    abv: string | null;
+    size: string | null;
+    tastingNotes: string | null;
+    bestFor: string; // Cocktails, sipping, etc.
+  }>;
+  
+  // Sales Talking Points
+  talkingPoints: string[]; // Key sales talking points
+  targetAccountTypes: string[]; // Best account types (fine dining, sports bar, etc.)
+  pricePositioning: string | null; // Premium, mid-tier, value
+  competitiveAdvantage: string | null; // Why choose this over competitors
+  
+  // Pairing & Usage
+  signatureCocktails: string[]; // Signature cocktail suggestions
+  foodPairings: string[]; // Food pairing recommendations
+  
+  // Metadata
+  sourceDocuments: string[]; // Document IDs used to generate this
+  generatedAt: Date;
+  lastUpdated: Date;
+  version: number; // For tracking updates
+};
+
+export type InsertBrandIntelligence = Omit<BrandIntelligence, 'id' | 'generatedAt' | 'lastUpdated' | 'version'>;
+
 // Brand Feedback Bank type - analytics tracking for brand performance
 export type BrandFeedbackRecord = {
   id: string;

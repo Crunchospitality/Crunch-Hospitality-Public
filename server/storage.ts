@@ -23,6 +23,8 @@ import {
   type UserMessage,
   type InsertUserMessage,
   type Teammate,
+  type BrandIntelligence,
+  type InsertBrandIntelligence,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -147,6 +149,12 @@ export interface IStorage {
   
   // Teammates (users in same company for messaging)
   getTeammates(companyId: string, excludeUserId?: string): Promise<Teammate[]>;
+  
+  // Brand Intelligence - pre-analyzed brand knowledge for AI reports
+  getBrandIntelligence(brandId: string, companyId: string): Promise<BrandIntelligence | null>;
+  getBrandIntelligenceForCompany(companyId: string): Promise<BrandIntelligence[]>;
+  saveBrandIntelligence(intelligence: InsertBrandIntelligence): Promise<BrandIntelligence>;
+  updateBrandIntelligence(id: string, intelligence: Partial<InsertBrandIntelligence>): Promise<BrandIntelligence>;
 }
 
 export class MemStorage implements IStorage {
@@ -637,6 +645,33 @@ export class MemStorage implements IStorage {
   async getTeammates(companyId: string, excludeUserId?: string): Promise<Teammate[]> {
     // MemStorage stub - real implementation in AirtableStorage
     return [];
+  }
+  
+  // Brand Intelligence - pre-analyzed brand knowledge
+  async getBrandIntelligence(brandId: string, companyId: string): Promise<BrandIntelligence | null> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return null;
+  }
+  
+  async getBrandIntelligenceForCompany(companyId: string): Promise<BrandIntelligence[]> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return [];
+  }
+  
+  async saveBrandIntelligence(intelligence: InsertBrandIntelligence): Promise<BrandIntelligence> {
+    // MemStorage stub - real implementation in AirtableStorage
+    return {
+      id: randomUUID(),
+      ...intelligence,
+      generatedAt: new Date(),
+      lastUpdated: new Date(),
+      version: 1,
+    };
+  }
+  
+  async updateBrandIntelligence(id: string, intelligence: Partial<InsertBrandIntelligence>): Promise<BrandIntelligence> {
+    // MemStorage stub - real implementation in AirtableStorage
+    throw new Error('Not implemented in MemStorage');
   }
 }
 

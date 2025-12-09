@@ -3578,6 +3578,95 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // =========================================================================
+  // Brand Intelligence API - Pre-analyzed brand knowledge for AI reports
+  // =========================================================================
+  
+  // Get all brand intelligence for the company
+  app.get("/api/brand-intelligence", async (req, res) => {
+    try {
+      const companyId = req.session.user?.companyId;
+      
+      if (!companyId) {
+        return res.status(403).json({ error: "No company affiliation found" });
+      }
+      
+      const intelligence = await storage.getBrandIntelligenceForCompany(companyId);
+      res.json(intelligence);
+    } catch (error: any) {
+      console.error("Error fetching brand intelligence:", error);
+      res.status(500).json({ error: "Failed to fetch brand intelligence" });
+    }
+  });
+  
+  // Generate brand intelligence for all brands or specific brands
+  app.post("/api/brand-intelligence/generate", async (req, res) => {
+    try {
+      const companyId = req.session.user?.companyId;
+      const role = req.session.user?.role;
+      
+      if (!companyId) {
+        return res.status(403).json({ error: "No company affiliation found" });
+      }
+      
+      // Only admins and managers can generate brand intelligence
+      if (role !== 'Admin' && role !== 'Manager' && role !== 'Owner') {
+        return res.status(403).json({ error: "Only admins and managers can generate brand intelligence" });
+      }
+      
+      const { brandIds, forceRegenerate } = req.body;
+      
+      // Import the brand intelligence module dynamically to avoid circular deps
+      const { generateBrandIntelligenceForCompany } = await import('./brand-intelligence');
+      
+      console.log(`[Brand Intelligence API] Starting generation for company ${companyId}`);
+      
+      const results = await generateBrandIntelligenceForCompany({
+        companyId,
+        brandIds: brandIds || undefined,
+        forceRegenerate: forceRegenerate || false,
+      });
+      
+      const successCount = results.filter(r => r.success).length;
+      const errorCount = results.filter(r => !r.success).length;
+      
+      console.log(`[Brand Intelligence API] Completed: ${successCount} success, ${errorCount} errors`);
+      
+      res.json({
+        message: `Generated intelligence for ${successCount} brands`,
+        successCount,
+        errorCount,
+        results,
+      });
+    } catch (error: any) {
+      console.error("Error generating brand intelligence:", error);
+      res.status(500).json({ error: "Failed to generate brand intelligence" });
+    }
+  });
+  
+  // Get intelligence for a specific brand
+  app.get("/api/brand-intelligence/:brandId", async (req, res) => {
+    try {
+      const companyId = req.session.user?.companyId;
+      const { brandId } = req.params;
+      
+      if (!companyId) {
+        return res.status(403).json({ error: "No company affiliation found" });
+      }
+      
+      const intelligence = await storage.getBrandIntelligence(brandId, companyId);
+      
+      if (!intelligence) {
+        return res.status(404).json({ error: "Brand intelligence not found" });
+      }
+      
+      res.json(intelligence);
+    } catch (error: any) {
+      console.error("Error fetching brand intelligence:", error);
+      res.status(500).json({ error: "Failed to fetch brand intelligence" });
+    }
+  });
+
   // Get workflow documents for a visit (pre-meeting, pitch, follow-up)
   app.get("/api/visits/:id/documents", async (req, res) => {
     try {
