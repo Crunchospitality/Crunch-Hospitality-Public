@@ -92,8 +92,8 @@ export interface IStorage {
   // Report Document Attachments
   attachInitialReportToVisit(visitId: string, reportUrl: string): Promise<void>;
   attachPremeetingReportToVisit(visitId: string, reportUrl: string, reportContent: string): Promise<void>;
-  attachActionReportToVisit(visitId: string, reportUrl: string): Promise<void>;
-  attachActionReportToActionItem(actionItemId: string, reportUrl: string): Promise<void>;
+  attachActionReportToVisit(visitId: string, reportUrl: string, reportContent: string): Promise<void>;
+  attachActionReportToActionItem(actionItemId: string, reportUrl: string, reportContent: string): Promise<void>;
   attachUploadedContentToVisit(visitId: string, menuUrls: string[]): Promise<void>;
   
   // Training Data (Crunch Training Data from Airtable)
@@ -526,11 +526,11 @@ export class MemStorage implements IStorage {
     console.log(`MemStorage: attachPremeetingReportToVisit called for ${visitId} (no-op)`);
   }
 
-  async attachActionReportToVisit(visitId: string, reportUrl: string): Promise<void> {
+  async attachActionReportToVisit(visitId: string, reportUrl: string, reportContent: string): Promise<void> {
     console.log(`MemStorage: attachActionReportToVisit called for ${visitId} (no-op)`);
   }
 
-  async attachActionReportToActionItem(actionItemId: string, reportUrl: string): Promise<void> {
+  async attachActionReportToActionItem(actionItemId: string, reportUrl: string, reportContent: string): Promise<void> {
     console.log(`MemStorage: attachActionReportToActionItem called for ${actionItemId} (no-op)`);
   }
   

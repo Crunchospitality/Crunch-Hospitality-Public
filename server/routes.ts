@@ -13,7 +13,7 @@ import {
 } from "@shared/schema";
 import { checkCredits, trackReportGenerated } from "./usage-tracking";
 import { ObjectStorageService } from "./objectStorage";
-import { generateInitialReportHTML, generateActionReportHTML, generateIntelligenceReportHTML, generateCombinedBarscanReportHTML } from "./reportGenerator";
+import { generateInitialReportHTML, generateActionReportHTML, generateActionReportTextContent, generateIntelligenceReportHTML, generateCombinedBarscanReportHTML } from "./reportGenerator";
 import { buildAccountHistoryContext, type AccountHistoryContext } from "./account-history";
 import { generateIntelligenceReport, generateWineIntelligenceReport, type IntelligenceReportInput } from "./ai";
 import puppeteer from "puppeteer";
@@ -3226,23 +3226,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      // Generate HTML Action Report and upload to Object Storage
+      // Generate PDF Action Report and upload to Object Storage (same pattern as Pre-meeting Reports)
       try {
         const htmlContent = generateActionReportHTML(actionReport, visit.accountName);
-        const filename = `action-report-${visitId}.html`;
+        const pdfFilename = `action-report-${visitId}.pdf`;
         
-        const { publicUrl } = await objectStorage.uploadReportDocument(htmlContent, filename);
-        console.log(`✅ Action Report uploaded to Object Storage: ${publicUrl}`);
+        console.log(`📄 [ACTION REPORT] Generating PDF for visit ${visitId}...`);
         
-        // Attach the report URL to the Reports table (main location)
-        await storage.attachActionReportToVisit(visitId, publicUrl);
+        // Use uploadReportAsPdf (same as Pre-meeting Reports) instead of uploadReportDocument
+        const { publicUrl } = await objectStorage.uploadReportAsPdf(htmlContent, pdfFilename);
+        console.log(`✅ Action Report PDF uploaded to Object Storage: ${publicUrl}`);
+        
+        // Generate text content for "Action Report Content" field
+        const reportContent = generateActionReportTextContent(actionReport, visit.accountName);
+        
+        // Attach the report URL and content to the Reports table (main location)
+        await storage.attachActionReportToVisit(visitId, publicUrl, reportContent);
         
         // Also attach to all created action items for easy access
         for (const actionItemId of createdActionItemIds) {
-          await storage.attachActionReportToActionItem(actionItemId, publicUrl);
+          await storage.attachActionReportToActionItem(actionItemId, publicUrl, reportContent);
         }
       } catch (reportError) {
-        console.error('Failed to generate/upload Action Report:', reportError);
+        console.error('Failed to generate/upload Action Report PDF:', reportError);
       }
 
       // Generate and store Data Collection & Trend Insights for Action Report

@@ -2568,15 +2568,40 @@ export class AirtableStorage implements IStorage {
     }
   }
 
-  async attachActionReportToActionItem(actionItemId: string, reportUrl: string): Promise<void> {
+  async attachActionReportToActionItem(actionItemId: string, reportUrl: string, reportContent: string): Promise<void> {
+    console.log(`\n--- Airtable: attachActionReportToActionItem ---`);
+    console.log(`📋 Action Item ID: ${actionItemId}`);
+    console.log(`📋 Report URL: ${reportUrl}`);
+    console.log(`📋 Report Content length: ${reportContent.length} chars`);
+    
+    // Truncate content if too long for Airtable (100k limit for long text)
+    const MAX_CONTENT_LENGTH = 90000;
+    const truncatedContent = reportContent.length > MAX_CONTENT_LENGTH 
+      ? reportContent.substring(0, MAX_CONTENT_LENGTH) + '\n\n[Content truncated due to length...]'
+      : reportContent;
+    
     try {
       const fields: any = {
         'Action Report': [{ url: reportUrl }],
+        'Action Report Content': truncatedContent,
       };
       await this.base('Action Items').update(actionItemId, fields);
-      console.log(`✅ Attached Action Report to action item ${actionItemId}`);
+      console.log(`✅ Attached Action Report (PDF + content) to action item ${actionItemId}`);
     } catch (error: any) {
       if (error.message?.includes('Unknown field name')) {
+        // Try without the content field if it doesn't exist
+        if (error.message?.includes('Action Report Content')) {
+          console.warn('⚠️ "Action Report Content" field not found. Saving attachment only.');
+          try {
+            await this.base('Action Items').update(actionItemId, {
+              'Action Report': [{ url: reportUrl }] as any,
+            });
+            console.log(`✅ Attached Action Report (attachment only) to action item ${actionItemId}`);
+            return;
+          } catch (fallbackErr: any) {
+            console.warn('⚠️ Fallback without content field also failed:', fallbackErr.message);
+          }
+        }
         console.warn('⚠️ "Action Report" attachment field not found in Action Items table. Skipping attachment upload.');
       } else {
         console.error('Error attaching Action Report to action item:', error);
@@ -2607,15 +2632,40 @@ export class AirtableStorage implements IStorage {
     }
   }
 
-  async attachActionReportToVisit(visitId: string, reportUrl: string): Promise<void> {
+  async attachActionReportToVisit(visitId: string, reportUrl: string, reportContent: string): Promise<void> {
+    console.log(`\n--- Airtable: attachActionReportToVisit ---`);
+    console.log(`📋 Visit ID: ${visitId}`);
+    console.log(`📋 Report URL: ${reportUrl}`);
+    console.log(`📋 Report Content length: ${reportContent.length} chars`);
+    
+    // Truncate content if too long for Airtable (100k limit for long text)
+    const MAX_CONTENT_LENGTH = 90000;
+    const truncatedContent = reportContent.length > MAX_CONTENT_LENGTH 
+      ? reportContent.substring(0, MAX_CONTENT_LENGTH) + '\n\n[Content truncated due to length...]'
+      : reportContent;
+    
     try {
       const fields: any = {
         'Action Report': [{ url: reportUrl }],
+        'Action Report Content': truncatedContent,
       };
       await this.base('Reports').update(visitId, fields);
-      console.log(`✅ Attached Action Report to visit/report ${visitId}`);
+      console.log(`✅ Attached Action Report (PDF + content) to visit/report ${visitId}`);
     } catch (error: any) {
       if (error.message?.includes('Unknown field name')) {
+        // Try without the content field if it doesn't exist
+        if (error.message?.includes('Action Report Content')) {
+          console.warn('⚠️ "Action Report Content" field not found in Reports table. Saving attachment only.');
+          try {
+            await this.base('Reports').update(visitId, {
+              'Action Report': [{ url: reportUrl }] as any,
+            });
+            console.log(`✅ Attached Action Report (attachment only) to visit/report ${visitId}`);
+            return;
+          } catch (fallbackErr: any) {
+            console.warn('⚠️ Fallback without content field also failed:', fallbackErr.message);
+          }
+        }
         console.warn('⚠️ "Action Report" attachment field not found in Reports table. Skipping attachment upload.');
       } else {
         console.error('Error attaching Action Report to visit:', error);
