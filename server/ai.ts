@@ -1196,17 +1196,32 @@ Output the extracted text in a structured format.`
 
 export async function extractTextFromAttachmentURL(url: string, filename: string): Promise<string> {
   try {
-    console.log(`Downloading brand attachment: ${filename}`);
+    console.log(`Downloading attachment: ${filename}`);
     const response = await fetch(url);
     
     if (!response.ok) {
       throw new Error(`Failed to download attachment: ${response.statusText}`);
     }
     
+    // Get content-type from response headers to properly detect PDFs
+    const contentType = response.headers.get('content-type') || '';
+    const isPdf = contentType.includes('application/pdf') || 
+                  url.toLowerCase().includes('.pdf') || 
+                  filename.toLowerCase().endsWith('.pdf');
+    
     const arrayBuffer = await response.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
     
-    return await extractTextFromFile(buffer, filename);
+    // If it's a PDF but filename doesn't have .pdf extension, add it so extractTextFromFile handles it correctly
+    const effectiveFilename = isPdf && !filename.toLowerCase().endsWith('.pdf') 
+      ? `${filename}.pdf` 
+      : filename;
+    
+    if (isPdf) {
+      console.log(`[PDF Detected] Content-Type: ${contentType}, Processing as PDF: ${effectiveFilename}`);
+    }
+    
+    return await extractTextFromFile(buffer, effectiveFilename);
   } catch (error: any) {
     console.error(`Error extracting text from attachment URL ${filename}:`, error);
     return '';
