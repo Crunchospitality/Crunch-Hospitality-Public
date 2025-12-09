@@ -3795,9 +3795,11 @@ export class AirtableStorage implements IStorage {
     data: { analyzedIntelligence: string; analysisDate: Date; addToAnalysis: boolean }
   ): Promise<void> {
     try {
+      // Airtable date fields expect YYYY-MM-DD format
+      const dateStr = data.analysisDate.toISOString().split('T')[0];
       const fields: any = {
         'Analyzed Intelligence': data.analyzedIntelligence,
-        'Analysis Date': data.analysisDate.toISOString(),
+        'Analysis Date': dateStr,
         'Add to Analysis': data.addToAnalysis,
       };
 
@@ -3814,9 +3816,11 @@ export class AirtableStorage implements IStorage {
     data: { analyzedIntelligence: string; analysisDate: Date; addToAnalysis: boolean }
   ): Promise<void> {
     try {
+      // Airtable date fields expect YYYY-MM-DD format
+      const dateStr = data.analysisDate.toISOString().split('T')[0];
       const fields: any = {
         'Analyzed Intelligence': data.analyzedIntelligence,
-        'Analysis Date': data.analysisDate.toISOString(),
+        'Analysis Date': dateStr,
         'Add to Analysis': data.addToAnalysis,
       };
 

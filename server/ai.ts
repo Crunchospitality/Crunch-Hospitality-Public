@@ -924,6 +924,105 @@ TASK: Create a comprehensive Pre-Meeting Sales Report following the complete str
   return analysis;
 }
 
+// Fallback function to extract text from PDF using OpenAI Vision when PDF parsing fails
+async function extractTextFromPDFUsingVision(buffer: Buffer, filename: string): Promise<string> {
+  try {
+    console.log(`[PDF OCR] Using Vision API to extract text from: ${filename}`);
+    
+    // Convert PDF buffer to base64 for sending to OpenAI
+    const base64PDF = buffer.toString('base64');
+    
+    const client = getOpenAIClient();
+    
+    // GPT-5 can directly process PDFs via file input
+    const response = await client.chat.completions.create({
+      model: "gpt-5",
+      max_completion_tokens: 8000,
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: `You are a document text extraction specialist. Extract ALL text content from this document. 
+
+CRITICAL INSTRUCTIONS:
+1. Extract EVERY piece of text visible in the document
+2. Preserve the structure and layout as much as possible
+3. Include all product names, specifications, prices, descriptions
+4. Include all technical details, percentages, measurements
+5. Include any awards, ratings, scores mentioned
+6. Include winemaker notes, tasting notes, food pairings
+7. Do NOT summarize - extract the raw text exactly as it appears
+
+If this is a wine/spirits document, pay special attention to:
+- Varietal composition and percentages
+- Alcohol content, acidity, pH levels
+- Barrel aging details (type of oak, duration, new vs used)
+- Production notes and harvest information
+- Awards and critic scores with sources
+- Food pairing recommendations
+- Retail prices and case production numbers
+
+Output the extracted text in a clean, readable format.`
+            },
+            {
+              type: "file",
+              file: {
+                filename: filename,
+                file_data: `data:application/pdf;base64,${base64PDF}`
+              }
+            } as any
+          ]
+        }
+      ]
+    });
+    
+    const extractedText = response.choices[0]?.message?.content || '';
+    console.log(`[PDF OCR] Vision API extracted ${extractedText.length} characters from: ${filename}`);
+    
+    return extractedText.slice(0, 20000);
+  } catch (error: any) {
+    console.error(`[PDF OCR] Vision extraction failed for ${filename}:`, error.message);
+    return '';
+  }
+}
+
+// Helper function to check if extracted text is readable or corrupted binary data
+function isReadableText(text: string): boolean {
+  if (!text || text.length < 20) return false;
+  
+  // Check for excessive binary/control characters (indicates corrupted data)
+  const controlCharCount = (text.match(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/g) || []).length;
+  const controlCharRatio = controlCharCount / text.length;
+  if (controlCharRatio > 0.1) {
+    console.log(`[PDF] High control char ratio: ${(controlCharRatio * 100).toFixed(1)}% - likely corrupted`);
+    return false;
+  }
+  
+  // Check for stream/endstream patterns (raw PDF internals leaking through)
+  if (/stream\s*[\s\S]*?endstream/i.test(text) || /<<\/.*?>>/g.test(text)) {
+    console.log(`[PDF] Detected raw PDF internal structure - extraction failed`);
+    return false;
+  }
+  
+  // Check for base64-like patterns or hex dumps
+  if (/[A-Za-z0-9+/=]{100,}/.test(text) || /([0-9A-Fa-f]{2}\s){20,}/.test(text)) {
+    console.log(`[PDF] Detected base64/hex data - likely binary content`);
+    return false;
+  }
+  
+  // Count readable word-like patterns (at least 3 letters in a row)
+  const wordPatterns = text.match(/[a-zA-Z]{3,}/g) || [];
+  const wordRatio = wordPatterns.length / (text.length / 20); // Expect ~1 word per 20 chars
+  if (wordRatio < 0.3) {
+    console.log(`[PDF] Low word ratio: ${(wordRatio * 100).toFixed(1)}% - likely not readable text`);
+    return false;
+  }
+  
+  return true;
+}
+
 export async function extractTextFromFile(buffer: Buffer, filename: string): Promise<string> {
   try {
     const lowerFilename = filename.toLowerCase();
@@ -939,11 +1038,18 @@ export async function extractTextFromFile(buffer: Buffer, filename: string): Pro
       const result = await parser.getText();
       
       if (!result.text || result.text.trim().length === 0) {
-        throw new Error("PDF parsing resulted in empty text");
+        console.log(`[PDF] Empty text from parser, falling back to OCR: ${filename}`);
+        return await extractTextFromPDFUsingVision(buffer, filename);
       }
       
       const basicText = result.text;
       console.log(`Extracted ${basicText.length} characters from PDF: ${filename}`);
+      
+      // Validate that extracted text is actually readable
+      if (!isReadableText(basicText)) {
+        console.log(`[PDF] Text extraction produced corrupted data, falling back to OCR: ${filename}`);
+        return await extractTextFromPDFUsingVision(buffer, filename);
+      }
       
       // For tabular PDFs or if the text looks poorly structured, use enhanced table-aware extraction
       // Check for signs of poor table extraction: many consecutive numbers, jumbled columns
