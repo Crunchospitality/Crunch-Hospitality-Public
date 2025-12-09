@@ -3694,6 +3694,9 @@ export interface IntelligenceReportInput {
     beerCount: number;
     avgCocktailPrice: number | null;
   }>;
+  // Pre-digested document intelligence
+  companyIntelligence?: string;
+  brandIntelligence?: string;
 }
 
 export interface IntelligenceReportResult {
