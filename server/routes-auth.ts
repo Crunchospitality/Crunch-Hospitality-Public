@@ -124,6 +124,73 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
     });
   });
 
+  // Refresh user data from Airtable
+  app.post("/api/auth/refresh", async (req, res) => {
+    if (!req.session.user) {
+      return res.status(401).json({ error: 'Not authenticated' });
+    }
+
+    try {
+      const userId = req.session.user.userId;
+      
+      // Fetch fresh user data from Airtable
+      const user = await auth.getUserById(userId);
+      
+      if (!user) {
+        // User no longer exists in Airtable
+        req.session.destroy(() => {});
+        return res.status(401).json({ error: 'User not found' });
+      }
+
+      // Check if user still has app access
+      if (!user.canAccessApp) {
+        req.session.destroy(() => {});
+        return res.status(403).json({ error: 'Access revoked' });
+      }
+
+      // Fetch company name and territory
+      let companyName: string | null = null;
+      let territory: string | null = null;
+      if (user.companyId) {
+        companyName = await auth.getCompanyName(user.companyId);
+      }
+      territory = await auth.getUserTerritory(user.id);
+
+      // Update session with fresh data
+      req.session.user = {
+        userId: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        companyId: user.companyId || undefined,
+        companyName: companyName || undefined,
+        territory: territory || undefined,
+      };
+
+      req.session.save((err) => {
+        if (err) {
+          console.error('Session save error on refresh:', err);
+          return res.status(500).json({ error: 'Failed to refresh' });
+        }
+
+        res.json({
+          user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            companyId: user.companyId,
+            companyName: companyName,
+            territory: territory,
+          },
+        });
+      });
+    } catch (error) {
+      console.error('Error refreshing user data:', error);
+      res.status(500).json({ error: 'Failed to refresh user data' });
+    }
+  });
+
   // Password setup endpoint (for first-time users)
   // SECURITY: Only users that exist in Airtable can set passwords
   app.post("/api/auth/setup", async (req, res) => {

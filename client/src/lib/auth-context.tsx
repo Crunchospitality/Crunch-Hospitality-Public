@@ -1,4 +1,4 @@
-import { createContext, useContext, ReactNode } from "react";
+import { createContext, useContext, ReactNode, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient, getQueryFn } from "./queryClient";
 
@@ -22,6 +22,8 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const hasRefreshed = useRef(false);
+  
   // Check authentication status - use returnNull for 401 to avoid error when not logged in
   const { data, isLoading } = useQuery<{ user: User } | null>({
     queryKey: ['/api/auth/me'],
@@ -30,6 +32,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const user = data?.user || null;
+  
+  // Auto-refresh user data from Airtable on app load (once per session)
+  useEffect(() => {
+    if (user && !hasRefreshed.current) {
+      hasRefreshed.current = true;
+      
+      // Refresh user data from Airtable in the background
+      fetch('/api/auth/refresh', {
+        method: 'POST',
+        credentials: 'include',
+      })
+        .then(response => {
+          if (response.ok) {
+            // Invalidate the auth query to get updated data
+            queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
+          }
+        })
+        .catch(() => {
+          // Silently fail - user can still use cached session data
+        });
+    }
+  }, [user]);
 
   const loginMutation = useMutation({
     mutationFn: async ({ email, password }: { email: string; password: string }) => {
