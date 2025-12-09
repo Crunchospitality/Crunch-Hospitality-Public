@@ -274,7 +274,7 @@ BRAND NAME: ${brand.name}
 BRAND CATEGORY: ${brand.category || 'Spirits'}
 BRAND ZONES: ${brand.zone?.join(', ') || 'All regions'}` : '';
 
-    const prompt = `You are an expert brand specialist for a beverage alcohol distributor. Analyze this brand document and extract intelligence that empowers sales reps to sell this brand effectively.
+    const prompt = `You are an expert brand specialist for a beverage alcohol distributor. Analyze this brand document and extract intelligence that empowers sales reps to craft compelling, authentic pitches during account visits.
 
 ${brandContext}
 DOCUMENT NAME: ${doc.name}
@@ -284,35 +284,43 @@ INTENDED USE: ${doc.intendedUse?.join(', ') || 'General'}
 DOCUMENT CONTENT:
 ${extractedText.substring(0, 15000)}
 
-Create a structured brand intelligence summary:
+Create a deeply detailed brand intelligence summary. Extract EVERY piece of useful information:
 
-1. **BRAND STORY**: The heritage, origin, and compelling narrative of this brand (2-3 sentences)
+1. **BRAND STORY & PHILOSOPHY**: The heritage, origin story, founder vision, and compelling narrative. Include quotes if available. What makes this brand's creators passionate about their craft?
 
-2. **PRODUCT PORTFOLIO**: List SKUs, sizes, ABVs, and suggested retail/wholesale prices
+2. **PRODUCTION METHODS & CRAFTSMANSHIP**: Extract ALL details about how products are made - distillation methods (vacuum distillation, CO2 extraction, enfleurage), aging processes, vineyard details, fermentation techniques, barrel types, unique processes. These details make pitches authentic.
 
-3. **UNIQUE SELLING PROPOSITIONS**: What makes this brand stand out from competitors?
+3. **PRODUCT PORTFOLIO WITH SPECS**: For each product, extract:
+   - Name, Size, ABV/Alcohol %
+   - Sugar content, acidity levels if mentioned
+   - Aging details (months, barrel type, % new oak)
+   - Production quantities (cases produced)
+   - Wholesale/retail pricing if available
+   - Awards/ratings with scores and years
 
-4. **IDEAL ACCOUNT PROFILES**: What types of venues and clientele are the best fit?
+4. **TASTING NOTES & FLAVOR PROFILES**: Detailed nose, palate, finish descriptions. Key ingredients/botanicals and their characteristics. What specific flavors should sales reps highlight?
 
-5. **MENU/COCKTAIL APPLICATIONS**: Signature serves, cocktail recipes, or food pairings
+5. **UNIQUE SELLING PROPOSITIONS**: What makes this brand stand out? Certifications (organic, sustainable, Salmon Safe), unique processes, origin exclusivity, founder credentials.
 
-6. **SALES TALKING POINTS**: 5 specific things a rep should say when presenting this brand
+6. **IDEAL ACCOUNT PROFILES**: What types of venues, clientele, and price points are the best fit? Be specific (upscale cocktail bars, farm-to-table restaurants, etc.)
 
-7. **OBJECTION HANDLERS**: Common pushbacks and how to address them
+7. **COCKTAIL RECIPES & FOOD PAIRINGS**: Extract EXACT cocktail recipes with measurements. List specific food pairing suggestions. These are invaluable for menu placement discussions.
 
-8. **COMPETITIVE POSITIONING**: How does this brand compare to alternatives?
+8. **SALES TALKING POINTS**: 5-7 specific, quotable things a rep should say. Include sensory language and storytelling elements.
 
-9. **INCENTIVES & PROGRAMS**: Any current promotions, spiffs, or support programs
+9. **AWARDS & ACCOLADES**: List ALL ratings, awards, and press mentions with source, score, and year. These validate quality during pitches.
 
-10. **QUICK PITCH**: A 30-second elevator pitch for this brand
+10. **COMPETITIVE POSITIONING**: How does this brand compare to known alternatives? Where does it sit in the market?
 
-Format your response as clear, scannable sections. Be specific and actionable. Only include information present in the document.`;
+11. **QUICK PITCH (30 SECONDS)**: A polished elevator pitch incorporating the brand's best story elements and key differentiators.
+
+Format your response with clear headers. Be EXHAUSTIVELY detailed - extract every piece of information from the document. Sales reps need these specifics to sound knowledgeable and authentic.`;
 
     const openai = getOpenAIClient();
     const response = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model: 'gpt-4o',
       messages: [{ role: 'user', content: prompt }],
-      max_tokens: 2500,
+      max_tokens: 4000,
       temperature: 0.3
     });
 
