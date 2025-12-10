@@ -25,18 +25,32 @@ let sessionStore: session.Store;
 
 if (isProduction && process.env.DATABASE_URL) {
   // Production: Use PostgreSQL-backed session store for horizontal scaling
-  const PgSession = connectPgSimple(session);
-  sessionStore = new PgSession({
-    conString: process.env.DATABASE_URL,
-    createTableIfMissing: true,
-    tableName: 'user_sessions',
-    pruneSessionInterval: 60 * 15, // Prune expired sessions every 15 minutes
-    errorLog: (error: Error) => {
-      console.error('PostgreSQL session store error:', error);
-    },
-  });
-  console.log("✓ Using PostgreSQL session store for production");
-  console.log("  DATABASE_URL available:", !!process.env.DATABASE_URL);
+  try {
+    const PgSession = connectPgSimple(session);
+    // Append sslmode=require if not already present (required for Neon)
+    let connString = process.env.DATABASE_URL;
+    if (!connString.includes('sslmode=')) {
+      connString += (connString.includes('?') ? '&' : '?') + 'sslmode=require';
+    }
+    sessionStore = new PgSession({
+      conString: connString,
+      createTableIfMissing: true,
+      tableName: 'user_sessions',
+      pruneSessionInterval: 60 * 15, // Prune expired sessions every 15 minutes
+      errorLog: (error: Error) => {
+        console.error('PostgreSQL session store error:', error);
+      },
+    });
+    console.log("✓ Using PostgreSQL session store for production");
+  } catch (error) {
+    console.error('Failed to initialize PostgreSQL session store:', error);
+    // Fallback to MemoryStore
+    const MemoryStore = memorystore(session);
+    sessionStore = new MemoryStore({
+      checkPeriod: 86400000
+    });
+    console.warn("⚠️ Falling back to MemoryStore due to PostgreSQL error");
+  }
 } else {
   // Development: Use MemoryStore for simplicity
   const MemoryStore = memorystore(session);
