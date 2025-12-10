@@ -2636,7 +2636,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Parse existing analysis - fetch from object storage if needed
       let currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      console.log(`[STAGE 3 DEBUG] Raw analysis has _storageKey: ${!!currentAnalysis._storageKey}, menuText: ${currentAnalysis.menuText?.length || 0} chars`);
+      
       currentAnalysis = await fetchFullAnalysisIfStored(currentAnalysis, visitId);
+      console.log(`[STAGE 3 DEBUG] After fetchFull: menuText: ${currentAnalysis.menuText?.length || 0} chars, stageContext.menuText: ${currentAnalysis._stageContext?.menuText?.length || 0} chars`);
+      
       const stageContext = currentAnalysis._stageContext;
       
       if (!stageContext || !stageContext.stage2Result) {
@@ -2645,6 +2649,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Ensure menuText is available (may have been stripped from storage)
       const menuText = await ensureMenuText(stageContext, currentAnalysis, visit);
+      console.log(`[STAGE 3 DEBUG] ensureMenuText returned: ${menuText?.length || 0} chars`);
       if (menuText) {
         stageContext.menuText = menuText;
       }
@@ -2693,6 +2698,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       stageContext.stageOptions.wineListText = stageOptions.wineListText;
       stageContext.stageOptions.cocktailMenuText = stageOptions.cocktailMenuText;
       stageContext.stageOptions.menuText = stageOptions.menuText;
+      
+      // DEBUG: Log final menu data being sent to AI
+      console.log(`[STAGE 3 DEBUG] Final stageOptions - menuText: ${stageOptions.menuText?.length || 0}, cocktailMenuText: ${stageOptions.cocktailMenuText?.length || 0}, wineListText: ${stageOptions.wineListText?.length || 0}`);
 
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 3 for visit ${visitId}`);
       const stage3Result = await generateStage3Analysis(stageOptions);
