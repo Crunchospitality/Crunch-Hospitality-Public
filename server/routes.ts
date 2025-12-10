@@ -626,7 +626,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Upload media to an account
-  app.post("/api/accounts/:id/upload-media", upload.array("media", 10), async (req, res) => {
+  app.post("/api/accounts/:id/upload-media", upload.array("media", 100), async (req, res) => {
     try {
       const { id } = req.params;
       
@@ -898,10 +898,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post(
     "/api/visits",
     upload.fields([
-      { name: "cocktailMenu", maxCount: 10 },
-      { name: "wineList", maxCount: 10 },
-      { name: "foodMenu", maxCount: 10 },
-      { name: "additionalDocs", maxCount: 10 },
+      { name: "cocktailMenu" },
+      { name: "wineList" },
+      { name: "foodMenu" },
+      { name: "additionalDocs" },
     ]),
     async (req, res) => {
       try {
@@ -1219,10 +1219,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post(
     "/api/visits/analyze",
     upload.fields([
-      { name: "cocktailMenu", maxCount: 10 },
-      { name: "wineList", maxCount: 10 },
-      { name: "foodMenu", maxCount: 10 },
-      { name: "additionalDocs", maxCount: 10 },
+      { name: "cocktailMenu" },
+      { name: "wineList" },
+      { name: "foodMenu" },
+      { name: "additionalDocs" },
     ]),
     async (req, res) => {
       try {
@@ -1999,10 +1999,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post(
     "/api/visits/progressive-analyze",
     upload.fields([
-      { name: "cocktailMenu", maxCount: 10 },
-      { name: "wineList", maxCount: 10 },
-      { name: "foodMenu", maxCount: 10 },
-      { name: "additionalDocs", maxCount: 10 },
+      { name: "cocktailMenu" },
+      { name: "wineList" },
+      { name: "foodMenu" },
+      { name: "additionalDocs" },
     ]),
     async (req, res) => {
       try {
