@@ -2548,14 +2548,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId, accountZone);
       stageOptions.priorStages = priorStages;
       
-      // CRITICAL: Ensure menuText is passed to ALL relevant fields for consistent analysis
+      // CRITICAL: Ensure ALL menu fields are populated for consistent analysis across stages
+      // Use combined menuText as fallback for ANY missing field (not just when all are empty)
       const fallbackMenuText = stageContext.menuText || currentAnalysis.menuText;
-      if (!stageOptions.cocktailMenuText && !stageOptions.wineListText && !stageOptions.foodMenuText) {
+      
+      if (!stageOptions.menuText || stageOptions.menuText.length === 0) {
         stageOptions.menuText = fallbackMenuText;
-        stageOptions.wineListText = fallbackMenuText; // Explicitly set for wine analysis in later stages
-        stageOptions.cocktailMenuText = fallbackMenuText; // Set for cocktail/beverage analysis
-        console.log(`[STAGE 3] Using combined menuText for all fields: ${stageOptions.menuText?.length || 0} chars`);
       }
+      if (!stageOptions.wineListText || stageOptions.wineListText.length === 0) {
+        stageOptions.wineListText = fallbackMenuText;
+        console.log(`[STAGE 3] Set wineListText from combined menuText: ${stageOptions.wineListText?.length || 0} chars`);
+      }
+      if (!stageOptions.cocktailMenuText || stageOptions.cocktailMenuText.length === 0) {
+        stageOptions.cocktailMenuText = fallbackMenuText;
+        console.log(`[STAGE 3] Set cocktailMenuText from combined menuText: ${stageOptions.cocktailMenuText?.length || 0} chars`);
+      }
+      
+      // Persist updated fields back to stageContext for future stages
+      stageContext.stageOptions.wineListText = stageOptions.wineListText;
+      stageContext.stageOptions.cocktailMenuText = stageOptions.cocktailMenuText;
+      stageContext.stageOptions.menuText = stageOptions.menuText;
 
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 3 for visit ${visitId}`);
       const stage3Result = await generateStage3Analysis(stageOptions);
@@ -2676,6 +2688,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!stageOptions.menuText || stageOptions.menuText.length === 0) {
         stageOptions.menuText = menuText;
       }
+      
+      // Persist updated fields back to stageContext for future stages (Stage 5, 6)
+      stageContext.stageOptions.wineListText = stageOptions.wineListText;
+      stageContext.stageOptions.menuText = stageOptions.menuText;
+      
       console.log(`[STAGE 4] Final menu data - wineListText: ${stageOptions.wineListText?.length || 0} chars, menuText: ${stageOptions.menuText?.length || 0} chars`);
 
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 4 (Wine Deep Dive) for visit ${visitId}`);
