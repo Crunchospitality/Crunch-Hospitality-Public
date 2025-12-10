@@ -345,7 +345,12 @@ async function fetchFullAnalysisIfStored(
     try {
       const { ObjectStorageService } = await import('./objectStorage');
       const objectStorage = new ObjectStorageService();
-      const fullData = await objectStorage.downloadBuffer(currentAnalysis._storageKey);
+      // Strip /objects/ prefix if present - downloadAsBytes expects the raw path
+      let storageKey = currentAnalysis._storageKey;
+      if (storageKey.startsWith('/objects/')) {
+        storageKey = storageKey.substring('/objects/'.length);
+      }
+      const fullData = await objectStorage.downloadAsBytes(storageKey);
       if (fullData) {
         const fullAnalysis = JSON.parse(fullData.toString('utf-8'));
         console.log(`[BARSCAN] Retrieved full analysis: menuText=${fullAnalysis.menuText?.length || 0} chars, stageContext.menuText=${fullAnalysis._stageContext?.menuText?.length || 0} chars`);
