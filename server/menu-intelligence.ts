@@ -199,7 +199,11 @@ const menuExtractionFunction = {
             },
             price: {
               type: "number",
-              description: "Price as a number (e.g., 14.00). Null if not listed."
+              description: "Price as a number (e.g., 14.00). For wines with glass/bottle pricing like '16|60' or '16/60' or 'Glass 16 Bottle 60', use the BY-THE-GLASS price (16). Null if not listed."
+            },
+            bottlePrice: {
+              type: "number",
+              description: "For wines/champagne with both glass and bottle pricing, the bottle price. Null if not listed or single-price item."
             },
             category: {
               type: "string",
@@ -256,6 +260,12 @@ Your task is to identify and categorize every single item on the menu.
 RULES:
 - Extract EVERY item, don't skip any
 - Parse prices as numbers (12.00, not "$12")
+- CRITICAL WINE PRICING: Menus often show glass/bottle prices in formats like:
+  * "16|60" means glass=$16, bottle=$60
+  * "16/60" means glass=$16, bottle=$60  
+  * "Glass 16 Bottle 60" means glass=$16, bottle=$60
+  * "15|55" means glass=$15, bottle=$55
+  For wines with dual pricing, set "price" to the GLASS price and "bottlePrice" to the BOTTLE price
 - For cocktails, identify ALL spirit ingredients by their specific brand names if mentioned
 - Categorize accurately: cocktails include mixed drinks, wines include by-the-glass and bottles
 - If an item's category is unclear, use "other"
