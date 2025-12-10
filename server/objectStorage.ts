@@ -1,5 +1,6 @@
 import { Storage, File } from "@google-cloud/storage";
 import { randomUUID } from "crypto";
+import { execSync } from "child_process";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import puppeteer from "puppeteer";
 
@@ -526,7 +527,6 @@ export class ObjectStorageService {
     let browser;
     try {
       // Use system-installed Chromium from Nix
-      const { execSync } = require('child_process');
       let chromiumPath: string;
       try {
         chromiumPath = execSync('which chromium').toString().trim();

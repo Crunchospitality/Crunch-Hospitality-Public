@@ -1108,8 +1108,12 @@ export function generateCombinedBarscanReportHTML(analysis: any, accountName: st
     strategicQuestions: Array.isArray(analysis.strategicQuestions) ? analysis.strategicQuestions : [],
     // Normalize preMeetingChecklist - ensure it's always an array
     preMeetingChecklist: Array.isArray(analysis.preMeetingChecklist) ? analysis.preMeetingChecklist : [],
-    // Normalize customCocktails - ensure it's always an array
-    customCocktails: Array.isArray(analysis.customCocktails) ? analysis.customCocktails : [],
+    // Normalize customCocktails - check both customCocktails and signatureCocktails (Stage 5 uses signatureCocktails)
+    customCocktails: Array.isArray(analysis.customCocktails) 
+      ? analysis.customCocktails 
+      : Array.isArray(analysis.signatureCocktails) 
+        ? analysis.signatureCocktails 
+        : [],
   };
   
   // Debug: Log normalized data for PDF debugging
@@ -1127,6 +1131,7 @@ export function generateCombinedBarscanReportHTML(analysis: any, accountName: st
   console.log(`[BARSCAN PDF] preMeetingChecklist: ${normalized.preMeetingChecklist.length} items`);
   console.log(`[BARSCAN PDF] competitionAnalysis.topCompetitors: ${normalized.competitionAnalysis.topCompetitors?.length || 0} items`);
   console.log(`[BARSCAN PDF] pourCostAnalysis.cocktails: ${normalized.pourCostAnalysis.cocktails?.length || 0} items`);
+  console.log(`[BARSCAN PDF] customCocktails: ${normalized.customCocktails.length} items (from signatureCocktails: ${Array.isArray(analysis.signatureCocktails) ? analysis.signatureCocktails.length : 0})`);
 
   const reportDate = formatDate(normalized.metadata?.createdAt);
   const reportId = normalized.metadata?.reportId || `BARSCAN-${Date.now()}`;
