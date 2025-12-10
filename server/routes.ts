@@ -2136,97 +2136,121 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const foodMenuFiles = files?.foodMenu || [];
         const additionalDocsFiles = files?.additionalDocs || [];
 
-        let cocktailMenuText: string | null = null;
-        let wineListText: string | null = null;
-        let foodMenuText: string | null = null;
-        let additionalDocsText: string | null = null;
-
-        // Process menu files
-        for (const file of foodMenuFiles) {
+        // Process menu files in PARALLEL for speed
+        console.log(`[STAGE 1 PERF] Starting parallel menu extraction...`);
+        const menuExtractionStart = Date.now();
+        
+        const extractFileText = async (file: Express.Multer.File): Promise<string> => {
           const buffer = fs.readFileSync(path.join(uploadsDir, file.filename));
-          const text = await extractTextFromFile(buffer, file.filename);
-          foodMenuText = foodMenuText ? foodMenuText + "\n\n" + text : text;
-        }
-        for (const file of cocktailMenuFiles) {
-          const buffer = fs.readFileSync(path.join(uploadsDir, file.filename));
-          const text = await extractTextFromFile(buffer, file.filename);
-          cocktailMenuText = cocktailMenuText ? cocktailMenuText + "\n\n" + text : text;
-        }
-        for (const file of wineListFiles) {
-          const buffer = fs.readFileSync(path.join(uploadsDir, file.filename));
-          const text = await extractTextFromFile(buffer, file.filename);
-          wineListText = wineListText ? wineListText + "\n\n" + text : text;
-        }
-        for (const file of additionalDocsFiles) {
-          const buffer = fs.readFileSync(path.join(uploadsDir, file.filename));
-          const text = await extractTextFromFile(buffer, file.filename);
-          additionalDocsText = additionalDocsText ? additionalDocsText + "\n\n" + text : text;
-        }
+          return extractTextFromFile(buffer, file.filename);
+        };
+        
+        const [foodTexts, cocktailTexts, wineTexts, additionalTexts] = await Promise.all([
+          Promise.all(foodMenuFiles.map(extractFileText)),
+          Promise.all(cocktailMenuFiles.map(extractFileText)),
+          Promise.all(wineListFiles.map(extractFileText)),
+          Promise.all(additionalDocsFiles.map(extractFileText)),
+        ]);
+        
+        // Preserve null semantics: empty arrays should result in null, not empty string
+        const foodMenuText = foodTexts.length > 0 ? foodTexts.join("\n\n") || null : null;
+        const cocktailMenuText = cocktailTexts.length > 0 ? cocktailTexts.join("\n\n") || null : null;
+        const wineListText = wineTexts.length > 0 ? wineTexts.join("\n\n") || null : null;
+        const additionalDocsText = additionalTexts.length > 0 ? additionalTexts.join("\n\n") || null : null;
+        
+        console.log(`[STAGE 1 PERF] Menu extraction completed in ${Date.now() - menuExtractionStart}ms`);
 
         if (!cocktailMenuText && !wineListText && !foodMenuText) {
           return res.status(400).json({ error: "At least one menu is required" });
         }
 
-        // Build company context (same as main analyze route)
+        // Build company context - fetch and process in PARALLEL
+        console.log(`[STAGE 1 PERF] Starting parallel company docs extraction...`);
+        const companyDocsStart = Date.now();
         const companyDocs = await storage.getCompanyDocuments(companyId);
-        let fullCompanyText = "";
-        for (const doc of companyDocs) {
-          if (doc.documentUrl) {
-            const response = await fetch(doc.documentUrl);
-            if (response.ok) {
-              const docBuffer = Buffer.from(await response.arrayBuffer());
-              const docText = await extractTextFromFile(docBuffer, doc.filename || doc.title);
-              fullCompanyText += `\n\n[${doc.title}]\n${docText}`;
+        
+        const companyDocTexts = await Promise.all(
+          companyDocs.map(async (doc) => {
+            if (!doc.documentUrl) return null;
+            try {
+              const response = await fetch(doc.documentUrl);
+              if (response.ok) {
+                const docBuffer = Buffer.from(await response.arrayBuffer());
+                const docText = await extractTextFromFile(docBuffer, doc.filename || doc.title);
+                return `\n\n[${doc.title}]\n${docText}`;
+              }
+            } catch (err) {
+              console.warn(`Failed to extract company doc: ${doc.title}`);
             }
-          }
-        }
+            return null;
+          })
+        );
+        
+        const fullCompanyText = companyDocTexts.filter(Boolean).join('');
         const fullContext = `COMPANY PORTFOLIO:\n${fullCompanyText}`;
+        console.log(`[STAGE 1 PERF] Company docs extraction completed in ${Date.now() - companyDocsStart}ms`);
 
-        // Fetch account details if accountId provided
-        let accountDetails = accountId ? await storage.getAccount(accountId) : null;
-        let accountZone = zone || accountDetails?.zone || null;
-
-        // Fetch brands and build brand information
-        const allBrands = await storage.getAllBrandsByCompany(companyId);
+        // PARALLEL PHASE 1: Fetch account details (needed for zone) and start independent fetches
+        console.log(`[STAGE 1 PERF] Starting parallel data fetching...`);
+        const dataFetchStart = Date.now();
+        
+        const combinedMenuText = [cocktailMenuText, wineListText, foodMenuText]
+          .filter(Boolean)
+          .join('\n\n---\n\n');
+        
+        // Import document-intelligence upfront
+        const { getCompanyIntelligence, getBrandIntelligenceForCompany } = await import('./document-intelligence');
+        
+        // These can all run in parallel - they don't depend on zone
+        const [accountDetails, allBrands, companyIntelligence, accountHistoryContext] = await Promise.all([
+          accountId ? storage.getAccount(accountId) : Promise.resolve(null),
+          storage.getAllBrandsByCompany(companyId),
+          getCompanyIntelligence(companyId),
+          accountId ? buildHistoryContextForVisit(accountId, accountName, '', combinedMenuText) : Promise.resolve(''),
+        ]);
+        
+        const accountZone = zone || accountDetails?.zone || null;
+        
+        // Prepare approved brands list (no async needed)
         const approvedBrandsList = allBrands.map(b => ({
           id: b.id,
           name: b.name,
           category: b.category || 'Spirits',
           zones: b.zone,
         }));
-
-        const brands = await storage.getBrandsByCompany(companyId, accountZone || undefined);
+        
+        // PARALLEL PHASE 2: Zone-dependent fetches
+        const [brands, trainingData] = await Promise.all([
+          storage.getBrandsByCompany(companyId, accountZone || undefined),
+          storage.getTrainingData(accountZone || undefined, 'USA'),
+        ]);
+        
+        // Build brand information (no async needed)
         let brandInformation = "";
         for (const brand of brands.slice(0, 10)) {
           brandInformation += `\n\n=== BRAND: ${brand.name} ===\n`;
           brandInformation += `Category: ${brand.category || 'Spirits'}\n`;
           brandInformation += `Zones: ${brand.zone.join(', ')}\n`;
         }
-
-        // Fetch training data
-        let trainingDataContext = "";
-        const trainingData = await storage.getTrainingData(accountZone || undefined, 'USA');
-        for (const doc of trainingData) {
-          trainingDataContext += `\n${doc.name}: ${doc.typeOfDocument || ''}\n`;
-          if (doc.documentUrl) {
-            const docText = await extractTextFromAttachmentURL(doc.documentUrl, doc.filename);
-            if (docText) trainingDataContext += docText + "\n";
-          }
-        }
-
-        // Build account history context for AI (prior visits)
-        const combinedMenuText = [cocktailMenuText, wineListText, foodMenuText]
-          .filter(Boolean)
-          .join('\n\n---\n\n');
-        const accountHistoryContext = accountId 
-          ? await buildHistoryContextForVisit(accountId, accountName, '', combinedMenuText)
-          : '';
-
-        // Fetch pre-digested document intelligence
-        const { getCompanyIntelligence, getBrandIntelligenceForCompany } = await import('./document-intelligence');
-        const companyIntelligence = await getCompanyIntelligence(companyId);
+        
+        // Process training data documents in PARALLEL
+        const trainingDocTexts = await Promise.all(
+          trainingData.map(async (doc) => {
+            let text = `\n${doc.name}: ${doc.typeOfDocument || ''}\n`;
+            if (doc.documentUrl) {
+              const docText = await extractTextFromAttachmentURL(doc.documentUrl, doc.filename);
+              if (docText) text += docText + "\n";
+            }
+            return text;
+          })
+        );
+        const trainingDataContext = trainingDocTexts.join('');
+        
+        // Brand intelligence (depends on brands)
         const brandIds = brands.map(b => b.id);
         const brandIntelligenceContext = await getBrandIntelligenceForCompany(companyId, brandIds);
+        
+        console.log(`[STAGE 1 PERF] Data fetching completed in ${Date.now() - dataFetchStart}ms`);
         console.log(`[PROGRESSIVE BARSCAN] Fetched intelligence: company=${companyIntelligence.length} chars, brands=${brandIntelligenceContext.length} chars`);
 
         // Build stage options - include menuText as fallback for later stages
