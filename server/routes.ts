@@ -1096,10 +1096,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
 
         console.log(`Visit created with menu text: ${visit.id} for account ${accountName}`);
+        console.log(`Sending response for visit: ${visit.id}`);
+        
+        // Check if connection is still open
+        if (res.headersSent) {
+          console.error("Headers already sent, cannot send response");
+          return;
+        }
+        
+        if (res.writableEnded) {
+          console.error("Response already ended, cannot send response");
+          return;
+        }
+        
         res.json({ visit });
+        console.log(`Response sent successfully for visit: ${visit.id}`);
       } catch (error: any) {
         console.error("Visit creation error:", error);
-        res.status(500).json({ error: error.message || "Failed to create visit" });
+        if (!res.headersSent) {
+          res.status(500).json({ error: error.message || "Failed to create visit" });
+        }
       }
     }
   );
