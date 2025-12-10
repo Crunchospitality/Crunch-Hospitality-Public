@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, CheckCircle2, Circle, ClipboardList, Calendar as CalendarIcon, Building2, ChevronRight, Mail, MessageSquare } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Circle, ClipboardList, Calendar as CalendarIcon, Building2, ChevronRight, Mail, MessageSquare, Layers, CalendarDays } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
@@ -12,12 +12,15 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 
+type GroupMode = "none" | "account" | "month";
+
 export default function ActionItems() {
   const [, setLocation] = useLocation();
   useAuth(); // Ensure user is authenticated
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<"open" | "completed">("open");
+  const [groupMode, setGroupMode] = useState<GroupMode>("none");
 
   const { data: actionItems = [], isLoading } = useQuery<ActionItem[]>({
     queryKey: ["/api/action-items"],
@@ -74,6 +77,46 @@ export default function ActionItems() {
 
   const openItems = actionItems.filter(item => item.status === "open");
   const completedItems = actionItems.filter(item => item.status === "complete");
+
+  // Group items by account
+  const groupByAccount = (items: ActionItem[]) => {
+    const groups: Record<string, { name: string; items: ActionItem[] }> = {};
+    
+    items.forEach(item => {
+      const accountInfo = getAccountForItem(item);
+      const key = accountInfo?.id || "no-account";
+      const name = accountInfo?.name || "No Linked Account";
+      
+      if (!groups[key]) {
+        groups[key] = { name, items: [] };
+      }
+      groups[key].items.push(item);
+    });
+    
+    return Object.entries(groups).sort((a, b) => {
+      if (a[0] === "no-account") return 1;
+      if (b[0] === "no-account") return -1;
+      return a[1].name.localeCompare(b[1].name);
+    });
+  };
+
+  // Group items by month
+  const groupByMonth = (items: ActionItem[]) => {
+    const groups: Record<string, { name: string; items: ActionItem[] }> = {};
+    
+    items.forEach(item => {
+      const date = item.createdAt ? new Date(item.createdAt) : new Date();
+      const key = format(date, "yyyy-MM");
+      const name = format(date, "MMMM yyyy");
+      
+      if (!groups[key]) {
+        groups[key] = { name, items: [] };
+      }
+      groups[key].items.push(item);
+    });
+    
+    return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0])); // Most recent first
+  };
 
   // Build a map of visitId -> accountId from visits
   const visitAccountMap = useMemo(() => {
@@ -227,6 +270,40 @@ export default function ActionItems() {
     );
   };
 
+  // Render items with grouping
+  const renderGroupedItems = (items: ActionItem[]) => {
+    if (groupMode === "none") {
+      return (
+        <div className="space-y-3">
+          {items.map(renderActionItem)}
+        </div>
+      );
+    }
+    
+    const groups = groupMode === "account" ? groupByAccount(items) : groupByMonth(items);
+    
+    return (
+      <div className="space-y-6">
+        {groups.map(([key, group]) => (
+          <div key={key}>
+            <div className="flex items-center gap-2 mb-3 px-1">
+              {groupMode === "account" ? (
+                <Building2 className="h-4 w-4 text-[#0EA5E9]" />
+              ) : (
+                <CalendarDays className="h-4 w-4 text-[#F59E0B]" />
+              )}
+              <h3 className="text-sm font-semibold text-white">{group.name}</h3>
+              <span className="text-xs text-[#6B7280]">({group.items.length})</span>
+            </div>
+            <div className="space-y-3">
+              {group.items.map(renderActionItem)}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   const renderSkeleton = () => (
     <div className="space-y-3">
       {[1, 2, 3].map((i) => (
@@ -263,14 +340,36 @@ export default function ActionItems() {
           </div>
         </div>
 
-        <div className="flex items-center gap-4 text-sm">
-          <div className="flex items-center gap-2">
-            <Circle className="h-4 w-4 text-[#6B7280]" />
-            <span className="text-[#9CA3AF]">{openItems.length} Open</span>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4 text-sm">
+            <div className="flex items-center gap-2">
+              <Circle className="h-4 w-4 text-[#6B7280]" />
+              <span className="text-[#9CA3AF]">{openItems.length} Open</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-[#22C55E]" />
+              <span className="text-[#9CA3AF]">{completedItems.length} Completed</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-[#22C55E]" />
-            <span className="text-[#9CA3AF]">{completedItems.length} Completed</span>
+          
+          {/* Group by toggle */}
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setGroupMode(groupMode === "account" ? "none" : "account")}
+              className={`p-2 rounded-lg transition-colors ${groupMode === "account" ? "bg-[#0EA5E9] text-white" : "bg-[#2a2a2a] text-[#9CA3AF] hover:bg-[#3a3a3a]"}`}
+              data-testid="button-group-account"
+              title="Group by Account"
+            >
+              <Building2 className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => setGroupMode(groupMode === "month" ? "none" : "month")}
+              className={`p-2 rounded-lg transition-colors ${groupMode === "month" ? "bg-[#F59E0B] text-white" : "bg-[#2a2a2a] text-[#9CA3AF] hover:bg-[#3a3a3a]"}`}
+              data-testid="button-group-month"
+              title="Group by Month"
+            >
+              <CalendarDays className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </header>
@@ -304,8 +403,8 @@ export default function ActionItems() {
                 <p className="text-[#9CA3AF] text-sm">No open action items</p>
               </Card>
             ) : (
-              <div className="space-y-3" data-testid="list-open-items">
-                {openItems.map(renderActionItem)}
+              <div data-testid="list-open-items">
+                {renderGroupedItems(openItems)}
               </div>
             )}
           </TabsContent>
@@ -320,8 +419,8 @@ export default function ActionItems() {
                 <p className="text-[#9CA3AF] text-sm">Complete your action items to see them here</p>
               </Card>
             ) : (
-              <div className="space-y-3" data-testid="list-completed-items">
-                {completedItems.map(renderActionItem)}
+              <div data-testid="list-completed-items">
+                {renderGroupedItems(completedItems)}
               </div>
             )}
           </TabsContent>
