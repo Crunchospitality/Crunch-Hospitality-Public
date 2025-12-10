@@ -1,7 +1,8 @@
 import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, CheckCircle2, Circle, ClipboardList, Calendar as CalendarIcon, Building2, ChevronRight, Mail, MessageSquare, CalendarDays, X, Pencil } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Circle, ClipboardList, Calendar as CalendarIcon, Building2, ChevronRight, ChevronDown, Mail, MessageSquare, CalendarDays, X, Pencil } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
@@ -232,95 +233,119 @@ export default function ActionItems() {
     const accountInfo = getAccountForItem(item);
     
     return (
-      <Card
-        key={item.id}
-        className="bg-[#1a1a1a] border-[#2a2a2a] p-4 rounded-xl cursor-pointer hover:bg-[#222222] transition-colors"
-        data-testid={`action-item-card-${item.id}`}
-        onClick={() => openEditDialog(item)}
-      >
-        <div className="flex items-start gap-3">
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleItemMutation.mutate({ itemId: item.id, status: item.status });
-            }}
-            className="mt-0.5 flex-shrink-0"
-            data-testid={`button-toggle-${item.id}`}
-            disabled={toggleItemMutation.isPending}
-          >
-            {item.status === "complete" ? (
-              <CheckCircle2 className="h-6 w-6 text-[#22C55E]" />
-            ) : (
-              <Circle className={`h-6 w-6 ${toggleItemMutation.isPending ? "text-[#4B5563]" : "text-[#6B7280] hover:text-[#0EA5E9]"} transition-colors`} />
-            )}
-          </button>
-          <div className="flex-1 min-w-0">
-            {item.name && (
-              <p className={`font-medium text-base mb-1 ${item.status === "complete" ? "line-through text-[#6B7280]" : "text-white"}`} data-testid={`text-item-name-${item.id}`}>
-                {item.name}
-              </p>
-            )}
-            <p className={`text-sm ${item.status === "complete" ? "line-through text-[#6B7280]" : "text-[#9CA3AF]"}`} data-testid={`text-item-description-${item.id}`}>
-              {item.description}
-            </p>
-            <div className="flex flex-wrap items-center gap-3 mt-2">
-              {accountInfo ? (
-                <button
-                  onClick={() => setLocation(`/account/${accountInfo.id}`)}
-                  className="text-xs text-[#0EA5E9] flex items-center gap-1 hover:underline"
-                  data-testid={`link-account-${item.id}`}
-                >
-                  <Building2 className="h-3 w-3" />
-                  {accountInfo.name}
-                  <ChevronRight className="h-3 w-3" />
-                </button>
-              ) : (
-                <span className="text-xs text-[#6B7280] flex items-center gap-1">
-                  <Building2 className="h-3 w-3" />
-                  No linked account
-                </span>
-              )}
-            {item.dueDate && (
-              <span className="text-xs text-[#6B7280] flex items-center gap-1" data-testid={`text-due-date-${item.id}`}>
-                <CalendarIcon className="h-3 w-3" />
-                Due: {format(new Date(item.dueDate), "MMM d, yyyy")}
-              </span>
-            )}
-            {item.createdAt && (
-              <span className="text-xs text-[#6B7280]" data-testid={`text-created-${item.id}`}>
-                Created {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
-              </span>
-            )}
-          </div>
-        </div>
-          
-          {/* Share icons */}
-          <div className="flex flex-col gap-2 flex-shrink-0">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handleShareEmail(item);
-              }}
-              className="p-2 rounded-lg bg-[#2a2a2a] hover:bg-[#3a3a3a] transition-colors"
-              data-testid={`button-share-email-${item.id}`}
-              title="Share via Email"
-            >
-              <Mail className="h-4 w-4 text-[#9CA3AF]" />
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handleShareMessage(item);
-              }}
-              className="p-2 rounded-lg bg-[#2a2a2a] hover:bg-[#3a3a3a] transition-colors"
-              data-testid={`button-share-message-${item.id}`}
-              title="Share via Message"
-            >
-              <MessageSquare className="h-4 w-4 text-[#9CA3AF]" />
-            </button>
-          </div>
-      </div>
-      </Card>
+      <Collapsible key={item.id}>
+        <Card
+          className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl overflow-hidden"
+          data-testid={`action-item-card-${item.id}`}
+        >
+          <CollapsibleTrigger className="w-full p-4 text-left group">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleItemMutation.mutate({ itemId: item.id, status: item.status });
+                }}
+                className="flex-shrink-0"
+                data-testid={`button-toggle-${item.id}`}
+                disabled={toggleItemMutation.isPending}
+              >
+                {item.status === "complete" ? (
+                  <CheckCircle2 className="h-6 w-6 text-[#22C55E]" />
+                ) : (
+                  <Circle className={`h-6 w-6 ${toggleItemMutation.isPending ? "text-[#4B5563]" : "text-[#6B7280] hover:text-[#0EA5E9]"} transition-colors`} />
+                )}
+              </button>
+              <div className="flex-1 min-w-0">
+                <p className={`font-medium text-base truncate ${item.status === "complete" ? "line-through text-[#6B7280]" : "text-white"}`} data-testid={`text-item-name-${item.id}`}>
+                  {item.name || item.description?.split('\n')[0] || "Action Item"}
+                </p>
+                {accountInfo && (
+                  <p className="text-xs text-[#6B7280] mt-0.5 flex items-center gap-1">
+                    <Building2 className="h-3 w-3" />
+                    {accountInfo.name}
+                  </p>
+                )}
+              </div>
+              <ChevronDown className="h-5 w-5 text-[#6B7280] flex-shrink-0 transition-transform group-data-[state=open]:rotate-180" />
+            </div>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="px-4 pb-4 pt-0">
+              <div className="pl-9">
+                {item.description && (
+                  <p className={`text-sm whitespace-pre-wrap mb-3 ${item.status === "complete" ? "line-through text-[#6B7280]" : "text-[#9CA3AF]"}`} data-testid={`text-item-description-${item.id}`}>
+                    {item.description}
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center gap-3 mb-3">
+                  {accountInfo && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setLocation(`/account/${accountInfo.id}`);
+                      }}
+                      className="text-xs text-[#0EA5E9] flex items-center gap-1 hover:underline"
+                      data-testid={`link-account-${item.id}`}
+                    >
+                      <Building2 className="h-3 w-3" />
+                      View Account
+                      <ChevronRight className="h-3 w-3" />
+                    </button>
+                  )}
+                  {item.dueDate && (
+                    <span className="text-xs text-[#6B7280] flex items-center gap-1" data-testid={`text-due-date-${item.id}`}>
+                      <CalendarIcon className="h-3 w-3" />
+                      Due: {format(new Date(item.dueDate), "MMM d, yyyy")}
+                    </span>
+                  )}
+                  {item.createdAt && (
+                    <span className="text-xs text-[#6B7280]" data-testid={`text-created-${item.id}`}>
+                      Created {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
+                    </span>
+                  )}
+                </div>
+                
+                {/* Action buttons */}
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openEditDialog(item);
+                    }}
+                    className="p-2 rounded-lg bg-[#2a2a2a] hover:bg-[#3a3a3a] transition-colors"
+                    data-testid={`button-edit-${item.id}`}
+                    title="Edit"
+                  >
+                    <Pencil className="h-4 w-4 text-[#9CA3AF]" />
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleShareEmail(item);
+                    }}
+                    className="p-2 rounded-lg bg-[#2a2a2a] hover:bg-[#3a3a3a] transition-colors"
+                    data-testid={`button-share-email-${item.id}`}
+                    title="Share via Email"
+                  >
+                    <Mail className="h-4 w-4 text-[#9CA3AF]" />
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleShareMessage(item);
+                    }}
+                    className="p-2 rounded-lg bg-[#2a2a2a] hover:bg-[#3a3a3a] transition-colors"
+                    data-testid={`button-share-message-${item.id}`}
+                    title="Share via Message"
+                  >
+                    <MessageSquare className="h-4 w-4 text-[#9CA3AF]" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
     );
   };
 

@@ -2,7 +2,8 @@ import { useState, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Search, Plus, FileText, TrendingUp, Eye, Calendar as CalendarIcon, Bell, MessageSquare, ChevronRight, CheckCircle2, Circle, ClipboardList, AlertCircle, Trash2, Clock, ExternalLink, Megaphone } from "lucide-react";
+import { Search, Plus, FileText, TrendingUp, Eye, Calendar as CalendarIcon, Bell, MessageSquare, ChevronRight, ChevronDown, CheckCircle2, Circle, ClipboardList, AlertCircle, Trash2, Clock, ExternalLink, Megaphone } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import crunchLogo from "@assets/Gemini_Generated_Image_8ma5hb8ma5hb8ma5_1764827250269.png";
 import { Badge } from "@/components/ui/badge";
 import AccountCard from "@/components/AccountCard";
@@ -464,31 +465,52 @@ export default function Home() {
             </button>
             <div className="space-y-2">
               {openActionItems.slice(0, 5).map((item) => (
-                <Card
-                  key={item.id}
-                  className="bg-[#1a1a1a] border-[#2a2a2a] p-3 rounded-xl cursor-pointer"
-                  onClick={() => setLocation("/action-items")}
-                  data-testid={`action-item-${item.id}`}
-                >
-                  <div className="flex items-start gap-3">
-                    {item.status === "complete" ? (
-                      <CheckCircle2 className="h-5 w-5 text-[#22C55E] shrink-0 mt-0.5" />
-                    ) : (
-                      <Circle className="h-5 w-5 text-[#6B7280] shrink-0 mt-0.5" />
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <p className={`text-sm ${item.status === "complete" ? "line-through text-[#6B7280]" : "text-white"}`}>
-                        {item.description}
-                      </p>
-                      {item.dueDate && (
-                        <p className="text-xs text-[#6B7280] mt-1 flex items-center gap-1">
-                          <CalendarIcon className="h-3 w-3" />
-                          Due: {format(new Date(item.dueDate), "MMM d")}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </Card>
+                <Collapsible key={item.id}>
+                  <Card
+                    className="bg-[#1a1a1a] border-[#2a2a2a] rounded-xl overflow-hidden"
+                    data-testid={`action-item-${item.id}`}
+                  >
+                    <CollapsibleTrigger className="w-full p-3 text-left">
+                      <div className="flex items-center gap-3">
+                        {item.status === "complete" ? (
+                          <CheckCircle2 className="h-5 w-5 text-[#22C55E] shrink-0" />
+                        ) : (
+                          <Circle className="h-5 w-5 text-[#6B7280] shrink-0" />
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <p className={`text-sm truncate ${item.status === "complete" ? "line-through text-[#6B7280]" : "text-white"}`}>
+                            {item.name || item.description?.split('\n')[0] || "Action Item"}
+                          </p>
+                        </div>
+                        <ChevronDown className="h-4 w-4 text-[#6B7280] shrink-0 transition-transform group-data-[state=open]:rotate-180" />
+                      </div>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <div className="px-3 pb-3 pt-0">
+                        <div className="pl-8">
+                          {item.description && (
+                            <p className="text-sm text-[#9CA3AF] whitespace-pre-wrap">
+                              {item.description}
+                            </p>
+                          )}
+                          {item.dueDate && (
+                            <p className="text-xs text-[#6B7280] mt-2 flex items-center gap-1">
+                              <CalendarIcon className="h-3 w-3" />
+                              Due: {format(new Date(item.dueDate), "MMM d")}
+                            </p>
+                          )}
+                          <button
+                            className="text-xs text-[#0EA5E9] mt-2 flex items-center gap-1 hover:underline"
+                            onClick={() => setLocation("/action-items")}
+                            data-testid={`button-view-item-${item.id}`}
+                          >
+                            View Details <ChevronRight className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    </CollapsibleContent>
+                  </Card>
+                </Collapsible>
               ))}
               {openActionItems.length > 5 && (
                 <button
