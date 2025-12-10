@@ -1021,8 +1021,9 @@ Output the complete transcription:`;
       }
     };
     
-    // Process pages in parallel batches for much faster extraction
-    const BATCH_SIZE = 10; // Process all pages in parallel (most PDFs are 10 pages or less)
+    // Process pages in parallel batches for faster extraction
+    // Using 5 pages at a time to balance speed vs memory/stability
+    const BATCH_SIZE = 5;
     const pageResults: Array<{index: number, text: string}> = [];
     
     const processPage = async (pageIndex: number, pageFile: string) => {
