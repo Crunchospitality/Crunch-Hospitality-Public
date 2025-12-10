@@ -2360,6 +2360,11 @@ export class AirtableStorage implements IStorage {
       fields['Sales Rep'] = [item.userId];
     }
 
+    // Link to Accounts if provided
+    if (item.accountId) {
+      fields['Accounts'] = [item.accountId];
+    }
+
     // Set Due Date if provided - format as ISO date string for Airtable
     if (item.dueDate) {
       // Convert to ISO date string (YYYY-MM-DD) which Airtable expects
