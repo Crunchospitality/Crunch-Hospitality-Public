@@ -265,6 +265,8 @@ RULES:
   * "Glass 16 Bottle 60" means glass=$16, bottle=$60
   * Stacked format (prices on separate lines like "$10" then "$40") - smaller price is GLASS, larger is BOTTLE
   * Single price like "$220" with no glass option = bottle-only (set price=null, bottlePrice=220)
+  * CONTEXT MATTERS: If wine is in a "BY THE GLASS" or "WINES BY THE GLASS" section, single prices ARE glass prices (set price=16, bottlePrice=null)
+  * If wine is in main sections (CHAMPAGNE, WHITE WINE, RED WINE, etc) without dual pricing, single prices are BOTTLE prices (set price=null, bottlePrice=100)
   For wines with dual pricing, set "price" to the BY-THE-GLASS price and "bottlePrice" to the BOTTLE price
   RULE: When two prices exist, the SMALLER one is always the glass price, the LARGER is always the bottle price
 - For cocktails, identify ALL spirit ingredients by their specific brand names if mentioned
