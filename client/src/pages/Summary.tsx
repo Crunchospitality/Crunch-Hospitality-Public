@@ -598,6 +598,16 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
     staleTime: 5 * 60 * 1000,
   });
 
+  // Auto-refresh when menus are being processed in background
+  useEffect(() => {
+    if (currentStage === -1 && propVisitId) {
+      const pollInterval = setInterval(() => {
+        queryClient.invalidateQueries({ queryKey: ['/api/visits', propVisitId] });
+      }, 3000); // Poll every 3 seconds
+      return () => clearInterval(pollInterval);
+    }
+  }, [currentStage, propVisitId]);
+
   useEffect(() => {
     // If propVisitId is provided, load from API
     if (propVisitId && fetchedVisit) {
@@ -628,8 +638,11 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               setAnalysis(parsedAnalysis);
               setParseError(null);
               
-              // Detect current stage from _currentStage field
-              if (parsedAnalysis._currentStage !== undefined) {
+              // Check if menus are still being processed in background
+              if (parsedAnalysis._processingMenus) {
+                setCurrentStage(-1); // Special stage to indicate processing
+              } else if (parsedAnalysis._currentStage !== undefined) {
+                // Detect current stage from _currentStage field
                 setCurrentStage(parsedAnalysis._currentStage);
               } else {
                 // Legacy analysis - infer stage from available data
@@ -725,6 +738,22 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         <IOSSpinner size="lg" color="primary" className="mb-4" />
         <h2 className="text-lg font-semibold text-foreground mb-2">Loading Report</h2>
         <p className="text-muted-foreground">Fetching analysis data...</p>
+      </div>
+    );
+  }
+
+  // Show processing state when OCR is running in background
+  if (currentStage === -1 && visitData) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full bg-background px-4">
+        <IOSSpinner size="lg" color="primary" className="mb-4" />
+        <h2 className="text-lg font-semibold text-foreground mb-2">Processing Menus</h2>
+        <p className="text-muted-foreground text-center mb-4">
+          Extracting text from your uploaded files...
+        </p>
+        <p className="text-sm text-muted-foreground text-center">
+          This may take 1-2 minutes for large PDFs
+        </p>
       </div>
     );
   }

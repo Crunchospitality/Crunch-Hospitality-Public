@@ -1001,67 +1001,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
 
-        // Extract text from uploaded menu files (supports PDF, JPEG, PNG via OCR)
-        let cocktailMenuText: string | null = null;
-        let wineListText: string | null = null;
-        let foodMenuText: string | null = null;
-        let additionalDocsText: string | null = null;
-
-        console.log(`Extracting text from ${allMenuFiles.length} menu files...`);
-        
-        // Helper to extract text and handle errors per file
-        const extractFromFile = async (file: Express.Multer.File): Promise<string> => {
-          try {
-            const buffer = fs.readFileSync(file.path);
-            const text = await extractTextFromFile(buffer, file.originalname || file.filename);
-            return text;
-          } catch (err: any) {
-            console.error(`Failed to extract text from ${file.originalname}: ${err.message}`);
-            return '';
-          }
-        };
-
-        for (const file of cocktailMenuFiles) {
-          const text = await extractFromFile(file);
-          if (text) cocktailMenuText = cocktailMenuText ? cocktailMenuText + "\n\n" + text : text;
-        }
-        for (const file of wineListFiles) {
-          const text = await extractFromFile(file);
-          if (text) wineListText = wineListText ? wineListText + "\n\n" + text : text;
-        }
-        for (const file of foodMenuFiles) {
-          const text = await extractFromFile(file);
-          if (text) foodMenuText = foodMenuText ? foodMenuText + "\n\n" + text : text;
-        }
-        for (const file of additionalDocsFiles) {
-          const text = await extractFromFile(file);
-          if (text) additionalDocsText = additionalDocsText ? additionalDocsText + "\n\n" + text : text;
-        }
-
-        // Cleanup temp files after extraction
-        for (const file of allMenuFiles) {
-          try {
-            if (fs.existsSync(file.path)) {
-              fs.unlinkSync(file.path);
-            }
-          } catch (cleanupErr) {
-            console.error(`Failed to cleanup temp file ${file.path}`);
-          }
-        }
-
-        // Combine all menu text for storage (limit to 90k chars for Airtable field limits)
-        const MAX_MENU_TEXT_LENGTH = 90000;
-        let combinedMenuText = [cocktailMenuText, wineListText, foodMenuText, additionalDocsText]
-          .filter(Boolean)
-          .join('\n\n---\n\n');
-        
-        if (combinedMenuText.length > MAX_MENU_TEXT_LENGTH) {
-          console.warn(`Menu text truncated from ${combinedMenuText.length} to ${MAX_MENU_TEXT_LENGTH} chars`);
-          combinedMenuText = combinedMenuText.substring(0, MAX_MENU_TEXT_LENGTH);
-        }
-        
-        console.log(`Extracted ${combinedMenuText.length} characters of menu text`);
-
         // Helper for filenames
         const getFinalFilename = (files: Express.Multer.File[]): string | null => {
           if (files.length === 0) return null;
@@ -1069,12 +1008,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return `${files[0].filename} (+${files.length - 1} more)`;
         };
 
-        // Create visit with extracted menu text and initial stage status
-        // New visits start at stage 0, waiting for Overview (Stage 1) to be generated
-        // Even if menu text is empty, we initialize _currentStage to enable proper gating
+        // Create visit IMMEDIATELY with processing status - OCR happens in background
+        // This prevents client timeout during long OCR operations
         const initialAnalysis = JSON.stringify({ 
-          menuText: combinedMenuText || '',
-          _currentStage: 0  // Start at stage 0 - no stages completed yet
+          menuText: '',
+          _currentStage: 0,
+          _processingMenus: true  // Flag to indicate menus are being processed
         });
         
         const visit = await storage.createVisit({
@@ -1095,22 +1034,114 @@ export async function registerRoutes(app: Express): Promise<Server> {
           await storage.attachUploadedContentToVisit(visit.id, menuUrls);
         }
 
-        console.log(`Visit created with menu text: ${visit.id} for account ${accountName}`);
-        console.log(`Sending response for visit: ${visit.id}`);
+        console.log(`Visit created: ${visit.id} for account ${accountName} - starting background OCR`);
         
-        // Check if connection is still open
-        if (res.headersSent) {
-          console.error("Headers already sent, cannot send response");
-          return;
-        }
-        
-        if (res.writableEnded) {
-          console.error("Response already ended, cannot send response");
-          return;
-        }
-        
-        res.json({ visit });
-        console.log(`Response sent successfully for visit: ${visit.id}`);
+        // Send response immediately to prevent client timeout
+        res.json({ visit, processingMenus: true });
+        console.log(`Response sent for visit: ${visit.id} - OCR processing in background`);
+
+        // Process OCR in background (after response is sent)
+        // Copy file paths before cleanup
+        const filesToProcess = allMenuFiles.map(f => ({
+          path: f.path,
+          originalname: f.originalname || f.filename,
+          category: cocktailMenuFiles.includes(f) ? 'cocktail' :
+                   wineListFiles.includes(f) ? 'wine' :
+                   foodMenuFiles.includes(f) ? 'food' : 'additional'
+        }));
+
+        // Background OCR processing
+        (async () => {
+          try {
+            console.log(`[Background OCR] Starting extraction for visit ${visit.id}`);
+            
+            let cocktailMenuText: string | null = null;
+            let wineListText: string | null = null;
+            let foodMenuText: string | null = null;
+            let additionalDocsText: string | null = null;
+
+            // Helper to extract text and handle errors per file
+            const extractFromFile = async (filePath: string, filename: string): Promise<string> => {
+              try {
+                const buffer = fs.readFileSync(filePath);
+                const text = await extractTextFromFile(buffer, filename);
+                return text;
+              } catch (err: any) {
+                console.error(`[Background OCR] Failed to extract from ${filename}: ${err.message}`);
+                return '';
+              }
+            };
+
+            for (const file of filesToProcess) {
+              const text = await extractFromFile(file.path, file.originalname);
+              if (text) {
+                switch (file.category) {
+                  case 'cocktail':
+                    cocktailMenuText = cocktailMenuText ? cocktailMenuText + "\n\n" + text : text;
+                    break;
+                  case 'wine':
+                    wineListText = wineListText ? wineListText + "\n\n" + text : text;
+                    break;
+                  case 'food':
+                    foodMenuText = foodMenuText ? foodMenuText + "\n\n" + text : text;
+                    break;
+                  case 'additional':
+                    additionalDocsText = additionalDocsText ? additionalDocsText + "\n\n" + text : text;
+                    break;
+                }
+              }
+            }
+
+            // Cleanup temp files after extraction
+            for (const file of filesToProcess) {
+              try {
+                if (fs.existsSync(file.path)) {
+                  fs.unlinkSync(file.path);
+                }
+              } catch (cleanupErr) {
+                console.error(`[Background OCR] Failed to cleanup temp file ${file.path}`);
+              }
+            }
+
+            // Combine all menu text for storage
+            const MAX_MENU_TEXT_LENGTH = 90000;
+            let combinedMenuText = [cocktailMenuText, wineListText, foodMenuText, additionalDocsText]
+              .filter(Boolean)
+              .join('\n\n---\n\n');
+            
+            if (combinedMenuText.length > MAX_MENU_TEXT_LENGTH) {
+              console.warn(`[Background OCR] Menu text truncated from ${combinedMenuText.length} to ${MAX_MENU_TEXT_LENGTH} chars`);
+              combinedMenuText = combinedMenuText.substring(0, MAX_MENU_TEXT_LENGTH);
+            }
+            
+            console.log(`[Background OCR] Extracted ${combinedMenuText.length} characters for visit ${visit.id}`);
+
+            // Update visit with extracted menu text
+            const updatedAnalysis = JSON.stringify({ 
+              menuText: combinedMenuText || '',
+              _currentStage: 0,
+              _processingMenus: false
+            });
+            
+            await storage.updateVisitBarscanAnalysis(visit.id, updatedAnalysis);
+            console.log(`[Background OCR] Visit ${visit.id} updated with menu text`);
+            
+          } catch (error: any) {
+            console.error(`[Background OCR] Error processing visit ${visit.id}:`, error);
+            // Mark as failed but don't lose the visit
+            try {
+              const failedAnalysis = JSON.stringify({ 
+                menuText: '',
+                _currentStage: 0,
+                _processingMenus: false,
+                _ocrError: error.message || 'OCR extraction failed'
+              });
+              await storage.updateVisitBarscanAnalysis(visit.id, failedAnalysis);
+            } catch (updateErr) {
+              console.error(`[Background OCR] Failed to update error status:`, updateErr);
+            }
+          }
+        })();
       } catch (error: any) {
         console.error("Visit creation error:", error);
         if (!res.headersSent) {
