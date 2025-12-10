@@ -2318,17 +2318,31 @@ export class AirtableStorage implements IStorage {
   async getActionItemsByVisit(visitId: string): Promise<ActionItem[]> {
     const items: ActionItem[] = [];
     
+    console.log(`[Action Items] Fetching for visit: ${visitId}`);
+    
     try {
+      // Fetch all action items and filter client-side by Reports linked record ID
+      // ARRAYJOIN returns display names, not IDs, so we must filter by checking the actual linked record array
+      let totalRecords = 0;
       await this.base('Action Items')
         .select({
-          filterByFormula: `FIND('${visitId}', ARRAYJOIN({Reports}))`,
+          maxRecords: 200,
         })
         .eachPage((records, fetchNextPage) => {
+          totalRecords += records.length;
           records.forEach((record) => {
-            items.push(this.mapAirtableRecordToActionItem(record));
+            const fields = record.fields;
+            const reportLinks = (fields['Reports'] || fields['Report']) as string[] | undefined;
+            
+            // Check if this item belongs to the visit by matching linked record ID
+            if (reportLinks && reportLinks.includes(visitId)) {
+              items.push(this.mapAirtableRecordToActionItem(record));
+            }
           });
           fetchNextPage();
         });
+      
+      console.log(`[Action Items] Found ${items.length} items for visit out of ${totalRecords} total`);
     } catch (error) {
       console.error('Error fetching action items by visit:', error);
     }
