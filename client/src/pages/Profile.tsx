@@ -155,7 +155,7 @@ export default function Profile() {
               data-testid="button-app-version"
             >
               <span className="text-white">App Version</span>
-              <span className="text-[#6B7280] text-sm">1.0.0</span>
+              <span className="text-[#6B7280] text-sm">1.0.5</span>
             </button>
           </Card>
 
