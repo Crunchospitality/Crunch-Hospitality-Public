@@ -1787,8 +1787,8 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               </Card>
             )}
 
-            {/* Legacy Pour Cost Analysis - for backwards compatibility */}
-            {analysis.pourCostAnalysis && analysis.pourCostAnalysis.cocktails && !analysis.pricePositioning && (
+            {/* Pour Cost Analysis - shows detailed cocktail-level pour costs */}
+            {analysis.pourCostAnalysis && analysis.pourCostAnalysis.cocktails && analysis.pourCostAnalysis.cocktails.length > 0 && (
               <Card data-testid="card-pour-cost-analysis">
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">

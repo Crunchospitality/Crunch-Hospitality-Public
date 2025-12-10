@@ -2684,10 +2684,12 @@ Always frame these as considerations, not barriers.
 - Do NOT cite private or unavailable data
 - Do NOT recommend non-portfolio brands
 
+CRITICAL: For totalCocktails, you MUST count every individual cocktail from the menu data. Do NOT output 0 if cocktails exist.
+
 OUTPUT JSON:
 {
   "menuStructureBreakdown": {
-    "totalCocktails": 0,
+    "totalCocktails": 12,
     "dominantCategories": ["agave", "whiskey", "gin", etc.],
     "classicsVsSignatures": "Ratio and style analysis",
     "menuStyle": "trend-forward / volume-driven / culinary-focused / luxury-oriented",
