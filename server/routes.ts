@@ -3131,7 +3131,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const pdfFilename = `premeeting-report-${visitId}.pdf`;
         console.log(`📄 [STEP 4] PDF filename: ${pdfFilename}`);
         
-        const uploadResult = await objectStorage.uploadReportAsPdf(combinedHtml, pdfFilename);
+        const uploadResult = await objectStorage.uploadStyledHtmlReportPdf(combinedHtml, visit.accountName, pdfFilename);
         console.log(`✅ [STEP 4] Upload result:`, JSON.stringify(uploadResult));
         
         // uploadResult.publicUrl already contains the full URL from objectStorage
