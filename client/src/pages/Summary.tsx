@@ -1768,7 +1768,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                       <h4 className="font-medium text-sm mb-2">New Additions</h4>
                       <div className="flex flex-wrap gap-1">
                         {analysis.competitiveLandscape.newAdditions.map((item, idx) => (
-                          <Badge key={idx} variant="secondary" className="text-xs bg-green-500/10 text-green-600">{item}</Badge>
+                          <Badge key={idx} variant="secondary" className="text-xs bg-green-500/10 text-green-600">{safeRenderValue(item, "")}</Badge>
                         ))}
                       </div>
                     </div>
@@ -2725,10 +2725,10 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                 </CardHeader>
                 <CardContent>
                   <ul className="space-y-1">
-                    {(analysis as any).priorReportFollowUp.map((item: string, idx: number) => (
+                    {(analysis as any).priorReportFollowUp.map((item: any, idx: number) => (
                       <li key={idx} className="text-sm flex gap-2" data-testid={`follow-up-${idx}`}>
                         <span className="text-primary">•</span>
-                        <span>{item}</span>
+                        <span>{safeRenderValue(item, "")}</span>
                       </li>
                     ))}
                   </ul>
@@ -2849,7 +2849,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                     {analysis.preMeetingChecklist.map((item, idx) => (
                       <li key={idx} className="text-sm flex gap-2 items-start" data-testid={`checklist-${idx}`}>
                         <div className="h-4 w-4 border-2 border-primary rounded shrink-0 mt-0.5" />
-                        <span>{item}</span>
+                        <span>{safeRenderValue(item, "")}</span>
                       </li>
                     ))}
                   </ul>
