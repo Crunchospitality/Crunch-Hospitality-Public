@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, CheckCircle2, Circle, ClipboardList, Calendar as CalendarIcon, Building2, ChevronRight, Mail, MessageSquare, Layers, CalendarDays } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Circle, ClipboardList, Calendar as CalendarIcon, Building2, ChevronRight, Mail, MessageSquare, CalendarDays, X, Pencil } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
@@ -11,6 +11,10 @@ import { format, formatDistanceToNow } from "date-fns";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 type GroupMode = "none" | "account" | "month";
 
@@ -21,6 +25,12 @@ export default function ActionItems() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<"open" | "completed">("open");
   const [groupMode, setGroupMode] = useState<GroupMode>("none");
+  
+  // Edit dialog state
+  const [editingItem, setEditingItem] = useState<ActionItem | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editMessage, setEditMessage] = useState("");
+  const [editDueDate, setEditDueDate] = useState("");
 
   const { data: actionItems = [], isLoading } = useQuery<ActionItem[]>({
     queryKey: ["/api/action-items"],
@@ -74,6 +84,49 @@ export default function ActionItems() {
       });
     },
   });
+
+  const updateItemMutation = useMutation({
+    mutationFn: async ({ itemId, name, description, dueDate }: { itemId: string; name: string; description: string; dueDate: string | null }) => {
+      const response = await apiRequest("PATCH", `/api/action-items/${itemId}`, {
+        name,
+        description,
+        dueDate,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/action-items"] });
+      setEditingItem(null);
+      toast({
+        title: "Item Updated",
+        description: "Action item has been saved.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Save Failed",
+        description: error.message || "Could not save action item",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const openEditDialog = (item: ActionItem) => {
+    setEditingItem(item);
+    setEditTitle(item.name || "");
+    setEditMessage(item.description || "");
+    setEditDueDate(item.dueDate ? format(new Date(item.dueDate), "yyyy-MM-dd") : "");
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingItem) return;
+    updateItemMutation.mutate({
+      itemId: editingItem.id,
+      name: editTitle,
+      description: editMessage,
+      dueDate: editDueDate || null,
+    });
+  };
 
   const openItems = actionItems.filter(item => item.status === "open");
   const completedItems = actionItems.filter(item => item.status === "complete");
@@ -181,8 +234,9 @@ export default function ActionItems() {
     return (
       <Card
         key={item.id}
-        className="bg-[#1a1a1a] border-[#2a2a2a] p-4 rounded-xl"
+        className="bg-[#1a1a1a] border-[#2a2a2a] p-4 rounded-xl cursor-pointer hover:bg-[#222222] transition-colors"
         data-testid={`action-item-card-${item.id}`}
+        onClick={() => openEditDialog(item)}
       >
         <div className="flex items-start gap-3">
           <button
@@ -426,6 +480,76 @@ export default function ActionItems() {
           </TabsContent>
         </Tabs>
       </main>
+
+      {/* Edit Action Item Dialog */}
+      <Dialog open={!!editingItem} onOpenChange={(open) => !open && setEditingItem(null)}>
+        <DialogContent className="bg-[#1a1a1a] border-[#2a2a2a] text-white max-w-[90vw] sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-white">
+              <Pencil className="h-5 w-5 text-[#F59E0B]" />
+              Edit Action Item
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4 mt-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-title" className="text-[#9CA3AF]">Title</Label>
+              <Input
+                id="edit-title"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                placeholder="Action item title"
+                className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280]"
+                data-testid="input-edit-title"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="edit-message" className="text-[#9CA3AF]">Message</Label>
+              <Textarea
+                id="edit-message"
+                value={editMessage}
+                onChange={(e) => setEditMessage(e.target.value)}
+                placeholder="Action item description"
+                rows={4}
+                className="bg-[#0a0a0a] border-[#2a2a2a] text-white placeholder:text-[#6B7280] resize-none"
+                data-testid="input-edit-message"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="edit-due-date" className="text-[#9CA3AF]">Due Date</Label>
+              <Input
+                id="edit-due-date"
+                type="date"
+                value={editDueDate}
+                onChange={(e) => setEditDueDate(e.target.value)}
+                className="bg-[#0a0a0a] border-[#2a2a2a] text-white [color-scheme:dark]"
+                data-testid="input-edit-due-date"
+              />
+            </div>
+            
+            <div className="flex gap-3 pt-2">
+              <Button
+                variant="outline"
+                onClick={() => setEditingItem(null)}
+                className="flex-1 border-[#2a2a2a] text-white hover:bg-[#2a2a2a]"
+                data-testid="button-cancel-edit"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSaveEdit}
+                disabled={updateItemMutation.isPending}
+                className="flex-1 bg-[#F59E0B] hover:bg-[#D97706] text-black"
+                data-testid="button-save-edit"
+              >
+                {updateItemMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
