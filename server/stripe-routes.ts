@@ -168,11 +168,12 @@ router.post('/create-portal-session', async (req: Request, res: Response) => {
 
 router.get('/checkout', async (req: Request, res: Response) => {
   try {
-    const { companyId: rawCompanyId, email, mode = 'base', plan = 'monthly', quantity = '1' } = req.query as {
+    const { companyId: rawCompanyId, email, mode = 'base', plan = 'monthly', tier = 'standard', quantity = '1' } = req.query as {
       companyId?: string;
       email?: string;
       mode?: 'base' | 'credits' | 'seat';
       plan?: 'monthly' | 'annual';
+      tier?: 'standard' | 'pro' | 'enterprise';
       quantity?: string;
     };
 
@@ -194,13 +195,14 @@ router.get('/checkout', async (req: Request, res: Response) => {
     const stripe = await getStripeClient();
 
     if (mode === 'base') {
-      const priceId =
-        plan === 'annual'
-          ? process.env.STRIPE_PRICE_STANDARD_ANNUAL
-          : process.env.STRIPE_PRICE_STANDARD_MONTHLY;
+      // Build env var name based on tier and plan
+      const tierUpper = tier.toUpperCase();
+      const planKey = plan === 'annual' ? 'ANNUAL' : 'MONTHLY';
+      const envVarName = `STRIPE_PRICE_${tierUpper}_${planKey}`;
+      const priceId = process.env[envVarName];
 
       if (!priceId) {
-        return res.status(500).send('Stripe price not configured');
+        return res.status(500).send(`Stripe price not configured for ${tier} ${plan}. Missing: ${envVarName}`);
       }
 
       // For new subscriptions, redirect to /set-password so the admin can set up their account
@@ -213,6 +215,7 @@ router.get('/checkout', async (req: Request, res: Response) => {
         metadata: {
           airtable_company_id: companyId,
           type: 'base',
+          plan_tier: tier,
           plan_interval: plan,
         },
       });
