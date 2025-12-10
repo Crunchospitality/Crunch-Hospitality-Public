@@ -707,6 +707,29 @@ function getOnePerCategory(brands: Brand[]): Brand[] {
   return Array.from(categoryMap.values());
 }
 
+// Separate Wine and Spirits brands per whitepaper: up to 5 Wine + up to 5 Spirits
+function separateWineAndSpirits(brands: Brand[]): { wine: Brand[]; spirits: Brand[] } {
+  const wineCategories = ['wine', 'red wine', 'white wine', 'sparkling', 'champagne', 'rosé', 'rose'];
+  
+  const wine = brands
+    .filter(b => {
+      const cat = (b.category || '').toLowerCase();
+      return wineCategories.some(w => cat.includes(w));
+    })
+    .sort((a, b) => b.paidIntensity - a.paidIntensity)
+    .slice(0, 5);
+  
+  const spirits = brands
+    .filter(b => {
+      const cat = (b.category || '').toLowerCase();
+      return !wineCategories.some(w => cat.includes(w));
+    })
+    .sort((a, b) => b.paidIntensity - a.paidIntensity)
+    .slice(0, 5);
+  
+  return { wine, spirits };
+}
+
 export async function generateBrandSpotlightReport(ctx: ReportContext): Promise<BrandSpotlightReportContent> {
   const { account, brands, incentives, previousReports } = ctx;
   
@@ -720,122 +743,196 @@ export async function generateBrandSpotlightReport(ctx: ReportContext): Promise<
     };
   }
 
+  // STEP 1: Fetch brand documents FIRST to filter by document availability (per whitepaper)
+  const allPaidBrandIds = paidBrands.map(b => b.id);
+  let brandDocsMap: Map<string, any[]> = new Map();
+  try {
+    brandDocsMap = await storage.getBrandDocumentsForBrands(allPaidBrandIds);
+  } catch (e) {
+    console.warn('Could not fetch brand documents for spotlight:', e);
+  }
+
+  // STEP 2: Filter brands to ONLY those with linked brand documents (per whitepaper requirement)
+  const hasDocuments = (brandId: string) => {
+    const docs = brandDocsMap.get(brandId) || [];
+    return docs.length > 0;
+  };
+  
+  const documentBackedBrands = paidBrands.filter(b => hasDocuments(b.id));
+  
+  if (documentBackedBrands.length === 0) {
+    console.log('Brand Spotlight: No paid brands have linked documents - returning empty');
+    return {
+      hasPaidBrands: true,
+      featuredBrands: [],
+      incentives: [],
+    };
+  }
+
+  // STEP 3: Separate into Wine and Spirits, up to 5 each sorted by PaidIntensity (per whitepaper)
+  const { wine: filteredWineBrands, spirits: filteredSpiritBrands } = separateWineAndSpirits(documentBackedBrands);
+  
+  console.log(`Brand Spotlight: ${filteredSpiritBrands.length} spirits + ${filteredWineBrands.length} wine brands with documents`);
+  
   const overviewReport = previousReports?.overview as OverviewReportContent | undefined;
+  const analysisReport = previousReports?.analysis as any;
   
-  const topBrandsByCategory = getOnePerCategory(paidBrands);
-  const topBrands = topBrandsByCategory.slice(0, 5);
-  
+  // STEP 4: Pull incentives ONLY for document-backed spotlight brands
+  const filteredBrandIds = [...filteredSpiritBrands, ...filteredWineBrands].map(b => b.id);
   const brandIncentives = incentives?.filter(i => {
-    const brandIds = topBrands.map(b => b.id);
-    return i.brandId && brandIds.includes(i.brandId) && i.active;
+    return i.brandId && filteredBrandIds.includes(i.brandId) && i.active;
   }) || [];
 
-  const brandNamesAllowed = topBrands.map(b => b.name);
-  const brandDetails = topBrands.map(b => {
+  // Build brand details with documents
+  const buildBrandDetails = (brandList: Brand[]) => brandList.map(b => {
     const bd = b as any;
+    const docs = brandDocsMap.get(b.id) || [];
+    const docSummaries = docs.slice(0, 3).map((d: any) => ({
+      name: d.name,
+      category: d.category,
+      intelligence: d.analyzedIntelligence || null,
+    }));
     return {
       name: b.name,
       category: b.category,
+      paidIntensity: b.paidIntensity,
       abv: bd.abv || null,
       msrp: bd.msrp || null,
       wholesalePrice: bd.wholesalePrice || null,
       size: bd.size || null,
       skus: bd.skus || [],
+      brandDocuments: docSummaries,
     };
   });
-  
-  const prompt = `You are a brand marketing specialist. Create a BRAND SPOTLIGHT report featuring ONE brand per spirit category for this venue.
 
+  const spiritDetails = buildBrandDetails(filteredSpiritBrands);
+  const wineDetails = buildBrandDetails(filteredWineBrands);
+  
+  // Update brand names whitelist to only include brands with documents
+  const allBrandNames = [...filteredSpiritBrands, ...filteredWineBrands].map(b => b.name);
+  
+  const prompt = `You are a brand marketing specialist. Generate a BRAND SPOTLIGHT report following these EXACT rules:
+
+=== BRAND SPOTLIGHT WHITEPAPER RULES ===
+
+**DATA SELECTION (Already Applied)**
+- Brands eligible for Spotlight MUST: be in distributor's portfolio AND paidIntensity > 0 AND have brand documents
+- Up to 5 Spirits brands + up to 5 Wine brands (separated by category)
+- Sorted by paidIntensity descending
+
+**CRITICAL RULES**
+- Section 1 (Brand Showcase): Fixed content from brand documents - NOT venue-dependent
+- Section 2 (Venue Alignment): Uses venue-specific data (menu, back-bar, concept)
+- NEVER include brands with paidIntensity = 0
+- NEVER invent incentives, brand descriptions, SKUs, or prices
+- If brand has no documents, omit detailed showcase content
+
+=== VENUE CONTEXT (For Section 2 Only) ===
 VENUE: ${account.name}
 TYPE: ${overviewReport?.venueType || account.type || 'Restaurant/Bar'}
 CONCEPT: ${overviewReport?.concept || 'General establishment'}
+MENU HIGHLIGHTS: ${analysisReport?.menuStructureBreakdown?.cocktails?.join(', ') || 'Menu data available'}
+BACK BAR: ${analysisReport?.backBarSnapshot || 'Standard bar setup'}
 
-=== AUTHORIZED BRANDS FOR SPOTLIGHT ===
-You may ONLY feature brands from this list. DO NOT invent or fabricate any brand names:
-${JSON.stringify(brandDetails, null, 2)}
+=== SPIRITS BRANDS (Up to 5) ===
+${spiritDetails.length > 0 ? JSON.stringify(spiritDetails, null, 2) : 'None'}
 
-BRAND NAME WHITELIST (ONLY use these exact names):
-${brandNamesAllowed.join(', ')}
+=== WINE BRANDS (Up to 5) ===
+${wineDetails.length > 0 ? JSON.stringify(wineDetails, null, 2) : 'None'}
 
-ACTIVE INCENTIVES FOR THESE BRANDS:
+=== BRAND NAME WHITELIST (Only use these exact names) ===
+${allBrandNames.join(', ')}
+
+=== ACTIVE INCENTIVES ===
 ${brandIncentives.map(i => `- ${i.name}: ${i.description || 'Active incentive'} (Valid: ${i.startDate ? new Date(i.startDate).toLocaleDateString() : 'Now'} - ${i.endDate ? new Date(i.endDate).toLocaleDateString() : 'Ongoing'})`).join('\n') || 'None currently'}
 
-=== CRITICAL ANTI-HALLUCINATION RULES ===
-1. Feature ONLY ONE brand per spirit category (Tequila, Vodka, Whiskey, Rum, Gin, etc.)
-2. ONLY use brand names from the BRAND NAME WHITELIST above - NO EXCEPTIONS
-3. DO NOT invent SKU names, product names, or brand names - strictly forbidden
-4. Use ONLY the ABV, MSRP, and wholesale prices from the brand details above
-5. If a brand doesn't have specific SKU data, use the brand name as the product name
-6. If pricing data is not available, state "Contact for pricing" instead of fabricating prices
-
-Generate a JSON brand spotlight report:
+Generate this JSON structure:
 {
   "hasPaidBrands": true,
-  "signatureOpportunity": {
-    "brandName": "The ONE brand to position as the 'Signature Opportunity Partner' for this venue",
-    "category": "Spirit category",
-    "whyThisBrand": "Why this brand is the best fit for signature partnership",
-    "venueAlignment": "How this brand aligns with the venue's cultural/thematic identity"
-  },
-  "featuredBrands": [
+  "spiritsBrands": [
     {
-      "brandName": "Brand Name",
-      "category": "Spirit Category (e.g., Tequila, Vodka)",
-      "brandOverview": "2-3 sentence overview of the brand's story and positioning",
-      "accountFit": "Why this brand specifically fits this venue and its guests",
-      "menuPairings": ["Existing menu items this brand would pair well with"],
-      "pitchStrategy": "How to position this brand in the sales conversation",
-      "portfolio": [
+      "brandName": "Exact brand name from whitelist",
+      "category": "Spirit category (e.g., Tequila, Vodka, Whiskey)",
+      "paidIntensity": 75,
+      "brandShowcase": {
+        "brandOverview": "2-3 sentence overview from brand documents ONLY",
+        "keySellingPoints": ["3-5 key selling points from brand documents"],
+        "productHighlights": [
+          {
+            "skuName": "Product name from brand data",
+            "abv": "ABV if available",
+            "price": "Wholesale price or 'Contact for pricing'",
+            "description": "Brief product description"
+          }
+        ]
+      },
+      "venueAlignment": {
+        "conceptFit": "How this brand aligns with this specific venue's concept",
+        "menuOpportunities": ["Specific menu items or cocktails this brand could replace/complement"],
+        "backBarPlacement": "Where this would fit in their current back bar",
+        "seasonalRelevance": "Current seasonal relevance if applicable",
+        "guestAppeal": "Why this venue's guests would resonate with this brand"
+      },
+      "incentives": [
         {
-          "skuName": "Specific Product/SKU",
-          "abv": "ABV percentage",
-          "size": "Bottle size",
-          "price": "Wholesale price or MSRP",
-          "application": "How this SKU applies to this specific venue",
-          "cocktailStyles": ["Cocktail styles it works in"],
-          "conceptFit": "Why it fits this venue's concept and guest profile"
+          "name": "Incentive name",
+          "description": "What the incentive offers",
+          "validPeriod": "When it's valid"
         }
       ]
     }
   ],
-  "highValueInclusions": {
-    "limitedTimeCocktail": "Custom limited-time cocktail concept for this venue's special nights or events",
-    "menuInsert": "Premium branded menu insert concept (digital + print)",
-    "staffIncentive": "Bar staff incentive concept (e.g., $25 gift card for top upseller)",
-    "socialAssets": "Pre-designed social media assets for the venue to use"
-  },
-  "culturalTieIn": {
-    "brandHeritage": "How the brand's craft heritage aligns with the venue's story",
-    "venueStory": "The venue's cultural identity and how it connects to the brand",
-    "guestResonance": "Why this connection will resonate with the venue's guests"
-  },
-  "activationConcepts": [
+  "wineBrands": [
     {
-      "conceptName": "e.g., 'Negroni Night' or 'Latin Craft Spotlight'",
-      "description": "Detailed description of the activation",
-      "products": ["Products from our catalog used in this activation"],
-      "timing": "Best timing for this activation (e.g., early evening, special event)",
-      "guestExperience": "What the guest experience looks like"
+      "brandName": "Exact brand name from whitelist",
+      "category": "Wine category (e.g., Red Wine, Sparkling, Champagne)",
+      "paidIntensity": 60,
+      "brandShowcase": {
+        "brandOverview": "2-3 sentence overview from brand documents ONLY",
+        "keySellingPoints": ["3-5 key selling points from brand documents"],
+        "productHighlights": [
+          {
+            "skuName": "Wine name from brand data",
+            "varietal": "Grape varietal if applicable",
+            "region": "Wine region if available",
+            "price": "Wholesale price or 'Contact for pricing'"
+          }
+        ]
+      },
+      "venueAlignment": {
+        "wineListFit": "How this fits their current wine list structure",
+        "foodPairings": ["Menu items this wine pairs with"],
+        "pricePointAlignment": "How it fits their BTG/bottle price tiers",
+        "guestAppeal": "Why this venue's guests would appreciate this wine"
+      },
+      "incentives": []
     }
   ],
-  "resultsGuarantee": {
-    "commitment": "One placement with a two-week check-in",
-    "metrics": ["Sales lift", "Margin lift", "Guest preference alignment"],
-    "roiSummary": "AI-generated ROI summary after trial period",
-    "nextSteps": "Clear next steps if the trial is successful"
-  },
+  "activationConcepts": [
+    {
+      "conceptName": "e.g., 'Craft Spirits Showcase' or 'Wine Pairing Night'",
+      "description": "Detailed activation description",
+      "brandsInvolved": ["Which spotlight brands would participate"],
+      "timing": "Best timing for this activation"
+    }
+  ],
   "incentives": [
     {
-      "incentiveName": "Incentive Name",
-      "brandName": "Associated Brand",
-      "summary": "Brief summary of the incentive rules",
-      "bonus": "What the reward/bonus is",
-      "validityPeriod": "When it's valid"
+      "incentiveName": "Name",
+      "brandName": "Associated brand",
+      "summary": "Brief summary",
+      "bonus": "What the reward is",
+      "validityPeriod": "When valid"
     }
   ]
 }
 
-IMPORTANT: Only feature ONE brand per spirit category. Include signature opportunity, high-value inclusions, cultural tie-in, 2-3 activation concepts, and results guarantee. Use ONLY brand names from the whitelist. DO NOT invent any products or prices. Return ONLY valid JSON.`;
+CRITICAL:
+- spiritsBrands array: Only spirits brands (max 5)
+- wineBrands array: Only wine brands (max 5)
+- brandShowcase section: Use ONLY brand document content - venue-independent
+- venueAlignment section: Use venue context - venue-specific
+- Return ONLY valid JSON`;
 
   const response = await getOpenAI().chat.completions.create({
     model: 'gpt-5',
@@ -844,7 +941,18 @@ IMPORTANT: Only feature ONE brand per spirit category. Include signature opportu
   });
 
   const content = response.choices[0].message.content;
-  return JSON.parse(content || '{}');
+  const result = JSON.parse(content || '{}');
+  
+  // Merge spiritsBrands and wineBrands into featuredBrands for backward compatibility
+  const featuredBrands = [
+    ...(result.spiritsBrands || []),
+    ...(result.wineBrands || []),
+  ];
+  
+  return {
+    ...result,
+    featuredBrands,
+  };
 }
 
 export async function generateReport(
