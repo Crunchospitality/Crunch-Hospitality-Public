@@ -13,10 +13,10 @@ import { useToast } from "@/hooks/use-toast";
 
 // Base durations - will be scaled based on file count
 const PROGRESS_STAGES = [
-  { id: 1, label: "Uploading files", icon: UploadIcon, baseDuration: 2000, perFileDuration: 1500 },
-  { id: 2, label: "Extracting menu text", icon: FileText, baseDuration: 5000, perFileDuration: 4000 },
-  { id: 3, label: "Analyzing content", icon: Brain, baseDuration: 15000, perFileDuration: 3000 },
-  { id: 4, label: "Finalizing", icon: CheckCircle2, baseDuration: 8000, perFileDuration: 1000 },
+  { id: 1, label: "Uploading files", icon: UploadIcon, baseDuration: 2000, perFileDuration: 1000 },
+  { id: 2, label: "Processing menus", icon: FileText, baseDuration: 8000, perFileDuration: 5000 },
+  { id: 3, label: "Extracting text", icon: Brain, baseDuration: 10000, perFileDuration: 4000 },
+  { id: 4, label: "Preparing report", icon: CheckCircle2, baseDuration: 5000, perFileDuration: 1000 },
 ];
 
 interface PlacePrediction {
@@ -242,15 +242,61 @@ export default function Upload() {
 
       return response.json();
     },
-    onSuccess: (data) => {
-      // Complete the progress bar before navigating
-      setProgressStage(PROGRESS_STAGES.length);
-      setProgressPercent(100);
-      if (progressIntervalRef.current) {
-        clearInterval(progressIntervalRef.current);
-      }
+    onSuccess: async (data) => {
+      // Files uploaded - now poll until OCR is complete
       sessionStorage.setItem("latestVisit", JSON.stringify(data));
-      setWouterLocation(`/visit/${data.visit.id}`);
+      const visitId = data.visit.id;
+      
+      // Poll for OCR completion (max 2 minutes)
+      const maxAttempts = 24; // 24 attempts * 5 seconds = 2 minutes
+      let attempts = 0;
+      
+      const pollForCompletion = async (): Promise<boolean> => {
+        try {
+          const response = await fetch(`/api/visits/${visitId}`, {
+            credentials: "include",
+          });
+          if (!response.ok) return false;
+          
+          const visitData = await response.json();
+          // Check if OCR has extracted menu data
+          const hasExtractedData = visitData.visit.extractedMenuData && 
+            Object.keys(visitData.visit.extractedMenuData).length > 0;
+          return hasExtractedData;
+        } catch {
+          return false;
+        }
+      };
+      
+      const poll = async () => {
+        while (attempts < maxAttempts) {
+          const isComplete = await pollForCompletion();
+          if (isComplete) {
+            // OCR complete - navigate to Summary
+            setProgressStage(PROGRESS_STAGES.length);
+            setProgressPercent(100);
+            if (progressIntervalRef.current) {
+              clearInterval(progressIntervalRef.current);
+            }
+            setTimeout(() => {
+              setWouterLocation(`/visit/${visitId}`);
+            }, 300);
+            return;
+          }
+          attempts++;
+          await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5 seconds
+        }
+        
+        // Max attempts reached - navigate anyway (Summary will handle polling)
+        setProgressStage(PROGRESS_STAGES.length);
+        setProgressPercent(100);
+        if (progressIntervalRef.current) {
+          clearInterval(progressIntervalRef.current);
+        }
+        setWouterLocation(`/visit/${visitId}`);
+      };
+      
+      poll();
     },
     onError: (error: Error) => {
       // Reset progress on error
