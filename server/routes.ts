@@ -10,6 +10,7 @@ import {
   insertCompanyDocumentSchema,
   insertVisitSchema,
   insertBugReportSchema,
+  type Visit,
 } from "@shared/schema";
 import { checkCredits, trackReportGenerated } from "./usage-tracking";
 import { ObjectStorageService } from "./objectStorage";
@@ -4176,28 +4177,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
 
-          // Fetch accounts data
-          const accounts: Array<{id: string; name: string; type: string; zone: string | null}> = [];
-          for (const accountId of report.accountIds) {
-            const account = await storage.getAccount(accountId);
-            if (account) {
-              accounts.push({
-                id: account.id,
-                name: account.name,
-                type: account.type || 'Restaurant/Bar',
-                zone: account.zone || null
-              });
-            }
-          }
-
-          if (accounts.length === 0) {
-            console.error(`[IntelReport] No valid accounts found for report: ${reportId}`);
+          // Determine report focus: User-focused, Account-focused, or Both
+          const hasUsers = report.userIds && report.userIds.length > 0;
+          const hasAccounts = report.accountIds && report.accountIds.length > 0;
+          
+          if (!hasUsers && !hasAccounts) {
+            console.error(`[IntelReport] Neither users nor accounts specified for report: ${reportId}`);
             await storage.updateIntelligenceReport(reportId, {
-              summary: "Error: No valid accounts found for this report.",
+              summary: "Error: Please specify either Users for Report or Accounts to analyze.",
               produceReport: false
             });
             return;
           }
+
+          const reportFocus = hasUsers && hasAccounts ? 'both' : hasUsers ? 'user' : 'account';
+          console.log(`[IntelReport] Report focus: ${reportFocus} (users: ${report.userIds.length}, accounts: ${report.accountIds.length})`);
 
           // Fetch users data
           const users: Array<{id: string; name: string; email: string}> = [];
@@ -4212,8 +4206,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
 
-          // Fetch visits for all accounts
-          const visits = await storage.getVisitsForAccounts(report.accountIds);
+          // Fetch accounts data (either specified directly or derived from visits)
+          const accounts: Array<{id: string; name: string; type: string; zone: string | null}> = [];
+          const accountsMap = new Map<string, {id: string; name: string; type: string; zone: string | null}>();
+          
+          // If accounts are explicitly specified, fetch them
+          for (const accountId of report.accountIds) {
+            const account = await storage.getAccount(accountId);
+            if (account) {
+              const accountData = {
+                id: account.id,
+                name: account.name,
+                type: account.type || 'Restaurant/Bar',
+                zone: account.zone || null
+              };
+              accountsMap.set(account.id, accountData);
+            }
+          }
+
+          // Fetch visits based on report focus
+          let visits: Visit[] = [];
+          
+          if (reportFocus === 'user' || reportFocus === 'both') {
+            // Get all visits by the specified users
+            const userVisits = await storage.getVisitsForUsers(report.userIds);
+            console.log(`[IntelReport] Fetched ${userVisits.length} visits by users`);
+            visits.push(...userVisits);
+          }
+          
+          if (reportFocus === 'account' || reportFocus === 'both') {
+            // Get all visits for the specified accounts
+            const accountVisits = await storage.getVisitsForAccounts(report.accountIds);
+            console.log(`[IntelReport] Fetched ${accountVisits.length} visits for accounts`);
+            visits.push(...accountVisits);
+          }
+          
+          // Deduplicate visits by ID
+          const visitMap = new Map<string, Visit>();
+          for (const visit of visits) {
+            if (!visitMap.has(visit.id)) {
+              visitMap.set(visit.id, visit);
+            }
+          }
+          visits = Array.from(visitMap.values());
+          console.log(`[IntelReport] Total unique visits: ${visits.length}`);
+
+          // If user-focused, derive accounts from visits
+          if (reportFocus === 'user') {
+            for (const visit of visits) {
+              if (visit.accountId && !accountsMap.has(visit.accountId)) {
+                const account = await storage.getAccount(visit.accountId);
+                if (account) {
+                  accountsMap.set(account.id, {
+                    id: account.id,
+                    name: account.name,
+                    type: account.type || 'Restaurant/Bar',
+                    zone: account.zone || null
+                  });
+                }
+              }
+            }
+          }
+          
+          accounts.push(...Array.from(accountsMap.values()));
+
+          if (visits.length === 0) {
+            console.error(`[IntelReport] No visits found for report: ${reportId}`);
+            await storage.updateIntelligenceReport(reportId, {
+              summary: "No visit history found. Generate some BARSCAN reports first, then try again.",
+              produceReport: false
+            });
+            return;
+          }
           
           // Build visit data with user names
           const visitData: IntelligenceReportInput['visitData'] = [];
@@ -4295,7 +4359,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
 
-          console.log(`[IntelReport] Collected data - Accounts: ${accounts.length}, Visits: ${visitData.length}, Brands: ${brandMentions.length}`);
+          // Collect action items from all visits
+          const actionItems: IntelligenceReportInput['actionItems'] = [];
+          for (const visit of visits) {
+            try {
+              const visitActionItems = await storage.getActionItemsByVisit(visit.id);
+              for (const item of visitActionItems) {
+                let userName: string | null = null;
+                if (item.userId) {
+                  const user = await storage.getUserById(item.userId);
+                  if (user) {
+                    userName = user.name || user.email.split('@')[0];
+                  }
+                }
+                actionItems.push({
+                  description: item.description,
+                  status: item.status,
+                  accountName: visit.accountName,
+                  userName,
+                  dueDate: item.dueDate ? new Date(item.dueDate).toISOString().split('T')[0] : null
+                });
+              }
+            } catch (actionErr) {
+              // Ignore action item fetch errors
+            }
+          }
+
+          console.log(`[IntelReport] Collected data - Accounts: ${accounts.length}, Visits: ${visitData.length}, Brands: ${brandMentions.length}, ActionItems: ${actionItems.length}`);
 
           // Fetch pre-digested document intelligence for deeper insights
           let companyIntelligence = "";
@@ -4318,12 +4408,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
             reportId: report.id,
             reportName: report.name,
             companyName,
+            reportFocus,
             accounts,
             users,
             visitData,
             brandMentions,
             cocktailPrices,
             menuStats,
+            actionItems,
             companyIntelligence,
             brandIntelligence: brandIntelligenceContext,
           };

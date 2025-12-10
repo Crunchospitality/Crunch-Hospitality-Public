@@ -3719,6 +3719,7 @@ export interface IntelligenceReportInput {
   reportId: string;
   reportName: string;
   companyName: string;
+  reportFocus: 'user' | 'account' | 'both'; // Whether analyzing user activity, account history, or both
   accounts: Array<{
     id: string;
     name: string;
@@ -3738,6 +3739,7 @@ export interface IntelligenceReportInput {
     userName: string | null;
     hasMenuAnalysis: boolean;
     hasBarscanAnalysis: boolean;
+    keyFindings?: string; // Top-level findings from barscanAnalysis
   }>;
   brandMentions: Array<{
     brandName: string;
@@ -3756,6 +3758,13 @@ export interface IntelligenceReportInput {
     wineCount: number;
     beerCount: number;
     avgCocktailPrice: number | null;
+  }>;
+  actionItems: Array<{
+    description: string;
+    status: string;
+    accountName: string | null;
+    userName: string | null;
+    dueDate: string | null;
   }>;
   // Pre-digested document intelligence
   companyIntelligence?: string;
@@ -3807,9 +3816,18 @@ export async function generateIntelligenceReport(
 ): Promise<IntelligenceReportResult> {
   const openai = getOpenAIClient();
 
+  // Determine report focus description
+  const focusDescription = input.reportFocus === 'user' 
+    ? 'This is a SALES REP PROGRESS REPORT - analyzing the activity and performance of specific sales representatives across their accounts.'
+    : input.reportFocus === 'account'
+    ? 'This is an ACCOUNT HISTORY REPORT - analyzing the visit history and relationship progression for specific accounts.'
+    : 'This is a COMBINED PROGRESS REPORT - analyzing both sales rep performance and account relationship history.';
+
   const systemPrompt = `You are a senior beverage industry analyst generating a comprehensive progress assessment report for a liquor distributor.
 
-Your task is to analyze visit data, brand mentions, and pricing information for multiple accounts to provide strategic insights.
+${focusDescription}
+
+Your task is to analyze visit data, brand mentions, action items, and pricing information to provide strategic insights.
 
 CRITICAL RULES:
 1. ONLY use data that is explicitly provided - NEVER fabricate or assume information
@@ -3819,12 +3837,25 @@ CRITICAL RULES:
 5. Use professional, concise language suitable for executive review
 
 ANALYSIS FOCUS:
-- Account visit frequency and coverage patterns
-- Brand placement trends across accounts
-- Cocktail pricing dynamics and opportunities
-- Territory-level performance insights
-- Gaps and risks in account coverage
-- Strategic recommendations for growth
+${input.reportFocus === 'user' ? `
+- Sales rep activity levels and visit frequency
+- Account coverage patterns and gaps
+- Follow-through on action items
+- Brand recommendation patterns
+- Individual performance trends
+` : input.reportFocus === 'account' ? `
+- Account relationship progression over time
+- Visit frequency and consistency
+- Menu/beverage program changes
+- Brand placement wins and opportunities
+- Account growth trajectory
+` : `
+- Sales rep performance metrics
+- Account relationship health
+- Action item completion rates
+- Brand placement trends
+- Territory-level insights
+`}
 
 OUTPUT FORMAT: Return a valid JSON object matching the IntelligenceReportResult structure.`;
 
@@ -3833,17 +3864,23 @@ OUTPUT FORMAT: Return a valid JSON object matching the IntelligenceReportResult 
 REPORT: "${input.reportName}"
 COMPANY: ${input.companyName}
 DATE: ${new Date().toISOString().split('T')[0]}
+FOCUS: ${input.reportFocus.toUpperCase()} ${input.reportFocus === 'user' ? '(Sales Rep Activity)' : input.reportFocus === 'account' ? '(Account History)' : '(Combined Analysis)'}
 
-ACCOUNTS INCLUDED (${input.accounts.length}):
+${input.reportFocus === 'user' ? 'SALES REPS BEING ANALYZED' : 'SALES REPS'}:
+${input.users.length > 0 ? input.users.map(u => `- ${u.name} (${u.email})`).join('\n') : 'No specific reps specified'}
+
+${input.reportFocus === 'account' ? 'ACCOUNTS BEING ANALYZED' : 'ACCOUNTS COVERED'} (${input.accounts.length}):
 ${input.accounts.map(a => `- ${a.name} (${a.type}${a.zone ? `, Zone: ${a.zone}` : ''})`).join('\n')}
-
-SALES REPS:
-${input.users.map(u => `- ${u.name} (${u.email})`).join('\n')}
 
 VISIT HISTORY (${input.visitData.length} visits):
 ${input.visitData.length > 0 ? input.visitData.map(v => 
-  `- ${v.accountName}: ${v.visitDate}${v.userName ? ` by ${v.userName}` : ''}${v.hasBarscanAnalysis ? ' [Has BARSCAN]' : ''}`
+  `- ${v.accountName}: ${v.visitDate}${v.userName ? ` by ${v.userName}` : ''}${v.hasBarscanAnalysis ? ' [BARSCAN Complete]' : ' [No Analysis]'}${v.keyFindings ? ` - ${v.keyFindings}` : ''}`
 ).join('\n') : 'No visit data available'}
+
+ACTION ITEMS (${input.actionItems.length}):
+${input.actionItems.length > 0 ? input.actionItems.map(a => 
+  `- [${a.status.toUpperCase()}] ${a.description}${a.accountName ? ` (${a.accountName})` : ''}${a.userName ? ` - ${a.userName}` : ''}${a.dueDate ? ` Due: ${a.dueDate}` : ''}`
+).join('\n') : 'No action items found'}
 
 BRAND MENTIONS (${input.brandMentions.length}):
 ${input.brandMentions.length > 0 ? input.brandMentions.slice(0, 50).map(b => 
@@ -3871,13 +3908,13 @@ ${input.brandIntelligence}
 ` : ''}
 
 Generate the complete IntelligenceReportResult with:
-1. executiveSummary - 2-3 paragraph overview
+1. executiveSummary - 2-3 paragraph overview tailored to the ${input.reportFocus} focus
 2. accountProgress - Array with entry for each account
 3. brandPerformance - Top brands, wins, opportunities
 4. cocktailPricingInsights - Price analysis
 5. distributorInsights - Array of key insights
 6. risksAndGaps - Array of concerns
-7. recommendations - Array of action items`;
+7. recommendations - Array of actionable next steps`;
 
   try {
     const response = await openai.chat.completions.create({

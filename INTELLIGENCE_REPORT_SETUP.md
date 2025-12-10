@@ -7,6 +7,14 @@ This guide explains how to set up Airtable Automations to trigger Intelligence R
 1. Your app must be deployed and running (the webhook URL must be accessible)
 2. You need the `AIRTABLE_AUTOMATION_SECRET` value from your Replit Secrets
 
+## What is an Intelligence Report?
+
+Intelligence Reports are **progress assessments** that analyze visit history and performance data. They can be generated in two modes:
+
+1. **User-focused (Sales Rep Progress):** Analyze all visits/reports created by specific sales reps to assess their activity and performance.
+2. **Account-focused (Account History):** Analyze all visits/reports for specific accounts to understand relationship progression.
+3. **Combined:** Analyze both perspectives together.
+
 ## Airtable Table Setup
 
 ### Intelligence Report Table Fields
@@ -17,21 +25,20 @@ Ensure your "Intelligence Report" table in Airtable has these fields:
 |------------|------|-------------|
 | Name | Single line text | Report identifier |
 | Companies | Link to Companies | **Required** - Company for the report |
-| Users for Report | Link to Users | **Required** - Sales reps whose accounts to scan (can be multiple) |
-| Summary | Long text | AI-generated summary of the report |
-| Previous Data | Long text | Data from the previous report (for comparison) |
-| Updated Data | Long text | Newly captured data from this scan |
-| Intelligence Report | Attachment | The generated HTML report |
+| Users for Report | Link to Users | *Optional* - Sales reps to analyze (for user-focused reports) |
+| Accounts | Link to Accounts | *Optional* - Specific accounts to analyze (for account-focused reports) |
+| Summary | Long text | AI-generated executive summary |
+| Intelligence Report | Attachment | The generated PDF report |
 | Produce Report | Checkbox | **Trigger field** - Check to generate report |
 | Produced | Date | When the report was generated |
 | Raw System Data | Long text | JSON data for system use |
 
 **How it works:**
-1. Link one or more users to "Users for Report"
-2. The system gathers all accounts assigned to those users
-3. For each account, it checks website status and compares with previous data
-4. A multi-tab HTML report is generated with one tab per user
-5. "Updated Data" stores the current scan for comparison in the next report
+- Fill **Users for Report** to generate a Sales Rep Progress Report (analyzes their visit history)
+- Fill **Accounts** to generate an Account History Report (analyzes visit history for those accounts)
+- Fill **both** to generate a Combined Progress Report
+- The system collects all visits, action items, brand mentions, and pricing data from the linked reports
+- AI analyzes patterns, trends, wins, risks, and generates recommendations
 
 ## Setting Up the Airtable Automation
 

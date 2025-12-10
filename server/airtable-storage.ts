@@ -3282,25 +3282,82 @@ export class AirtableStorage implements IStorage {
     try {
       const allVisits: Visit[] = [];
       
-      // Build OR formula for multiple accounts
-      const accountFormulas = accountIds.map(id => `FIND('${id}', ARRAYJOIN({Account}))`);
-      const filterFormula = `OR(${accountFormulas.join(', ')})`;
+      // Fetch all reports and filter client-side by linked account IDs
+      // This is more reliable than ARRAYJOIN formulas which return display names, not IDs
+      console.log(`[getVisitsForAccounts] Fetching visits for ${accountIds.length} accounts`);
+      
+      await new Promise<void>((resolve, reject) => {
+        this.base('Reports')
+          .select({
+            maxRecords: 500,
+          })
+          .eachPage(
+            async (records, fetchNextPage) => {
+              for (const record of records) {
+                const linkedAccounts = record.fields['Account'] as string[] | undefined;
+                // Check if this report is linked to any of the requested accounts
+                if (linkedAccounts && accountIds.some(id => linkedAccounts.includes(id))) {
+                  const visit = await this.mapAirtableRecordToVisit(record as any);
+                  allVisits.push(visit);
+                }
+              }
+              fetchNextPage();
+            },
+            (err) => {
+              if (err) reject(err);
+              else resolve();
+            }
+          );
+      });
 
-      const records = await this.base('Visits')
-        .select({
-          filterByFormula: filterFormula,
-          sort: [{ field: 'Visit Date', direction: 'desc' }],
-        })
-        .all();
-
-      for (const record of records) {
-        const visit = await this.mapAirtableRecordToVisit(record as any);
-        allVisits.push(visit);
-      }
-
-      return allVisits;
+      console.log(`[getVisitsForAccounts] Found ${allVisits.length} visits`);
+      return allVisits.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     } catch (error: any) {
       console.error('Error fetching visits for accounts:', error.message);
+      return [];
+    }
+  }
+
+  async getVisitsForUsers(userIds: string[]): Promise<Visit[]> {
+    if (!userIds || userIds.length === 0) {
+      return [];
+    }
+
+    try {
+      const allVisits: Visit[] = [];
+      
+      // Fetch all reports and filter client-side by linked Sales Rep IDs
+      // This is more reliable than ARRAYJOIN formulas which return display names, not IDs
+      console.log(`[getVisitsForUsers] Fetching visits for ${userIds.length} users`);
+      
+      await new Promise<void>((resolve, reject) => {
+        this.base('Reports')
+          .select({
+            maxRecords: 500,
+          })
+          .eachPage(
+            async (records, fetchNextPage) => {
+              for (const record of records) {
+                const linkedUsers = record.fields['Sales Rep'] as string[] | undefined;
+                // Check if this report is linked to any of the requested users
+                if (linkedUsers && userIds.some(id => linkedUsers.includes(id))) {
+                  const visit = await this.mapAirtableRecordToVisit(record as any);
+                  allVisits.push(visit);
+                }
+              }
+              fetchNextPage();
+            },
+            (err) => {
+              if (err) reject(err);
+              else resolve();
+            }
+          );
+      });
+
+      console.log(`[getVisitsForUsers] Found ${allVisits.length} visits`);
+      return allVisits.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    } catch (error: any) {
+      console.error('Error fetching visits for users:', error.message);
       return [];
     }
   }
