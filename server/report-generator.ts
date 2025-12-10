@@ -1255,13 +1255,38 @@ function compileReportContent(analysis: any, accountName: string): string {
     });
   }
   
-  if (toArray(analysis.customCocktails).length) {
-    sections.push('=== CUSTOM COCKTAILS ===');
-    toArray(analysis.customCocktails).forEach((cocktail: any) => {
-      sections.push(`  ${cocktail.name || 'Cocktail'}:`);
-      if (cocktail.recipe) sections.push(`    Recipe: ${cocktail.recipe}`);
-    });
+  // Use signatureCocktails (new) or fall back to customCocktails (legacy)
+  const cocktails = toArray(analysis.signatureCocktails).length > 0 
+    ? toArray(analysis.signatureCocktails) 
+    : toArray(analysis.customCocktails);
+  
+  if (cocktails.length > 0) {
+    sections.push('=== SIGNATURE COCKTAILS ===');
+    sections.push('Master bartender crafted cocktails featuring your portfolio:');
     sections.push('');
+    cocktails.forEach((cocktail: any, idx: number) => {
+      sections.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
+      sections.push(`COCKTAIL ${idx + 1}: ${(cocktail.name || 'Signature Cocktail').toUpperCase()}`);
+      sections.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
+      if (cocktail.concept) sections.push(`Concept: ${cocktail.concept}`);
+      if (cocktail.glassware) sections.push(`Glassware: ${cocktail.glassware}`);
+      sections.push('');
+      sections.push('INGREDIENTS:');
+      if (cocktail.ingredients && Array.isArray(cocktail.ingredients)) {
+        cocktail.ingredients.forEach((ing: string) => sections.push(`  • ${ing}`));
+      }
+      sections.push('');
+      if (cocktail.method) sections.push(`METHOD: ${cocktail.method}`);
+      if (cocktail.garnish) sections.push(`GARNISH: ${cocktail.garnish}`);
+      sections.push('');
+      if (cocktail.flavorProfile) sections.push(`Flavor Profile: ${cocktail.flavorProfile}`);
+      if (cocktail.portfolioSpirit) sections.push(`Portfolio Spirit: ${cocktail.portfolioSpirit}`);
+      if (cocktail.whyItFits) sections.push(`Why It Fits: ${cocktail.whyItFits}`);
+      if (cocktail.suggestedPrice) sections.push(`Suggested Price: ${cocktail.suggestedPrice}`);
+      // Legacy support: also include recipe if present (from old customCocktails format)
+      if (cocktail.recipe && !cocktail.ingredients) sections.push(`Recipe: ${cocktail.recipe}`);
+      sections.push('');
+    });
   }
   
   if (toArray(analysis.preMeetingChecklist).length) {

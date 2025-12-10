@@ -2937,6 +2937,19 @@ export interface Stage5PrepResult {
     timing: string;
     expectedOutcome: string;
   }[];
+  // Section 10: Signature Cocktails - Master bartender crafted cocktails using portfolio
+  signatureCocktails?: {
+    name: string;
+    concept: string;
+    glassware: string;
+    ingredients: string[];
+    method: string;
+    garnish: string;
+    flavorProfile: string;
+    portfolioSpirit: string;
+    whyItFits: string;
+    suggestedPrice: string;
+  }[];
 }
 
 // STAGE 6: Brand Spotlight - Brand content only (final stage, was Stage 5)
@@ -3318,6 +3331,35 @@ Focus on ideas that:
 - Are realistic for this type of establishment
 - Drive traffic and increase sales
 
+## SECTION 10 — SIGNATURE COCKTAILS (MASTER BARTENDER CRAFTED)
+Create 5 signature cocktails designed as if by a master bartender. These must:
+- Use ONLY spirits from the approved portfolio brands
+- Be perfectly balanced with proper ratios (2:1:1 or similar classic structures)
+- Match the venue's style, price tier, and clientele
+- Be practical to execute in a bar setting
+- Have creative but memorable names
+
+IMPORTANT: If the portfolio has fewer than 5 distinct spirits, create as many cocktails as possible (minimum 2) using different expressions or creative variations of available spirits. Never invent products not in the portfolio.
+
+For each cocktail provide:
+- **Name:** Creative, venue-appropriate cocktail name
+- **Concept:** The inspiration and story behind this drink (1-2 sentences)
+- **Glassware:** Specific glass type (coupe, rocks, highball, etc.)
+- **Ingredients:** Exact measurements for each ingredient (e.g., "2 oz Portfolio Gin", "0.75 oz fresh lemon juice")
+- **Method:** Build technique (shaken, stirred, built, etc.) with steps
+- **Garnish:** Specific garnish with preparation notes
+- **Flavor Profile:** Describe the taste journey (first sip to finish)
+- **Portfolio Spirit:** The exact portfolio brand/SKU used and why it works
+- **Why It Fits:** Why this cocktail is perfect for THIS specific venue
+- **Suggested Price:** Realistic price point based on venue's menu tier
+
+COCKTAIL CRAFTING RULES:
+- Balance is paramount: sweet/sour/spirit ratios must be harmonious
+- Use fresh ingredients where appropriate (citrus, herbs)
+- Consider seasonality and venue's existing cocktail program
+- Each cocktail should highlight a different portfolio spirit
+- Include both approachable crowd-pleasers and sophisticated options
+
 ## WRITING STYLE
 The Prep Report must be:
 - Fast to read
@@ -3390,6 +3432,20 @@ OUTPUT JSON:
       "targetAudience": "Who this appeals to",
       "timing": "When to execute this",
       "expectedOutcome": "What success looks like"
+    }
+  ],
+  "signatureCocktails": [
+    {
+      "name": "Creative cocktail name",
+      "concept": "The inspiration and story behind this drink",
+      "glassware": "Coupe, rocks, highball, etc.",
+      "ingredients": ["2 oz Portfolio Spirit", "0.75 oz fresh lemon juice", "0.5 oz simple syrup"],
+      "method": "Shake all ingredients with ice. Double strain into chilled glass.",
+      "garnish": "Express lemon peel, discard",
+      "flavorProfile": "Bright citrus opening, smooth spirit backbone, clean finish",
+      "portfolioSpirit": "Brand Name - why this spirit works",
+      "whyItFits": "Why this cocktail is perfect for this venue",
+      "suggestedPrice": "$14-16"
     }
   ]
 }`;
