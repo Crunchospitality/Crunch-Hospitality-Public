@@ -1424,7 +1424,17 @@ You must respond with a valid JSON object following this exact structure:
   "followUpDate": "ISO date string for follow-up"
 }`;
 
-  const userPrompt = `Account: ${accountName}
+  // Get current date for accurate due date generation
+  const currentDate = new Date().toLocaleDateString('en-US', { 
+    weekday: 'long', 
+    year: 'numeric', 
+    month: 'long', 
+    day: 'numeric' 
+  });
+
+  const userPrompt = `TODAY'S DATE: ${currentDate}
+
+Account: ${accountName}
 
 BACKGROUND CONTEXT ONLY (what was planned, NOT what happened):
 ${barscanAnalysis || "No original sales plan available."}
@@ -1451,7 +1461,7 @@ If the meeting notes are brief or don't mention something, use reasonable defaul
 Do NOT infer that BARSCAN recommendations were presented unless the notes explicitly say so.
 
 Generate 3-7 specific action items based ONLY on what the meeting notes indicate needs follow-up.
-Set realistic due dates (within the next 1-2 weeks) for each action item.`;
+Set realistic due dates (within the next 1-2 weeks from TODAY'S DATE shown above) for each action item. Use proper ISO date format (YYYY-MM-DD).`;
 
   try {
     const response = await openai.chat.completions.create({
