@@ -2548,10 +2548,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId, accountZone);
       stageOptions.priorStages = priorStages;
       
-      // Ensure menuText is passed to stageOptions as fallback for individual menu fields
+      // CRITICAL: Ensure menuText is passed to ALL relevant fields for consistent analysis
+      const fallbackMenuText = stageContext.menuText || currentAnalysis.menuText;
       if (!stageOptions.cocktailMenuText && !stageOptions.wineListText && !stageOptions.foodMenuText) {
-        stageOptions.menuText = stageContext.menuText || currentAnalysis.menuText;
-        console.log(`[STAGE 3] Using combined menuText fallback: ${stageOptions.menuText?.length || 0} chars`);
+        stageOptions.menuText = fallbackMenuText;
+        stageOptions.wineListText = fallbackMenuText; // Explicitly set for wine analysis in later stages
+        stageOptions.cocktailMenuText = fallbackMenuText; // Set for cocktail/beverage analysis
+        console.log(`[STAGE 3] Using combined menuText for all fields: ${stageOptions.menuText?.length || 0} chars`);
       }
 
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 3 for visit ${visitId}`);
@@ -2663,11 +2666,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      // Ensure menuText is passed to stageOptions as fallback for wine analysis
-      if (!stageOptions.wineListText) {
-        stageOptions.menuText = menuText;
-        console.log(`[STAGE 4] Using combined menuText for wine analysis: ${stageOptions.menuText?.length || 0} chars`);
+      // CRITICAL FIX: Ensure wine analysis has access to menu data
+      // Set BOTH wineListText AND menuText from the combined menu text
+      // This ensures buildBaseContext gets wine data regardless of which field it checks
+      if (!stageOptions.wineListText || stageOptions.wineListText.length === 0) {
+        stageOptions.wineListText = menuText;
+        console.log(`[STAGE 4] Set wineListText from combined menuText: ${stageOptions.wineListText?.length || 0} chars`);
       }
+      if (!stageOptions.menuText || stageOptions.menuText.length === 0) {
+        stageOptions.menuText = menuText;
+      }
+      console.log(`[STAGE 4] Final menu data - wineListText: ${stageOptions.wineListText?.length || 0} chars, menuText: ${stageOptions.menuText?.length || 0} chars`);
 
       console.log(`[PROGRESSIVE BARSCAN] Starting Stage 4 (Wine Deep Dive) for visit ${visitId}`);
       const stage4Result = await generateStage4WineDeepDive(stageOptions);
