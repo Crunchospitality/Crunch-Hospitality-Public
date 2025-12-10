@@ -11,11 +11,12 @@ import StepIndicator from "@/components/StepIndicator";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
+// Base durations - will be scaled based on file count
 const PROGRESS_STAGES = [
-  { id: 1, label: "Uploading files", icon: UploadIcon, duration: 3000 },
-  { id: 2, label: "Extracting menu text", icon: FileText, duration: 8000 },
-  { id: 3, label: "Analyzing content", icon: Brain, duration: 12000 },
-  { id: 4, label: "Preparing report", icon: CheckCircle2, duration: 5000 },
+  { id: 1, label: "Uploading files", icon: UploadIcon, baseDuration: 2000, perFileDuration: 1500 },
+  { id: 2, label: "Extracting menu text", icon: FileText, baseDuration: 5000, perFileDuration: 4000 },
+  { id: 3, label: "Analyzing content", icon: Brain, baseDuration: 15000, perFileDuration: 3000 },
+  { id: 4, label: "Finalizing", icon: CheckCircle2, baseDuration: 8000, perFileDuration: 1000 },
 ];
 
 interface PlacePrediction {
@@ -271,12 +272,12 @@ export default function Upload() {
     if (analyzeMutation.isPending) {
       let currentStage = 0;
       let stageProgress = 0;
-      const totalFiles = cocktailMenu.length + wineList.length + foodMenu.length + additionalDocs.length;
+      const totalFiles = Math.max(1, cocktailMenu.length + wineList.length + foodMenu.length + additionalDocs.length);
       
-      // Adjust stage 2 duration based on number of files (more files = longer OCR)
-      const adjustedStages = PROGRESS_STAGES.map((stage, idx) => ({
+      // Calculate duration for each stage based on file count
+      const adjustedStages = PROGRESS_STAGES.map((stage) => ({
         ...stage,
-        duration: idx === 1 ? stage.duration + (totalFiles * 2000) : stage.duration
+        duration: stage.baseDuration + (totalFiles * stage.perFileDuration)
       }));
       
       const totalDuration = adjustedStages.reduce((sum, s) => sum + s.duration, 0);
@@ -284,27 +285,29 @@ export default function Upload() {
       setProgressStage(1);
       setProgressPercent(0);
       
+      // Slower interval for smoother progress (every 100ms)
       progressIntervalRef.current = setInterval(() => {
-        stageProgress += 200;
+        stageProgress += 100;
         
         const currentStageDuration = adjustedStages[currentStage]?.duration || 5000;
-        const stagePercent = Math.min((stageProgress / currentStageDuration) * 100, 100);
         
-        // Calculate overall progress
-        const completedStagesProgress = adjustedStages
+        // Calculate overall progress based on completed stages + current stage progress
+        const completedStagesTime = adjustedStages
           .slice(0, currentStage)
           .reduce((sum, s) => sum + s.duration, 0);
-        const overallProgress = ((completedStagesProgress + (stageProgress * (stagePercent / 100))) / totalDuration) * 100;
+        const currentStageTime = Math.min(stageProgress, currentStageDuration);
+        const overallProgress = ((completedStagesTime + currentStageTime) / totalDuration) * 100;
         
-        setProgressPercent(Math.min(overallProgress, 95)); // Cap at 95% until actual completion
+        // Cap at 92% - leave room for actual completion to feel satisfying
+        setProgressPercent(Math.min(overallProgress, 92));
         
-        // Move to next stage
+        // Move to next stage when current stage is complete
         if (stageProgress >= currentStageDuration && currentStage < adjustedStages.length - 1) {
           currentStage++;
           stageProgress = 0;
           setProgressStage(currentStage + 1);
         }
-      }, 200);
+      }, 100);
       
       return () => {
         if (progressIntervalRef.current) {
