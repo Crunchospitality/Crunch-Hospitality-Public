@@ -2,13 +2,21 @@ import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { ChevronLeft, Sparkles, MapPin, Search, X } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { ChevronLeft, Sparkles, MapPin, Search, X, Upload as UploadIcon, FileText, Brain, CheckCircle2 } from "lucide-react";
 import { IOSSpinner } from "@/components/IOSSpinner";
 import { Link, useLocation as useWouterLocation } from "wouter";
 import DocumentUploadZone from "@/components/DocumentUploadZone";
 import StepIndicator from "@/components/StepIndicator";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+
+const PROGRESS_STAGES = [
+  { id: 1, label: "Uploading files", icon: UploadIcon, duration: 3000 },
+  { id: 2, label: "Extracting menu text", icon: FileText, duration: 8000 },
+  { id: 3, label: "Analyzing content", icon: Brain, duration: 12000 },
+  { id: 4, label: "Preparing report", icon: CheckCircle2, duration: 5000 },
+];
 
 interface PlacePrediction {
   placeId: string;
@@ -161,6 +169,11 @@ export default function Upload() {
   const [wineList, setWineList] = useState<File[]>([]);
   const [foodMenu, setFoodMenu] = useState<File[]>([]);
   const [additionalDocs, setAdditionalDocs] = useState<File[]>([]);
+  
+  // Progress tracking state
+  const [progressStage, setProgressStage] = useState(0);
+  const [progressPercent, setProgressPercent] = useState(0);
+  const progressIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const analyzeMutation = useMutation({
     mutationFn: async () => {
@@ -229,10 +242,22 @@ export default function Upload() {
       return response.json();
     },
     onSuccess: (data) => {
+      // Complete the progress bar before navigating
+      setProgressStage(PROGRESS_STAGES.length);
+      setProgressPercent(100);
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+      }
       sessionStorage.setItem("latestVisit", JSON.stringify(data));
       setWouterLocation(`/visit/${data.visit.id}`);
     },
     onError: (error: Error) => {
+      // Reset progress on error
+      setProgressStage(0);
+      setProgressPercent(0);
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+      }
       toast({
         title: "Upload Failed",
         description: error.message || "There was an error saving the visit. Please try again.",
@@ -240,6 +265,60 @@ export default function Upload() {
       });
     },
   });
+  
+  // Progress simulation effect
+  useEffect(() => {
+    if (analyzeMutation.isPending) {
+      let currentStage = 0;
+      let stageProgress = 0;
+      const totalFiles = cocktailMenu.length + wineList.length + foodMenu.length + additionalDocs.length;
+      
+      // Adjust stage 2 duration based on number of files (more files = longer OCR)
+      const adjustedStages = PROGRESS_STAGES.map((stage, idx) => ({
+        ...stage,
+        duration: idx === 1 ? stage.duration + (totalFiles * 2000) : stage.duration
+      }));
+      
+      const totalDuration = adjustedStages.reduce((sum, s) => sum + s.duration, 0);
+      
+      setProgressStage(1);
+      setProgressPercent(0);
+      
+      progressIntervalRef.current = setInterval(() => {
+        stageProgress += 200;
+        
+        const currentStageDuration = adjustedStages[currentStage]?.duration || 5000;
+        const stagePercent = Math.min((stageProgress / currentStageDuration) * 100, 100);
+        
+        // Calculate overall progress
+        const completedStagesProgress = adjustedStages
+          .slice(0, currentStage)
+          .reduce((sum, s) => sum + s.duration, 0);
+        const overallProgress = ((completedStagesProgress + (stageProgress * (stagePercent / 100))) / totalDuration) * 100;
+        
+        setProgressPercent(Math.min(overallProgress, 95)); // Cap at 95% until actual completion
+        
+        // Move to next stage
+        if (stageProgress >= currentStageDuration && currentStage < adjustedStages.length - 1) {
+          currentStage++;
+          stageProgress = 0;
+          setProgressStage(currentStage + 1);
+        }
+      }, 200);
+      
+      return () => {
+        if (progressIntervalRef.current) {
+          clearInterval(progressIntervalRef.current);
+        }
+      };
+    } else {
+      // Reset when not pending
+      if (!analyzeMutation.isSuccess) {
+        setProgressStage(0);
+        setProgressPercent(0);
+      }
+    }
+  }, [analyzeMutation.isPending, analyzeMutation.isSuccess, cocktailMenu.length, wineList.length, foodMenu.length, additionalDocs.length]);
 
   const handleGenerate = () => {
     analyzeMutation.mutate();
@@ -516,79 +595,156 @@ export default function Upload() {
           {/* Generate step - step 3 for normal flow, step 2 for pre-selected account */}
           {(step === 3 || (step === 2 && preSelectedAccountId)) && (
             <Card className="p-6 bg-[#1a1a1a] border-[#2a2a2a] rounded-xl">
-              <div className="text-center mb-6">
-                <div className="h-16 w-16 rounded-full bg-[#0EA5E9]/10 flex items-center justify-center mx-auto mb-4">
-                  <Sparkles className="h-8 w-8 text-[#0EA5E9]" />
+              {analyzeMutation.isPending ? (
+                /* Progress meter view */
+                <div className="space-y-6" data-testid="progress-container">
+                  <div className="text-center">
+                    <div className="h-16 w-16 rounded-full bg-[#0EA5E9]/10 flex items-center justify-center mx-auto mb-4">
+                      <IOSSpinner size="lg" color="primary" />
+                    </div>
+                    <h2 className="text-lg font-semibold text-white mb-2">Analyzing Menus</h2>
+                    <p className="text-sm text-[#9CA3AF]">
+                      Please wait while we process your uploads
+                    </p>
+                  </div>
+                  
+                  {/* Progress bar */}
+                  <div className="space-y-2">
+                    <Progress 
+                      value={progressPercent} 
+                      className="h-2 bg-[#2a2a2a]"
+                      data-testid="progress-bar"
+                    />
+                    <div className="flex justify-between text-xs text-[#9CA3AF]">
+                      <span>{Math.round(progressPercent)}%</span>
+                      <span>
+                        {progressStage > 0 && progressStage <= PROGRESS_STAGES.length 
+                          ? PROGRESS_STAGES[progressStage - 1].label 
+                          : "Starting..."}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  {/* Stage indicators */}
+                  <div className="space-y-3 pt-2">
+                    {PROGRESS_STAGES.map((stage) => {
+                      const StageIcon = stage.icon;
+                      const isActive = progressStage === stage.id;
+                      const isComplete = progressStage > stage.id;
+                      
+                      return (
+                        <div 
+                          key={stage.id}
+                          className={`flex items-center gap-3 p-3 rounded-lg transition-all ${
+                            isActive 
+                              ? "bg-[#0EA5E9]/10 border border-[#0EA5E9]/30" 
+                              : isComplete 
+                                ? "bg-[#22C55E]/10" 
+                                : "bg-[#0a0a0a]"
+                          }`}
+                          data-testid={`progress-stage-${stage.id}`}
+                        >
+                          <div className={`h-8 w-8 rounded-full flex items-center justify-center ${
+                            isActive 
+                              ? "bg-[#0EA5E9]/20" 
+                              : isComplete 
+                                ? "bg-[#22C55E]/20" 
+                                : "bg-[#2a2a2a]"
+                          }`}>
+                            {isComplete ? (
+                              <CheckCircle2 className="h-4 w-4 text-[#22C55E]" />
+                            ) : (
+                              <StageIcon className={`h-4 w-4 ${
+                                isActive ? "text-[#0EA5E9]" : "text-[#6B7280]"
+                              }`} />
+                            )}
+                          </div>
+                          <span className={`text-sm font-medium ${
+                            isActive 
+                              ? "text-[#0EA5E9]" 
+                              : isComplete 
+                                ? "text-[#22C55E]" 
+                                : "text-[#6B7280]"
+                          }`}>
+                            {stage.label}
+                          </span>
+                          {isActive && (
+                            <IOSSpinner size="sm" color="primary" className="ml-auto" />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-                <h2 className="text-lg font-semibold text-white mb-2">Ready to Generate</h2>
-                <p className="text-sm text-[#9CA3AF]">
-                  We'll analyze the uploaded menus against your spirit catalog to
-                  create personalized pitch recommendations
-                </p>
-              </div>
+              ) : (
+                /* Ready to generate view */
+                <>
+                  <div className="text-center mb-6">
+                    <div className="h-16 w-16 rounded-full bg-[#0EA5E9]/10 flex items-center justify-center mx-auto mb-4">
+                      <Sparkles className="h-8 w-8 text-[#0EA5E9]" />
+                    </div>
+                    <h2 className="text-lg font-semibold text-white mb-2">Ready to Generate</h2>
+                    <p className="text-sm text-[#9CA3AF]">
+                      We'll analyze the uploaded menus against your spirit catalog to
+                      create personalized pitch recommendations
+                    </p>
+                  </div>
 
-              <div className="bg-[#0a0a0a] rounded-xl p-4 mb-6 space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-[#9CA3AF]">Account:</span>
-                  <span className="font-medium text-white" data-testid="text-review-account">
-                    {accountName}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#9CA3AF]">Cocktail Menu:</span>
-                  <span className="font-medium text-[#22C55E]">
-                    {cocktailMenu.length > 0 ? `${cocktailMenu.length} page${cocktailMenu.length > 1 ? 's' : ''}` : "—"}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#9CA3AF]">Wine List:</span>
-                  <span className="font-medium text-[#22C55E]">
-                    {wineList.length > 0 ? `${wineList.length} page${wineList.length > 1 ? 's' : ''}` : "—"}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#9CA3AF]">Food Menu:</span>
-                  <span className="font-medium text-[#22C55E]">
-                    {foodMenu.length > 0 ? `${foodMenu.length} page${foodMenu.length > 1 ? 's' : ''}` : "—"}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#9CA3AF]">Additional Docs:</span>
-                  <span className="font-medium text-[#22C55E]">
-                    {additionalDocs.length > 0 ? `${additionalDocs.length} page${additionalDocs.length > 1 ? 's' : ''}` : "—"}
-                  </span>
-                </div>
-              </div>
+                  <div className="bg-[#0a0a0a] rounded-xl p-4 mb-6 space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-[#9CA3AF]">Account:</span>
+                      <span className="font-medium text-white" data-testid="text-review-account">
+                        {accountName}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#9CA3AF]">Cocktail Menu:</span>
+                      <span className="font-medium text-[#22C55E]">
+                        {cocktailMenu.length > 0 ? `${cocktailMenu.length} page${cocktailMenu.length > 1 ? 's' : ''}` : "—"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#9CA3AF]">Wine List:</span>
+                      <span className="font-medium text-[#22C55E]">
+                        {wineList.length > 0 ? `${wineList.length} page${wineList.length > 1 ? 's' : ''}` : "—"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#9CA3AF]">Food Menu:</span>
+                      <span className="font-medium text-[#22C55E]">
+                        {foodMenu.length > 0 ? `${foodMenu.length} page${foodMenu.length > 1 ? 's' : ''}` : "—"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#9CA3AF]">Additional Docs:</span>
+                      <span className="font-medium text-[#22C55E]">
+                        {additionalDocs.length > 0 ? `${additionalDocs.length} page${additionalDocs.length > 1 ? 's' : ''}` : "—"}
+                      </span>
+                    </div>
+                  </div>
 
-              <div className="flex gap-3">
-                <Button
-                  variant="outline"
-                  className="flex-1 h-12 border-[#2a2a2a] text-white hover:bg-white/10"
-                  onClick={() => setStep(preSelectedAccountId ? 1 : 2)}
-                  disabled={analyzeMutation.isPending}
-                  data-testid="button-back-step3"
-                >
-                  Back
-                </Button>
-                <Button
-                  className="flex-1 h-12 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold"
-                  onClick={handleGenerate}
-                  disabled={analyzeMutation.isPending}
-                  data-testid="button-generate-summary"
-                >
-                  {analyzeMutation.isPending ? (
-                    <>
-                      <IOSSpinner size="sm" color="white" className="mr-2" />
-                      Processing...
-                    </>
-                  ) : (
-                    <>
+                  <div className="flex gap-3">
+                    <Button
+                      variant="outline"
+                      className="flex-1 h-12 border-[#2a2a2a] text-white hover:bg-white/10"
+                      onClick={() => setStep(preSelectedAccountId ? 1 : 2)}
+                      disabled={analyzeMutation.isPending}
+                      data-testid="button-back-step3"
+                    >
+                      Back
+                    </Button>
+                    <Button
+                      className="flex-1 h-12 bg-[#0EA5E9] hover:bg-[#0EA5E9]/90 text-white font-semibold"
+                      onClick={handleGenerate}
+                      disabled={analyzeMutation.isPending}
+                      data-testid="button-generate-summary"
+                    >
                       <Sparkles className="h-4 w-4 mr-2" />
                       Continue
-                    </>
-                  )}
-                </Button>
-              </div>
+                    </Button>
+                  </div>
+                </>
+              )}
             </Card>
           )}
         </div>
