@@ -212,19 +212,34 @@ export default function AccountDetail({ accountId }: AccountDetailProps) {
 
       setUploadProgress(20);
 
-      const response = await fetch("/api/visits", {
-        method: "POST",
-        body: formData,
-        credentials: "include",
-      });
+      // Use AbortController with 5-minute timeout for large uploads
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5 * 60 * 1000);
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || "Failed to upload menus");
+      try {
+        const response = await fetch("/api/visits", {
+          method: "POST",
+          body: formData,
+          credentials: "include",
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.error || "Failed to upload menus");
+        }
+
+        setUploadProgress(80);
+        return response.json();
+      } catch (err: any) {
+        clearTimeout(timeoutId);
+        if (err.name === 'AbortError') {
+          throw new Error("Upload timed out. Please try with fewer files or smaller images.");
+        }
+        throw err;
       }
-
-      setUploadProgress(80);
-      return response.json();
     },
     onSuccess: (data) => {
       setUploadProgress(100);
