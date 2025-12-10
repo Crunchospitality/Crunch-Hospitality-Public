@@ -56,7 +56,7 @@ declare module 'http' {
 
 // Stripe webhook route MUST be registered BEFORE express.json()
 // The webhook needs the raw body buffer for signature verification
-app.post(
+app.use(
   '/api/stripe/webhook',
   express.raw({ type: 'application/json' }),
   stripeWebhookRouter as any
