@@ -31,8 +31,12 @@ if (isProduction && process.env.DATABASE_URL) {
     createTableIfMissing: true,
     tableName: 'user_sessions',
     pruneSessionInterval: 60 * 15, // Prune expired sessions every 15 minutes
+    errorLog: (error: Error) => {
+      console.error('PostgreSQL session store error:', error);
+    },
   });
   console.log("✓ Using PostgreSQL session store for production");
+  console.log("  DATABASE_URL available:", !!process.env.DATABASE_URL);
 } else {
   // Development: Use MemoryStore for simplicity
   const MemoryStore = memorystore(session);

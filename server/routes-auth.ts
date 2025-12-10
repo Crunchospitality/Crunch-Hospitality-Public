@@ -67,7 +67,8 @@ export function registerAuthRoutes(app: Express, airtableBase: Airtable.Base) {
       req.session.save((err) => {
         if (err) {
           console.error('Session save error:', err);
-          return res.status(500).json({ error: 'Login failed' });
+          console.error('Session save error details:', JSON.stringify(err, null, 2));
+          return res.status(500).json({ error: 'Session save failed: ' + (err.message || 'Unknown error') });
         }
 
         res.json({
