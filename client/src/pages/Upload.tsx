@@ -174,6 +174,7 @@ export default function Upload() {
   // Progress tracking state
   const [progressStage, setProgressStage] = useState(0);
   const [progressPercent, setProgressPercent] = useState(0);
+  const [isProcessing, setIsProcessing] = useState(false); // Track full process including OCR polling
   const progressIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const analyzeMutation = useMutation({
@@ -279,6 +280,7 @@ export default function Upload() {
               clearInterval(progressIntervalRef.current);
             }
             setTimeout(() => {
+              setIsProcessing(false);
               setWouterLocation(`/visit/${visitId}`);
             }, 300);
             return;
@@ -293,13 +295,15 @@ export default function Upload() {
         if (progressIntervalRef.current) {
           clearInterval(progressIntervalRef.current);
         }
+        setIsProcessing(false);
         setWouterLocation(`/visit/${visitId}`);
       };
       
       poll();
     },
     onError: (error: Error) => {
-      // Reset progress on error
+      // Stop processing and reset progress on error
+      setIsProcessing(false);
       setProgressStage(0);
       setProgressPercent(0);
       if (progressIntervalRef.current) {
@@ -313,12 +317,15 @@ export default function Upload() {
     },
   });
   
-  // Progress simulation effect
+  // Store file counts for progress calculation (captured when processing starts)
+  const fileCountRef = useRef(0);
+  
+  // Progress simulation effect - runs during the entire processing (upload + OCR polling)
   useEffect(() => {
-    if (analyzeMutation.isPending) {
+    if (isProcessing) {
       let currentStage = 0;
       let stageProgress = 0;
-      const totalFiles = Math.max(1, cocktailMenu.length + wineList.length + foodMenu.length + additionalDocs.length);
+      const totalFiles = fileCountRef.current;
       
       // Calculate duration for each stage based on file count
       const adjustedStages = PROGRESS_STAGES.map((stage) => ({
@@ -331,7 +338,7 @@ export default function Upload() {
       setProgressStage(1);
       setProgressPercent(0);
       
-      // Slower interval for smoother progress (every 100ms)
+      // Update every 100ms for smooth progress
       progressIntervalRef.current = setInterval(() => {
         stageProgress += 100;
         
@@ -361,15 +368,16 @@ export default function Upload() {
         }
       };
     } else {
-      // Reset when not pending
-      if (!analyzeMutation.isSuccess) {
-        setProgressStage(0);
-        setProgressPercent(0);
-      }
+      // Reset when not processing
+      setProgressStage(0);
+      setProgressPercent(0);
     }
-  }, [analyzeMutation.isPending, analyzeMutation.isSuccess, cocktailMenu.length, wineList.length, foodMenu.length, additionalDocs.length]);
+  }, [isProcessing]);
 
   const handleGenerate = () => {
+    // Capture file count before starting
+    fileCountRef.current = Math.max(1, cocktailMenu.length + wineList.length + foodMenu.length + additionalDocs.length);
+    setIsProcessing(true);
     analyzeMutation.mutate();
   };
 
