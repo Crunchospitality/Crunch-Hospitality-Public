@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, CheckCircle2, Circle, ClipboardList, Calendar as CalendarIcon, Building2, ChevronRight } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Circle, ClipboardList, Calendar as CalendarIcon, Building2, ChevronRight, Mail, MessageSquare } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
@@ -104,6 +104,34 @@ export default function ActionItems() {
     return null;
   };
 
+  // Share via email - opens mailto: with subject and body
+  const handleShareEmail = (item: ActionItem) => {
+    const subject = encodeURIComponent(item.name || "Action Item");
+    const body = encodeURIComponent(item.description || "");
+    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+  };
+
+  // Share via native iOS message (Web Share API)
+  const handleShareMessage = async (item: ActionItem) => {
+    const shareData = {
+      title: item.name || "Action Item",
+      text: item.description || "",
+    };
+    
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+      } catch (err) {
+        // User cancelled or share failed - silently ignore
+        console.log("Share cancelled or failed:", err);
+      }
+    } else {
+      // Fallback for devices without Web Share API - use SMS link
+      const body = encodeURIComponent(`${item.name || "Action Item"}: ${item.description || ""}`);
+      window.location.href = `sms:?body=${body}`;
+    }
+  };
+
   const renderActionItem = (item: ActionItem) => {
     const accountInfo = getAccountForItem(item);
     
@@ -168,6 +196,32 @@ export default function ActionItems() {
             )}
           </div>
         </div>
+          
+          {/* Share icons */}
+          <div className="flex flex-col gap-2 flex-shrink-0">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleShareEmail(item);
+              }}
+              className="p-2 rounded-lg bg-[#2a2a2a] hover:bg-[#3a3a3a] transition-colors"
+              data-testid={`button-share-email-${item.id}`}
+              title="Share via Email"
+            >
+              <Mail className="h-4 w-4 text-[#9CA3AF]" />
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleShareMessage(item);
+              }}
+              className="p-2 rounded-lg bg-[#2a2a2a] hover:bg-[#3a3a3a] transition-colors"
+              data-testid={`button-share-message-${item.id}`}
+              title="Share via Message"
+            >
+              <MessageSquare className="h-4 w-4 text-[#9CA3AF]" />
+            </button>
+          </div>
       </div>
       </Card>
     );
