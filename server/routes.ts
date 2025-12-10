@@ -626,7 +626,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Upload media to an account
-  app.post("/api/accounts/:id/upload-media", upload.array("media", 100), async (req, res) => {
+  app.post("/api/accounts/:id/upload-media", upload.array("media"), async (req, res) => {
     try {
       const { id } = req.params;
       
