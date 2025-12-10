@@ -201,7 +201,7 @@ export default function Home() {
   }
 
   return (
-    <div className="flex flex-col h-full bg-black">
+    <div className="flex flex-col min-h-full bg-black">
       {/* Header */}
       <header className="bg-black p-4 sticky-top-safe z-10">
         <div className="flex items-center justify-between">
@@ -414,7 +414,7 @@ export default function Home() {
         </div>
       </div>
 
-      <main className="flex-1 overflow-auto ios-scroll">
+      <div className="flex-1">
         {/* Stats Card */}
         <div className="px-4 pt-6 pb-4">
           <Card className="bg-[#1a1a1a] border-[#2a2a2a] p-4 rounded-xl">
@@ -558,7 +558,7 @@ export default function Home() {
             />
           )}
         </div>
-      </main>
+      </div>
 
       {/* Visits Dialog */}
       <Dialog open={isVisitsDialogOpen} onOpenChange={setIsVisitsDialogOpen}>
