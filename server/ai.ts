@@ -1195,10 +1195,22 @@ export async function extractTextFromFile(buffer: Buffer, filename: string): Pro
     }
     
     // Handle image files (JPEG, PNG, GIF, WEBP) using OpenAI Vision API
+    // Check by extension OR by file magic bytes (first few bytes identify file type)
     const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
-    const isImage = imageExtensions.some(ext => lowerFilename.endsWith(ext));
+    const hasImageExtension = imageExtensions.some(ext => lowerFilename.endsWith(ext));
+    
+    // Also check magic bytes for common image formats (handles files without proper extensions)
+    const isJpeg = buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF;
+    const isPng = buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4E && buffer[3] === 0x47;
+    const isGif = buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46;
+    const isWebp = buffer[0] === 0x52 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x46 && 
+                   buffer[8] === 0x57 && buffer[9] === 0x45 && buffer[10] === 0x42 && buffer[11] === 0x50;
+    
+    const isImage = hasImageExtension || isJpeg || isPng || isGif || isWebp;
     
     if (isImage) {
+      console.log(`[Image Detection] File "${filename}" detected as image (extension: ${hasImageExtension}, jpeg: ${isJpeg}, png: ${isPng}, gif: ${isGif}, webp: ${isWebp})`);
+      
       console.log(`Processing image file with OpenAI Vision: ${filename}`);
       
       // Preprocess image for low-light enhancement before OCR
