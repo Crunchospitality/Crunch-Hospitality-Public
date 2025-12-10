@@ -90,7 +90,13 @@ A separate feature for paid brand partnerships, organized by category, providing
 Manages incentive visibility across sales workflow phases, allowing AI to highlight incentives in recommendations based on Airtable configurations.
 
 ### Intelligence Reports (Progress Assessment)
-On-demand progress assessment reports for distributors and brands, triggered by Airtable automation. These reports analyze multiple accounts' performance, brand mentions, cocktail pricing, and trends, generating an AI-powered PDF summary.
+On-demand progress assessment reports for distributors and brands, triggered by Airtable automation. Supports three modes:
+
+- **User-focused:** Analyzes all visits/reports created by specified sales reps to assess their activity, patterns, and performance
+- **Account-focused:** Analyzes all visits/reports for specified accounts to understand relationship progression and history
+- **Combined:** Provides both perspectives together
+
+Reports aggregate visit data, action items (created/completed), brand mentions, cocktail pricing, and menu statistics. AI analyzes patterns, trends, wins, risks, and generates actionable recommendations. The system automatically deduplicates visits when both user and account filters are applied, and derives account context from visits for user-focused reports.
 
 ### Structured Menu Intelligence
 Advanced menu parsing and analysis using GPT-5 function calling. Features include structured extraction of menu items, SKU catalog matching, price list integration for costPerOz, automated pour cost calculation, and visit-to-visit menu comparison.
