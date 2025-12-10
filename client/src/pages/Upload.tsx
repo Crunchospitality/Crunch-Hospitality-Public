@@ -11,12 +11,11 @@ import StepIndicator from "@/components/StepIndicator";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
-// Base durations - will be scaled based on file count
 const PROGRESS_STAGES = [
-  { id: 1, label: "Uploading files", icon: UploadIcon, baseDuration: 2000, perFileDuration: 1000 },
-  { id: 2, label: "Processing menus", icon: FileText, baseDuration: 8000, perFileDuration: 5000 },
-  { id: 3, label: "Extracting text", icon: Brain, baseDuration: 10000, perFileDuration: 4000 },
-  { id: 4, label: "Preparing report", icon: CheckCircle2, baseDuration: 5000, perFileDuration: 1000 },
+  { id: 1, label: "Uploading files", icon: UploadIcon, duration: 3000 },
+  { id: 2, label: "Extracting menu text", icon: FileText, duration: 8000 },
+  { id: 3, label: "Analyzing content", icon: Brain, duration: 12000 },
+  { id: 4, label: "Preparing report", icon: CheckCircle2, duration: 5000 },
 ];
 
 interface PlacePrediction {
@@ -174,7 +173,6 @@ export default function Upload() {
   // Progress tracking state
   const [progressStage, setProgressStage] = useState(0);
   const [progressPercent, setProgressPercent] = useState(0);
-  const [isProcessing, setIsProcessing] = useState(false); // Track full process including OCR polling
   const progressIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const analyzeMutation = useMutation({
@@ -243,67 +241,18 @@ export default function Upload() {
 
       return response.json();
     },
-    onSuccess: async (data) => {
-      // Files uploaded - now poll until OCR is complete
+    onSuccess: (data) => {
+      // Complete the progress bar before navigating
+      setProgressStage(PROGRESS_STAGES.length);
+      setProgressPercent(100);
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+      }
       sessionStorage.setItem("latestVisit", JSON.stringify(data));
-      const visitId = data.visit.id;
-      
-      // Poll for OCR completion (max 2 minutes)
-      const maxAttempts = 24; // 24 attempts * 5 seconds = 2 minutes
-      let attempts = 0;
-      
-      const pollForCompletion = async (): Promise<boolean> => {
-        try {
-          const response = await fetch(`/api/visits/${visitId}`, {
-            credentials: "include",
-          });
-          if (!response.ok) return false;
-          
-          const visitData = await response.json();
-          // Check if OCR has extracted menu data
-          const hasExtractedData = visitData.visit.extractedMenuData && 
-            Object.keys(visitData.visit.extractedMenuData).length > 0;
-          return hasExtractedData;
-        } catch {
-          return false;
-        }
-      };
-      
-      const poll = async () => {
-        while (attempts < maxAttempts) {
-          const isComplete = await pollForCompletion();
-          if (isComplete) {
-            // OCR complete - navigate to Summary
-            setProgressStage(PROGRESS_STAGES.length);
-            setProgressPercent(100);
-            if (progressIntervalRef.current) {
-              clearInterval(progressIntervalRef.current);
-            }
-            setTimeout(() => {
-              setIsProcessing(false);
-              setWouterLocation(`/visit/${visitId}`);
-            }, 300);
-            return;
-          }
-          attempts++;
-          await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5 seconds
-        }
-        
-        // Max attempts reached - navigate anyway (Summary will handle polling)
-        setProgressStage(PROGRESS_STAGES.length);
-        setProgressPercent(100);
-        if (progressIntervalRef.current) {
-          clearInterval(progressIntervalRef.current);
-        }
-        setIsProcessing(false);
-        setWouterLocation(`/visit/${visitId}`);
-      };
-      
-      poll();
+      setWouterLocation(`/visit/${data.visit.id}`);
     },
     onError: (error: Error) => {
-      // Stop processing and reset progress on error
-      setIsProcessing(false);
+      // Reset progress on error
       setProgressStage(0);
       setProgressPercent(0);
       if (progressIntervalRef.current) {
@@ -317,20 +266,17 @@ export default function Upload() {
     },
   });
   
-  // Store file counts for progress calculation (captured when processing starts)
-  const fileCountRef = useRef(0);
-  
-  // Progress simulation effect - runs during the entire processing (upload + OCR polling)
+  // Progress simulation effect
   useEffect(() => {
-    if (isProcessing) {
+    if (analyzeMutation.isPending) {
       let currentStage = 0;
       let stageProgress = 0;
-      const totalFiles = fileCountRef.current;
+      const totalFiles = cocktailMenu.length + wineList.length + foodMenu.length + additionalDocs.length;
       
-      // Calculate duration for each stage based on file count
-      const adjustedStages = PROGRESS_STAGES.map((stage) => ({
+      // Adjust stage 2 duration based on number of files (more files = longer OCR)
+      const adjustedStages = PROGRESS_STAGES.map((stage, idx) => ({
         ...stage,
-        duration: stage.baseDuration + (totalFiles * stage.perFileDuration)
+        duration: idx === 1 ? stage.duration + (totalFiles * 2000) : stage.duration
       }));
       
       const totalDuration = adjustedStages.reduce((sum, s) => sum + s.duration, 0);
@@ -338,29 +284,27 @@ export default function Upload() {
       setProgressStage(1);
       setProgressPercent(0);
       
-      // Update every 100ms for smooth progress
       progressIntervalRef.current = setInterval(() => {
-        stageProgress += 100;
+        stageProgress += 200;
         
         const currentStageDuration = adjustedStages[currentStage]?.duration || 5000;
+        const stagePercent = Math.min((stageProgress / currentStageDuration) * 100, 100);
         
-        // Calculate overall progress based on completed stages + current stage progress
-        const completedStagesTime = adjustedStages
+        // Calculate overall progress
+        const completedStagesProgress = adjustedStages
           .slice(0, currentStage)
           .reduce((sum, s) => sum + s.duration, 0);
-        const currentStageTime = Math.min(stageProgress, currentStageDuration);
-        const overallProgress = ((completedStagesTime + currentStageTime) / totalDuration) * 100;
+        const overallProgress = ((completedStagesProgress + (stageProgress * (stagePercent / 100))) / totalDuration) * 100;
         
-        // Cap at 92% - leave room for actual completion to feel satisfying
-        setProgressPercent(Math.min(overallProgress, 92));
+        setProgressPercent(Math.min(overallProgress, 95)); // Cap at 95% until actual completion
         
-        // Move to next stage when current stage is complete
+        // Move to next stage
         if (stageProgress >= currentStageDuration && currentStage < adjustedStages.length - 1) {
           currentStage++;
           stageProgress = 0;
           setProgressStage(currentStage + 1);
         }
-      }, 100);
+      }, 200);
       
       return () => {
         if (progressIntervalRef.current) {
@@ -368,16 +312,15 @@ export default function Upload() {
         }
       };
     } else {
-      // Reset when not processing
-      setProgressStage(0);
-      setProgressPercent(0);
+      // Reset when not pending
+      if (!analyzeMutation.isSuccess) {
+        setProgressStage(0);
+        setProgressPercent(0);
+      }
     }
-  }, [isProcessing]);
+  }, [analyzeMutation.isPending, analyzeMutation.isSuccess, cocktailMenu.length, wineList.length, foodMenu.length, additionalDocs.length]);
 
   const handleGenerate = () => {
-    // Capture file count before starting
-    fileCountRef.current = Math.max(1, cocktailMenu.length + wineList.length + foodMenu.length + additionalDocs.length);
-    setIsProcessing(true);
     analyzeMutation.mutate();
   };
 
