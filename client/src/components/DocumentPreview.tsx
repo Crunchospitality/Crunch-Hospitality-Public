@@ -57,12 +57,25 @@ export default function DocumentPreview({ isOpen, onClose, document }: DocumentP
 
   const fileUrl = document.fileUrl;
   const fileName = document.name.toLowerCase();
+  const category = document.category?.toLowerCase() || '';
   
-  const isPdf = fileName.endsWith('.pdf') || fileUrl.toLowerCase().includes('.pdf');
+  // Check for image/video extensions first
   const isImage = /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(fileName) || 
                   /\.(jpg|jpeg|png|gif|webp|svg)/i.test(fileUrl);
   const isVideo = /\.(mp4|webm|mov)$/i.test(fileName) || 
                   /\.(mp4|webm|mov)/i.test(fileUrl);
+  
+  // Detect PDF from name, URL, category, or default for non-image/video documents
+  const isPdf = fileName.endsWith('.pdf') || 
+                fileUrl.toLowerCase().includes('.pdf') ||
+                category.includes('pdf') ||
+                category.includes('catalog') ||
+                category.includes('menu') ||
+                category.includes('document') ||
+                category.includes('price') ||
+                category.includes('sell sheet') ||
+                // Default to PDF for documents without clear image/video extension
+                (!isImage && !isVideo);
 
   const canPreview = isPdf || isImage || isVideo;
 
