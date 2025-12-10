@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
 import memorystore from "memorystore";
+import connectPgSimple from "connect-pg-simple";
 import { registerRoutes } from "./routes";
 import { registerAuthRoutes } from "./routes-auth";
 import { authenticate } from "./middleware/auth";
@@ -12,16 +13,35 @@ import reportRouter from './report-routes';
 
 const app = express();
 
-// Configure session
-// WARNING: MemoryStore is for DEVELOPMENT ONLY
-// For production, replace with a persistent store like Redis or connect-pg-simple  
-// MemoryStore will lose all sessions on server restart and cannot scale across multiple instances
-const MemoryStore = memorystore(session);
+// Health check endpoint - BEFORE any middleware for fast response
+// Used by Autoscale deployments to verify the application is ready
+app.get('/health', (_req, res) => {
+  res.status(200).json({ status: 'ok', timestamp: Date.now() });
+});
 
-if (process.env.NODE_ENV === "production") {
-  console.warn("⚠️  WARNING: Using MemoryStore for sessions in production is UNSAFE!");
-  console.warn("   Sessions will be lost on server restart and cannot scale.");
-  console.warn("   For production, use Redis (connect-redis) or PostgreSQL (connect-pg-simple).");
+// Configure session store based on environment
+const isProduction = process.env.NODE_ENV === "production";
+let sessionStore: session.Store;
+
+if (isProduction && process.env.DATABASE_URL) {
+  // Production: Use PostgreSQL-backed session store for horizontal scaling
+  const PgSession = connectPgSimple(session);
+  sessionStore = new PgSession({
+    conString: process.env.DATABASE_URL,
+    createTableIfMissing: true,
+    tableName: 'user_sessions',
+    pruneSessionInterval: 60 * 15, // Prune expired sessions every 15 minutes
+  });
+  console.log("✓ Using PostgreSQL session store for production");
+} else {
+  // Development: Use MemoryStore for simplicity
+  const MemoryStore = memorystore(session);
+  sessionStore = new MemoryStore({
+    checkPeriod: 86400000 // prune expired entries every 24h
+  });
+  if (isProduction) {
+    console.warn("⚠️  WARNING: Using MemoryStore in production (DATABASE_URL not set)");
+  }
 }
 
 // Replit apps always use HTTPS (both development webview and published apps)
@@ -37,9 +57,7 @@ app.use(session({
   secret: process.env.SESSION_SECRET || 'dev-secret-please-change-in-production',
   resave: false,
   saveUninitialized: false,
-  store: new MemoryStore({
-    checkPeriod: 86400000 // prune expired entries every 24h
-  }),
+  store: sessionStore,
   cookie: {
     httpOnly: true,
     sameSite: useSecureCookies ? 'none' : 'lax', // 'none' for HTTPS, 'lax' for local HTTP
