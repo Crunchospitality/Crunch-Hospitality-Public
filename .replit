@@ -74,3 +74,7 @@ STRIPE_PRICE_ENTERPRISE_ANNUAL = "price_1ScdvZ04nWj4SArK16M07kNW"
 [[ports]]
 localPort = 5000
 externalPort = 80
+
+[[ports]]
+localPort = 41481
+externalPort = 3000

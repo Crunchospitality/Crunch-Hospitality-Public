@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { X, Download, ExternalLink, FileText, Maximize2, Loader2 } from "lucide-react";
+import { X, Download, ExternalLink, FileText, Loader2 } from "lucide-react";
 
 interface DocumentPreviewProps {
   isOpen: boolean;
@@ -113,16 +113,6 @@ export default function DocumentPreview({ isOpen, onClose, document }: DocumentP
             {document.name}
           </DialogTitle>
           <div className="flex items-center gap-2 flex-shrink-0">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleOpenExternal}
-              className="text-[#9CA3AF] hover:text-white"
-              title="Open in new tab"
-              data-testid="button-open-external"
-            >
-              <Maximize2 className="h-4 w-4" />
-            </Button>
             <Button
               variant="ghost"
               size="icon"
