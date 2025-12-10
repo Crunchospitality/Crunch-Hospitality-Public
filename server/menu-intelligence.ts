@@ -262,11 +262,13 @@ RULES:
 - Parse prices as numbers (12.00, not "$12")
 - CRITICAL WINE PRICING: Menus show glass/bottle prices in various formats:
   * "$16 / $60" or "16|60" or "16/60" means glass=$16, bottle=$60
+  * "$13  $50" or "$13 $50" (two prices side-by-side) means glass=$13, bottle=$50
   * "Glass 16 Bottle 60" means glass=$16, bottle=$60
   * Stacked format (prices on separate lines like "$10" then "$40") - smaller price is GLASS, larger is BOTTLE
   * Single price like "$220" with no glass option = bottle-only (set price=null, bottlePrice=220)
   * CONTEXT MATTERS: If wine is in a "BY THE GLASS" or "WINES BY THE GLASS" section, single prices ARE glass prices (set price=16, bottlePrice=null)
-  * If wine is in main sections (CHAMPAGNE, WHITE WINE, RED WINE, etc) without dual pricing, single prices are BOTTLE prices (set price=null, bottlePrice=100)
+  * If wine is in main sections (CHAMPAGNE, WHITE WINE, RED WINE, BY THE BOTTLE, etc) without dual pricing, single prices are BOTTLE prices (set price=null, bottlePrice=100)
+  * IGNORE BIN NUMBERS: Numbers like "50", "58", "63" before wine names are BIN/SKU numbers, NOT prices. Prices always have $ or are clearly positioned as prices.
   For wines with dual pricing, set "price" to the BY-THE-GLASS price and "bottlePrice" to the BOTTLE price
   RULE: When two prices exist, the SMALLER one is always the glass price, the LARGER is always the bottle price
 - For cocktails, identify ALL spirit ingredients by their specific brand names if mentioned
