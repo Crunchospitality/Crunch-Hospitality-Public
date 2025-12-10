@@ -2928,6 +2928,15 @@ export interface Stage5PrepResult {
     presentStrongestSku: string;
     closingQuestion: string;
   };
+  // Section 9: Activation Ideas - Venue-specific promotional concepts
+  activationIdeas?: {
+    title: string;
+    concept: string;
+    featuredBrands: string[];
+    targetAudience: string;
+    timing: string;
+    expectedOutcome: string;
+  }[];
 }
 
 // STAGE 6: Brand Spotlight - Brand content only (final stage, was Stage 5)
@@ -3288,6 +3297,27 @@ Give the rep a suggested 60-second meeting structure:
 - Ask a closing question
 Must be smooth, strategic, and natural.
 
+## SECTION 9 — ACTIVATION IDEAS
+Generate 2-3 venue-specific promotional concepts that the sales rep can pitch to the account:
+- Events (tasting nights, spirit weeks, cocktail competitions)
+- Seasonal promotions (holiday specials, summer drinks, sports events)
+- Collaborative activations (brand ambassador visits, menu takeovers)
+- Staff incentive programs
+
+For each idea include:
+- Title (catchy name for the activation)
+- Concept (what it is and how it works)
+- Featured Brands (which portfolio brands to spotlight)
+- Target Audience (who this appeals to)
+- Timing (when to execute - season, day of week, time)
+- Expected Outcome (what success looks like)
+
+Focus on ideas that:
+- Match the venue's vibe and clientele
+- Use portfolio brands strategically
+- Are realistic for this type of establishment
+- Drive traffic and increase sales
+
 ## WRITING STYLE
 The Prep Report must be:
 - Fast to read
@@ -3351,7 +3381,17 @@ OUTPUT JSON:
     "introduceTopOpportunity": "How to introduce the opportunity",
     "presentStrongestSku": "Present the strongest SKU",
     "closingQuestion": "Closing question to ask"
-  }
+  },
+  "activationIdeas": [
+    {
+      "title": "Activation event name",
+      "concept": "Description of what this activation involves",
+      "featuredBrands": ["Brand 1", "Brand 2"],
+      "targetAudience": "Who this appeals to",
+      "timing": "When to execute this",
+      "expectedOutcome": "What success looks like"
+    }
+  ]
 }`;
 
   const response = await openai.chat.completions.create({

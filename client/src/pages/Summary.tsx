@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, TrendingDown, Users, AlertTriangle, AlertCircle, ChefHat, Gift, ExternalLink, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone, Store, User, RotateCcw, GitMerge, Layers, HelpCircle, Package, Clock } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, TrendingDown, Users, AlertTriangle, AlertCircle, ChefHat, Gift, ExternalLink, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone, Store, User, RotateCcw, GitMerge, Layers, HelpCircle, Package, Clock, Sparkles } from "lucide-react";
 import { IOSSpinner } from "@/components/IOSSpinner";
 import { Link, useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -2788,6 +2788,49 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                       <span><strong>Close:</strong> {(analysis as any).suggestedMeetingFlow.closingQuestion}</span>
                     </li>
                   </ol>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Section 9: Activation Ideas */}
+            {(analysis as any).activationIdeas && (analysis as any).activationIdeas.length > 0 && (
+              <Card data-testid="card-activation-ideas">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Sparkles className="h-5 w-5" />
+                    Activation Ideas
+                  </CardTitle>
+                  <CardDescription>Venue-specific promotional concepts to pitch</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {(analysis as any).activationIdeas.map((idea: any, idx: number) => (
+                    <div key={idx} className="border rounded-lg p-4 space-y-3" data-testid={`activation-idea-${idx}`}>
+                      <h4 className="font-semibold text-primary">{idea.title}</h4>
+                      <p className="text-sm text-muted-foreground">{idea.concept}</p>
+                      <div className="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                          <span className="font-medium">Featured Brands:</span>
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {idea.featuredBrands?.map((brand: string, bidx: number) => (
+                              <Badge key={bidx} variant="secondary">{brand}</Badge>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <span className="font-medium">Target Audience:</span>
+                          <p className="text-muted-foreground">{idea.targetAudience}</p>
+                        </div>
+                        <div>
+                          <span className="font-medium">Timing:</span>
+                          <p className="text-muted-foreground">{idea.timing}</p>
+                        </div>
+                        <div>
+                          <span className="font-medium">Expected Outcome:</span>
+                          <p className="text-muted-foreground">{idea.expectedOutcome}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </CardContent>
               </Card>
             )}

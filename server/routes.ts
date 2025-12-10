@@ -2560,6 +2560,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (menuText) {
         stageContext.menuText = menuText;
       }
+      
+      // Initialize completedStages if missing (can happen with truncated data)
+      if (!stageContext.completedStages) {
+        stageContext.completedStages = [];
+      }
+      
+      // Ensure stageOptions exists (can be stripped from truncated data)
+      if (!stageContext.stageOptions) {
+        stageContext.stageOptions = {};
+      }
 
       // Re-fetch stripped context data (company docs, training data, brand info)
       const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
@@ -2586,7 +2596,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Update stage context
       stageContext.stage2Result = stage2Result;
-      stageContext.completedStages.push('stage2');
+      if (!stageContext.completedStages.includes('stage2')) {
+        stageContext.completedStages.push('stage2');
+      }
 
       // Combine results and update visit, preserving menu text from stageContext
       const combinedAnalysis = {
@@ -2636,11 +2648,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (menuText) {
         stageContext.menuText = menuText;
       }
+      
+      // Initialize completedStages if missing (can happen with truncated data)
+      if (!stageContext.completedStages) {
+        stageContext.completedStages = [];
+      }
+      
+      // Ensure stageOptions exists (can be stripped from truncated data)
+      if (!stageContext.stageOptions) {
+        stageContext.stageOptions = {};
+      }
 
       // Re-fetch stripped context data
       const companyId = req.session.user?.companyId || '';
       const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
-      const accountZone = account?.zone || stageContext.stageOptions.accountZone || 'USA';
+      const accountZone = account?.zone || stageContext.stageOptions?.accountZone || 'USA';
       
       // Combine prior stages for context
       const priorStages = {
@@ -2739,10 +2761,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         stageContext.menuText = menuText;
         console.log(`[STAGE 4] Restored menuText: ${menuText.length} chars`);
       }
+      
+      // Initialize completedStages if missing (can happen with truncated data)
+      if (!stageContext.completedStages) {
+        stageContext.completedStages = [];
+      }
+      
+      // Ensure stageOptions exists (can be stripped from truncated data)
+      if (!stageContext.stageOptions) {
+        stageContext.stageOptions = {};
+      }
 
       // Re-fetch stripped context data
       const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
-      const accountZone = account?.zone || stageContext.stageOptions.accountZone || 'USA';
+      const accountZone = account?.zone || stageContext.stageOptions?.accountZone || 'USA';
 
       // Combine all prior stages for context
       const priorStages = {
@@ -2830,10 +2862,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (menuText) {
         stageContext.menuText = menuText;
       }
+      
+      // Initialize completedStages if missing (can happen with truncated data)
+      if (!stageContext.completedStages) {
+        stageContext.completedStages = [];
+      }
+      
+      // Ensure stageOptions exists (can be stripped from truncated data)
+      if (!stageContext.stageOptions) {
+        stageContext.stageOptions = {};
+      }
 
       // Re-fetch stripped context data
       const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
-      const accountZone = account?.zone || stageContext.stageOptions.accountZone || 'USA';
+      const accountZone = account?.zone || stageContext.stageOptions?.accountZone || 'USA';
 
       // Combine all prior stages for context
       const priorStages = {
@@ -2919,10 +2961,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (menuText) {
         stageContext.menuText = menuText;
       }
+      
+      // Initialize completedStages if missing (can happen with truncated data)
+      if (!stageContext.completedStages) {
+        stageContext.completedStages = [];
+      }
+      
+      // Ensure stageOptions exists (can be stripped from truncated data)
+      if (!stageContext.stageOptions) {
+        stageContext.stageOptions = {};
+      }
 
       // Re-fetch stripped context data
       const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
-      const accountZone = account?.zone || stageContext.stageOptions.accountZone || 'USA';
+      const accountZone = account?.zone || stageContext.stageOptions?.accountZone || 'USA';
 
       // Combine all prior stages for context
       const priorStages = {
