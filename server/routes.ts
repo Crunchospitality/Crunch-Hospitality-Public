@@ -333,6 +333,94 @@ const upload = multer({
   limits: { fileSize: 50 * 1024 * 1024 },
 });
 
+// Helper function to fetch full analysis from object storage when stored there
+// Large analyses are stored in object storage with only a lightweight reference in Airtable
+async function fetchFullAnalysisIfStored(
+  currentAnalysis: any,
+  visitId: string
+): Promise<any> {
+  // Check if full analysis is stored in object storage
+  if (currentAnalysis._storageKey) {
+    console.log(`[BARSCAN] Fetching full analysis from object storage: ${currentAnalysis._storageKey}`);
+    try {
+      const { ObjectStorageService } = await import('./objectStorage');
+      const objectStorage = new ObjectStorageService();
+      const fullData = await objectStorage.downloadBuffer(currentAnalysis._storageKey);
+      if (fullData) {
+        const fullAnalysis = JSON.parse(fullData.toString('utf-8'));
+        console.log(`[BARSCAN] Retrieved full analysis: menuText=${fullAnalysis.menuText?.length || 0} chars, stageContext.menuText=${fullAnalysis._stageContext?.menuText?.length || 0} chars`);
+        return fullAnalysis;
+      }
+    } catch (error) {
+      console.error(`[BARSCAN] Failed to fetch full analysis from object storage:`, error);
+    }
+  }
+  return currentAnalysis;
+}
+
+// Helper function to ensure menuText is available, either from stageContext or by re-extracting
+async function ensureMenuText(
+  stageContext: any,
+  currentAnalysis: any,
+  visit: any
+): Promise<string | null> {
+  // Try stageContext first
+  let menuText = stageContext?.menuText || currentAnalysis?.menuText;
+  
+  if (menuText && menuText.length > 0) {
+    console.log(`[BARSCAN] Found menuText in stageContext: ${menuText.length} chars`);
+    return menuText;
+  }
+  
+  // Try stageOptions
+  menuText = stageContext?.stageOptions?.menuText || 
+             stageContext?.stageOptions?.cocktailMenuText || 
+             stageContext?.stageOptions?.wineListText;
+  
+  if (menuText && menuText.length > 0) {
+    console.log(`[BARSCAN] Found menuText in stageOptions: ${menuText.length} chars`);
+    return menuText;
+  }
+  
+  // Re-extract from uploaded menu files as last resort
+  if (visit.menuUrls) {
+    console.log(`[BARSCAN] Re-extracting menu text from uploaded files...`);
+    try {
+      const menuUrlList = JSON.parse(visit.menuUrls as string);
+      const extractedTexts: string[] = [];
+      
+      for (const url of menuUrlList) {
+        try {
+          const fullUrl = url.startsWith('http') ? url : `${process.env.REPL_SLUG ? `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co` : ''}${url}`;
+          const response = await fetch(fullUrl);
+          if (response.ok) {
+            const buffer = Buffer.from(await response.arrayBuffer());
+            const filename = url.split('/').pop() || 'menu.pdf';
+            const text = await extractTextFromFile(buffer, filename);
+            if (text && text.length > 0) {
+              extractedTexts.push(text);
+              console.log(`[BARSCAN] Re-extracted ${text.length} chars from ${filename}`);
+            }
+          }
+        } catch (urlError: any) {
+          console.warn(`[BARSCAN] Failed to re-extract from ${url}: ${urlError.message}`);
+        }
+      }
+      
+      if (extractedTexts.length > 0) {
+        menuText = extractedTexts.join('\n\n---\n\n');
+        console.log(`[BARSCAN] Re-extracted total ${menuText.length} chars from ${extractedTexts.length} files`);
+        return menuText;
+      }
+    } catch (parseError: any) {
+      console.warn(`[BARSCAN] Failed to parse menuUrls: ${parseError.message}`);
+    }
+  }
+  
+  console.warn(`[BARSCAN] No menu text available from any source`);
+  return null;
+}
+
 // Helper function to re-fetch stripped context data for progressive BARSCAN stages
 // This is needed because large text fields are stripped when storing to Airtable
 async function hydrateStageContext(
@@ -2458,12 +2546,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.session.user?.userId;
       const companyId = req.session.user?.companyId;
 
-      // Parse existing analysis to get stage context
-      const currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      // Parse existing analysis - fetch from object storage if needed
+      let currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      currentAnalysis = await fetchFullAnalysisIfStored(currentAnalysis, visitId);
       const stageContext = currentAnalysis._stageContext;
       
       if (!stageContext || !stageContext.stage1Result) {
         return res.status(400).json({ error: "Stage 1 must be completed first" });
+      }
+      
+      // Ensure menuText is available (may have been stripped from storage)
+      const menuText = await ensureMenuText(stageContext, currentAnalysis, visit);
+      if (menuText) {
+        stageContext.menuText = menuText;
       }
 
       // Re-fetch stripped context data (company docs, training data, brand info)
@@ -2527,11 +2622,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Visit not found" });
       }
 
-      const currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      // Parse existing analysis - fetch from object storage if needed
+      let currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      currentAnalysis = await fetchFullAnalysisIfStored(currentAnalysis, visitId);
       const stageContext = currentAnalysis._stageContext;
       
       if (!stageContext || !stageContext.stage2Result) {
         return res.status(400).json({ error: "Stage 2 must be completed first" });
+      }
+      
+      // Ensure menuText is available (may have been stripped from storage)
+      const menuText = await ensureMenuText(stageContext, currentAnalysis, visit);
+      if (menuText) {
+        stageContext.menuText = menuText;
       }
 
       // Re-fetch stripped context data
@@ -2550,7 +2653,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // CRITICAL: Ensure ALL menu fields are populated for consistent analysis across stages
       // Use combined menuText as fallback for ANY missing field (not just when all are empty)
-      const fallbackMenuText = stageContext.menuText || currentAnalysis.menuText;
+      const fallbackMenuText = menuText || stageContext.menuText || currentAnalysis.menuText;
       
       if (!stageOptions.menuText || stageOptions.menuText.length === 0) {
         stageOptions.menuText = fallbackMenuText;
@@ -2621,11 +2724,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Visit not found" });
       }
 
-      const currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      // Parse existing analysis - fetch from object storage if needed
+      let currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      currentAnalysis = await fetchFullAnalysisIfStored(currentAnalysis, visitId);
       const stageContext = currentAnalysis._stageContext;
       
       if (!stageContext || !stageContext.stage3Result) {
         return res.status(400).json({ error: "Stage 3 must be completed first" });
+      }
+      
+      // Ensure menuText is available (may have been stripped from storage)
+      const menuText = await ensureMenuText(stageContext, currentAnalysis, visit);
+      if (menuText) {
+        stageContext.menuText = menuText;
+        console.log(`[STAGE 4] Restored menuText: ${menuText.length} chars`);
       }
 
       // Re-fetch stripped context data
@@ -2641,42 +2753,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId || '', accountZone);
       stageOptions.priorStages = priorStages;
-      
-      // CRITICAL: Re-fetch menu text from object storage if it was truncated/lost
-      let menuText = stageContext.menuText || currentAnalysis.menuText || stageOptions.menuText;
-      
-      if (!menuText && visit.menuUrls) {
-        console.log(`[STAGE 4] menuText missing - re-extracting from object storage`);
-        try {
-          const menuUrlList = JSON.parse(visit.menuUrls as string);
-          const extractedTexts: string[] = [];
-          
-          for (const url of menuUrlList) {
-            try {
-              // Fetch file from object storage or local uploads
-              const response = await fetch(url.startsWith('http') ? url : `${process.env.REPL_SLUG ? `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co` : ''}${url}`);
-              if (response.ok) {
-                const buffer = Buffer.from(await response.arrayBuffer());
-                const filename = url.split('/').pop() || 'menu.pdf';
-                const text = await extractTextFromFile(buffer, filename);
-                if (text && text.length > 0) {
-                  extractedTexts.push(text);
-                  console.log(`[STAGE 4] Re-extracted ${text.length} chars from ${filename}`);
-                }
-              }
-            } catch (urlError: any) {
-              console.warn(`[STAGE 4] Failed to re-extract from ${url}: ${urlError.message}`);
-            }
-          }
-          
-          if (extractedTexts.length > 0) {
-            menuText = extractedTexts.join('\n\n---\n\n');
-            console.log(`[STAGE 4] Re-extracted total ${menuText.length} chars from ${extractedTexts.length} files`);
-          }
-        } catch (parseError: any) {
-          console.warn(`[STAGE 4] Failed to parse menuUrls: ${parseError.message}`);
-        }
-      }
       
       // CRITICAL FIX: Ensure wine analysis has access to menu data
       // Set BOTH wineListText AND menuText from the combined menu text
@@ -2739,12 +2815,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Visit not found" });
       }
 
-      const currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      // Parse existing analysis - fetch from object storage if needed
+      let currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      currentAnalysis = await fetchFullAnalysisIfStored(currentAnalysis, visitId);
       const stageContext = currentAnalysis._stageContext;
       
       // Check for Stage 4 Wine result (new flow) OR legacy Stage 3 result
       if (!stageContext || (!stageContext.stage4WineResult && !stageContext.stage3Result)) {
         return res.status(400).json({ error: "Stage 4 must be completed first" });
+      }
+      
+      // Ensure menuText is available (may have been stripped from storage)
+      const menuText = await ensureMenuText(stageContext, currentAnalysis, visit);
+      if (menuText) {
+        stageContext.menuText = menuText;
       }
 
       // Re-fetch stripped context data
@@ -2820,12 +2904,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Visit not found" });
       }
 
-      const currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      // Parse existing analysis - fetch from object storage if needed
+      let currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      currentAnalysis = await fetchFullAnalysisIfStored(currentAnalysis, visitId);
       const stageContext = currentAnalysis._stageContext;
       
       // Check for Stage 5 Prep result (new flow) OR legacy Stage 4 result
       if (!stageContext || (!stageContext.stage5PrepResult && !stageContext.stage4Result)) {
         return res.status(400).json({ error: "Stage 5 must be completed first" });
+      }
+      
+      // Ensure menuText is available (may have been stripped from storage)
+      const menuText = await ensureMenuText(stageContext, currentAnalysis, visit);
+      if (menuText) {
+        stageContext.menuText = menuText;
       }
 
       // Re-fetch stripped context data
