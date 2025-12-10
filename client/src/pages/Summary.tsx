@@ -1952,7 +1952,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {analysis.historicalEvolution.addedSkus?.length > 0 && (
+                  {Array.isArray(analysis.historicalEvolution.addedSkus) && analysis.historicalEvolution.addedSkus.length > 0 && (
                     <div>
                       <h4 className="font-medium text-sm text-green-500 mb-2">Added SKUs</h4>
                       <div className="flex flex-wrap gap-1">
@@ -1962,7 +1962,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                       </div>
                     </div>
                   )}
-                  {analysis.historicalEvolution.removedSkus?.length > 0 && (
+                  {Array.isArray(analysis.historicalEvolution.removedSkus) && analysis.historicalEvolution.removedSkus.length > 0 && (
                     <div>
                       <h4 className="font-medium text-sm text-red-500 mb-2">Removed SKUs</h4>
                       <div className="flex flex-wrap gap-1">
@@ -1972,7 +1972,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                       </div>
                     </div>
                   )}
-                  {analysis.historicalEvolution.priorRecommendationsActedOn?.length > 0 && (
+                  {Array.isArray(analysis.historicalEvolution.priorRecommendationsActedOn) && analysis.historicalEvolution.priorRecommendationsActedOn.length > 0 && (
                     <div>
                       <h4 className="font-medium text-sm text-blue-500 mb-2">Prior Recommendations Acted On</h4>
                       <ul className="space-y-1">

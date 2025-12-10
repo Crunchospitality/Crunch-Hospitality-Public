@@ -2579,9 +2579,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId || '', accountZone);
       stageOptions.priorStages = priorStages;
       
+      // CRITICAL: Re-fetch menu text from object storage if it was truncated/lost
+      let menuText = stageContext.menuText || currentAnalysis.menuText || stageOptions.menuText;
+      
+      if (!menuText && visit.menuUrls) {
+        console.log(`[STAGE 4] menuText missing - re-extracting from object storage`);
+        try {
+          const menuUrlList = JSON.parse(visit.menuUrls as string);
+          const extractedTexts: string[] = [];
+          
+          for (const url of menuUrlList) {
+            try {
+              // Fetch file from object storage or local uploads
+              const response = await fetch(url.startsWith('http') ? url : `${process.env.REPL_SLUG ? `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co` : ''}${url}`);
+              if (response.ok) {
+                const buffer = Buffer.from(await response.arrayBuffer());
+                const filename = url.split('/').pop() || 'menu.pdf';
+                const text = await extractTextFromFile(buffer, filename);
+                if (text && text.length > 0) {
+                  extractedTexts.push(text);
+                  console.log(`[STAGE 4] Re-extracted ${text.length} chars from ${filename}`);
+                }
+              }
+            } catch (urlError: any) {
+              console.warn(`[STAGE 4] Failed to re-extract from ${url}: ${urlError.message}`);
+            }
+          }
+          
+          if (extractedTexts.length > 0) {
+            menuText = extractedTexts.join('\n\n---\n\n');
+            console.log(`[STAGE 4] Re-extracted total ${menuText.length} chars from ${extractedTexts.length} files`);
+          }
+        } catch (parseError: any) {
+          console.warn(`[STAGE 4] Failed to parse menuUrls: ${parseError.message}`);
+        }
+      }
+      
       // Ensure menuText is passed to stageOptions as fallback for wine analysis
       if (!stageOptions.wineListText) {
-        stageOptions.menuText = stageContext.menuText || currentAnalysis.menuText;
+        stageOptions.menuText = menuText;
         console.log(`[STAGE 4] Using combined menuText for wine analysis: ${stageOptions.menuText?.length || 0} chars`);
       }
 
