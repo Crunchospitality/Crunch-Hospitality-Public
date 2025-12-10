@@ -17,7 +17,6 @@ import { ObjectStorageService } from "./objectStorage";
 import { generateInitialReportHTML, generateActionReportHTML, generateActionReportTextContent, generateIntelligenceReportHTML, generateCombinedBarscanReportHTML } from "./reportGenerator";
 import { buildAccountHistoryContext, type AccountHistoryContext } from "./account-history";
 import { generateIntelligenceReport, generateWineIntelligenceReport, type IntelligenceReportInput } from "./ai";
-import puppeteer from "puppeteer";
 import { buildStructuredMenu, generateMenuDiff, parsePriceListText, enrichBrandsWithPricing, type ApprovedBrand } from "./menu-intelligence";
 
 const objectStorage = new ObjectStorageService();
@@ -4089,14 +4088,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`📄 [EXPORT] Generating PDF for visit ${visitId} - ${visit.accountName}...`);
       const reportContent = generateReportContentText(analysis, visit.accountName);
 
-      // Generate PDF using pdf-lib
+      // Generate styled PDF using HTML + Puppeteer
       try {
-        const { publicUrl } = await objectStorage.uploadCombinedReportPdf(
-          reportContent, 
+        const combinedHtml = generateCombinedBarscanReportHTML(analysis, visit.accountName);
+        const { publicUrl } = await objectStorage.uploadStyledHtmlReportPdf(
+          combinedHtml, 
           visit.accountName, 
           `export-${visitId}.pdf`
         );
-        console.log(`✅ [EXPORT] PDF generated and uploaded: ${publicUrl}`);
+        console.log(`✅ [EXPORT] Styled PDF generated and uploaded: ${publicUrl}`);
 
         // Redirect to the generated PDF
         const baseUrl = process.env.APP_URL || 

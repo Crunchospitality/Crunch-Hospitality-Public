@@ -187,14 +187,15 @@ router.post('/generate/:reportType', async (req: Request, res: Response) => {
         await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(combinedAnalysis), reportContent);
         console.log(`[GENERATE INDIVIDUAL] Report Content synced to Airtable`);
         
-        // Generate PDF
+        // Generate styled PDF using HTML + Puppeteer
         const pdfFilename = `premeeting-report-${visitId}.pdf`;
-        const { publicUrl } = await objectStorage.uploadCombinedReportPdf(
-          reportContent,
+        const htmlContent = generateCombinedBarscanReportHTML(combinedAnalysis, accountName);
+        const { publicUrl } = await objectStorage.uploadStyledHtmlReportPdf(
+          htmlContent,
           accountName,
           pdfFilename
         );
-        console.log(`✅ [GENERATE INDIVIDUAL] PDF uploaded: ${publicUrl}`);
+        console.log(`✅ [GENERATE INDIVIDUAL] Styled PDF uploaded: ${publicUrl}`);
         
         // Attach PDF to Airtable
         await storage.attachPremeetingReportToVisit(visitId, publicUrl, reportContent);
@@ -448,22 +449,23 @@ router.post('/generate-all', async (req: Request, res: Response) => {
     await storage.updateVisitBarscanAnalysis(visitId, JSON.stringify(finalAnalysis), reportContent);
     console.log('[GENERATE-ALL PROGRESSIVE] Report Content synced to Airtable successfully');
     
-    // Generate PDF using pdf-lib (reliable on Replit) and upload to Airtable
+    // Generate styled PDF using HTML + Puppeteer and upload to Airtable
     let pdfUrl: string | null = null;
     try {
-      console.log(`📄 [GENERATE-ALL PROGRESSIVE] Generating PDF with pdf-lib for ${accountName}...`);
+      console.log(`📄 [GENERATE-ALL PROGRESSIVE] Generating styled PDF with Puppeteer for ${accountName}...`);
       
       const pdfFilename = `premeeting-report-${visitId}.pdf`;
       
-      // Use the new pdf-lib method that works reliably on Replit
-      const { publicUrl } = await objectStorage.uploadCombinedReportPdf(
-        reportContent,
+      // Generate beautiful HTML report and convert to PDF with Puppeteer
+      const htmlContent = generateCombinedBarscanReportHTML(finalAnalysis, accountName);
+      const { publicUrl } = await objectStorage.uploadStyledHtmlReportPdf(
+        htmlContent,
         accountName,
         pdfFilename
       );
       
       pdfUrl = publicUrl;
-      console.log(`✅ [GENERATE-ALL PROGRESSIVE] PDF uploaded: ${pdfUrl}`);
+      console.log(`✅ [GENERATE-ALL PROGRESSIVE] Styled PDF uploaded: ${pdfUrl}`);
       
       // Attach PDF to Airtable (pdfUrl is now a full public URL)
       await storage.attachPremeetingReportToVisit(visitId, pdfUrl, reportContent);
