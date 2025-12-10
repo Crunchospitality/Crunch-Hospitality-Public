@@ -2302,6 +2302,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         // Create visit with Stage 1 results and context stored for next stages
         // Note: combinedMenuText and accountHistoryContext are already defined above
+        console.log(`[STAGE 1 DEBUG] combinedMenuText length: ${combinedMenuText?.length || 0} chars`);
+        console.log(`[STAGE 1 DEBUG] Individual menus - cocktail: ${cocktailMenuText?.length || 0}, wine: ${wineListText?.length || 0}, food: ${foodMenuText?.length || 0}`);
+        
         const stageContext = {
           stageOptions,
           completedStages: ['stage1'],
@@ -2309,6 +2312,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           menuText: combinedMenuText || undefined,
           accountHistoryContext: accountHistoryContext || undefined, // Persist for subsequent stages
         };
+
+        console.log(`[STAGE 1 DEBUG] stageContext.menuText: ${stageContext.menuText?.length || 0} chars, stageOptions.menuText: ${stageOptions.menuText?.length || 0} chars`);
 
         const visit = await storage.createVisit({
           accountId: validAccountId,
@@ -2548,7 +2553,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Parse existing analysis - fetch from object storage if needed
       let currentAnalysis = JSON.parse(visit.barscanAnalysis || '{}');
+      console.log(`[STAGE 2 DEBUG] Raw analysis - menuText: ${currentAnalysis.menuText?.length || 0}, stageContext.menuText: ${currentAnalysis._stageContext?.menuText?.length || 0}, stageOptions.menuText: ${currentAnalysis._stageContext?.stageOptions?.menuText?.length || 0}`);
+      
       currentAnalysis = await fetchFullAnalysisIfStored(currentAnalysis, visitId);
+      console.log(`[STAGE 2 DEBUG] After fetchFull - menuText: ${currentAnalysis.menuText?.length || 0}, stageContext.menuText: ${currentAnalysis._stageContext?.menuText?.length || 0}`);
+      
       const stageContext = currentAnalysis._stageContext;
       
       if (!stageContext || !stageContext.stage1Result) {
@@ -2557,6 +2566,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Ensure menuText is available (may have been stripped from storage)
       const menuText = await ensureMenuText(stageContext, currentAnalysis, visit);
+      console.log(`[STAGE 2 DEBUG] ensureMenuText returned: ${menuText?.length || 0} chars`);
       if (menuText) {
         stageContext.menuText = menuText;
       }
