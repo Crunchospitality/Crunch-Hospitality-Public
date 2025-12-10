@@ -162,7 +162,9 @@ interface PourCostItem {
   menuPrice: string;
   estimatedCost: string;
   estimatedPourCost: string;
+  pourCostPercent: number; // Numeric value for ranking (e.g., 18 for 18%)
   profitabilityTag: string;
+  pricingSource: "menu" | "market_estimate"; // Whether pricing came from actual menu or AI estimate
 }
 
 interface CustomCocktail {
@@ -311,6 +313,9 @@ interface AnalysisResult {
   shareableSummary?: string[];
   pourCostAnalysis: {
     targetBenchmark: string;
+    hasEstimatedPricing?: boolean; // True if any cocktails use market_estimate pricing
+    top5MostProfitable?: PourCostItem[]; // Lowest pour cost = most profitable
+    top5LeastProfitable?: PourCostItem[]; // Highest pour cost = least profitable
     cocktails: PourCostItem[];
     overallNotes: string;
   };
@@ -2686,6 +2691,14 @@ Always frame these as considerations, not barriers.
 
 CRITICAL: For totalCocktails, you MUST count every individual cocktail from the menu data. Do NOT output 0 if cocktails exist.
 
+POUR COST ANALYSIS INSTRUCTIONS:
+- Calculate pour cost for each cocktail: (ingredient cost / menu price) * 100
+- pricingSource: Use "menu" ONLY if the cocktail's price is explicitly shown on the menu. Use "market_estimate" if you are guessing/estimating the price based on market averages.
+- hasEstimatedPricing: Set to TRUE only if ANY cocktail uses pricingSource="market_estimate". Set to FALSE if all cocktails have menu-sourced prices.
+- top5MostProfitable: The 5 cocktails with the LOWEST pourCostPercent (most profit margin)
+- top5LeastProfitable: The 5 cocktails with the HIGHEST pourCostPercent (least profit margin)
+- If fewer than 5 cocktails exist, include all available in each array
+
 OUTPUT JSON:
 {
   "menuStructureBreakdown": {
@@ -2799,15 +2812,30 @@ OUTPUT JSON:
   },
   "pourCostAnalysis": {
     "targetBenchmark": "20%",
-    "cocktails": [
+    "hasEstimatedPricing": false,
+    "top5MostProfitable": [
       {
-        "cocktailName": "Cocktail name",
-        "menuPrice": "$XX.XX",
-        "estimatedCost": "$X.XX",
-        "estimatedPourCost": "X%",
-        "profitabilityTag": "On-target / High-cost / Very profitable"
+        "cocktailName": "Margarita",
+        "menuPrice": "$16.00",
+        "estimatedCost": "$2.40",
+        "estimatedPourCost": "15%",
+        "pourCostPercent": 15,
+        "profitabilityTag": "Very profitable",
+        "pricingSource": "menu"
       }
     ],
+    "top5LeastProfitable": [
+      {
+        "cocktailName": "Old Fashioned",
+        "menuPrice": "$14.00",
+        "estimatedCost": "$4.90",
+        "estimatedPourCost": "35%",
+        "pourCostPercent": 35,
+        "profitabilityTag": "High-cost",
+        "pricingSource": "menu"
+      }
+    ],
+    "cocktails": [],
     "overallNotes": "Profitability patterns and switching opportunities"
   }
 }`;

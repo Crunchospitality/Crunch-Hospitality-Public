@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, Users, AlertTriangle, AlertCircle, ChefHat, Gift, ExternalLink, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone, Store, User, RotateCcw, GitMerge, Layers, HelpCircle, Package, Clock } from "lucide-react";
+import { ChevronLeft, CheckCircle2, Target, Lightbulb, MessageSquare, FileText, Calendar, TrendingUp, TrendingDown, Users, AlertTriangle, AlertCircle, ChefHat, Gift, ExternalLink, Star, DollarSign, Utensils, ArrowRight, Lock, Wine, GlassWater, Grape, Smartphone, Store, User, RotateCcw, GitMerge, Layers, HelpCircle, Package, Clock } from "lucide-react";
 import { IOSSpinner } from "@/components/IOSSpinner";
 import { Link, useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -62,7 +62,9 @@ interface PourCostItem {
   menuPrice: string;
   estimatedCost: string;
   estimatedPourCost: string;
+  pourCostPercent?: number; // Numeric value for ranking (e.g., 18 for 18%)
   profitabilityTag: string;
+  pricingSource?: "menu" | "market_estimate"; // Whether pricing came from actual menu or AI estimate
 }
 
 interface CustomCocktail {
@@ -268,6 +270,9 @@ interface BarScanAnalysisV2 {
   followUpPlan: string;
   pourCostAnalysis: {
     targetBenchmark: string;
+    hasEstimatedPricing?: boolean; // True if any cocktails use market_estimate pricing
+    top5MostProfitable?: PourCostItem[]; // Lowest pour cost = most profitable
+    top5LeastProfitable?: PourCostItem[]; // Highest pour cost = least profitable
     cocktails: PourCostItem[];
     overallNotes: string;
   };
@@ -1787,8 +1792,8 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
               </Card>
             )}
 
-            {/* Pour Cost Analysis - shows detailed cocktail-level pour costs */}
-            {analysis.pourCostAnalysis && analysis.pourCostAnalysis.cocktails && analysis.pourCostAnalysis.cocktails.length > 0 && (
+            {/* Pour Cost Analysis - shows Top 5 Most/Least Profitable cocktails */}
+            {analysis.pourCostAnalysis && (analysis.pourCostAnalysis.top5MostProfitable?.length > 0 || analysis.pourCostAnalysis.top5LeastProfitable?.length > 0 || analysis.pourCostAnalysis.cocktails?.length > 0) && (
               <Card data-testid="card-pour-cost-analysis">
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -1799,36 +1804,136 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
                     Target Benchmark: {safeRenderValue(analysis.pourCostAnalysis.targetBenchmark, "18-22%")}
                   </p>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  {analysis.pourCostAnalysis.cocktails.map((item, idx) => (
-                    <div key={idx} className="border rounded-lg p-3" data-testid={`pour-cost-${idx}`}>
-                      <div className="flex items-start justify-between gap-2 mb-2">
-                        <h4 className="font-medium text-sm">{safeRenderValue(item.cocktailName, "Cocktail")}</h4>
-                        <Badge variant="secondary" className={getProfitabilityColor(safeRenderValue(item.profitabilityTag, ""))}>
-                          {safeRenderValue(item.profitabilityTag, "N/A")}
-                        </Badge>
-                      </div>
-                      <div className="grid grid-cols-3 gap-2 text-xs">
-                        <div>
-                          <p className="text-muted-foreground">Menu Price</p>
-                          <p className="font-medium">{safeRenderValue(item.menuPrice, "N/A")}</p>
-                        </div>
-                        <div>
-                          <p className="text-muted-foreground">Est. Cost</p>
-                          <p className="font-medium">{safeRenderValue(item.estimatedCost, "N/A")}</p>
-                        </div>
-                        <div>
-                          <p className="text-muted-foreground">Pour Cost</p>
-                          <p className="font-medium">{safeRenderValue(item.estimatedPourCost, "N/A")}</p>
-                        </div>
+                <CardContent className="space-y-4">
+                  {/* Disclosure banner when pricing is estimated */}
+                  {analysis.pourCostAnalysis.hasEstimatedPricing && (
+                    <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 flex items-start gap-2" data-testid="pour-cost-estimate-disclosure">
+                      <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+                      <p className="text-sm text-amber-700 dark:text-amber-400">
+                        Some prices are estimates based on market averages. Items marked with * use estimated pricing.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Top 5 Most Profitable */}
+                  {analysis.pourCostAnalysis.top5MostProfitable && analysis.pourCostAnalysis.top5MostProfitable.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-green-600 dark:text-green-400 mb-2 flex items-center gap-2">
+                        <TrendingUp className="h-4 w-4" />
+                        Top {analysis.pourCostAnalysis.top5MostProfitable.length} Most Profitable
+                      </h4>
+                      <div className="space-y-2">
+                        {analysis.pourCostAnalysis.top5MostProfitable.map((item: any, idx: number) => (
+                          <div key={idx} className="border border-green-500/30 bg-green-500/5 rounded-lg p-3" data-testid={`pour-cost-profitable-${idx}`}>
+                            <div className="flex items-start justify-between gap-2 mb-2">
+                              <h4 className="font-medium text-sm">
+                                {safeRenderValue(item.cocktailName, "Cocktail")}
+                                {item.pricingSource === "market_estimate" && <span className="text-amber-500 ml-1">*</span>}
+                              </h4>
+                              <Badge variant="secondary" className="bg-green-500/20 text-green-700 dark:text-green-300 text-xs">
+                                {safeRenderValue(item.estimatedPourCost, "N/A")}
+                              </Badge>
+                            </div>
+                            <div className="grid grid-cols-3 gap-2 text-xs">
+                              <div>
+                                <p className="text-muted-foreground">Menu Price</p>
+                                <p className="font-medium">{safeRenderValue(item.menuPrice, "N/A")}</p>
+                              </div>
+                              <div>
+                                <p className="text-muted-foreground">Est. Cost</p>
+                                <p className="font-medium">{safeRenderValue(item.estimatedCost, "N/A")}</p>
+                              </div>
+                              <div>
+                                <p className="text-muted-foreground">Profit Tag</p>
+                                <p className="font-medium text-green-600 dark:text-green-400">{safeRenderValue(item.profitabilityTag, "N/A")}</p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  ))}
-                  <div className="bg-muted/30 rounded-lg p-3">
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      {safeRenderValue(analysis.pourCostAnalysis.overallNotes, "")}
-                    </p>
-                  </div>
+                  )}
+
+                  {/* Top 5 Least Profitable */}
+                  {analysis.pourCostAnalysis.top5LeastProfitable && analysis.pourCostAnalysis.top5LeastProfitable.length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-red-600 dark:text-red-400 mb-2 flex items-center gap-2">
+                        <TrendingDown className="h-4 w-4" />
+                        Top {analysis.pourCostAnalysis.top5LeastProfitable.length} Least Profitable
+                      </h4>
+                      <div className="space-y-2">
+                        {analysis.pourCostAnalysis.top5LeastProfitable.map((item: any, idx: number) => (
+                          <div key={idx} className="border border-red-500/30 bg-red-500/5 rounded-lg p-3" data-testid={`pour-cost-unprofitable-${idx}`}>
+                            <div className="flex items-start justify-between gap-2 mb-2">
+                              <h4 className="font-medium text-sm">
+                                {safeRenderValue(item.cocktailName, "Cocktail")}
+                                {item.pricingSource === "market_estimate" && <span className="text-amber-500 ml-1">*</span>}
+                              </h4>
+                              <Badge variant="secondary" className="bg-red-500/20 text-red-700 dark:text-red-300 text-xs">
+                                {safeRenderValue(item.estimatedPourCost, "N/A")}
+                              </Badge>
+                            </div>
+                            <div className="grid grid-cols-3 gap-2 text-xs">
+                              <div>
+                                <p className="text-muted-foreground">Menu Price</p>
+                                <p className="font-medium">{safeRenderValue(item.menuPrice, "N/A")}</p>
+                              </div>
+                              <div>
+                                <p className="text-muted-foreground">Est. Cost</p>
+                                <p className="font-medium">{safeRenderValue(item.estimatedCost, "N/A")}</p>
+                              </div>
+                              <div>
+                                <p className="text-muted-foreground">Profit Tag</p>
+                                <p className="font-medium text-red-600 dark:text-red-400">{safeRenderValue(item.profitabilityTag, "N/A")}</p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Fallback: Show all cocktails if no top5 arrays or empty (backwards compatibility) */}
+                  {(!analysis.pourCostAnalysis.top5MostProfitable?.length && !analysis.pourCostAnalysis.top5LeastProfitable?.length) && analysis.pourCostAnalysis.cocktails?.length > 0 && (
+                    <div className="space-y-2">
+                      {analysis.pourCostAnalysis.cocktails.map((item: any, idx: number) => (
+                        <div key={idx} className="border rounded-lg p-3" data-testid={`pour-cost-${idx}`}>
+                          <div className="flex items-start justify-between gap-2 mb-2">
+                            <h4 className="font-medium text-sm">
+                              {safeRenderValue(item.cocktailName, "Cocktail")}
+                              {item.pricingSource === "market_estimate" && <span className="text-amber-500 ml-1">*</span>}
+                            </h4>
+                            <Badge variant="secondary" className={getProfitabilityColor(safeRenderValue(item.profitabilityTag, ""))}>
+                              {safeRenderValue(item.profitabilityTag, "N/A")}
+                            </Badge>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2 text-xs">
+                            <div>
+                              <p className="text-muted-foreground">Menu Price</p>
+                              <p className="font-medium">{safeRenderValue(item.menuPrice, "N/A")}</p>
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground">Est. Cost</p>
+                              <p className="font-medium">{safeRenderValue(item.estimatedCost, "N/A")}</p>
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground">Pour Cost</p>
+                              <p className="font-medium">{safeRenderValue(item.estimatedPourCost, "N/A")}</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Overall Notes */}
+                  {analysis.pourCostAnalysis.overallNotes && (
+                    <div className="bg-muted/30 rounded-lg p-3">
+                      <p className="text-sm text-muted-foreground leading-relaxed">
+                        {safeRenderValue(analysis.pourCostAnalysis.overallNotes, "")}
+                      </p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             )}
