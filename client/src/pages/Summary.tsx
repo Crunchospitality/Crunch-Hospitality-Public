@@ -745,15 +745,24 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
   // Show processing state when OCR is running in background
   if (currentStage === -1 && visitData) {
     return (
-      <div className="flex flex-col items-center justify-center h-full bg-background px-4">
-        <IOSSpinner size="lg" color="primary" className="mb-4" />
-        <h2 className="text-lg font-semibold text-foreground mb-2">Processing Menus</h2>
-        <p className="text-muted-foreground text-center mb-4">
-          Extracting text from your uploaded files...
-        </p>
-        <p className="text-sm text-muted-foreground text-center">
-          This may take 1-2 minutes for large PDFs
-        </p>
+      <div className="flex flex-col items-center justify-center min-h-screen bg-background px-4">
+        <Card className="w-full max-w-sm">
+          <CardContent className="flex flex-col items-center pt-8 pb-6 px-6">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-5">
+              <FileText className="h-8 w-8 text-primary" />
+            </div>
+            <h2 className="text-lg font-semibold text-foreground mb-2 text-center">
+              Processing Menus
+            </h2>
+            <p className="text-sm text-muted-foreground text-center mb-5">
+              Extracting text from your uploaded files...
+            </p>
+            <IOSSpinner size="md" color="primary" className="mb-4" />
+            <p className="text-xs text-muted-foreground text-center">
+              This may take 1-2 minutes for large PDFs
+            </p>
+          </CardContent>
+        </Card>
       </div>
     );
   }
