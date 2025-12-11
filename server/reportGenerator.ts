@@ -1093,18 +1093,40 @@ export function generateIntelligenceReportHTML(
 export function generateCombinedBarscanReportHTML(analysis: any, accountName: string): string {
   // Normalize Stage 3 data structures with sensible defaults
   // This ensures sections always render even with partial data
+  // Stage 3 AI returns: opportunityMapDetailed, competitiveLandscape
+  // PDF generator expects: opportunityMap, competitionAnalysis
   const normalized = {
     ...analysis,
-    // Normalize opportunityMap - ensure it's always an array or has expected object properties
-    opportunityMap: Array.isArray(analysis.opportunityMap) 
-      ? analysis.opportunityMap 
-      : analysis.opportunityMap || { immediateOpportunities: [], shortTermOpportunities: [], longTermOpportunities: [] },
+    // Normalize opportunityMap - handles Stage 3 "opportunityMapDetailed" and legacy "opportunityMap"
+    opportunityMap: Array.isArray(analysis.opportunityMapDetailed) && analysis.opportunityMapDetailed.length > 0
+      ? analysis.opportunityMapDetailed
+      : Array.isArray(analysis.opportunityMap) 
+        ? analysis.opportunityMap 
+        : analysis.opportunityMap || { immediateOpportunities: [], shortTermOpportunities: [], longTermOpportunities: [] },
     // Normalize recommendedProducts - ensure it's always an array
     recommendedProducts: Array.isArray(analysis.recommendedProducts) ? analysis.recommendedProducts : [],
-    // Normalize competitionAnalysis
-    competitionAnalysis: analysis.competitionAnalysis || { topCompetitors: [], costComparison: '' },
-    // Normalize pourCostAnalysis
-    pourCostAnalysis: analysis.pourCostAnalysis || { targetBenchmark: '', cocktails: [], overallNotes: '' },
+    // Normalize competitionAnalysis - handles Stage 3 "competitiveLandscape" and legacy "competitionAnalysis"
+    competitionAnalysis: analysis.competitiveLandscape 
+      ? {
+          topCompetitors: analysis.competitiveLandscape.frequentCompetitors || [],
+          costComparison: analysis.competitiveLandscape.vulnerableSpots?.join('; ') || '',
+          newAdditions: analysis.competitiveLandscape.newAdditions || [],
+          lostPlacements: analysis.competitiveLandscape.lostPlacements || [],
+        }
+      : analysis.competitionAnalysis || { topCompetitors: [], costComparison: '' },
+    // Normalize pourCostAnalysis - handles both Stage 3 format with top5 arrays and legacy format
+    pourCostAnalysis: analysis.pourCostAnalysis 
+      ? {
+          ...analysis.pourCostAnalysis,
+          // If we have top5 arrays but no cocktails array, build cocktails from top5
+          cocktails: analysis.pourCostAnalysis.cocktails?.length > 0 
+            ? analysis.pourCostAnalysis.cocktails
+            : [
+                ...(analysis.pourCostAnalysis.top5MostProfitable || []),
+                ...(analysis.pourCostAnalysis.top5LeastProfitable || [])
+              ]
+        }
+      : { targetBenchmark: '', cocktails: [], overallNotes: '' },
     // Normalize strategicQuestions - ensure it's always an array
     strategicQuestions: Array.isArray(analysis.strategicQuestions) ? analysis.strategicQuestions : [],
     // Normalize preMeetingChecklist - ensure it's always an array
@@ -1120,7 +1142,10 @@ export function generateCombinedBarscanReportHTML(analysis: any, accountName: st
   // Debug: Log normalized data for PDF debugging
   console.log(`[BARSCAN PDF] Generating HTML for ${accountName}`);
   console.log(`[BARSCAN PDF] currentBeverageAnalysis keys: ${analysis.currentBeverageAnalysis ? Object.keys(analysis.currentBeverageAnalysis).join(', ') : 'null'}`);
-  console.log(`[BARSCAN PDF] opportunityMap: ${Array.isArray(normalized.opportunityMap) ? normalized.opportunityMap.length + ' items' : 'object'}`);
+  console.log(`[BARSCAN PDF] Stage 3 field check - opportunityMapDetailed: ${analysis.opportunityMapDetailed?.length || 0}, opportunityMap: ${Array.isArray(analysis.opportunityMap) ? analysis.opportunityMap.length : 'object/null'}`);
+  console.log(`[BARSCAN PDF] Stage 3 field check - competitiveLandscape: ${analysis.competitiveLandscape ? 'present' : 'null'}, competitionAnalysis: ${analysis.competitionAnalysis ? 'present' : 'null'}`);
+  console.log(`[BARSCAN PDF] Stage 3 field check - pourCostAnalysis: ${analysis.pourCostAnalysis ? 'present' : 'null'}, top5Most: ${analysis.pourCostAnalysis?.top5MostProfitable?.length || 0}, top5Least: ${analysis.pourCostAnalysis?.top5LeastProfitable?.length || 0}`);
+  console.log(`[BARSCAN PDF] normalized opportunityMap: ${Array.isArray(normalized.opportunityMap) ? normalized.opportunityMap.length + ' items' : 'object'}`);
   if (Array.isArray(normalized.opportunityMap) && normalized.opportunityMap.length > 0) {
     console.log(`[BARSCAN PDF] First opportunity item keys: ${Object.keys(normalized.opportunityMap[0]).join(', ')}`);
   }
@@ -1592,14 +1617,19 @@ ${escapeHtml(historyContext)}
     <div class="section">
       <h2 class="section-title">Opportunity Map</h2>`;
     
-    // Check if opportunityMap is an array (Stage 3 format)
+    // Check if opportunityMap is an array (Stage 3 format - supports both opportunityMap and opportunityMapDetailed field names)
     if (Array.isArray(opp)) {
       html += opp.map((item: any) => `
         <div class="product-card">
-          <h4>${escapeHtml(item.cocktailName || item.name || 'Opportunity')}</h4>
+          <h4>${escapeHtml(item.cocktailName || item.category || item.name || 'Opportunity')}</h4>
+          ${item.gapIdentified ? `<p><strong>Gap:</strong> ${escapeHtml(item.gapIdentified)}</p>` : ''}
           ${item.currentSpirit ? `<p><strong>Current:</strong> ${escapeHtml(item.currentSpirit)}</p>` : ''}
           ${item.suggestedProduct ? `<p><strong>Suggested:</strong> ${escapeHtml(item.suggestedProduct)}</p>` : ''}
+          ${item.portfolioBrands && item.portfolioBrands.length > 0 ? `<p><strong>Portfolio Brands:</strong> ${item.portfolioBrands.join(', ')}</p>` : ''}
+          ${item.reasonItFits ? `<p><strong>Why It Fits:</strong> ${escapeHtml(item.reasonItFits)}</p>` : ''}
+          ${item.positioningTobuyer ? `<p><strong>Pitch:</strong> ${escapeHtml(item.positioningTobuyer)}</p>` : ''}
           ${item.rationale ? `<p>${escapeHtml(item.rationale)}</p>` : ''}
+          ${item.opportunityType ? `<p style="font-size: 11px; color: #6b7280;"><em>Type: ${escapeHtml(item.opportunityType)}</em></p>` : ''}
         </div>
       `).join('');
     } else {
