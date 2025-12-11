@@ -435,11 +435,9 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         }
       }
       
-      // Invalidate report caches so fresh data is fetched when viewing reports
-      if (propVisitId) {
-        queryClient.invalidateQueries({ queryKey: ["/api/reports/visit", propVisitId] });
-        queryClient.invalidateQueries({ queryKey: ["/api/visits", propVisitId] });
-      }
+      // Note: We DON'T invalidate queries here because we already have fresh data in data.fullAnalysis
+      // Invalidating would cause a refetch which re-runs the useEffect and briefly blanks out content
+      // The cache will naturally refresh when user navigates away and returns
       
       // Update current stage
       setCurrentStage(stage);
@@ -535,11 +533,8 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
         setAnalysis(data.fullAnalysis);
       }
       
-      // Invalidate report caches so fresh data is fetched when viewing reports
-      if (propVisitId) {
-        queryClient.invalidateQueries({ queryKey: ["/api/reports/visit", propVisitId] });
-        queryClient.invalidateQueries({ queryKey: ["/api/visits", propVisitId] });
-      }
+      // Note: We DON'T invalidate queries here - we already have fresh data
+      // Invalidating causes a refetch that blanks out the content briefly
       
       setActiveTab("wineintel");
       toast({
