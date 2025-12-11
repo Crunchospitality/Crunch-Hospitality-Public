@@ -2555,10 +2555,72 @@ ${options.companyIncentives.map(inc => {
 - Match recommendations to account's budget level and clientele
 `;
 
+  // Brand Knowledge Intelligence
+  const brandKnowledgeSection = `
+## BRAND KNOWLEDGE INTELLIGENCE
+
+### BRAND IDENTITY COMPONENTS
+Every brand has: Origin story, production method, ingredients, style, founder narrative
+- Distinguish factors: Geographic origin, unique production, aging regimen, terroir expression
+- AI must summarize brand attributes quickly and highlight differentiators vs competitors
+
+### BRAND POSITIONING TIERS
+- **Well-tier**: High-volume, cost-efficient, bar rail position
+- **Call-tier**: Customer-requested, mid-range quality
+- **Premium-tier**: Quality focus, cocktail menus, craft positioning
+- **Ultra-premium-tier**: Luxury, fine dining, bottle service, collector appeal
+
+Match brand tier to account's pricing structure and clientele.
+
+### COMPETITIVE SET MAPPING
+Brands compete within defined categories:
+- Citrus-forward gin vs other modern-style gins
+- Volcanic mezcal vs other terroir-driven mezcals
+- Barrel-fermented Chardonnay vs similar oaked whites
+AI must articulate WHY a specific brand beats competitors for this venue.
+
+### BRAND SELLING PROPOSITIONS
+Core arguments for placement:
+- Production differentiators (100% agave, pot-distilled, single-origin)
+- Awards and recognition
+- Sustainability practices
+- Founder story and cultural significance
+- Terroir and flavor profile
+- Cocktail versatility
+
+### BRAND PRIORITY LEVELS (Portfolio Strategy)
+- **Essential**: Backbone of portfolio, recommend frequently
+- **Growth**: Targeted expansion, strategic placement in matching accounts
+- **Influence**: Niche/premium, elevates portfolio reputation
+
+### SEASONAL BRAND PUSHES
+- Summer: Citrus gins, spritz aperitifs, rosé, RTDs
+- Winter: Aged rums, whiskey, full-bodied reds
+- Spring: Rosé, light whites, botanical gins
+- Holiday/Events: Agave spirits, champagne, luxury expressions
+
+### BRAND-TO-COCKTAIL MAPPING
+- Bright, aromatic profiles → Sours, spritzes, highballs
+- Heavy, rich profiles → Stirred cocktails, spirit-forward drinks
+- Understand how brand flavors interact with citrus, sugar, bitters, vermouth, amari
+
+### BRAND-TO-ACCOUNT FIT
+- **Luxury hotels**: Craftsmanship, premium quality, elegant packaging
+- **Nightlife**: Bold packaging, recognition, bottle service aesthetics
+- **Casual dining**: Reliability, price, broad appeal
+- **Fine dining**: Story, terroir, food compatibility
+
+### BRAND STORYTELLING
+Premium products need compelling narratives:
+- Founder journey, production philosophy, terroir elements
+- Stories justify higher price points and deepen account relationships
+`;
+
   const systemPrompt = `${baseContext}
 ${categoryBrandsSection}
 ${spiritsKnowledgeSection}
 ${distributionKnowledgeSection}
+${brandKnowledgeSection}
 ${priorContext}
 ${companyIncentivesContext}
 
