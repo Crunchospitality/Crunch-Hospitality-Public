@@ -2246,6 +2246,81 @@ export class AirtableStorage implements IStorage {
     };
   }
 
+  // Infer spirit category from brand name when Airtable Category field is empty
+  private inferCategoryFromBrandName(rawCategory: string | null, brandName: string): string | null {
+    // If we have a valid category that's not too generic, use it
+    if (rawCategory) {
+      const cat = rawCategory.toLowerCase().trim();
+      // If category is generic like "Spirits" or "Beverage", try to infer from brand name
+      if (cat !== 'spirits' && cat !== 'beverage' && cat !== 'alcohol' && cat !== 'general') {
+        return rawCategory;
+      }
+    }
+    
+    // Try to infer category from brand name
+    const name = brandName.toLowerCase();
+    
+    // Agave spirits
+    if (name.includes('tequila') || name.includes('mezcal') || name.includes('sotol') || 
+        name.includes('raicilla') || name.includes('bacanora') || name.includes('agave')) {
+      return 'Tequila/Mezcal';
+    }
+    
+    // Whiskey/Bourbon
+    if (name.includes('whiskey') || name.includes('whisky') || name.includes('bourbon') || 
+        name.includes('scotch') || name.includes('rye')) {
+      return 'Whiskey';
+    }
+    
+    // Brandy/Cognac
+    if (name.includes('brandy') || name.includes('cognac') || name.includes('armagnac') || 
+        name.includes('calvados') || name.includes('grappa') || name.includes('pisco')) {
+      return 'Brandy/Cognac';
+    }
+    
+    // Gin
+    if (name.includes('gin')) {
+      return 'Gin';
+    }
+    
+    // Rum
+    if (name.includes('rum') || name.includes('rhum') || name.includes('cachaca') || name.includes('cachaça')) {
+      return 'Rum';
+    }
+    
+    // Vodka
+    if (name.includes('vodka') || name.includes('soju') || name.includes('aquavit')) {
+      return 'Vodka';
+    }
+    
+    // Aperitifs/Amari
+    if (name.includes('amaro') || name.includes('aperol') || name.includes('campari') || 
+        name.includes('vermouth') || name.includes('bitter') || name.includes('aperitif')) {
+      return 'Aperitif/Amaro';
+    }
+    
+    // Liqueurs
+    if (name.includes('liqueur') || name.includes('muyu') || name.includes('chartreuse') || 
+        name.includes('cointreau') || name.includes('triple sec') || name.includes('curacao')) {
+      return 'Liqueur';
+    }
+    
+    // Wine
+    if (name.includes('wine') || name.includes('champagne') || name.includes('prosecco') || 
+        name.includes('cava') || name.includes('rosé') || name.includes('rose')) {
+      return 'Wine';
+    }
+    
+    // RTD
+    if (name.includes('rtd') || name.includes('ready to drink') || name.includes('seltzer') || 
+        name.includes('canned')) {
+      return 'RTD';
+    }
+    
+    // Return the raw category if we couldn't infer, or null
+    return rawCategory;
+  }
+
   private mapAirtableRecordToBrand(record: any): Brand {
     // Extract attachment fields (Airtable attachments are arrays with url and filename)
     const brandTrainingDocs = record.fields['Brand Training Docs'];
@@ -2259,11 +2334,25 @@ export class AirtableStorage implements IStorage {
     // Extract multi-select zone field
     const zone = record.fields['Zone'] || [];
 
+    // Try multiple field names for category (Airtable may use different names)
+    const rawCategory = record.fields['Category'] || record.fields['Type'] || record.fields['Spirit Type'] || record.fields['Subcategory'] || null;
+    const brandName = record.fields['Name'] || '';
+    
+    // If category is missing or generic, try to infer from brand name
+    const category = this.inferCategoryFromBrandName(rawCategory, brandName);
+    
+    // Log for debugging category mapping issues
+    if (!rawCategory && category) {
+      console.log(`[Brand Category] Inferred category "${category}" for brand "${brandName}" (no category field)`);
+    } else if (rawCategory) {
+      console.log(`[Brand Category] Brand "${brandName}" has category "${rawCategory}"`);
+    }
+
     return {
       id: record.id,
-      name: record.fields['Name'] || '',
+      name: brandName,
       active: record.fields['Active?'] === true,
-      category: record.fields['Category'] || null,
+      category: category,
       zone: Array.isArray(zone) ? zone : [],
       paidIntensity: record.fields['Paid Intensity'] || 0,
       brandTrainingDocs: Array.isArray(brandTrainingDocs) ? 
