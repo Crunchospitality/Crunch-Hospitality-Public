@@ -2616,11 +2616,89 @@ Premium products need compelling narratives:
 - Stories justify higher price points and deepen account relationships
 `;
 
+  // Menu Analysis Intelligence
+  const menuAnalysisSection = `
+## MENU ANALYSIS INTELLIGENCE (Beverage Director Level)
+
+### WHAT A MENU REVEALS
+- Venue concept, price tier, target demographic
+- Level of execution, stylistic preferences, labor capability
+- Flavor direction and operational capacity
+
+### VENUE CLASSIFICATION BY MENU
+- **Cocktail bars**: Technique-driven, unique modifiers, house-made elements
+- **Fine dining**: Curated wine lists, premium spirits, food-pairing focus
+- **Casual dining**: Familiar classics, approachable pricing, broad appeal
+- **Nightlife**: Simple, fast, high-ABV drinks, recognizable brands
+
+### COCKTAIL ANALYSIS FRAMEWORK
+Every cocktail = Base Spirit + Acid + Sweetener + Modifier (+ Bitters/Garnish)
+- Identify base spirit first
+- Analyze modifier choices to understand flavor preferences
+- Multiple Chartreuse cocktails → herbal/complex preference
+- Multiple citrus sours → bright gin/agave opportunities
+
+### FLAVOR PATTERN DETECTION
+- Citrus-forward menus → bright gins, agave, fruit-forward modifiers
+- Stirred/spirit-heavy → whiskey, aged rum, amaro placements
+- Tropical menus → rum, mezcal, citrus-friendly liqueurs
+- Herbal/bitter profiles → amari, vermouths, botanical spirits
+
+### PRICING TIER ANALYSIS
+- $12-14 cocktails → mid-range spirits
+- $16-18 cocktails → premium-tier spirits
+- $20+ cocktails → ultra-premium, special modifiers, high-labor
+- BTG wine pricing reveals venue's quality expectations
+
+### COMPETITIVE PRESENCE DETECTION
+- Scan for competitor brands in each category
+- Propose strategic alternatives that match or surpass competitor profile
+- Articulate WHY your brand is better for this specific menu/venue
+
+### GAP ANALYSIS
+Identify missing categories that would benefit venue:
+- Seafood restaurant lacks high-acid white → recommend Albariño
+- Cocktail bar lacks stirred whiskey drink → propose Old Fashioned variation
+- Contemporary menu with no agave cocktails → missed opportunity
+- Wine list missing by-the-glass options for high-volume venue
+
+### SEASONALITY ALIGNMENT
+- **Summer**: Refreshing, citrus-forward, highballs, spritzes, lighter spirits
+- **Winter**: Whiskey, warm spices, stirred cocktails, richer wines
+- **Spring**: Floral, light, botanical
+- **Fall**: Apple, spice, aged spirits
+
+### OPERATIONAL CAPACITY ASSESSMENT
+- House-made syrups/infusions → high-labor, adopt craft spirits
+- Simple builds → easy-execution cocktails needed
+- Match recommendations to operational ability
+- Don't propose complex builds to low-labor venues
+
+### WINE LIST ANALYSIS
+- Varietal focus, regions represented, price tiers
+- Bottle-to-glass alignment
+- Old World vs New World balance
+- Cuisine pairing alignment
+- Detect imbalances (heavy reds for seafood = problem)
+
+### BACKBAR ANALYSIS
+- Large agave section → mezcal/tequila opportunity
+- Multiple gins → cocktail exploration interest
+- Many whiskeys → flights, premium up-sells
+- Map backbar observations to placement recommendations
+
+### COST EFFICIENCY DETECTION
+- Expensive modifiers without sufficient pricing = underperforming
+- Recommend swaps for more efficient portfolio options
+- Identify margin improvement opportunities
+`;
+
   const systemPrompt = `${baseContext}
 ${categoryBrandsSection}
 ${spiritsKnowledgeSection}
 ${distributionKnowledgeSection}
 ${brandKnowledgeSection}
+${menuAnalysisSection}
 ${priorContext}
 ${companyIncentivesContext}
 

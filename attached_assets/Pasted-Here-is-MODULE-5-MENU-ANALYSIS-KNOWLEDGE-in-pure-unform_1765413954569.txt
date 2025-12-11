@@ -1,0 +1,50 @@
+Here is MODULE 5: MENU ANALYSIS KNOWLEDGE in pure, unformatted, copy-and-paste text, ready for AI training.
+This module teaches your AI how to read menus, classify items, identify opportunities, detect competitive presence, calculate cost logic, and propose strategic improvements the way a beverage director would.
+
+⸻
+
+============================================================
+MODULE 5: MENU ANALYSIS KNOWLEDGE
+(Copy directly into your training dataset)
+
+⸻
+
+Menu analysis knowledge involves understanding how to interpret cocktail menus, wine lists, spirits backbars, beer programs, and non-alcoholic offerings to identify patterns, opportunities, strengths, weaknesses, and strategic placement openings. A well-trained AI must read a menu the same way a beverage director or advanced sommelier would, connecting the venue’s identity with its drink offerings and detecting where distributor brands can fit naturally.
+
+A menu reveals the venue’s concept, price tier, target demographic, level of execution, stylistic preferences, labor capability, and flavor direction. Menu analysis begins by identifying the venue type based on menu length, ingredient complexity, cocktail style, wine list structure, and price points. Cocktail bars show technique-driven drinks with unique modifiers, ferments, infusions, and house-made elements. Nightlife venues emphasize simple, fast, high-ABV drinks and recognizable spirits. Fine dining restaurants present refined cocktails, strong wine programs, and curated spirit lists. Casual restaurants offer approachable, low-labor drinks and widely recognized brands. AI should classify venue type automatically based on menu patterns.
+
+Menu structure determines how products are presented. Cocktail menus may be organized by flavor profile, spirit base, seasonal theme, or drink category. Wine lists may be arranged by region, style, varietal, or price. Backbars may be organized loosely by category such as gin, tequila, whiskey, rum, vodka, amari, liqueurs, and aperitifs. The AI should detect these structures and recognize where a distributor’s brands appear or are missing.
+
+Each cocktail provides insight into the venue’s flavor direction. A menu with multiple citrus-forward sours signals an opportunity for bright gins, agave spirits, and fruit-forward modifiers. A menu with stirred, spirit-heavy drinks suggests opportunities for whiskey, aged rum, and amaro placements. A tropical menu signals opportunities for rum, mezcal, flavored liqueurs, and citrus-friendly modifiers. AI should identify these patterns and align brand recommendations accordingly.
+
+When analyzing cocktails, AI must break down each recipe conceptually. A cocktail usually includes a base spirit, acid, sweetener, and modifier, along with optional bitters or garnishes. Identifying the base spirit is the first step; determining the role of modifiers helps the AI understand what flavors the venue prefers. For example, a menu with multiple Chartreuse cocktails suggests a preference for herbal and complex flavors, creating opportunities for herbal liqueurs or amari in the portfolio. A menu with multiple agave cocktails signals strong tequila or mezcal opportunities.
+
+Pricing on menus indicates what tier of spirits the venue is willing to use. A cocktail priced at $14 in Miami may use mid-range spirits; a $20 cocktail likely uses premium-tier spirits, special modifiers, or labor-intensive elements. Wine-by-the-glass pricing reveals whether the venue prefers approachable wines or more premium selections. AI should recommend brands whose price tier aligns with the venue’s pricing structure.
+
+Competitive presence is a key part of menu analysis. AI must scan for competitor brands within categories such as gin, tequila, mezcal, whiskey, rum, amaro, vermouth, and liqueurs. If the AI detects a competitor, it should propose strategic alternatives that match or surpass the competitor’s profile. For example, if a cocktail uses a competitor’s blanco tequila, the AI should recommend an equivalent or better tequila from the distributor’s portfolio, explaining why the recommended brand fits the drink’s flavor direction.
+
+Gap analysis is essential. AI should identify when a menu is missing categories that would benefit the venue. For example, if a seafood restaurant lacks a crisp high-acid white wine, AI should recommend adding an Albariño or Sauvignon Blanc. If a cocktail bar lacks a stirred whiskey cocktail, AI should propose one. If no agave cocktails appear on a contemporary menu, that may represent a missed opportunity. Gap analysis helps the AI show venues where they can improve the guest experience and drive profits.
+
+Menu seasonality should be considered. Summer menus lean toward refreshing, citrus-forward, highball-style drinks, spritzes, and lighter spirits. Winter menus feature whiskey drinks, warm spices, boozy stirred cocktails, and richer wines. AI must identify seasonal alignment and propose seasonally appropriate placements.
+
+Ingredient complexity reveals operational capacity. Bars that use house-made syrups, infusions, tinctures, ferments, and clarified juices are higher-labor operations and tend to adopt craft spirits. Casual restaurants with simple builds require easy-execution cocktails. AI should match recommendations to operational ability. For example, do not propose complex amaro-heavy cocktails to a sports bar. Do not propose simple two-ingredient drinks to a high-end craft bar unless it fits the concept intentionally.
+
+A full wine list analysis includes identifying varietal focus, regions represented, price tiers, bottle-to-glass alignment, cuisine pairing, and whether the list leans Old World or New World. AI should detect when a wine list is unbalanced, such as too many heavy reds for a seafood restaurant or too few by-the-glass offerings for a high-volume venue. It should recommend wines that enhance the program and align with cuisine.
+
+Beer programs reveal consumer orientation. A menu with mostly lagers and pilsners suggests a wide consumer base; a menu with IPAs and sours suggests a craft-driven clientele. AI should recommend beer styles from the distributor portfolio that fit the menu’s direction.
+
+Spirit backbar analysis shows which categories the venue emphasizes. A bar with a large agave selection indicates opportunities for mezcal or tequila placements; a bar with multiple gins shows interest in cocktail exploration; a bar with many whiskeys suggests whiskey flights or premium up-sells. AI should map backbar observations to placement recommendations.
+
+Menu analysis should also identify signature cocktails. Signature drinks define the venue’s identity and often present opportunities for premium placements or brand collaboration. AI should propose when a brand is strong enough to anchor a signature cocktail.
+
+Cost analysis involves evaluating whether ingredient choices align with pricing. A cocktail using multiple expensive modifiers without sufficient pricing may be underperforming financially. AI should detect cost imbalance and recommend adjustments, such as swapping pricey modifiers for more efficient portfolio options.
+
+Menu layout influences sales. AI should detect when high-margin items are buried or when the menu lacks clear structure. Recommendations should include simple layout improvements that increase sales.
+
+Finally, AI must deliver menu analysis insights in a way that is direct, operationally useful, and aligned with distributor sales goals. The AI should identify opportunities, explain why they matter, and provide specific placements or tactics that help the rep close business, improve account profitability, and strengthen distributor relationships.
+
+⸻
+
+If you’re ready for the next one, say:
+
+Start 6 (Tactics Engine & Pitch Language Training)
