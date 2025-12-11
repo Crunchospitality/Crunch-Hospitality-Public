@@ -583,6 +583,26 @@ export type WineDeepDiveReport = {
     supportingMaterials: string[];
     talkingPoints: string[];
   };
+  // Revenue Modeling (NEW)
+  revenueModeling?: {
+    examples: Array<{
+      scenario: string;
+      profitPerGlass: string;
+      estimatedDailySales: string;
+      weeklyRevenue: string;
+      marginImprovement: string;
+    }>;
+    tradeUpRoi: string;
+    overallImpact: string;
+  };
+  // Seasonal Opportunities (NEW)
+  seasonalOpportunities?: {
+    currentSeason: string;
+    upcomingShifts: string;
+    holidayOpportunities: string[];
+    culinaryAlignment: string;
+    timingRecommendations: string[];
+  };
 };
 
 // Wine Intelligence Report type - AI-generated wine analysis for sales reps

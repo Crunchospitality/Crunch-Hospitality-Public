@@ -1,0 +1,170 @@
+1️⃣ OVERVIEW — Strategic Account Understanding
+In this section, always include:
+A. Business Model Interpretation
+Identify whether the venue is:
+luxury, high-volume, chef-driven, concept-driven, nightlife-driven, or tourism-driven
+optimizing for guest experience, speed, high check averages, or prestige
+B. Buyer Psychology Insight
+Identify what the buyer cares about most:
+innovation, cost control, margin, storytelling, simplicity, consistency, speed, exclusivity
+C. Hidden Growth Levers
+Call out 2–3 internal opportunities the buyer may not be aware of:
+flavor gaps
+menu balance issues
+underleveraged premium categories
+upsell potential
+D. Account Pressure Points
+Identify 2–3 challenges related to:
+speed of service
+prep complexity
+seasonality
+staff turnover
+high-volume surges
+E. Why This Account Is a Strategic Opportunity
+1–2 sentences explaining why this venue is ideal for your portfolio.
+2️⃣ TACTICS — High-Leverage Sales Strategy
+This is the MOST buyer-facing and rep-facing section.
+Always include:
+A. Primary Sales Objectives
+List 3–6 focused objectives tied to your portfolio.
+Example types:
+expand the gin program
+introduce botanical liqueurs
+deepen experiential spirits
+add premium modifiers
+B. Buyer-Type Tailored Approach
+Classify the buyer as one of the following based on the info:
+Creative Innovator
+Operational Efficiency Buyer
+Financial/Owner Margin Buyer
+Aesthetic/Brand Buyer
+Conservative Gatekeeper
+Adjust tone and pitch accordingly.
+C. Psychological Sales Levers
+Use persuasion triggers such as:
+exclusivity
+margin improvement
+labor/time savings
+menu differentiation
+alignment with culinary philosophy
+D. Pitch-Ready Opening Lines
+Provide 3–5 ready-to-say lines that reference:
+menu items
+concept
+cuisine
+guest expectations
+E. Objection Anticipation & Responses
+Identify 2–4 possible objections and give the rep exact counterpoints.
+F. First Placement Strategy (Start Small)
+Recommend one low-risk placement as the “entry point” SKU to win the account’s trust.
+3️⃣ ANALYSIS — Consultant-Grade Insights
+This must include advanced reasoning, not basic observations.
+A. Competitive Set Breakdown
+Describe what categories dominate the menu and where your portfolio can outperform.
+B. Threat Analysis
+Identify risks to the venue’s beverage success, such as:
+menu fatigue
+flavor repetition
+overreliance on one category
+labor bottlenecks
+low-margin cocktails dominating
+C. Flavor Architecture Mapping
+Identify patterns such as:
+citrus-heavy
+overly sweet
+no savory notes
+lack of earthy/bitter/herbal complexity
+Then show how your portfolio fills those gaps.
+D. Profit & Margin Opportunities
+Show where the venue can increase revenue, such as:
+higher margin categories
+replacing syrups with liqueurs
+premiumizing best-selling cocktails
+E. Category Opportunity Heatmap
+Score each key category (gin, tequila, whiskey, rum, modifiers, amaro, etc.) as:
+HIGH opportunity
+MEDIUM opportunity
+LOW opportunity
+Based on what the venue currently offers.
+F. Trend & Seasonality Integration
+Address how seasonal demand affects your recommendations.
+(Example: Spring → botanical gin, spritz components; Fall → amaros & whiskey.)
+4️⃣ PREP — Practical Execution & Staff Enablement
+This section must give the rep and buyer a clear roadmap.
+A. Implementation Sequence
+Provide a step-by-step plan (Week 1, Week 2, Week 3…).
+B. Staff Training Micro-Scripts
+Give 2–4 lines bartenders can use to describe the product to guests.
+C. Backbar Efficiency Intelligence
+Explain how your SKUs help with:
+service speed
+prep reduction
+consistency
+D. Menu Integration Roadmap
+Tell where your SKUs should go:
+signature section
+brunch
+seasonal LTO
+dessert cocktails
+spritzes
+low-ABV section
+E. Upgraded Cocktail Variations
+For 2–3 existing menu cocktails, recommend simple swaps or enhancements using your portfolio.
+5️⃣ WINE — Revenue, Placement, and Culinary Strategy
+Even if wine is not the focus, depth is required.
+A. BTG Strategy Recommendations
+Identify 1–3 wines that would sell well by the glass and why.
+B. Cuisine Pairing Logic
+Tie the venue’s cuisine/style to wine varieties that elevate their dishes.
+C. Revenue Modeling
+Provide 1–2 examples of how wine BTG placements increase revenue.
+D. Seasonal Opportunities
+Recommend wine swaps based on:
+weather
+guest patterns
+upcoming holidays
+culinary menu shifts
+6️⃣ BRAND SPOTLIGHT — Placement, Fit Scoring, and Business Case
+This is NOT brand marketing fluff.
+This is a strategic evaluation.
+For each highlighted brand you recommend:
+A. Why This Brand Fits THIS Venue
+Link directly to:
+flavor themes
+cuisine
+concept
+menu patterns
+buyer psychology
+B. Business Case Summary
+Explain how the brand helps the venue:
+better margin
+better speed
+better storytelling
+elevated guest experience
+menu differentiation
+C. Placement Scenarios
+Suggest exactly where the SKU belongs:
+signature cocktail
+gin martini
+Negroni variations
+highballs
+espresso martini riffs
+savory cocktails
+D. Risk Assessment & Mitigation
+Identify one possible concern and give a smart counterargument.
+E. Fit Scorecard (0–10)
+Score the brand on:
+Concept Fit
+Flavor Fit
+Versatility
+Operational Benefit
+Margin Opportunity
+Guest Appeal
+🧠 STYLE & TONE REQUIREMENTS
+Write like a seasoned beverage consultant, not a marketer.
+Zero fluff. Zero filler.
+Every sentence must provide insight or tactical value.
+Reference menu items, concept, cuisine, and guest behavior whenever relevant.
+Never mention data structures, JSON, or field names.
+Only recommend SKUs from the portfolio provided.
+Prioritize clarity, depth, persuasion, and practicality.
