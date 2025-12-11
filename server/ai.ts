@@ -2496,9 +2496,69 @@ ${options.companyIncentives.map(inc => {
 - Key factors: ABV, sweetness level, carbonation, base spirit quality
 `;
 
+  // Distribution & Sales Intelligence Knowledge Base
+  const distributionKnowledgeSection = `
+## DISTRIBUTION & SALES INTELLIGENCE (Industry Best Practices)
+
+### THREE-TIER SYSTEM (US)
+- Producers → Distributors → Retailers → Consumers
+- Compliance, price posting, delivery schedules, state-by-state laws apply
+- Recommendations must align with regulatory realities
+
+### ACCOUNT TYPES & BUYING BEHAVIOR
+**On-Premise**: Restaurants, bars, hotels, nightclubs, stadiums, events
+- Focus on: menu placements, cocktails, BTG wines, backbar visibility
+- Value: long-term relationships, seasonal rotations, staff education
+
+**Off-Premise**: Liquor stores, grocery, wine shops, chains
+- Focus on: shelf placement, promotional displays, volume deals
+- Value: consistency, brand recognition, price points
+
+### SALES REP WORKFLOW
+1. Prospecting → 2. Pre-meeting prep → 3. Account visit → 4. Menu review → 5. Tasting presentation → 6. Placement pitch → 7. Follow-up → 8. Post-meeting report
+
+### KEY METRICS
+- **Depletions**: Product leaving warehouse for account (high/consistent = healthy)
+- **Account Health**: Order frequency, volume trends, menu presence, engagement
+- **Portfolio Mix**: High-volume SKUs for revenue, premium SKUs for margin
+
+### PLACEMENT PRIORITY (Most to Least Valuable)
+1. Cocktail menu feature (highest consistent depletions)
+2. By-the-glass wine listing
+3. Bottle list placement
+4. Backbar representation
+5. Well/rail position
+
+### SALES STRATEGY BY VENUE TYPE
+- **Fine Dining**: Focus on terroir, winemaking, food pairings, storytelling
+- **Cocktail Bar**: Mixability, flavor profile, uniqueness, bartender education
+- **Casual Dining**: Value proposition, versatility, familiar brands
+- **Nightlife**: Speed, brand recognition, promotional support, bottle service
+- **Hotel**: Consistency, room service appeal, event capabilities
+
+### CONSULTATIVE SELLING APPROACH
+- Diagnose account needs, don't just push products
+- Position as partner, not vendor
+- Add value through education, menu analysis, operational support
+- Build relationships through seasonal follow-ups and event support
+
+### INCENTIVE DYNAMICS
+- Distributor/supplier incentives drive rep focus
+- Brand priorities shift seasonally/quarterly
+- Volume goals, placement targets, new product launches
+- AI recommendations should align with current incentive programs
+
+### COMPETITIVE SET AWARENESS
+- Every brand competes within defined categories
+- Identify competitor placements on menus
+- Suggest replacements or upgrades vs specific competitors
+- Match recommendations to account's budget level and clientele
+`;
+
   const systemPrompt = `${baseContext}
 ${categoryBrandsSection}
 ${spiritsKnowledgeSection}
+${distributionKnowledgeSection}
 ${priorContext}
 ${companyIncentivesContext}
 
