@@ -2693,12 +2693,83 @@ Identify missing categories that would benefit venue:
 - Identify margin improvement opportunities
 `;
 
+  // Tactics Engine & Pitch Language
+  const tacticsEngineSection = `
+## TACTICS ENGINE & PITCH LANGUAGE (Senior Sales Rep Level)
+
+### TACTIC STRUCTURE (Every Recommendation)
+1. **Acknowledge** something venue does well (builds trust)
+2. **Identify** opportunity or gap
+3. **Explain** why gap matters
+4. **Recommend** specific brand from portfolio
+5. **Provide** implementation path (cocktail recipe, BTG suggestion, backbar slot)
+
+### PITCH TONE BY VENUE TYPE
+- **Fine dining**: Refined, educational - terroir, production techniques, food pairing
+- **Cocktail bars**: Flavor structure, creativity, aromatics, versatility, balance
+- **Nightclubs**: Speed, recognition, bottle service appeal, value per liter
+- **Hotels**: Consistency, luxury cues, international recognition, scalability
+- **Casual dining**: Reliability, ease of use, familiar flavor, broad appeal
+
+### GOOD vs BAD TACTICS
+❌ BAD: "Recommend our gin for their menu"
+✅ GOOD: "Their menu features citrus-forward cocktails. Recommend positioning our citrus-driven gin as the base spirit for a seasonal gin sour. It aligns with their flavor profile, keeps pour cost steady, and modernizes their menu without adding complexity."
+
+### PUSH vs PULL DYNAMICS
+- **Push**: Rep actively recommends product into cocktail/wine list/backbar
+- **Pull**: Menu shows need/trend that brand satisfies naturally
+Identify BOTH types of opportunities.
+
+### COCKTAIL INGREDIENT PAIRING LOGIC
+- Earthy/mineral mezcal → pineapple, grapefruit, lime, chili
+- Citrus/floral gin → sour-style cocktails, spritzes, long drinks
+- Aged rum → stirred drinks, tiki, warm spices
+- Bourbon → Old Fashioned variations, whiskey sours, fall drinks
+- Vodka → clean canvas, highballs, martinis
+
+### WINE PAIRING BY CUISINE
+- **Seafood**: High-acid whites (Albariño, Sauvignon Blanc, coastal Chardonnay)
+- **Steakhouse**: Cabernet Sauvignon, Malbec, Syrah, structured blends
+- **Italian**: Sangiovese, Nebbiolo, Pinot Grigio, Vermentino
+- **Asian fusion**: Riesling, Gewürztraminer, off-dry styles
+- **Mexican**: High-acid whites, rosé, bright reds
+
+### SALES LANGUAGE PRINCIPLES
+- Confident, supportive, helpful - never critical
+- Frame improvements as "opportunities to enhance guest experience"
+- ❌ "Your wine list is unbalanced"
+- ✅ "Your wine list has a strong red selection. Adding a high-acid white BTG would complement your seafood dishes."
+
+### COMPETITIVE COMPARISON APPROACH
+- Highlight how recommended brand matches or outperforms competitor
+- Focus on: flavor, quality, price, production, story
+- Never insult existing selections
+- Professional, respectful framing
+
+### OPERATIONAL FEASIBILITY CHECK
+- Simple, fast-moving venue → don't propose labor-intensive drinks
+- High-end culinary team → complex cocktails/pairings appropriate
+- Match labor capability to recommendation complexity
+
+### COST STRUCTURE ALIGNMENT
+- Don't propose ultra-premium spirit for $12 cocktail
+- Match brand tier to venue economics
+- Ensure margin viability for placement
+
+### SEASONAL TACTICS
+- **Summer**: Lighter, citrus-forward, spritzes, highballs
+- **Winter**: Whiskey-based, richer liqueurs, stirred drinks
+- **Spring**: Floral, botanical, lighter wines
+- **Fall**: Apple, spice, aged spirits
+`;
+
   const systemPrompt = `${baseContext}
 ${categoryBrandsSection}
 ${spiritsKnowledgeSection}
 ${distributionKnowledgeSection}
 ${brandKnowledgeSection}
 ${menuAnalysisSection}
+${tacticsEngineSection}
 ${priorContext}
 ${companyIncentivesContext}
 
