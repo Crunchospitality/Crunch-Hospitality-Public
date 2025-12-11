@@ -369,6 +369,96 @@ interface ApprovedBrand {
   zones: string[];
 }
 
+// Utility: Map Airtable brand categories to Stage 2 tactic keys
+// This prevents AI from guessing/hallucinating category assignments
+type TacticKey = 'agave' | 'whiskey' | 'gin' | 'rum' | 'vodka' | 'aperitifs' | 'liqueurs' | 'rtds' | 'wine';
+
+function mapCategoryToTacticKey(category: string | null): TacticKey | null {
+  if (!category) return null;
+  const cat = category.toLowerCase().trim();
+  
+  // Agave/Tequila/Mezcal (includes sotol, raicilla, bacanora)
+  if (cat.includes('agave') || cat.includes('tequila') || cat.includes('mezcal') || cat.includes('sotol') || cat.includes('raicilla') || cat.includes('bacanora')) {
+    return 'agave';
+  }
+  // Whiskey/Bourbon/Scotch/Irish/Rye (includes brandy, cognac, calvados, pisco, armagnac)
+  if (cat.includes('whiskey') || cat.includes('whisky') || cat.includes('bourbon') || cat.includes('scotch') || 
+      cat.includes('rye') || cat.includes('irish') || cat.includes('brandy') || cat.includes('cognac') || 
+      cat.includes('calvados') || cat.includes('armagnac') || cat.includes('grappa') || cat.includes('pisco')) {
+    return 'whiskey';
+  }
+  // Gin
+  if (cat.includes('gin')) {
+    return 'gin';
+  }
+  // Rum
+  if (cat.includes('rum') || cat.includes('rhum') || cat.includes('cachaca') || cat.includes('cachaça')) {
+    return 'rum';
+  }
+  // Vodka (includes soju, aquavit)
+  if (cat.includes('vodka') || cat.includes('soju') || cat.includes('aquavit')) {
+    return 'vodka';
+  }
+  // Aperitifs/Amari/Vermouth/Bitters (includes spritz, digestif, fortified)
+  if (cat.includes('aperitif') || cat.includes('amaro') || cat.includes('amari') || cat.includes('vermouth') || 
+      cat.includes('bitter') || cat.includes('digestif') || cat.includes('spritz') || cat.includes('fortified') ||
+      cat.includes('sherry') || cat.includes('port') || cat.includes('madeira')) {
+    return 'aperitifs';
+  }
+  // Liqueurs/Cordials
+  if (cat.includes('liqueur') || cat.includes('cordial') || cat.includes('cream') || cat.includes('triple sec') ||
+      cat.includes('curacao') || cat.includes('curaçao') || cat.includes('schnapps')) {
+    return 'liqueurs';
+  }
+  // RTDs/Canned cocktails (multiple variations)
+  if (cat.includes('rtd') || cat.includes('ready to drink') || cat.includes('ready-to-drink') || 
+      cat.includes('canned') || cat.includes('seltz') || cat.includes('hard seltzer') || cat.includes('premixed')) {
+    return 'rtds';
+  }
+  // Wine (all types)
+  if (cat === 'wine' || cat.includes('wine') || cat.includes('champagne') || cat.includes('sparkling') || 
+      cat.includes('rosé') || cat.includes('rose') || cat.includes('red wine') || cat.includes('white wine') ||
+      cat.includes('prosecco') || cat.includes('cava')) {
+    return 'wine';
+  }
+  
+  return null;
+}
+
+// Build pre-computed category-to-brands mapping for Stage 2 prompt
+export function buildCategoryBrandsMapping(brands: ApprovedBrand[]): Record<TacticKey, string[]> {
+  const mapping: Record<TacticKey, string[]> = {
+    agave: [],
+    whiskey: [],
+    gin: [],
+    rum: [],
+    vodka: [],
+    aperitifs: [],
+    liqueurs: [],
+    rtds: [],
+    wine: [],
+  };
+  
+  for (const brand of brands) {
+    const tacticKey = mapCategoryToTacticKey(brand.category);
+    if (tacticKey) {
+      mapping[tacticKey].push(brand.name);
+    } else {
+      console.log(`[CategoryMapping] Brand "${brand.name}" has unmapped category: "${brand.category}"`);
+    }
+  }
+  
+  // Log the mapping for debugging
+  console.log(`[CategoryMapping] Category-to-brands mapping:`);
+  for (const [key, brandNames] of Object.entries(mapping)) {
+    if (brandNames.length > 0) {
+      console.log(`  ${key}: ${brandNames.join(', ')}`);
+    }
+  }
+  
+  return mapping;
+}
+
 export async function analyzeMenusAndGeneratePitch(
   accountName: string,
   accountWebsite: string | null,
@@ -2282,6 +2372,28 @@ export async function generateStage2Tactics(options: StageOptions): Promise<Stag
   const openai = getOpenAIClient();
   const baseContext = buildBaseContext(options);
 
+  // Build deterministic category-to-brands mapping to prevent AI hallucination
+  const categoryBrands = options.approvedBrandsList ? 
+    buildCategoryBrandsMapping(options.approvedBrandsList) : 
+    { agave: [], whiskey: [], gin: [], rum: [], vodka: [], aperitifs: [], liqueurs: [], rtds: [], wine: [] };
+  
+  // Build explicit category brands section for the prompt
+  const categoryBrandsSection = `
+## ⚠️ MANDATORY CATEGORY-TO-BRAND MAPPING (DO NOT DEVIATE)
+The following is the AUTHORITATIVE mapping of which brands belong to which category.
+You MUST ONLY recommend brands under their assigned category. DO NOT move brands between categories.
+
+${Object.entries(categoryBrands).map(([cat, brands]) => {
+  if (brands.length === 0) return `- ${cat.toUpperCase()}: No portfolio brands in this category`;
+  return `- ${cat.toUpperCase()}: ${brands.join(', ')}`;
+}).join('\n')}
+
+🚫 CRITICAL ANTI-HALLUCINATION RULE:
+- If a brand is listed under "RUM" above, mention it ONLY in rum tactics, NEVER in agave/mezcal tactics
+- If a brand is listed under "AGAVE" above, mention it ONLY in agave tactics, NEVER in rum tactics
+- If a category shows "No portfolio brands", state that explicitly in your tactics
+`;
+
   // Include prior stage results for context
   const priorContext = options.priorStages ? `
 ## PRIOR ANALYSIS (from Stage 1 - Overview):
@@ -2309,6 +2421,7 @@ ${options.companyIncentives.map(inc => {
 ` : '';
 
   const systemPrompt = `${baseContext}
+${categoryBrandsSection}
 ${priorContext}
 ${companyIncentivesContext}
 
@@ -3026,6 +3139,32 @@ ${winePortfolioContext}
 
 You are generating the WINE Report - a deep, sommelier-grade analysis of the venue's wine program.
 Goal: Equip the rep with comprehensive wine intelligence and specific recommendations.
+
+## ⚠️ CRITICAL WINE TERMINOLOGY (WSET Level 4 Accuracy Required)
+
+**REGIONS vs VARIETALS - DO NOT CONFUSE THESE:**
+
+REGIONS are geographic locations where wine is produced:
+- France: Bordeaux, Burgundy, Champagne, Loire Valley, Rhône, Alsace, Provence, Languedoc, SANCERRE, Chablis, Beaujolais
+- Italy: Tuscany, Piedmont, Veneto, Sicily, Alto Adige, Friuli
+- Spain: Rioja, Ribera del Duero, Priorat, Rías Baixas
+- Portugal: Douro, Dão, Vinho Verde
+- USA: Napa Valley, Sonoma, Willamette Valley, Santa Barbara
+- Other: Marlborough (NZ), Mendoza (Argentina), Stellenbosch (South Africa)
+
+VARIETALS are grape varieties:
+- White: Chardonnay, Sauvignon Blanc, Riesling, Pinot Grigio/Gris, Albariño, Grüner Veltliner, Gewürztraminer, Assyrtiko, Chenin Blanc, Viognier, Verdejo, Vermentino
+- Red: Cabernet Sauvignon, Pinot Noir, Merlot, Syrah/Shiraz, Zinfandel, Malbec, Tempranillo, Sangiovese, Nebbiolo, Grenache, Gamay
+
+**COMMON MISTAKES TO AVOID:**
+- "Sancerre" is a REGION in Loire Valley (NOT a varietal) - the grape is Sauvignon Blanc
+- "Chablis" is a REGION in Burgundy (NOT a varietal) - the grape is Chardonnay
+- "Champagne" is a REGION (NOT a varietal) - grapes are typically Chardonnay, Pinot Noir, Pinot Meunier
+- "Burgundy" is a REGION - reds are Pinot Noir, whites are Chardonnay
+- "Bordeaux" is a REGION - reds are Cabernet Sauvignon/Merlot blends
+
+When listing "Top Varietals", ONLY use grape names, NEVER region names.
+When listing "Top Regions", ONLY use geographic locations, NEVER grape names.
 
 ## SECTION 1 — WINE PROGRAM OVERVIEW
 Provide:
