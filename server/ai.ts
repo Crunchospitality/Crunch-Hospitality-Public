@@ -2183,7 +2183,42 @@ export async function generateStage1Overview(options: StageOptions): Promise<Sta
   const openai = getOpenAIClient();
   const baseContext = buildBaseContext(options);
 
+  // WSET Level 4 Knowledge for Stage 1
+  const stage1Knowledge = `
+## WSET LEVEL 4 INDUSTRY KNOWLEDGE
+
+### VENUE CLASSIFICATION FRAMEWORK
+- **Fine dining**: Curated wine lists, premium spirits, food-pairing focus, terroir storytelling
+- **Cocktail bars**: Technique-driven, unique modifiers, house-made elements, craft spirits
+- **Casual dining**: Familiar classics, approachable pricing, broad appeal, reliable execution
+- **Nightlife**: Simple, fast, high-ABV drinks, recognizable brands, bottle service appeal
+- **Hotels**: Consistency, luxury cues, international recognition, program scalability
+
+### MENU ANALYSIS INTELLIGENCE
+Every menu reveals: venue concept, price tier, target demographic, labor capability, flavor direction
+- Cocktail analysis: Base Spirit + Acid + Sweetener + Modifier framework
+- Wine list: BTG structure, varietal balance, Old World vs New World
+- Backbar: Category emphasis, tier positioning, brand dominance
+
+### DISTRIBUTION CONTEXT
+- Three-tier system: Producers → Distributors → Retailers → Consumers
+- Placement priority: Menu feature > BTG wine > Bottle list > Backbar > Well
+- Account health metrics: Depletions, order frequency, menu presence
+
+### CLIENTELE-BASED INSIGHTS
+- **Tourists**: Recognizable brands, Instagram-worthy cocktails
+- **Luxury clientele**: Premium placements, story-driven brands
+- **Locals**: Value consistency, neighborhood favorites
+- **Business guests**: Classic cocktails, reliable quality
+
+### COMMUNICATION STYLE
+- Lead with clear observation → explain why it matters → describe sales impact
+- Consultative framing: enhancements, not criticisms
+- Confident language: "This is a natural fit" not "you could consider"
+`;
+
   const systemPrompt = `${baseContext}
+${stage1Knowledge}
 
 ## YOUR TASK: STAGE 1 - OVERVIEW REPORT
 
@@ -3359,7 +3394,52 @@ Strategic Positioning: ${(options.priorStages as any).strategicPositioning?.join
 Primary Objectives: ${(options.priorStages as any).primaryObjectives?.join(', ') || 'Not available'}
 ` : '';
 
+  // WSET Level 4 Knowledge for Stage 3 Analysis
+  const stage3Knowledge = `
+## WSET LEVEL 4 ANALYSIS INTELLIGENCE
+
+### MENU ANALYSIS FRAMEWORK (Beverage Director Level)
+- Every cocktail = Base Spirit + Acid + Sweetener + Modifier
+- Flavor patterns: Citrus-forward → gin/agave, Stirred/spirit-heavy → whiskey/rum/amaro
+- Pricing tiers: $12-14 (mid), $16-18 (premium), $20+ (ultra-premium)
+- Operational capacity: House-made elements = high-labor craft bar
+
+### SPIRITS CATEGORY KNOWLEDGE
+**AGAVE**: Tequila (Blue Weber, CRT), Mezcal (Espadín/Tobalá, pit-roasted, CRM)
+**WHISKEY**: Bourbon (51% corn, new oak), Scotch (regional styles), Rye (spicy/herbal)
+**RUM**: Molasses vs Agricole (cane juice), Column (light) vs Pot (heavy esters)
+**GIN**: Juniper-forward, London Dry vs New Western, botanical profiles
+**COGNAC**: VS (2yr), VSOP (4yr), XO (10yr), Ugni Blanc, double distillation
+
+### WINE CATEGORY KNOWLEDGE
+**REGIONS vs VARIETALS** - Never confuse:
+- Sancerre → Sauvignon Blanc (Loire), Chablis → Chardonnay (Burgundy)
+- Chianti → Sangiovese, Rioja → Tempranillo, Barolo → Nebbiolo
+
+**STRUCTURAL ELEMENTS:**
+- High acid (Riesling, Sauvignon Blanc) → cuts fat, seafood
+- High tannin (Cabernet, Nebbiolo) → fatty proteins
+- Full body (Malbec, Shiraz) → rich dishes
+
+### COMPETITIVE SET ANALYSIS
+- Identify competitor placements, propose strategic alternatives
+- Articulate WHY portfolio brand beats competitor for THIS venue
+- Never disparage competitors, emphasize portfolio strengths
+
+### GAP ANALYSIS FRAMEWORK
+- Missing categories that benefit venue
+- Underdeveloped categories with growth potential
+- Overweight categories creating imbalance
+- Price tier gaps (no mid-level options, etc.)
+
+### SENSORY LOGIC FOR RECOMMENDATIONS
+- Pot still → rich cocktails, Column still → refreshing drinks
+- Oak-aged spirits → stirred drinks, warm spices
+- Floral/citrus spirits → sours, spritzes, highballs
+`;
+
   const systemPrompt = `${baseContext}
+${stage3Knowledge}
 ${priorContext}
 
 ## BRAND INFORMATION (for product recommendations):
@@ -4050,7 +4130,46 @@ ${options.companyIncentives.map(inc => {
 }).join('\n')}
 ` : '';
 
+  // WSET Level 4 Tactics & Writing Style for Stage 5
+  const stage5Knowledge = `
+## TACTICS ENGINE & PITCH LANGUAGE (Senior Rep Level)
+
+### TACTIC STRUCTURE (Every Recommendation)
+1. Acknowledge something venue does well (builds trust)
+2. Identify opportunity or gap
+3. Explain why gap matters
+4. Recommend specific brand from portfolio
+5. Provide implementation path
+
+### PITCH TONE BY VENUE
+- **Fine dining**: Terroir, production techniques, food pairing
+- **Cocktail bars**: Flavor structure, creativity, aromatics, balance
+- **Nightlife**: Speed, recognition, bottle service appeal
+- **Hotels**: Consistency, luxury cues, scalability
+- **Casual dining**: Reliability, ease of use, broad appeal
+
+### CONFIDENCE IN LANGUAGE
+❌ WEAK: "possibly," "maybe," "you could consider"
+✅ STRONG: "This is a natural fit," "This aligns directly with their menu"
+
+### COCKTAIL PAIRING LOGIC
+- Earthy mezcal → pineapple, grapefruit, lime, chili
+- Citrus/floral gin → sour-style, spritzes, long drinks
+- Aged rum → stirred drinks, tiki, warm spices
+- Bourbon → Old Fashioned variations, whiskey sours
+
+### PARTNERSHIP TONE
+- "Support your goals," "Enhance their program"
+- Position rep as collaborator, not seller
+- Frame improvements as opportunities, not criticisms
+
+### ACTION-ORIENTED LANGUAGE
+Use: "Introduce," "Position," "Recommend," "Anchor this cocktail with"
+Avoid passive voice, be decisive but not pushy
+`;
+
   const systemPrompt = `${baseContext}
+${stage5Knowledge}
 ${priorContext}
 ${companyIncentivesContext}
 
@@ -4345,7 +4464,49 @@ Strategic Positioning: ${(options.priorStages as any).strategicPositioning?.join
 ${options.incentives.map(inc => `- ${inc.brandName || 'General'}: ${inc.name}${inc.description ? ` - ${inc.description}` : ''}`).join('\n')}
 ` : '';
 
+  // Brand Knowledge & Pitch Language for Stage 6
+  const stage6Knowledge = `
+## BRAND KNOWLEDGE INTELLIGENCE
+
+### BRAND POSITIONING TIERS
+- **Well-tier**: High-volume, cost-efficient, bar rail position
+- **Call-tier**: Customer-requested, mid-range quality
+- **Premium-tier**: Quality focus, cocktail menus, craft positioning
+- **Ultra-premium-tier**: Luxury, fine dining, bottle service, collector appeal
+
+### BRAND SELLING PROPOSITIONS
+Core arguments for placement:
+- Production differentiators (100% agave, pot-distilled, single-origin)
+- Awards and recognition
+- Sustainability practices
+- Founder story and cultural significance
+- Terroir and flavor profile
+- Cocktail versatility
+
+### BRAND-TO-COCKTAIL MAPPING
+- Bright, aromatic profiles → Sours, spritzes, highballs
+- Heavy, rich profiles → Stirred cocktails, spirit-forward drinks
+
+### BRAND-TO-ACCOUNT FIT
+- **Luxury hotels**: Craftsmanship, premium quality, elegant packaging
+- **Nightlife**: Bold packaging, recognition, bottle service aesthetics
+- **Casual dining**: Reliability, price, broad appeal
+- **Fine dining**: Story, terroir, food compatibility
+
+### PITCH LANGUAGE PRINCIPLES
+- Confident, supportive, helpful - never critical
+- Frame improvements as "opportunities to enhance guest experience"
+- Action verbs: "Introduce," "Position," "Anchor this cocktail with"
+- Partnership tone: "Support your goals," "Enhance their program"
+
+### BRAND STORYTELLING
+- Founder journey, production philosophy, terroir elements
+- Stories justify higher price points and deepen account relationships
+- Each brand section should feel like a mini sales pitch customized for this account
+`;
+
   const systemPrompt = `${baseContext}
+${stage6Knowledge}
 ${priorContext}
 ${brandSpotlightInstructions}
 ${brandIncentivesContext}
