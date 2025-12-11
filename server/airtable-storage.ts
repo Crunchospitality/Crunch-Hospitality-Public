@@ -2547,28 +2547,34 @@ export class AirtableStorage implements IStorage {
           
           console.log(`📦 [OBJECT STORAGE] Saved full analysis to: ${storagePath}`);
           
-          // Store only a reference in Airtable, plus essential metadata for the app to function
+          // Store only a MINIMAL reference in Airtable - full data is in object storage
+          // Airtable has a 100k char limit, so we must be very conservative
           const analysisObj = JSON.parse(strippedAnalysis);
           const lightweightAnalysis = {
             _storageKey: storagePath,
             _storedAt: new Date().toISOString(),
             _fullSize: strippedAnalysis.length,
             _currentStage: analysisObj._currentStage,
-            // Keep stageContext with stage results but remove menuText
+            _requiresHydration: true, // Flag to indicate full data must be fetched from storage
+            // Keep ONLY minimal metadata for list views - no stage results
             _stageContext: analysisObj._stageContext ? {
-              ...analysisObj._stageContext,
-              menuText: undefined, // Remove large menuText
+              // Only keep completion flags, not full stage data
+              stage1Result: analysisObj._stageContext.stage1Result ? true : undefined,
+              stage2Result: analysisObj._stageContext.stage2Result ? true : undefined,
+              stage3Result: analysisObj._stageContext.stage3Result ? true : undefined,
+              stage4Result: analysisObj._stageContext.stage4Result ? true : undefined,
+              stage5Result: analysisObj._stageContext.stage5Result ? true : undefined,
+              stage6Result: analysisObj._stageContext.stage6Result ? true : undefined,
               stageOptions: analysisObj._stageContext.stageOptions ? {
                 accountName: analysisObj._stageContext.stageOptions.accountName,
                 accountZone: analysisObj._stageContext.stageOptions.accountZone,
               } : undefined,
+              // Exclude: menuText, companyDocsContext, brandInformation, trainingDataContext, full stage results
             } : undefined,
-            // Keep top-level stage results for display
-            ...Object.fromEntries(
-              Object.entries(analysisObj).filter(([key]) => 
-                !key.startsWith('_') && key !== 'menuText'
-              )
-            ),
+            // Keep ONLY essential top-level display data for list views
+            accountName: analysisObj.accountName,
+            isCompleted: analysisObj.isCompleted,
+            // Full stage results must be fetched from object storage via _storageKey
           };
           
           reportData.barscanAnalysis = JSON.stringify(lightweightAnalysis);
