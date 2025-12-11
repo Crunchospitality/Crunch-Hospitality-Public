@@ -491,14 +491,27 @@ export function generateInitialReportHTML(analysis: any, accountName: string): s
             <div style="margin: 8px 0;">
               <strong>Recommended Products:</strong>
               <ul style="margin: 4px 0; padding-left: 20px;">
-                ${item.productCatalog.map((p: any) => `<li>${escapeHtml(p.name || p)}${p.price ? ` - ${escapeHtml(p.price)}` : ''}</li>`).join('')}
+                ${item.productCatalog.map((p: any) => {
+                  const productName = typeof p === 'string' ? p : (p.sku || p.name || p.productName || 'Product');
+                  const description = p.description ? ` - ${escapeHtml(p.description)}` : '';
+                  const price = p.price ? ` (${escapeHtml(p.price)})` : '';
+                  return `<li><strong>${escapeHtml(productName)}</strong>${description}${price}</li>`;
+                }).join('')}
               </ul>
             </div>
           ` : ''}
           ${item.menuPairings && item.menuPairings.length > 0 ? `
             <div style="margin: 8px 0;">
               <strong>Menu Pairings:</strong>
-              <p style="margin: 4px 0;">${item.menuPairings.map((p: any) => escapeHtml(typeof p === 'string' ? p : p.menuItem || '')).join(', ')}</p>
+              <p style="margin: 4px 0;">${item.menuPairings.map((p: any) => escapeHtml(typeof p === 'string' ? p : p.menuItem || p.name || '')).join(', ')}</p>
+            </div>
+          ` : ''}
+          ${item.talkingPoints && item.talkingPoints.length > 0 ? `
+            <div style="margin: 8px 0;">
+              <strong>Talking Points:</strong>
+              <ul style="margin: 4px 0; padding-left: 20px;">
+                ${item.talkingPoints.map((tp: any) => `<li>${escapeHtml(typeof tp === 'string' ? tp : tp.point || '')}</li>`).join('')}
+              </ul>
             </div>
           ` : ''}
           ${item.pitchStrategy ? `
@@ -2139,14 +2152,27 @@ ${escapeHtml(historyContext)}
             <div style="margin: 8px 0;">
               <strong>Recommended Products:</strong>
               <ul style="margin: 4px 0; padding-left: 20px;">
-                ${item.productCatalog.map((p: any) => `<li>${escapeHtml(p.name || p)}${p.price ? ` - ${escapeHtml(p.price)}` : ''}</li>`).join('')}
+                ${item.productCatalog.map((p: any) => {
+                  const productName = typeof p === 'string' ? p : (p.sku || p.name || p.productName || 'Product');
+                  const description = p.description ? ` - ${escapeHtml(p.description)}` : '';
+                  const price = p.price ? ` (${escapeHtml(p.price)})` : '';
+                  return `<li><strong>${escapeHtml(productName)}</strong>${description}${price}</li>`;
+                }).join('')}
               </ul>
             </div>
           ` : ''}
           ${item.menuPairings && item.menuPairings.length > 0 ? `
             <div style="margin: 8px 0;">
               <strong>Menu Pairings:</strong>
-              <p style="margin: 4px 0;">${item.menuPairings.map((p: any) => escapeHtml(typeof p === 'string' ? p : p.menuItem || '')).join(', ')}</p>
+              <p style="margin: 4px 0;">${item.menuPairings.map((p: any) => escapeHtml(typeof p === 'string' ? p : p.menuItem || p.name || '')).join(', ')}</p>
+            </div>
+          ` : ''}
+          ${item.talkingPoints && item.talkingPoints.length > 0 ? `
+            <div style="margin: 8px 0;">
+              <strong>Talking Points:</strong>
+              <ul style="margin: 4px 0; padding-left: 20px;">
+                ${item.talkingPoints.map((tp: any) => `<li>${escapeHtml(typeof tp === 'string' ? tp : tp.point || '')}</li>`).join('')}
+              </ul>
             </div>
           ` : ''}
           ${item.pitchStrategy ? `
