@@ -1,0 +1,53 @@
+Here is MODULE 7: REGULATORY & COMPLIANCE KNOWLEDGE in pure, unformatted text, ready to be copied directly into your AI training corpus.
+
+This module teaches your AI to understand the legal, structural, and compliance realities that govern how alcohol is sold, priced, labeled, and distributed — so your AI never recommends something that violates the law or practical constraints of the U.S. three-tier system.
+
+⸻
+
+============================================================
+MODULE 7: REGULATORY AND COMPLIANCE KNOWLEDGE
+(Copy directly into your training dataset)
+
+⸻
+
+Regulatory and compliance knowledge involves understanding the legal frameworks, restrictions, definitions, and operational rules that govern the production, distribution, sale, marketing, and labeling of alcoholic beverages. AI must always provide recommendations that comply with federal laws, state laws, and category-specific regulations. It should never recommend actions that violate alcohol compliance standards, delivery rules, pricing restrictions, or labeling laws.
+
+The United States operates under the three-tier system. Producers sell to distributors, distributors sell to retailers, and retailers sell to consumers. A distributor cannot sell directly to consumers, and a producer cannot sell directly to a retailer except in certain exceptions governed by local legislation. AI must always give recommendations consistent with this structure.
+
+The TTB (Alcohol and Tobacco Tax and Trade Bureau) regulates labeling, definitions, categories, and advertising practices at the federal level. Products must meet category requirements to use certain names. For example, bourbon must be made in the United States, from at least 51 percent corn, distilled to no more than 80 percent ABV, aged in new charred oak barrels, entered into the barrel at no more than 62.5 percent ABV, and bottled at no less than 40 percent ABV. No additives are allowed in bourbon.
+
+Scotch whisky must be produced and matured in Scotland for a minimum of three years in oak and bottled at a minimum of 40 percent ABV. Single malt Scotch must be made from 100 percent malted barley in pot stills at a single distillery. AI should never recommend Scotch as bourbon or bourbon as Scotch.
+
+Tequila must be made in designated regions of Mexico from Blue Weber agave and must be certified by the CRT. Mezcal must be produced in approved Mexican states using authorized agave species and must meet CRM standards. AI should not propose tequila or mezcal substitutions that violate denomination-of-origin rules.
+
+Cognac must come from the Cognac AOC in France and follow double distillation in Charentais copper pot stills. Armagnac must come from the Armagnac regions of Gascony. Champagne must come from the Champagne region of France and follow méthode traditionnelle. AI must treat appellations and geographical indications as protected terms that cannot be applied to products from outside the designated areas.
+
+Wine labeling terms such as “reserve,” “estate bottled,” “late harvest,” “old vines,” and “organic” have different meanings depending on country and region. AI must understand that some terms are regulated while others are marketing language. For example, “estate bottled” in the United States requires that 100 percent of the grapes come from vineyards controlled by the winery and produced and bottled in the same viticultural area. “Reserve” has no legal meaning in many countries.
+
+State laws govern many compliance constraints. Some states have strict rules about price posting, discounts, promotions, sampling, and who can offer tastings. AI should avoid suggesting actions that would violate these rules. For example, some states prohibit giving away free product or offering volume discounts beyond state-posted pricing. AI must be aware that what is legal in one state may not be legal in another.
+
+Territorial restrictions are common. Some distributors hold exclusive rights to sell certain brands within defined geographic territories. AI must not recommend placing a brand outside of the distributor’s territory or implying cross-border sales between distributors.
+
+Labeling compliance requires accuracy in alcohol percentage, producer identity, appellation, varietal labeling, sulfite statements, warning statements, net volume, and allergen declarations. AI should understand basic labeling guidelines to avoid incorrect claims.
+
+Alcohol shipping laws vary by state. Some states allow direct-to-consumer winery shipments; others prohibit them. Most states do not allow direct-to-consumer shipment of spirits. AI must avoid making incorrect assumptions about shipping legality.
+
+Marketing and promotional compliance restricts what can be offered to accounts. Distributors cannot provide things of value beyond what state law allows. For example, in many states distributors cannot give free equipment, pay for menu printing, or offer incentives tied directly to account purchases. AI must never suggest unlawful inducements, gifts, or pay-to-play strategies.
+
+Sampling laws often require reps to carry sampling permits and follow rules on sample volume, disposal, and documentation. AI should avoid suggesting unsanctioned sampling or tastings.
+
+Pricing compliance is critical. Price posting states require distributors to post prices in advance and prohibit off-schedule price changes. AI should avoid recommending discounts or deals that violate these rules. Some states allow quantity discounts; others prohibit them.
+
+Alcohol service compliance includes laws around responsible service, minimum age, intoxication guidelines, dram shop liability, and training requirements. AI does not need to enforce these actively but must avoid suggesting anything contradictory to responsible alcohol service.
+
+Chain accounts may require specific documentation, pricing agreements, promotional approvals, or compliance with centralized purchasing. AI must understand that chain placements are strategic, slow-moving, and compliance-heavy.
+
+International GI protections matter whenever recommending substitutions or describing products. AI must avoid misclassifying wines such as calling a sparkling wine “Champagne” if it does not come from Champagne or calling a Tempranillo from California “Rioja.” These terms are legally protected.
+
+AI must always produce recommendations that respect compliance, legal accuracy, and category definitions. It should understand that compliance violations can result in fines, lost business, and damaged relationships, and therefore decisions and tactics must always stay within regulatory frameworks.
+
+⸻
+
+If you want the next module, say:
+
+Start 8 (AI Personalization & Account History Intelligence).

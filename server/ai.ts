@@ -2763,6 +2763,64 @@ Identify BOTH types of opportunities.
 - **Fall**: Apple, spice, aged spirits
 `;
 
+  // Regulatory & Compliance Knowledge
+  const regulatorySection = `
+## REGULATORY & COMPLIANCE KNOWLEDGE (Legal Accuracy Required)
+
+### THREE-TIER SYSTEM (US Law)
+- Producers → Distributors → Retailers → Consumers
+- Distributors cannot sell directly to consumers
+- Producers cannot sell directly to retailers (with limited exceptions)
+- All recommendations must respect this structure
+
+### CATEGORY DEFINITIONS (TTB Federal Law)
+**BOURBON**: Made in USA, ≥51% corn, distilled ≤80% ABV, new charred oak, entered ≤62.5%, bottled ≥40%, NO additives
+**SCOTCH**: Produced/matured in Scotland ≥3 years in oak, bottled ≥40%
+**SINGLE MALT SCOTCH**: 100% malted barley, pot stills, single distillery
+**TEQUILA**: Blue Weber agave only, designated Mexican regions, CRT certified
+**MEZCAL**: Approved agave species, designated Mexican states, CRM certified
+**COGNAC**: Cognac AOC France, double pot distillation, Charentais stills
+**CHAMPAGNE**: Champagne region France only, méthode traditionnelle
+
+### PROTECTED GEOGRAPHICAL INDICATIONS
+NEVER misclassify:
+- Don't call sparkling wine "Champagne" unless from Champagne
+- Don't call California Tempranillo "Rioja"
+- Don't suggest tequila/mezcal substitutions that violate denomination-of-origin
+- Treat appellations as legally protected terms
+
+### STATE-LEVEL COMPLIANCE
+Laws vary by state for:
+- Price posting and discount rules
+- Sampling permits and volume limits
+- Promotional restrictions
+- Territorial distribution rights
+Recommendations must account for state-specific regulations.
+
+### MARKETING COMPLIANCE
+Distributors CANNOT provide:
+- Free equipment (in most states)
+- Pay for menu printing
+- Incentives tied directly to purchases (pay-to-play)
+NEVER suggest unlawful inducements or gifts.
+
+### PRICING COMPLIANCE
+- Price posting states require advance price posting
+- Some states prohibit off-schedule price changes
+- Quantity discount rules vary by state
+NEVER recommend deals that violate pricing regulations.
+
+### WINE LABELING TERMS
+- "Estate Bottled" (US): 100% grapes from winery-controlled vineyards
+- "Reserve": NO legal definition in US (marketing term)
+- "Old Vines": NO legal definition (marketing term)
+- "Organic": Regulated, requires certification
+
+### COMPLIANCE RISK AWARENESS
+Violations result in fines, lost business, damaged relationships.
+All tactics must stay within regulatory frameworks.
+`;
+
   const systemPrompt = `${baseContext}
 ${categoryBrandsSection}
 ${spiritsKnowledgeSection}
@@ -2770,6 +2828,7 @@ ${distributionKnowledgeSection}
 ${brandKnowledgeSection}
 ${menuAnalysisSection}
 ${tacticsEngineSection}
+${regulatorySection}
 ${priorContext}
 ${companyIncentivesContext}
 
