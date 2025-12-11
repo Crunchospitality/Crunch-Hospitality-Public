@@ -2122,6 +2122,110 @@ ${escapeHtml(historyContext)}
 `;
   }
 
+  // NEW Stage 3 Enhanced Sections: Threat Analysis
+  if (analysis.threatAnalysis) {
+    const threat = analysis.threatAnalysis;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Threat Analysis</h2>
+      ${threat.primaryThreats && threat.primaryThreats.length > 0 ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #dc2626;">Primary Threats:</strong>
+          ${threat.primaryThreats.map((t: any) => `
+            <div class="product-card" style="border-left: 3px solid #dc2626;">
+              <h4>${escapeHtml(t.threat)}</h4>
+              ${t.impactLevel ? `<span class="category" style="background: ${t.impactLevel === 'HIGH' ? '#dc2626' : t.impactLevel === 'MEDIUM' ? '#f59e0b' : '#22c55e'};">${t.impactLevel}</span>` : ''}
+              ${t.mitigation ? `<p style="margin-top: 8px;"><strong>Mitigation:</strong> ${escapeHtml(t.mitigation)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${threat.competitorMoves && threat.competitorMoves.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>Competitor Moves to Watch:</strong>
+          ${threat.competitorMoves.map((m: string) => `<div class="list-item">${escapeHtml(m)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${threat.marketShifts ? `<p style="margin-top: 12px;"><strong>Market Shifts:</strong> ${escapeHtml(threat.marketShifts)}</p>` : ''}
+    </div>
+`;
+  }
+
+  // NEW Stage 3: Flavor Architecture Mapping
+  if (analysis.flavorArchitectureMapping) {
+    const flavor = analysis.flavorArchitectureMapping;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Flavor Architecture Mapping</h2>
+      ${flavor.dominantProfiles && flavor.dominantProfiles.length > 0 ? `
+        <p><strong>Dominant Flavor Profiles:</strong> ${flavor.dominantProfiles.map((p: string) => escapeHtml(p)).join(', ')}</p>
+      ` : ''}
+      ${flavor.missingProfiles && flavor.missingProfiles.length > 0 ? `
+        <p style="color: #dc2626;"><strong>Missing Profiles:</strong> ${flavor.missingProfiles.map((p: string) => escapeHtml(p)).join(', ')}</p>
+      ` : ''}
+      ${flavor.recommendations && flavor.recommendations.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>Recommendations:</strong>
+          ${flavor.recommendations.map((r: any) => `
+            <div class="product-card" style="border-left: 3px solid #667eea;">
+              <h4>${escapeHtml(r.profile || r.recommendation || '')}</h4>
+              ${r.suggestedProducts ? `<p><strong>Products:</strong> ${escapeHtml(r.suggestedProducts)}</p>` : ''}
+              ${r.rationale ? `<p>${escapeHtml(r.rationale)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${flavor.cuisineAlignment ? `<p style="margin-top: 12px;"><strong>Cuisine Alignment:</strong> ${escapeHtml(flavor.cuisineAlignment)}</p>` : ''}
+    </div>
+`;
+  }
+
+  // NEW Stage 3: Category Opportunity Heatmap
+  if (analysis.categoryOpportunityHeatmap) {
+    const heatmap = analysis.categoryOpportunityHeatmap;
+    const categories = Object.entries(heatmap);
+    if (categories.length > 0) {
+      html += `
+    <div class="section">
+      <h2 class="section-title">Category Opportunity Heatmap</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+        ${categories.map(([category, data]: [string, any]) => `
+          <div class="profile-item" style="border-left: 4px solid ${data.score === 'HIGH' ? '#22c55e' : data.score === 'MEDIUM' ? '#f59e0b' : '#dc2626'};">
+            <label>${escapeHtml(category)}</label>
+            <value style="color: ${data.score === 'HIGH' ? '#22c55e' : data.score === 'MEDIUM' ? '#f59e0b' : '#dc2626'}; font-weight: 600;">${data.score || 'N/A'}</value>
+            ${data.rationale ? `<p style="font-size: 12px; color: #666; margin-top: 4px;">${escapeHtml(data.rationale)}</p>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+`;
+    }
+  }
+
+  // NEW Stage 3: Trend & Seasonality Integration
+  if (analysis.trendSeasonalityIntegration) {
+    const trend = analysis.trendSeasonalityIntegration;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Trend & Seasonality Insights</h2>
+      ${trend.currentTrends && trend.currentTrends.length > 0 ? `
+        <div style="margin-bottom: 12px;">
+          <strong>Current Industry Trends:</strong>
+          ${trend.currentTrends.map((t: string) => `<div class="list-item">${escapeHtml(t)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${trend.seasonalConsiderations ? `<p><strong>Seasonal Considerations:</strong> ${escapeHtml(trend.seasonalConsiderations)}</p>` : ''}
+      ${trend.upcomingOpportunities && trend.upcomingOpportunities.length > 0 ? `
+        <div style="margin-top: 12px; background: #f0fff4; padding: 12px; border-radius: 6px;">
+          <strong style="color: #0d8a4a;">Upcoming Opportunities:</strong>
+          ${trend.upcomingOpportunities.map((o: string) => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${trend.menuEvolutionSuggestions ? `<p style="margin-top: 12px;"><strong>Menu Evolution:</strong> ${escapeHtml(trend.menuEvolutionSuggestions)}</p>` : ''}
+    </div>
+`;
+  }
+
   // SECTION 4: WINE DEEP DIVE (Stage 4)
   if (analysis.wineDeepDive) {
     const wine = analysis.wineDeepDive;
@@ -2291,6 +2395,63 @@ ${escapeHtml(historyContext)}
               <p>${escapeHtml(r.reason)}</p>
             </div>
           `).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+    }
+
+    // NEW Stage 4: Revenue Modeling
+    if (wine.revenueModeling) {
+      const revenue = wine.revenueModeling;
+      html += `
+    <div class="section">
+      <h2 class="section-title">Revenue Modeling</h2>
+      ${revenue.examples && revenue.examples.length > 0 ? `
+        <div style="margin-bottom: 16px;">
+          ${revenue.examples.map((ex: any) => `
+            <div class="product-card" style="background: #f0fff4; border-left: 3px solid #22c55e;">
+              <h4 style="color: #0d8a4a;">${escapeHtml(ex.scenario)}</h4>
+              <div class="profile-grid">
+                ${ex.profitPerGlass ? `<div class="profile-item"><label>Profit/Glass</label><value style="color: #22c55e;">${escapeHtml(ex.profitPerGlass)}</value></div>` : ''}
+                ${ex.estimatedDailySales ? `<div class="profile-item"><label>Est. Daily Sales</label><value>${escapeHtml(ex.estimatedDailySales)}</value></div>` : ''}
+                ${ex.weeklyRevenue ? `<div class="profile-item"><label>Weekly Revenue</label><value style="color: #22c55e; font-weight: 600;">${escapeHtml(ex.weeklyRevenue)}</value></div>` : ''}
+                ${ex.marginImprovement ? `<div class="profile-item"><label>Margin Improvement</label><value>${escapeHtml(ex.marginImprovement)}</value></div>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${revenue.tradeUpRoi ? `
+        <div style="background: #fffbeb; padding: 12px; border-radius: 6px; margin-top: 12px;">
+          <strong style="color: #b8860b;">Trade-Up ROI:</strong>
+          <p style="margin: 4px 0 0 0;">${escapeHtml(revenue.tradeUpRoi)}</p>
+        </div>
+      ` : ''}
+      ${revenue.overallImpact ? `<p style="margin-top: 12px;"><strong>Overall Impact:</strong> ${escapeHtml(revenue.overallImpact)}</p>` : ''}
+    </div>
+`;
+    }
+
+    // NEW Stage 4: Seasonal Wine Opportunities
+    if (wine.seasonalOpportunities) {
+      const seasonal = wine.seasonalOpportunities;
+      html += `
+    <div class="section">
+      <h2 class="section-title">Seasonal Wine Opportunities</h2>
+      ${seasonal.currentSeason ? `<p><strong>Current Season Focus:</strong> ${escapeHtml(seasonal.currentSeason)}</p>` : ''}
+      ${seasonal.upcomingShifts ? `<p><strong>Upcoming Shifts:</strong> ${escapeHtml(seasonal.upcomingShifts)}</p>` : ''}
+      ${seasonal.holidayOpportunities && seasonal.holidayOpportunities.length > 0 ? `
+        <div style="margin-top: 12px; background: #fff5f5; padding: 12px; border-radius: 6px;">
+          <strong style="color: #dc2626;">Holiday Opportunities:</strong>
+          ${seasonal.holidayOpportunities.map((o: string) => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${seasonal.culinaryAlignment ? `<p style="margin-top: 12px;"><strong>Culinary Alignment:</strong> ${escapeHtml(seasonal.culinaryAlignment)}</p>` : ''}
+      ${seasonal.timingRecommendations && seasonal.timingRecommendations.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>Timing Recommendations:</strong>
+          ${seasonal.timingRecommendations.map((t: string) => `<div class="list-item">${escapeHtml(t)}</div>`).join('')}
         </div>
       ` : ''}
     </div>
@@ -2530,6 +2691,154 @@ ${escapeHtml(historyContext)}
     }
   }
 
+  // NEW Stage 5: Implementation Sequence
+  if (analysis.implementationSequence) {
+    const impl = analysis.implementationSequence;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Implementation Sequence</h2>
+      ${impl.week1 ? `
+        <div class="product-card" style="border-left: 3px solid #22c55e;">
+          <h4 style="color: #22c55e;">Week 1: ${escapeHtml(impl.week1.focus || 'Initial Phase')}</h4>
+          ${impl.week1.actions && impl.week1.actions.length > 0 ? `
+            <ul style="margin: 8px 0; padding-left: 20px;">
+              ${impl.week1.actions.map((a: string) => `<li>${escapeHtml(a)}</li>`).join('')}
+            </ul>
+          ` : ''}
+        </div>
+      ` : ''}
+      ${impl.week2 ? `
+        <div class="product-card" style="border-left: 3px solid #3b82f6;">
+          <h4 style="color: #3b82f6;">Week 2: ${escapeHtml(impl.week2.focus || 'Build Phase')}</h4>
+          ${impl.week2.actions && impl.week2.actions.length > 0 ? `
+            <ul style="margin: 8px 0; padding-left: 20px;">
+              ${impl.week2.actions.map((a: string) => `<li>${escapeHtml(a)}</li>`).join('')}
+            </ul>
+          ` : ''}
+        </div>
+      ` : ''}
+      ${impl.week3to4 ? `
+        <div class="product-card" style="border-left: 3px solid #8b5cf6;">
+          <h4 style="color: #8b5cf6;">Weeks 3-4: ${escapeHtml(impl.week3to4.focus || 'Expansion Phase')}</h4>
+          ${impl.week3to4.actions && impl.week3to4.actions.length > 0 ? `
+            <ul style="margin: 8px 0; padding-left: 20px;">
+              ${impl.week3to4.actions.map((a: string) => `<li>${escapeHtml(a)}</li>`).join('')}
+            </ul>
+          ` : ''}
+        </div>
+      ` : ''}
+      ${impl.successMetrics && impl.successMetrics.length > 0 ? `
+        <div style="margin-top: 16px; background: #f0f7ff; padding: 12px; border-radius: 6px;">
+          <strong style="color: #1a73e8;">Success Metrics:</strong>
+          ${impl.successMetrics.map((m: string) => `<div class="list-item">${escapeHtml(m)}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+  }
+
+  // NEW Stage 5: Staff Training Micro-Scripts
+  if (analysis.staffTrainingMicroScripts && analysis.staffTrainingMicroScripts.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Staff Training Micro-Scripts</h2>
+      ${analysis.staffTrainingMicroScripts.map((script: any) => `
+        <div class="product-card" style="background: #fefce8;">
+          <h4 style="color: #b8860b;">${escapeHtml(script.product || script.sku || 'Product')}</h4>
+          ${script.situation ? `<p><strong>Situation:</strong> ${escapeHtml(script.situation)}</p>` : ''}
+          ${script.script ? `
+            <div style="background: white; padding: 12px; border-radius: 6px; margin-top: 8px; border-left: 3px solid #f59e0b;">
+              <p style="font-style: italic; margin: 0;">"${escapeHtml(script.script)}"</p>
+            </div>
+          ` : ''}
+          ${script.followUp ? `<p style="margin-top: 8px; font-size: 13px; color: #666;"><strong>Follow-up:</strong> ${escapeHtml(script.followUp)}</p>` : ''}
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // NEW Stage 5: Backbar Efficiency Intelligence
+  if (analysis.backbarEfficiencyIntelligence) {
+    const backbar = analysis.backbarEfficiencyIntelligence;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Backbar Efficiency Intelligence</h2>
+      ${backbar.underperformingSkus && backbar.underperformingSkus.length > 0 ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #dc2626;">Underperforming SKUs:</strong>
+          ${backbar.underperformingSkus.map((sku: any) => `
+            <div class="product-card" style="border-left: 3px solid #dc2626;">
+              <h4>${escapeHtml(sku.name || sku.sku || '')}</h4>
+              ${sku.issue ? `<p>${escapeHtml(sku.issue)}</p>` : ''}
+              ${sku.recommendation ? `<p style="color: #22c55e;"><strong>Recommendation:</strong> ${escapeHtml(sku.recommendation)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${backbar.consolidationOpportunities && backbar.consolidationOpportunities.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>Consolidation Opportunities:</strong>
+          ${backbar.consolidationOpportunities.map((c: string) => `<div class="list-item">${escapeHtml(c)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${backbar.shelfSpaceOptimization ? `<p style="margin-top: 12px;"><strong>Shelf Space Optimization:</strong> ${escapeHtml(backbar.shelfSpaceOptimization)}</p>` : ''}
+    </div>
+`;
+  }
+
+  // NEW Stage 5: Menu Integration Roadmap
+  if (analysis.menuIntegrationRoadmap) {
+    const roadmap = analysis.menuIntegrationRoadmap;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Menu Integration Roadmap</h2>
+      ${roadmap.immediateAdditions && roadmap.immediateAdditions.length > 0 ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #22c55e;">Immediate Additions:</strong>
+          ${roadmap.immediateAdditions.map((a: any) => `
+            <div class="product-card" style="border-left: 3px solid #22c55e;">
+              <h4>${escapeHtml(a.item || a.sku || '')}</h4>
+              ${a.placement ? `<p><strong>Placement:</strong> ${escapeHtml(a.placement)}</p>` : ''}
+              ${a.price ? `<p><strong>Suggested Price:</strong> ${escapeHtml(a.price)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${roadmap.seasonalRotations && roadmap.seasonalRotations.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>Seasonal Rotations:</strong>
+          ${roadmap.seasonalRotations.map((r: string) => `<div class="list-item">${escapeHtml(r)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${roadmap.menuDesignNotes ? `<p style="margin-top: 12px;"><strong>Menu Design Notes:</strong> ${escapeHtml(roadmap.menuDesignNotes)}</p>` : ''}
+    </div>
+`;
+  }
+
+  // NEW Stage 5: Upgraded Cocktail Variations
+  if (analysis.upgradedCocktailVariations && analysis.upgradedCocktailVariations.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Upgraded Cocktail Variations</h2>
+      ${analysis.upgradedCocktailVariations.map((cocktail: any) => `
+        <div class="cocktail-card">
+          <h4>${escapeHtml(cocktail.name || cocktail.cocktailName || '')}</h4>
+          ${cocktail.originalVersion ? `<p><strong>Original:</strong> ${escapeHtml(cocktail.originalVersion)}</p>` : ''}
+          ${cocktail.upgradedVersion ? `
+            <div style="background: #f0fff4; padding: 12px; border-radius: 6px; margin-top: 8px;">
+              <strong style="color: #22c55e;">Upgraded Version:</strong>
+              <p style="margin: 4px 0 0 0;">${escapeHtml(cocktail.upgradedVersion)}</p>
+            </div>
+          ` : ''}
+          ${cocktail.marginImprovement ? `<p style="margin-top: 8px;"><strong>Margin Improvement:</strong> <span style="color: #22c55e; font-weight: 600;">${escapeHtml(cocktail.marginImprovement)}</span></p>` : ''}
+          ${cocktail.suggestedPrice ? `<p><strong>Suggested Price:</strong> ${escapeHtml(cocktail.suggestedPrice)}</p>` : ''}
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
   // Active Incentives
   if (analysis.incentives && analysis.incentives.length > 0) {
     html += `
@@ -2633,6 +2942,91 @@ ${escapeHtml(historyContext)}
             <div style="background: #fff8e6; padding: 12px; border-radius: 6px; margin: 8px 0;">
               <strong style="color: #b8860b;">Pitch Strategy:</strong>
               <p style="margin: 4px 0 0 0;">${escapeHtml(item.pitchStrategy)}</p>
+            </div>
+          ` : ''}
+          ${item.businessCaseSummary ? `
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px; margin: 8px 0; border-left: 3px solid #667eea;">
+              <strong style="color: #667eea;">Business Case Summary</strong>
+              <div class="profile-grid" style="margin-top: 8px;">
+                ${item.businessCaseSummary.margin ? `<div class="profile-item"><label>Margin</label><value>${escapeHtml(item.businessCaseSummary.margin)}</value></div>` : ''}
+                ${item.businessCaseSummary.speed ? `<div class="profile-item"><label>Speed to Implement</label><value>${escapeHtml(item.businessCaseSummary.speed)}</value></div>` : ''}
+                ${item.businessCaseSummary.storytelling ? `<div class="profile-item"><label>Storytelling</label><value>${escapeHtml(item.businessCaseSummary.storytelling)}</value></div>` : ''}
+                ${item.businessCaseSummary.experience ? `<div class="profile-item"><label>Guest Experience</label><value>${escapeHtml(item.businessCaseSummary.experience)}</value></div>` : ''}
+                ${item.businessCaseSummary.differentiation ? `<div class="profile-item"><label>Differentiation</label><value>${escapeHtml(item.businessCaseSummary.differentiation)}</value></div>` : ''}
+              </div>
+            </div>
+          ` : ''}
+          ${item.placementScenarios && item.placementScenarios.length > 0 ? `
+            <div style="margin: 8px 0;">
+              <strong>Placement Scenarios:</strong>
+              ${item.placementScenarios.map((ps: any) => `
+                <div class="product-card" style="margin-top: 8px; border-left: 3px solid #3b82f6;">
+                  <h4 style="color: #3b82f6;">${escapeHtml(ps.scenario || ps.name || '')}</h4>
+                  ${ps.placement ? `<p><strong>Placement:</strong> ${escapeHtml(ps.placement)}</p>` : ''}
+                  ${ps.expectedOutcome ? `<p style="color: #22c55e;"><strong>Expected Outcome:</strong> ${escapeHtml(ps.expectedOutcome)}</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+          ${item.riskAssessment ? `
+            <div style="background: #fef3c7; padding: 12px; border-radius: 6px; margin: 8px 0;">
+              <strong style="color: #b45309;">Risk Assessment</strong>
+              ${item.riskAssessment.risks && item.riskAssessment.risks.length > 0 ? `
+                <ul style="margin: 8px 0; padding-left: 20px;">
+                  ${item.riskAssessment.risks.map((r: any) => `<li>${escapeHtml(typeof r === 'string' ? r : r.risk || '')}</li>`).join('')}
+                </ul>
+              ` : ''}
+              ${item.riskAssessment.mitigations && item.riskAssessment.mitigations.length > 0 ? `
+                <div style="margin-top: 8px;">
+                  <strong style="color: #22c55e;">Mitigations:</strong>
+                  <ul style="margin: 4px 0; padding-left: 20px;">
+                    ${item.riskAssessment.mitigations.map((m: string) => `<li>${escapeHtml(m)}</li>`).join('')}
+                  </ul>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+          ${item.fitScorecard ? `
+            <div style="background: linear-gradient(135deg, #f0f7ff 0%, #fff 100%); padding: 12px; border-radius: 6px; margin: 8px 0; border: 1px solid #667eea;">
+              <strong style="color: #667eea;">Fit Scorecard</strong>
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px;">
+                ${item.fitScorecard.conceptFit !== undefined ? `
+                  <div style="text-align: center; padding: 8px; background: white; border-radius: 4px;">
+                    <div style="font-size: 20px; font-weight: 600; color: ${item.fitScorecard.conceptFit >= 7 ? '#22c55e' : item.fitScorecard.conceptFit >= 4 ? '#f59e0b' : '#dc2626'};">${item.fitScorecard.conceptFit}/10</div>
+                    <div style="font-size: 11px; color: #666;">Concept Fit</div>
+                  </div>
+                ` : ''}
+                ${item.fitScorecard.flavorFit !== undefined ? `
+                  <div style="text-align: center; padding: 8px; background: white; border-radius: 4px;">
+                    <div style="font-size: 20px; font-weight: 600; color: ${item.fitScorecard.flavorFit >= 7 ? '#22c55e' : item.fitScorecard.flavorFit >= 4 ? '#f59e0b' : '#dc2626'};">${item.fitScorecard.flavorFit}/10</div>
+                    <div style="font-size: 11px; color: #666;">Flavor Fit</div>
+                  </div>
+                ` : ''}
+                ${item.fitScorecard.versatility !== undefined ? `
+                  <div style="text-align: center; padding: 8px; background: white; border-radius: 4px;">
+                    <div style="font-size: 20px; font-weight: 600; color: ${item.fitScorecard.versatility >= 7 ? '#22c55e' : item.fitScorecard.versatility >= 4 ? '#f59e0b' : '#dc2626'};">${item.fitScorecard.versatility}/10</div>
+                    <div style="font-size: 11px; color: #666;">Versatility</div>
+                  </div>
+                ` : ''}
+                ${item.fitScorecard.operationalBenefit !== undefined ? `
+                  <div style="text-align: center; padding: 8px; background: white; border-radius: 4px;">
+                    <div style="font-size: 20px; font-weight: 600; color: ${item.fitScorecard.operationalBenefit >= 7 ? '#22c55e' : item.fitScorecard.operationalBenefit >= 4 ? '#f59e0b' : '#dc2626'};">${item.fitScorecard.operationalBenefit}/10</div>
+                    <div style="font-size: 11px; color: #666;">Operational</div>
+                  </div>
+                ` : ''}
+                ${item.fitScorecard.marginOpportunity !== undefined ? `
+                  <div style="text-align: center; padding: 8px; background: white; border-radius: 4px;">
+                    <div style="font-size: 20px; font-weight: 600; color: ${item.fitScorecard.marginOpportunity >= 7 ? '#22c55e' : item.fitScorecard.marginOpportunity >= 4 ? '#f59e0b' : '#dc2626'};">${item.fitScorecard.marginOpportunity}/10</div>
+                    <div style="font-size: 11px; color: #666;">Margin</div>
+                  </div>
+                ` : ''}
+                ${item.fitScorecard.guestAppeal !== undefined ? `
+                  <div style="text-align: center; padding: 8px; background: white; border-radius: 4px;">
+                    <div style="font-size: 20px; font-weight: 600; color: ${item.fitScorecard.guestAppeal >= 7 ? '#22c55e' : item.fitScorecard.guestAppeal >= 4 ? '#f59e0b' : '#dc2626'};">${item.fitScorecard.guestAppeal}/10</div>
+                    <div style="font-size: 11px; color: #666;">Guest Appeal</div>
+                  </div>
+                ` : ''}
+              </div>
             </div>
           ` : ''}
         </div>
