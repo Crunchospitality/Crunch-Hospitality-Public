@@ -1623,6 +1623,187 @@ ${escapeHtml(historyContext)}
     </div>
 `;
 
+  // Menu Structure & Category Breakdown (Stage 3)
+  if (analysis.menuStructureBreakdown) {
+    const menu = analysis.menuStructureBreakdown;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Menu Structure & Category Breakdown</h2>
+      <div class="profile-grid">
+        <div class="profile-item"><label>Total Cocktails</label><value>${menu.totalCocktails || 'N/A'}</value></div>
+        <div class="profile-item"><label>Menu Style</label><value>${escapeHtml(menu.menuStyle || 'N/A')}</value></div>
+      </div>
+      ${menu.dominantCategories && menu.dominantCategories.length > 0 ? `
+        <p style="margin: 12px 0;"><strong>Dominant Categories:</strong> ${menu.dominantCategories.map((c: string) => escapeHtml(c)).join(', ')}</p>
+      ` : ''}
+      ${menu.classicsVsSignatures ? `
+        <p style="margin: 8px 0;"><strong>Classics vs Signatures:</strong> ${escapeHtml(menu.classicsVsSignatures)}</p>
+      ` : ''}
+      ${menu.seasonalDirection ? `
+        <p style="margin: 8px 0;"><strong>Seasonal Direction:</strong> ${escapeHtml(menu.seasonalDirection)}</p>
+      ` : ''}
+      ${menu.consistencyNotes ? `
+        <p style="margin: 8px 0; color: #666;">${escapeHtml(menu.consistencyNotes)}</p>
+      ` : ''}
+    </div>
+`;
+  }
+
+  // Category Gaps & Opportunities (Stage 3)
+  if (analysis.categoryGapsOpportunities) {
+    const gaps = analysis.categoryGapsOpportunities;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Category Gaps & Opportunities</h2>`;
+    
+    if (gaps.completelyMissing && gaps.completelyMissing.length > 0) {
+      html += `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #ef4444;">Completely Missing:</strong>
+          ${gaps.completelyMissing.map((item: any) => `
+            <div class="product-card" style="border-left: 3px solid #ef4444;">
+              <h4>${escapeHtml(typeof item === 'string' ? item : item.category || 'Category')}</h4>
+              ${item.whyItMatters ? `<p>${escapeHtml(item.whyItMatters)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>`;
+    }
+    
+    if (gaps.underrepresented && gaps.underrepresented.length > 0) {
+      html += `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #f59e0b;">Underrepresented:</strong>
+          ${gaps.underrepresented.map((item: any) => `
+            <div class="product-card" style="border-left: 3px solid #f59e0b;">
+              <h4>${escapeHtml(typeof item === 'string' ? item : item.category || 'Category')}</h4>
+              ${item.whyItMatters ? `<p>${escapeHtml(item.whyItMatters)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>`;
+    }
+    
+    if (gaps.competitorDominated && gaps.competitorDominated.length > 0) {
+      html += `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #8b5cf6;">Competitor Dominated:</strong>
+          ${gaps.competitorDominated.map((item: any) => `
+            <div class="product-card" style="border-left: 3px solid #8b5cf6;">
+              <h4>${escapeHtml(typeof item === 'string' ? item : item.category || 'Category')}</h4>
+              ${item.whyItMatters ? `<p>${escapeHtml(item.whyItMatters)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>`;
+    }
+    
+    if (gaps.priceTierImbalance) {
+      html += `
+        <div style="background: #fef3c7; padding: 12px; border-radius: 6px; margin-top: 12px;">
+          <strong>Price Tier Imbalance:</strong>
+          <p style="margin: 4px 0 0 0;">${escapeHtml(gaps.priceTierImbalance)}</p>
+        </div>`;
+    }
+    
+    html += `
+    </div>
+`;
+  }
+
+  // Competitive Landscape (Stage 3 - more detailed than competitionAnalysis)
+  if (analysis.competitiveLandscape) {
+    const landscape = analysis.competitiveLandscape;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Competitive Landscape</h2>`;
+    
+    if (landscape.frequentCompetitors && landscape.frequentCompetitors.length > 0) {
+      html += `
+        <div style="margin-bottom: 16px;">
+          <strong>Frequent Competitors:</strong>
+          ${landscape.frequentCompetitors.map((c: any) => `
+            <div class="product-card">
+              <h4>${escapeHtml(c.brand || c.brandName || c)}</h4>
+              ${c.category ? `<p><strong>Category:</strong> ${escapeHtml(c.category)}</p>` : ''}
+              ${c.presence ? `<p>${escapeHtml(c.presence)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>`;
+    }
+    
+    if (landscape.vulnerableSpots && landscape.vulnerableSpots.length > 0) {
+      html += `
+        <div style="background: #d1fae5; padding: 12px; border-radius: 6px; margin-bottom: 16px;">
+          <strong style="color: #059669;">Vulnerable Spots (Our Opportunity):</strong>
+          <ul style="margin: 8px 0; padding-left: 20px;">
+            ${landscape.vulnerableSpots.map((spot: string) => `<li>${escapeHtml(spot)}</li>`).join('')}
+          </ul>
+        </div>`;
+    }
+    
+    if (landscape.newAdditions && landscape.newAdditions.length > 0) {
+      html += `
+        <p><strong>New Additions:</strong> ${landscape.newAdditions.map((a: string) => escapeHtml(a)).join(', ')}</p>`;
+    }
+    
+    if (landscape.growingCategories && landscape.growingCategories.length > 0) {
+      html += `
+        <p><strong>Growing Categories:</strong> ${landscape.growingCategories.map((c: string) => escapeHtml(c)).join(', ')}</p>`;
+    }
+    
+    if (landscape.shrinkingCategories && landscape.shrinkingCategories.length > 0) {
+      html += `
+        <p><strong>Shrinking Categories:</strong> ${landscape.shrinkingCategories.map((c: string) => escapeHtml(c)).join(', ')}</p>`;
+    }
+    
+    html += `
+    </div>
+`;
+  }
+
+  // Price Positioning (Stage 3)
+  if (analysis.pricePositioning) {
+    const pricing = analysis.pricePositioning;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Price Positioning & Pour Cost</h2>`;
+    
+    if (pricing.priceBands && pricing.priceBands.length > 0) {
+      html += `
+        <div style="margin-bottom: 16px;">
+          <strong>Price Tiers:</strong>
+          ${pricing.priceBands.map((band: any) => `
+            <div class="product-card">
+              <h4>${escapeHtml(band.tier || 'Tier')}: ${escapeHtml(band.range || '')}</h4>
+              ${band.examples ? `<p>${escapeHtml(band.examples)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>`;
+    }
+    
+    if (pricing.marginDriverCategories && pricing.marginDriverCategories.length > 0) {
+      html += `
+        <p><strong>Margin Drivers:</strong> ${pricing.marginDriverCategories.map((c: string) => escapeHtml(c)).join(', ')}</p>`;
+    }
+    
+    if (pricing.unusualPricing && pricing.unusualPricing.length > 0) {
+      html += `
+        <p><strong>Notable Pricing:</strong> ${pricing.unusualPricing.map((p: string) => escapeHtml(p)).join('; ')}</p>`;
+    }
+    
+    if (pricing.higherMarginOpportunities && pricing.higherMarginOpportunities.length > 0) {
+      html += `
+        <div style="background: #d1fae5; padding: 12px; border-radius: 6px; margin-top: 12px;">
+          <strong style="color: #059669;">Higher Margin Opportunities:</strong>
+          <ul style="margin: 8px 0; padding-left: 20px;">
+            ${pricing.higherMarginOpportunities.map((opp: string) => `<li>${escapeHtml(opp)}</li>`).join('')}
+          </ul>
+        </div>`;
+    }
+    
+    html += `
+    </div>
+`;
+  }
+
   // Opportunity Map (use normalized - handles both array format from Stage 3 and object format)
   if (normalized.opportunityMap) {
     const opp = normalized.opportunityMap;
