@@ -318,7 +318,8 @@ const baseStyles = `
 `;
 
 export function generateInitialReportHTML(analysis: any, accountName: string): string {
-  const reportDate = formatDate(analysis.metadata?.createdAt);
+  // Always use current date for "Generated" timestamp
+  const reportDate = formatDate(new Date().toISOString());
   const reportId = analysis.metadata?.reportId || `RPT-${Date.now()}`;
 
   let html = `<!DOCTYPE html>
@@ -564,7 +565,8 @@ export function generateInitialReportHTML(analysis: any, accountName: string): s
 }
 
 export function generateActionReportHTML(actionReport: any, accountName: string): string {
-  const reportDate = formatDate(actionReport.metadata?.createdAt);
+  // Always use current date for "Generated" timestamp
+  const reportDate = formatDate(new Date().toISOString());
   const meetingDate = formatDate(actionReport.metadata?.meetingDate);
   const reportId = actionReport.metadata?.reportId || `ACT-${Date.now()}`;
 
@@ -849,7 +851,8 @@ export function generateIntelligenceReportHTML(
     recommendations: string[];
   }
 ): string {
-  const reportDate = formatDate(reportData.metadata.generatedAt);
+  // Always use current date for "Generated" timestamp
+  const reportDate = formatDate(new Date().toISOString());
 
   const getTrendIcon = (trend: string) => {
     switch (trend) {
@@ -1172,7 +1175,8 @@ export function generateCombinedBarscanReportHTML(analysis: any, accountName: st
   console.log(`[BARSCAN PDF] pourCostAnalysis.cocktails: ${normalized.pourCostAnalysis.cocktails?.length || 0} items`);
   console.log(`[BARSCAN PDF] customCocktails: ${normalized.customCocktails.length} items (from signatureCocktails: ${Array.isArray(analysis.signatureCocktails) ? analysis.signatureCocktails.length : 0})`);
 
-  const reportDate = formatDate(normalized.metadata?.createdAt);
+  // Always use current date for "Generated" timestamp - this is when the PDF is created
+  const reportDate = formatDate(new Date().toISOString());
   const reportId = normalized.metadata?.reportId || `BARSCAN-${Date.now()}`;
 
   let html = `<!DOCTYPE html>
