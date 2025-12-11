@@ -1,0 +1,259 @@
+Below is the clearest, most complete, WSET-meets-bar-director master lesson on calculating pour cost for cocktails — the exact framework beverage directors, consultants, and distributors use to make pricing and profitability decisions.
+
+No fluff. Just actionable, industry-level technique you can copy/paste into training, AI models, or sales decks.
+
+⸻
+
+MASTER LESSON: HOW TO CALCULATE POUR COST OF A COCKTAIL
+
+Pour cost = the percentage of a cocktail’s sale price that is spent on ingredients.
+
+It’s the foundation of menu engineering, profitability, and pricing.
+
+⸻
+
+1. Core Formula
+
+Pour Cost (%) = (Cost of Ingredients / Selling Price) × 100
+
+Example:
+If a cocktail costs $2.40 in ingredients and sells for $12:
+→ Pour Cost = (2.40 ÷ 12) × 100 = 20%
+
+Industry targets:
+	•	Ideal cocktail pour cost: 18–22%
+	•	High-volume venues: 15–18%
+	•	Luxury / hotel: 20–25%
+	•	Tasting menu programs: 10–15% (they subsidize with food)
+
+⸻
+
+2. Step-by-Step: How to Calculate Ingredient Cost
+
+A. Convert Bottle Price to Cost per Ounce (or mL)
+
+Imperial
+	•	750 mL bottle = 25.36 oz
+	•	Cost per oz = Bottle Cost ÷ 25.36
+
+Example:
+Bottle Cost: $28
+Cost/oz = 28 ÷ 25.36 = $1.10/oz
+
+Metric
+	•	750 mL bottle = 0.75 L
+	•	Cost per mL = Bottle Cost ÷ 750
+	•	Then multiply by recipe mL
+
+⸻
+
+B. Multiply Cost per Ounce × the Cocktail’s Pour Size
+
+If your recipe uses 1.5 oz of vodka:
+	•	Vodka cost = 1.5 oz × $1.10 = $1.65
+
+Repeat this for:
+	•	Spirits
+	•	Liqueurs
+	•	Juices
+	•	Syrups
+	•	Purées
+	•	Bitters (usually assign a flat $0.03–$0.10 per dash)
+	•	Garnishes (standardize garnish cost!)
+
+⸻
+
+3. The MOST IMPORTANT PART: Hidden/Indirect Costs
+
+Cocktail costing is NOT just liquid cost.
+Real bar directors include:
+
+A. Shrinkage
+	•	Spillage
+	•	Over-pouring
+	•	Evaporation
+	•	Comped drinks
+Typical shrink factor: 3–8% added to cost.
+
+B. Juice/Yield Loss
+
+A lime gives ~0.75–1 oz of juice.
+If a case costs $30 and yields 50 oz of juice:
+→ $30 ÷ 50 = $0.60/oz juice cost — not $.10/oz.
+
+C. Syrup Labor & Batch Prep
+
+If house syrups take labor + sugar:
+Add 10–20% prep margin.
+
+D. Carbonation Loss (highballs, spritzes)
+
+CO₂ loss from kegged cocktails or soda usage.
+
+E. Waste Factor for Batching
+
+5–10% standard.
+
+Add these through a “waste multiplier”:
+Total Ingredient Cost × 1.05–1.15
+
+⸻
+
+4. Complete Cocktail Costing Example
+
+Drink: Spicy Margarita
+
+Ingredients
+	•	1.5 oz Tequila @ $28/750
+→ $28 ÷ 25.36 = $1.10/oz
+→ 1.5 oz = $1.65
+	•	1 oz Cointreau @ $35/750
+→ 35 ÷ 25.36 = $1.38/oz
+→ 1 oz = $1.38
+	•	1 oz Lime Juice
+Case yield cost = $0.60 per oz
+→ 1 oz = $0.60
+	•	0.5 oz Agave Syrup
+Syrup cost = $0.10 per oz
+→ 0.5 oz = $0.05
+	•	2 dashes Firewater Bitters
+Assign flat cost = $0.05
+	•	Garnish: Chili salt rim
+→ $0.07
+
+Subtotal Ingredient Cost = $3.80
+
+Add Waste/Shrink Factor (8%)
+
+$3.80 × 1.08 = $4.10 total cocktail cost
+
+⸻
+
+5. Now Calculate Pour Cost
+
+Selling price = $14
+Cost = $4.10
+
+Pour Cost = (4.10 ÷ 14) × 100 = 29.3%
+
+This is too high for most venues.
+
+⸻
+
+6. How to Fix High Pour Cost
+
+A. Adjust recipe structure
+	•	Drop tequila from 1.5 oz → 1.25 oz
+	•	Replace Cointreau with a cheaper orange liqueur
+	•	Increase lime/agave to maintain balance
+
+B. Adjust glass/ice technique
+	•	Larger cube or swizzle increases perception without more product.
+
+C. Set menu pricing correctly
+
+To hit a target cost (say 20%), use:
+
+Ideal Price = Total Ingredient Cost ÷ Target Pour Cost
+
+Example:
+$4.10 ÷ 0.20 = $20.50
+So a $20 margarita hits 20%.
+
+⸻
+
+7. Cocktail Program Standards Used by Professionals
+
+A. Standardized Pour Sizes
+	•	1.5 oz base spirit
+	•	0.75 oz modifier
+	•	0.75 oz citrus
+	•	0.25–0.5 oz syrup
+
+B. Spec Sheets
+
+Every cocktail must have:
+	•	Full spec recipe
+	•	Cost per ingredient
+	•	Final pour cost
+	•	Target pour cost
+
+C. Weekly variance reports
+
+Difference between:
+	•	What should be used
+	•	What was actually used
+
+D. Regular bottle cost updates
+
+Distributor pricing changes frequently — update monthly.
+
+⸻
+
+8. Advanced: Batch Costing, Keg Cocktails & Scaling
+
+Batching Formula
+
+Batch cost =
+(Sum of ingredient volumes × Cost per unit) + Water dilution + Batch waste
+
+Example for a 1-liter batch:
+	•	Total cost: $33
+	•	Yield: 10 cocktails
+→ Batch cost per cocktail = $3.30
+
+Add waste = $3.30 × 1.10 = $3.63
+
+⸻
+
+9. Advanced: Target Pricing Strategy for Bars
+
+Trick: Work backwards from desired menu price
+
+Let’s say you want all cocktails between $14–$16 and target pour cost 20%.
+
+Then maximum ingredient budgets are:
+	•	$14 × 20% = $2.80
+	•	$16 × 20% = $3.20
+
+So every cocktail on the menu must cost < $3.20 to produce.
+
+⸻
+
+10. Cheat Sheet Summary (Copy/Paste)
+
+Pour Cost Formula
+
+(cost of ingredients ÷ sale price) × 100
+
+Cost per ounce
+
+bottle cost ÷ 25.36
+
+Waste multiplier
+
+5–15%
+
+Ideal cocktail costs
+
+$2.50–$3.20 for a $14–$16 cocktail
+
+Ideal pour cost
+
+18–22%
+
+Reverse pricing formula
+
+sale price = cocktail cost ÷ target pour%
+
+⸻
+
+Tommy, if you want I can also build:
+
+✅ A costing template for Crunch Hospitality
+✅ A calculations module you can embed in your AI reports
+✅ A menu profitability analyzer for your distributors
+✅ A step-by-step training script for reps
+✅ A PDF version formatted for training or investor decks
+
+Just tell me what format you want next.

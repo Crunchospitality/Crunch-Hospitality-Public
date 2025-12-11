@@ -3436,6 +3436,47 @@ Primary Objectives: ${(options.priorStages as any).primaryObjectives?.join(', ')
 - Pot still → rich cocktails, Column still → refreshing drinks
 - Oak-aged spirits → stirred drinks, warm spices
 - Floral/citrus spirits → sours, spritzes, highballs
+
+### POUR COST METHODOLOGY (Beverage Director Standard)
+
+**Core Formula:**
+Pour Cost (%) = (Cost of Ingredients / Selling Price) × 100
+
+**Industry Benchmarks:**
+- Ideal cocktail pour cost: 18–22%
+- High-volume venues: 15–18%
+- Luxury/hotel: 20–25%
+- Tasting menu programs: 10–15% (subsidized by food)
+
+**Cost Per Ounce Calculation:**
+- 750 mL bottle = 25.36 oz
+- Cost per oz = Bottle Cost ÷ 25.36
+- Example: $28 bottle → $28 ÷ 25.36 = $1.10/oz
+
+**Standard Pour Sizes:**
+- Base spirit: 1.5 oz
+- Modifier: 0.75 oz
+- Citrus: 0.75 oz
+- Syrup: 0.25–0.5 oz
+
+**Hidden Costs to Factor:**
+- Shrinkage (spillage, over-pour, comps): +3–8%
+- Fresh juice yield loss: Lime yields ~0.75–1 oz juice
+- House syrup labor: +10–20% prep margin
+- Garnish costs: $0.05–$0.15 each
+- Bitters: $0.03–$0.10 per dash
+- Waste multiplier: Total × 1.05–1.15
+
+**Fixing High Pour Cost:**
+- Reduce base spirit (1.5 oz → 1.25 oz)
+- Substitute expensive modifier with house-made or cheaper option
+- Adjust ice/glassware for perception without more product
+- Target price = Total Cost ÷ Target Pour% (e.g., $4.10 ÷ 0.20 = $20.50)
+
+**Maximum Ingredient Budgets by Price:**
+- $14 cocktail @ 20% = $2.80 max cost
+- $16 cocktail @ 20% = $3.20 max cost
+- $18 cocktail @ 20% = $3.60 max cost
 `;
 
   const systemPrompt = `${baseContext}
@@ -3555,13 +3596,25 @@ Always frame these as considerations, not barriers.
 
 CRITICAL: For totalCocktails, you MUST count every individual cocktail from the menu data. Do NOT output 0 if cocktails exist.
 
-POUR COST ANALYSIS INSTRUCTIONS:
-- Calculate pour cost for each cocktail: (ingredient cost / menu price) * 100
+POUR COST ANALYSIS INSTRUCTIONS (Using Beverage Director Standard):
+- Calculate pour cost using: (Cost of Ingredients / Selling Price) × 100
+- Cost per oz = Bottle wholesale cost ÷ 25.36 (750ml = 25.36 oz)
+- Apply waste multiplier (1.05–1.10) to account for shrinkage, garnishes, bitters
+- Standard pour sizes: 1.5 oz base spirit, 0.75 oz modifier, 0.75 oz citrus, 0.25–0.5 oz syrup
+- Include hidden costs: fresh juice yield (~$0.50–0.60/oz), garnish ($0.05–0.15), bitters ($0.03–0.10/dash)
+
+Industry benchmarks for evaluation:
+- 15–18% = Excellent (high-volume venues)
+- 18–22% = Ideal (standard target)
+- 20–25% = Acceptable (luxury/hotel)
+- >25% = High (opportunity for optimization)
+
 - pricingSource: Use "menu" ONLY if the cocktail's price is explicitly shown on the menu. Use "market_estimate" if you are guessing/estimating the price based on market averages.
 - hasEstimatedPricing: Set to TRUE only if ANY cocktail uses pricingSource="market_estimate". Set to FALSE if all cocktails have menu-sourced prices.
 - top5MostProfitable: The 5 cocktails with the LOWEST pourCostPercent (most profit margin)
 - top5LeastProfitable: The 5 cocktails with the HIGHEST pourCostPercent (least profit margin)
 - If fewer than 5 cocktails exist, include all available in each array
+- For cocktails with high pour cost (>25%), suggest optimization: reduce pour size, substitute modifiers, or recommend portfolio alternatives with better margins
 
 OUTPUT JSON:
 {
