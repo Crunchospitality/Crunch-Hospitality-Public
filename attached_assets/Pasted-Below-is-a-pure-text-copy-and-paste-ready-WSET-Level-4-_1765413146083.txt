@@ -1,0 +1,635 @@
+Below is a **pure text, copy-and-paste–ready, WSET Level 4 depth master reference for SPIRITS**.
+No images. No formatting restrictions.
+This is the **complete knowledge base a Diploma-level spirits candidate must master** — perfect for Crunch Hospitality’s AI training.
+
+If you want, I can convert this into **JSON datasets**, **Airtable structured tables**, or **ML training blocks**.
+
+---
+
+# ---------------------------------------------------------------------------
+
+# **WSET LEVEL 4 – COMPLETE SPIRITS KNOWLEDGE SYSTEM (TEXT-ONLY)**
+
+### What a professional sommelier or spirits specialist must know about every category, production variable, raw material, distillation method, maturation practice, and global regulation.
+
+---
+
+# ============================================================
+
+# **1. FOUNDATIONAL FRAMEWORK FOR ALL SPIRITS**
+
+Diploma-level understanding means every spirit is analyzed through:
+
+1. Raw material chemistry
+2. Fermentation science
+3. Distillation method and still type
+4. Maturation rules and vessel effects
+5. Geographical regulations
+6. Style markers and quality indicators
+7. Commercial and market context
+
+---
+
+# ============================================================
+
+# **2. CORE SPIRITS CATEGORIES (WITH LEVEL 4 DEPTH)**
+
+---
+
+# ------------------------------------------------------------
+
+# **2.1 NEUTRAL SPIRITS / VODKA**
+
+### Raw Materials
+
+* Any fermentable carbohydrate: wheat, rye, barley, corn, potatoes, sugar beet.
+* Key point: neutral flavor; high purity ethanol.
+
+### Fermentation
+
+* Clean, controlled fermentation at high alcohol yield.
+
+### Distillation
+
+* Column still required for purity.
+* Typically distilled > 95% ABV.
+* Filtered (often charcoal).
+
+### Styles
+
+* **Neutral**
+* **Characterful** (grain-specific nuance, e.g., rye spice, wheat softness)
+
+### Regulations (General)
+
+* EU: bottled ≥ 37.5% ABV.
+* US: ≥ 40% ABV.
+
+### Quality Markers
+
+* Mouthfeel, smoothness, lack of faults.
+
+---
+
+# ------------------------------------------------------------
+
+# **2.2 GIN & BOTANICAL SPIRITS**
+
+### Base Spirit
+
+* Neutral grain spirit (NGS).
+
+### Botanical Categories
+
+* Juniper (mandatory for gin)
+* Citrus peels
+* Spices (coriander, angelica, cardamom)
+* Florals
+* Modern botanicals (tea, cucumber, lavender)
+
+### Production Methods
+
+1. **Distilled Gin** – botanicals distilled with spirit.
+2. **London Dry Gin** – no artificial ingredients post-distillation; must be juniper-forward.
+3. **Compound Gin** – cold compounded (mixing essences).
+
+### Still Types
+
+* Traditional pot stills (London Dry)
+* Carterhead still (vapor infusion)
+
+### Key Styles
+
+* London Dry
+* New Western / Contemporary
+* Navy Strength
+* Old Tom (slightly sweetened)
+
+### Quality Indicators
+
+* Balance between juniper and secondary botanicals
+* Integration and cleanliness of distillate
+
+---
+
+# ------------------------------------------------------------
+
+# **2.3 RUM**
+
+### Raw Materials
+
+* Molasses (most of the world)
+* Fresh sugarcane juice (agricole)
+* Cane syrup (panela)
+
+### Fermentation
+
+* Can be short and clean (light rums)
+* Or long, wild, dunder-heavy (Jamaica)
+
+### Distillation
+
+* Pot still = heavier esters
+* Column still = lighter body
+* Double distillation = hybrid styles
+
+### Styles & Markers
+
+* **Light/White Rum** – clean, short fermentations, column distilled.
+* **Gold/Amber Rum** – light oak aging or caramel coloring.
+* **Dark Rum** – long aging, pot still complexity.
+* **Spiced Rum** – flavored post-distillation.
+* **Agricole (AOC Martinique)** – grassy, vegetal, cane juice.
+* **Cachaça (Brazil)** – cane juice; pot or continuous.
+
+### Maturation
+
+* Tropical aging = rapid extraction, angel’s share high (8–10% yearly).
+
+### Regulations (Variable)
+
+* Caribbean laws differ widely.
+* Martinique AOC agricole has strict rules for cane harvest, fermentation, distillation.
+
+### Quality Markers
+
+* Ester complexity (especially in Jamaica)
+* Integration of oak
+* Authentic raw material expression
+
+---
+
+# ------------------------------------------------------------
+
+# **2.4 TEQUILA & MEZCAL**
+
+## **Tequila (CRT Regulations)**
+
+### Raw Material
+
+* Blue Weber agave only.
+
+### Agave Considerations
+
+* 6–8 years maturation
+* High in inulin
+* Cooking converts inulin → fermentable sugars
+
+### Cooking Methods
+
+1. Brick ovens (traditional)
+2. Autoclaves
+3. Diffusers (industrial; controversial)
+
+### Fermentation
+
+* Wild or cultured yeast
+* Longer ferments = more congeners
+
+### Distillation
+
+* Double distillation typical (pot or column hybrid).
+
+### Aging Categories
+
+* Blanco (0–2 months)
+* Reposado (2–12 months)
+* Añejo (1–3 years)
+* Extra Añejo (3+ years)
+
+### Quality Indicators
+
+* Oven-cooked agave expression
+* Avoidance of diffusers (less traditional)
+
+---
+
+## **Mezcal (CRM Regulations)**
+
+### Raw Materials
+
+* Dozens of agave species (espadín, tobalá, tepeztate, madrecuixe)
+
+### Production Methods
+
+* Earthen pit roasting (smoky character)
+* Crushing with tahona or hand tools
+* Wild fermentation
+* Pot distillation (usually clay or copper)
+
+### Categories
+
+* Mezcal
+* Mezcal Artesanal
+* Mezcal Ancestral (strictest rules)
+
+### Quality Factors
+
+* Agave species
+* Terroir expression
+* Traditional roasting and fermentation
+
+---
+
+# ------------------------------------------------------------
+
+# **2.5 WHISKY / WHISKEY**
+
+## Fundamental Components
+
+* Grain choice = flavor
+* Malting = enzyme development
+* Peat = phenolics
+* Fermentation = esters/congeners
+* Distillation = purity vs character
+* Cask type = flavor profile (bourbon, sherry, new oak)
+
+---
+
+## **SCOTCH WHISKY (SWA Regulations)**
+
+### Categories
+
+1. **Single Malt** – 100% malted barley, pot still, one distillery.
+2. **Single Grain** – any grain, continuous still.
+3. **Blended Scotch** – grain + malt.
+4. **Blended Malt** – only malts.
+5. **Blended Grain** – grain whiskies only.
+
+### Production Requirements
+
+* Distilled in Scotland
+* Aged minimum 3 years
+* Oak barrels only
+* Bottled ≥ 40% ABV
+
+### Regional Styles
+
+* Highland: diverse
+* Speyside: fruity, elegant
+* Islay: peaty, smoky
+* Campbeltown: oily, maritime
+* Lowland: soft, grassy
+
+### Quality Indicators
+
+* Cask quality
+* Distillery character clarity
+* Age vs balance
+* Peat integration
+
+---
+
+## **IRISH WHISKEY (GI Regulation)**
+
+### Key Points
+
+* Typically triple distilled
+* Usually unpeated (not always)
+* Smooth, light style
+* Aged minimum 3 years
+* Categories: Single Pot Still, Single Malt, Single Grain, Blended
+
+---
+
+## **BOURBON (US Federal Regulations)**
+
+### Raw Material
+
+* ≥ 51% corn
+* Typically corn + rye/wheat + barley
+
+### Production Rules
+
+* Distilled ≤ 80% ABV
+* Barrel entry ≤ 62.5% ABV
+* New charred American oak only
+* No additives allowed
+* Straight Bourbon = 2+ years, no additives
+
+### Style
+
+* Sweet, vanilla, caramel, coconut (lactones), baking spice
+
+---
+
+## **RYE WHISKEY**
+
+* ≥ 51% rye (US)
+* Spicy, herbal profile
+
+---
+
+## **TENNESSEE WHISKEY**
+
+* Bourbon rules + Lincoln County Process (charcoal mellowing)
+
+---
+
+## **JAPANESE WHISKY**
+
+* Style follows Scotch methods
+* Blending critical
+* Diverse distillation specs
+* No historical GI until recently; new rules tightening.
+
+---
+
+# ------------------------------------------------------------
+
+# **2.6 BRANDY / COGNAC / ARMAGNAC**
+
+## **COGNAC (AOC)**
+
+### Raw Materials
+
+* Ugni Blanc (dominant; high acidity)
+
+### Production
+
+* Double pot distillation
+* Copper Charentais still
+* Distill only in winter months
+
+### Aging Classifications
+
+* VS: 2 years
+* VSOP: 4 years
+* XO: 10 years (as of 2018)
+
+### Style
+
+* Floral, fruity, rancio with age
+
+---
+
+## **ARMAGNAC (AOC)**
+
+### Production
+
+* Single column still (Armagnac still)
+* One continuous pass, heavier congeners
+* Greater rustic complexity
+
+### Grapes
+
+* Ugni Blanc, Colombard, Folle Blanche, Baco 22A
+
+---
+
+## **GRAPPA**
+
+* Distilled from pomace
+* Steam distillation
+* Quality determined by freshness of pomace
+
+---
+
+# ------------------------------------------------------------
+
+# **2.7 FRUIT SPIRITS / EAU-DE-VIE**
+
+Examples: Kirsch, Poire Williams, Slivovitz, Calvados.
+
+### Principles
+
+* Fruit aromatics preserved via gentle distillation
+* Very clean fermentations required
+* No oak unless tradition applies (Calvados)
+
+---
+
+# ------------------------------------------------------------
+
+# **2.8 LIQUEURS & AMARI**
+
+### Production Methods
+
+* Maceration
+* Percolation
+* Distillation
+* Blending
+* Sweetening (mandatory)
+
+### Ingredient Types
+
+* Citrus
+* Herbs
+* Flowers
+* Nuts
+* Seeds
+* Bitter barks/roots
+
+### Key Examples
+
+* Triple Sec / Curaçao
+* Amaretto
+* Limoncello
+* Amari (Fernet, Montenegro, Cynar)
+* Coffee liqueurs
+* Chartreuse
+* Benedictine
+
+### Quality Determinants
+
+* Natural vs artificial flavors
+* Integration of alcohol and sugar
+* Authentic herb recipes
+
+---
+
+# ------------------------------------------------------------
+
+# **2.9 VERMOUTH & AROMATIZED WINES (WSET-L4)**
+
+### Base
+
+* Neutral white wine.
+
+### Fortification
+
+* Neutral spirit.
+
+### Aromatization
+
+* Wormwood mandatory for vermouth.
+
+### Styles
+
+* Dry
+* Sweet (rosso)
+* Extra dry
+* Blanc/bianco
+* Modern craft styles
+
+### Key Regions
+
+* Italy (Torino)
+* France (Chambéry)
+* Emerging craft producers globally
+
+---
+
+# ------------------------------------------------------------
+
+# **2.10 BAJIU, SHOCHU, SOJU & OTHER ASIAN SPIRITS**
+
+## **BAIJIU**
+
+* Raw: sorghum
+* Solid-state fermentation
+* Qu starter (complex microbial system)
+* Pot distillation
+* Styles: Strong Aroma, Light Aroma, Sauce Aroma (Maotai), Rice Aroma
+* Very complex ester formation
+
+## **SHOCHU**
+
+* Raw: barley, sweet potato, rice
+* Koji fermentation
+* Single distillation
+* Lower ABV
+* Delicate aromatics
+
+## **SOJU**
+
+* Often diluted spirit in Korea (cheaper commercial version)
+* Traditional soju = grain-based, pot distilled
+
+## **SAKE (TECHNICALLY NOT A DISTILLED SPIRIT BUT INCLUDED IN SYLLABUS)**
+
+* Koji saccharification
+* Parallel fermentation
+* Polishing ratios create style differentiation
+
+---
+
+# ============================================================
+
+# **3. PRODUCTION VARIABLES THAT DETERMINE SPIRIT STYLE**
+
+### 3.1 Raw Material Chemistry
+
+* Sugar source (molasses vs cane juice)
+* Starch source (grains)
+* Agave inulin
+* Fruit aromatics
+
+### 3.2 Fermentation Variables
+
+* Length
+* Yeast strain
+* Temperature
+* Wild vs inoculated
+* Ester formation
+* Methanol formation controls
+
+### 3.3 Distillation Basics
+
+* Pot still = lower ABV, higher congeners, richer flavor
+* Column still = higher ABV, neutral flavor
+
+### 3.4 Cuts (Heads, Hearts, Tails)
+
+* Heads: methanol, acetaldehyde
+* Hearts: desirable ethanol + congeners
+* Tails: fusel oils, heavy compounds
+
+### 3.5 Aging Factors
+
+* Climate (tropical vs continental)
+* Cask type (ex-bourbon, sherry, new oak)
+* Cask size
+* Toast/char level
+* Oxidation
+
+### 3.6 Additives and Regulations
+
+* Caramel coloring (allowed in Scotch, rum)
+* Sugar addition (allowed in rum, not in bourbon)
+* Flavorings (gin restrictions)
+
+---
+
+# ============================================================
+
+# **4. QUALITY & STYLE ASSESSMENT (WSET FORMAT)**
+
+### Appearance
+
+* Color intensity = aging & additives
+* Viscosity = alcohol + sugars
+
+### Nose
+
+* Aromatic intensity
+* Congener profile
+* Faults (solvent, sulfur, volatile acidity)
+
+### Palate
+
+* Alcohol integration
+* Balance of body, flavor, sweetness, bitterness
+* Finish length
+
+### Typicity
+
+* Does it represent the category accurately?
+
+---
+
+# ============================================================
+
+# **5. COMMERCIAL KNOWLEDGE (WSET LEVEL 4)**
+
+### 5.1 Regional Reputation
+
+* Cognac > Armagnac (in global recognition)
+* Scotch > many emerging whisky regions
+* Mezcal artisanal > industrial tequila in craft markets
+
+### 5.2 Pricing Factors
+
+* Raw material growth cycle (agave takes years)
+* Production labor (mezcal ancestral is slow and costly)
+* Barrel sourcing
+* Angel’s share
+* Brand positioning
+
+### 5.3 Market Trends
+
+* Rising: agave spirits, premium rum, Japanese whisky, amaro, craft gin
+* Declining: neutral vodka (in premium segments)
+
+---
+
+# ============================================================
+
+# **6. FAST-REFERENCE AI TRAINING GRID (TEXT)**
+
+| Category | Raw Material                | Still Type       | Key Flavors           | Aging Rules        | Regulation Highlights |
+| -------- | --------------------------- | ---------------- | --------------------- | ------------------ | --------------------- |
+| Vodka    | Grain/potato                | Column           | Neutral               | None               | EU 37.5%+             |
+| Gin      | Neutral spirit + botanicals | Pot/column       | Juniper, citrus       | None               | Must taste juniper    |
+| Rum      | Molasses/cane               | Pot/column       | Fruit, spice, esters  | Varied             | Loose except agricole |
+| Tequila  | Blue agave                  | Pot/column       | Cooked agave, pepper  | Blanco–Extra Añejo | CRT rules             |
+| Mezcal   | Various agaves              | Pot (often clay) | Smoke, earth          | Varied             | CRM, ancestral rules  |
+| Scotch   | Malt/barley                 | Pot/column       | Peat, malt, fruit     | 3+ years           | Oak only              |
+| Bourbon  | Corn mash                   | Column + pot     | Vanilla, caramel      | New charred oak    | No additives          |
+| Cognac   | Ugni Blanc wine             | Pot              | Fruit, floral, rancio | VS/VSOP/XO         | Charentais still      |
+| Brandy   | Wine                        | Pot/column       | Fruit                 | Varied             | Varies globally       |
+| Baijiu   | Sorghum                     | Pot              | Tropical esters, funk | None               | Aroma-style system    |
+
+---
+
+# ============================================================
+
+# **7. I CAN NOW PRODUCE:**
+
+* A version **organized by distillation science**
+* A version **as JSON for Crunch’s AI model**
+* A version **with 200+ individual spirit entries**
+* A version **optimized for sales reps** (how to talk about each spirit)
+* A version **that teaches AI to classify spirits from tasting notes**
+
+Tell me how you want this formatted next.

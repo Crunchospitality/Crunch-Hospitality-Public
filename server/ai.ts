@@ -2420,8 +2420,85 @@ ${options.companyIncentives.map(inc => {
 }).join('\n')}
 ` : '';
 
+  // WSET Level 4 Spirits Knowledge Base
+  const spiritsKnowledgeSection = `
+## ⚠️ WSET LEVEL 4 SPIRITS KNOWLEDGE (DIPLOMA-LEVEL ACCURACY REQUIRED)
+
+### AGAVE SPIRITS (Tequila, Mezcal, Sotol, Raicilla)
+**TEQUILA** (CRT Regulated):
+- Raw Material: Blue Weber agave ONLY (6-8 year maturation)
+- Cooking: Brick ovens (traditional), autoclaves, diffusers (industrial)
+- Aging: Blanco (0-2 mo), Reposado (2-12 mo), Añejo (1-3 yr), Extra Añejo (3+ yr)
+- Quality Markers: Oven-cooked agave expression, 100% agave (vs mixto)
+- Style: Cooked agave, pepper, citrus, herbal
+
+**MEZCAL** (CRM Regulated):
+- Raw Materials: 30+ agave species (Espadín most common; Tobalá, Tepeztate, Madrecuixe = rare/premium)
+- Production: Earthen pit roasting → smoky character, tahona crushing, wild fermentation
+- Categories: Mezcal, Mezcal Artesanal, Mezcal Ancestral (strictest)
+- Quality: Agave species, terroir, traditional production
+
+### WHISKEY/WHISKY
+**SCOTCH** (SWA Regulated):
+- Single Malt: 100% malted barley, pot still, one distillery
+- Regional Styles: Speyside (fruity), Islay (peaty/smoky), Highland (diverse), Campbeltown (oily/maritime), Lowland (soft/grassy)
+- Minimum 3 years oak aging, ≥40% ABV
+
+**BOURBON** (US Federal):
+- ≥51% corn, new charred American oak, ≤80% distillation, ≤62.5% barrel entry
+- Style: Sweet, vanilla, caramel, coconut lactones, baking spice
+- Straight Bourbon = 2+ years, no additives
+
+**RYE**: ≥51% rye grain, spicy/herbal profile
+**IRISH**: Typically triple distilled, smooth, usually unpeated
+**JAPANESE**: Scotch-influenced, precision blending
+
+### RUM
+- Raw Materials: Molasses (most), Fresh cane juice (Agricole), Cane syrup
+- Fermentation: Short/clean (light) vs long/dunder-heavy (Jamaican funk)
+- Distillation: Column (light body) vs Pot (heavy esters)
+- Styles: Light/White, Gold/Amber, Dark/Aged, Spiced, Agricole (AOC Martinique - grassy/vegetal)
+- Cachaça (Brazil): Cane juice, distinct from rum
+- Tropical aging = 8-10% angel's share/year
+
+### GIN
+- Base: Neutral grain spirit (NGS)
+- MUST contain juniper (botanical requirement)
+- Methods: Distilled (vapor infusion), London Dry (no post-distillation additions, juniper-forward), Compound (cold mixing)
+- Styles: London Dry, New Western/Contemporary, Navy Strength (57%+), Old Tom (slightly sweet)
+- Botanicals: Juniper, citrus peels, coriander, angelica, cardamom, orris root
+
+### VODKA
+- Raw Materials: Wheat (soft), rye (spicy), corn, potato, grape
+- Production: Column still ≥95% ABV, charcoal filtered
+- Quality: Mouthfeel, smoothness, characterful vs neutral style
+- Regulations: EU ≥37.5% ABV, US ≥40% ABV
+
+### COGNAC/BRANDY
+**COGNAC** (AOC):
+- Grape: Ugni Blanc (high acidity)
+- Double pot distillation in copper Charentais still
+- Aging: VS (2yr), VSOP (4yr), XO (10yr)
+- Style: Floral, fruity, rancio with age
+
+**ARMAGNAC** (AOC): Single column still, more rustic/complex
+**CALVADOS**: Apple brandy from Normandy
+**GRAPPA**: Italian pomace distillate
+
+### APERITIFS/AMARI/LIQUEURS
+- **Vermouth**: Fortified wine + wormwood + botanicals (Dry, Sweet/Rosso, Blanc)
+- **Amari**: Bitter Italian digestifs (Fernet, Montenegro, Averna, Cynar)
+- **Liqueurs**: Sweetened spirits with flavoring (must contain sugar)
+- Production: Maceration, percolation, distillation, blending
+
+### RTDs (Ready-to-Drink)
+- Pre-mixed cocktails, hard seltzers, canned cocktails
+- Key factors: ABV, sweetness level, carbonation, base spirit quality
+`;
+
   const systemPrompt = `${baseContext}
 ${categoryBrandsSection}
+${spiritsKnowledgeSection}
 ${priorContext}
 ${companyIncentivesContext}
 
