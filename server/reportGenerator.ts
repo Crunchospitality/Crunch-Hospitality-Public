@@ -2100,6 +2100,28 @@ ${escapeHtml(historyContext)}
 `;
   }
 
+  // Considerations & Constraints (Stage 3)
+  if (analysis.considerationsConstraints) {
+    const constraints = analysis.considerationsConstraints;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Considerations & Constraints</h2>
+      ${constraints.licensing ? `<p><strong>Licensing:</strong> ${escapeHtml(constraints.licensing)}</p>` : ''}
+      ${constraints.space ? `<p><strong>Space:</strong> ${escapeHtml(constraints.space)}</p>` : ''}
+      ${constraints.priceSensitivity ? `<p><strong>Price Sensitivity:</strong> ${escapeHtml(constraints.priceSensitivity)}</p>` : ''}
+      ${constraints.operationalFit ? `<p><strong>Operations:</strong> ${escapeHtml(constraints.operationalFit)}</p>` : ''}
+      ${constraints.menuDirectionMismatches && constraints.menuDirectionMismatches.length > 0 ? `
+        <div style="background: #fef3c7; padding: 12px; border-radius: 6px; margin-top: 12px;">
+          <strong style="color: #b45309;">Menu Direction Mismatches:</strong>
+          <ul style="margin: 8px 0; padding-left: 20px;">
+            ${constraints.menuDirectionMismatches.map((m: string) => `<li>${escapeHtml(m)}</li>`).join('')}
+          </ul>
+        </div>
+      ` : ''}
+    </div>
+`;
+  }
+
   // SECTION 4: WINE DEEP DIVE (Stage 4)
   if (analysis.wineDeepDive) {
     const wine = analysis.wineDeepDive;
@@ -2283,6 +2305,149 @@ ${escapeHtml(historyContext)}
       5. Preparation <span class="stage-badge">Meeting Prep</span>
     </div>
 `;
+
+  // Quick Account Snapshot (Stage 5)
+  if (analysis.quickAccountSnapshot) {
+    const snap = analysis.quickAccountSnapshot;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Quick Account Snapshot</h2>
+      ${snap.venue ? `<p><strong>Venue:</strong> ${escapeHtml(snap.venue)}</p>` : ''}
+      ${snap.menuDirection ? `<p><strong>Menu Direction:</strong> ${escapeHtml(snap.menuDirection)}</p>` : ''}
+      ${snap.backBar ? `<p><strong>Back-Bar:</strong> ${escapeHtml(snap.backBar)}</p>` : ''}
+      ${snap.license ? `<p><strong>License:</strong> ${escapeHtml(snap.license)}</p>` : ''}
+      ${snap.neighborhood ? `<p><strong>Neighborhood:</strong> ${escapeHtml(snap.neighborhood)}</p>` : ''}
+      ${snap.publicPerception ? `<p><strong>Public Perception:</strong> ${escapeHtml(snap.publicPerception)}</p>` : ''}
+    </div>
+`;
+  }
+
+  // Today's Top 3 Sales Objectives (Stage 5)
+  if (analysis.todaysTop3Objectives && analysis.todaysTop3Objectives.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Today's Top 3 Sales Objectives</h2>
+      ${analysis.todaysTop3Objectives.map((obj: string, i: number) => `
+        <div class="action-item">
+          <p><strong>${i + 1}.</strong> ${escapeHtml(obj)}</p>
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // Primary Opportunity Highlights (Stage 5)
+  if (analysis.primaryOpportunityHighlights && analysis.primaryOpportunityHighlights.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Primary Opportunity Highlights</h2>
+      ${analysis.primaryOpportunityHighlights.map((opp: any) => `
+        <div class="product-card" style="border-left: 3px solid #be185d;">
+          <h4>${escapeHtml(opp.headline || opp.opportunity || '')}</h4>
+          ${opp.brand ? `<p style="color: #be185d; font-weight: 500;">${escapeHtml(opp.brand)}</p>` : ''}
+          ${opp.rationale ? `<p>${escapeHtml(opp.rationale)}</p>` : ''}
+          ${opp.benefit ? `<p><strong>Benefit:</strong> ${escapeHtml(opp.benefit)}</p>` : ''}
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // Competitor Check (Stage 5)
+  if (analysis.competitorCheck) {
+    const check = analysis.competitorCheck;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Competitor Check</h2>
+      ${check.dominant ? `<p><strong>Dominant:</strong> ${escapeHtml(check.dominant)}</p>` : ''}
+      ${check.gaps ? `<p><strong>Gaps:</strong> ${escapeHtml(check.gaps)}</p>` : ''}
+      ${check.weakPoints ? `<p><strong>Weak Points:</strong> ${escapeHtml(check.weakPoints)}</p>` : ''}
+    </div>
+`;
+  }
+
+  // Buyer Profile & Meeting Approach (Stage 5)
+  if (analysis.buyerProfileMeetingApproach) {
+    const buyer = analysis.buyerProfileMeetingApproach;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Buyer Profile & Meeting Approach</h2>
+      ${buyer.howTheyThink ? `<p><strong>How They Think:</strong> ${escapeHtml(buyer.howTheyThink)}</p>` : ''}
+      ${buyer.whatTheyValue ? `<p><strong>What They Value:</strong> ${escapeHtml(buyer.whatTheyValue)}</p>` : ''}
+      ${buyer.messaging ? `<p><strong>Messaging:</strong> ${escapeHtml(buyer.messaging)}</p>` : ''}
+      ${buyer.avoid ? `<p style="color: #dc2626;"><strong>Avoid:</strong> ${escapeHtml(buyer.avoid)}</p>` : ''}
+      ${buyer.approach ? `<p><strong>Approach:</strong> ${escapeHtml(buyer.approach)}</p>` : ''}
+    </div>
+`;
+  }
+
+  // Prior Report Follow-Up (Stage 5)
+  if (analysis.priorReportFollowUp) {
+    const prior = analysis.priorReportFollowUp;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Prior Report Follow-Up</h2>
+      ${typeof prior === 'string' ? `<p>${escapeHtml(prior)}</p>` : ''}
+      ${prior.summary ? `<p>${escapeHtml(prior.summary)}</p>` : ''}
+      ${prior.itemsToFollowUp && prior.itemsToFollowUp.length > 0 ? `
+        <ul style="margin: 8px 0; padding-left: 20px;">
+          ${prior.itemsToFollowUp.map((item: string) => `<li>${escapeHtml(item)}</li>`).join('')}
+        </ul>
+      ` : ''}
+    </div>
+`;
+  }
+
+  // Quick Pitches (Stage 5)
+  if (analysis.quickPitches && analysis.quickPitches.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Quick Pitches</h2>
+      ${analysis.quickPitches.map((pitch: any) => `
+        <div class="product-card">
+          <h4 style="color: #1a73e8;">${escapeHtml(pitch.productName || pitch.sku || '')}</h4>
+          ${pitch.pitch ? `<p>${escapeHtml(pitch.pitch)}</p>` : ''}
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
+
+  // Suggested Meeting Flow (Stage 5)
+  if (analysis.suggestedMeetingFlow) {
+    const flow = analysis.suggestedMeetingFlow;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Suggested Meeting Flow</h2>
+      ${flow.open ? `<p><strong>1. Open:</strong> ${escapeHtml(flow.open)}</p>` : ''}
+      ${flow.validate ? `<p><strong>2. Validate:</strong> ${escapeHtml(flow.validate)}</p>` : ''}
+      ${flow.opportunity ? `<p><strong>3. Opportunity:</strong> ${escapeHtml(flow.opportunity)}</p>` : ''}
+      ${flow.presentSku ? `<p><strong>4. Present SKU:</strong> ${escapeHtml(flow.presentSku)}</p>` : ''}
+      ${flow.close ? `<p><strong>5. Close:</strong> ${escapeHtml(flow.close)}</p>` : ''}
+    </div>
+`;
+  }
+
+  // Activation Ideas (Stage 5)
+  if (analysis.activationIdeas && analysis.activationIdeas.length > 0) {
+    html += `
+    <div class="section">
+      <h2 class="section-title">Activation Ideas</h2>
+      ${analysis.activationIdeas.map((idea: any) => `
+        <div class="product-card" style="background: #f0f7ff;">
+          <h4 style="color: #1a73e8;">${escapeHtml(idea.title || idea.name || '')}</h4>
+          ${idea.description ? `<p>${escapeHtml(idea.description)}</p>` : ''}
+          ${idea.featuredBrands && idea.featuredBrands.length > 0 ? `
+            <p><strong>Featured Brands:</strong> ${idea.featuredBrands.map((b: string) => escapeHtml(b)).join(', ')}</p>
+          ` : ''}
+          ${idea.targetAudience ? `<p><strong>Target Audience:</strong> ${escapeHtml(idea.targetAudience)}</p>` : ''}
+          ${idea.timing ? `<p><strong>Timing:</strong> ${escapeHtml(idea.timing)}</p>` : ''}
+          ${idea.expectedOutcome ? `<p><strong>Expected Outcome:</strong> ${escapeHtml(idea.expectedOutcome)}</p>` : ''}
+        </div>
+      `).join('')}
+    </div>
+`;
+  }
 
   // Pre-Meeting Checklist (use normalized array)
   if (normalized.preMeetingChecklist.length > 0) {
