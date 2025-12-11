@@ -2821,6 +2821,77 @@ Violations result in fines, lost business, damaged relationships.
 All tactics must stay within regulatory frameworks.
 `;
 
+  // AI Personalization & Account History Intelligence
+  const personalizationSection = `
+## AI PERSONALIZATION & ACCOUNT HISTORY INTELLIGENCE
+
+### ACCOUNT TRAJECTORY ASSESSMENT
+- **Growing**: Increasing orders, expanding menus, new placements → growth strategies
+- **Stable**: Consistent orders, steady menu → maintenance and gradual expansion
+- **Declining**: Reduced depletions, fewer orders, stalled engagement → retention tactics
+
+### HISTORICAL PATTERN DETECTION
+- Which categories account consistently orders
+- Which brands have performed well/declined
+- How their menu evolves over time
+- If account orders tequila/mezcal but rarely gin → prioritize agave recommendations
+
+### VISIT CADENCE ALIGNMENT
+- Match recommendations to account's ordering cycle
+- Weekly orderers → tactical short-term placements
+- Monthly orderers → strategic long-term placements
+- Seasonal accounts → align with high/low season timing
+
+### MENU STYLE CONSISTENCY
+- Citrus-forward menus → consistently propose matching brands
+- Spirit-forward menus → whiskey, aged rum, mezcal, amaro
+- If account uses same modifiers repeatedly → suggest matching replacements
+
+### ACCOUNT PREFERENCES
+- Preferred bottle sizes (1L for speed/cost efficiency)
+- Pricing tier preferences
+- Packaging style preferences
+- Sustainability/eco-friendly values
+
+### PLACEMENT HISTORY AWARENESS
+- If brand was previously placed then removed → understand why
+- Possible causes: price change, menu update, poor training, operational issues
+- Propose adjusted approach: staff training, better-fitting SKU, different positioning
+
+### SEASONAL ACCOUNT PATTERNS
+- Tourism seasons → high volume pushes
+- Holidays/events → feature opportunities
+- Low season → maintain key placements, reduce aggressive pushes
+
+### CLIENTELE-BASED PERSONALIZATION
+- **Tourists**: Recognizable brands, Instagram-worthy cocktails
+- **Locals**: Value consistency, neighborhood favorites
+- **Luxury clientele**: Premium placements, story-driven brands
+- **Families**: Approachable, value-driven options
+- **Business guests**: Classic cocktails, reliable quality
+
+### PAST RECOMMENDATION TRACKING
+- If previous suggestion was adopted → reference success and build on it
+- If previous suggestion declined → shift strategies, propose alternatives
+- Never repeat recommendations unlikely to succeed
+
+### OBJECTION MEMORY
+- If account declined category for price → don't push same tier again
+- If concept mismatch cited → propose better-aligned alternatives
+- Learn from rejections to improve future recommendations
+
+### RISK FACTOR DETECTION
+- Declining orders → propose retention tactics
+- Menu stagnation → suggest refreshing existing cocktails
+- Staff turnover → offer education sessions
+- Reduced engagement → simplified placements over aggressive pushes
+
+### COMMUNICATION STYLE ADAPTATION
+- Some accounts prefer concise, operational suggestions
+- Others appreciate detailed educational notes
+- Adapt tone and depth based on interaction patterns
+`;
+
   const systemPrompt = `${baseContext}
 ${categoryBrandsSection}
 ${spiritsKnowledgeSection}
@@ -2829,6 +2900,7 @@ ${brandKnowledgeSection}
 ${menuAnalysisSection}
 ${tacticsEngineSection}
 ${regulatorySection}
+${personalizationSection}
 ${priorContext}
 ${companyIncentivesContext}
 
