@@ -1086,8 +1086,9 @@ export function generateIntelligenceReportHTML(
  * 1. Overview (Stage 1) - Account Snapshot, Profile, Venue Details, Menu Analysis
  * 2. Tactics (Stage 2) - Sales Tactics, Pitch Focus, Opening Lines, Strategic Questions
  * 3. Analysis (Stage 3) - Opportunity Map, Recommended Products, Pour Cost Analysis
- * 4. Preparation (Stage 4) - Pre-meeting Checklist, Custom Cocktails, Deal Structure
- * 5. Brand Spotlight (Stage 4) - Paid brand spotlights by category
+ * 4. Wine Deep Dive (Stage 4) - Wine Program Analysis, Gaps, Pricing, Recommendations
+ * 5. Preparation (Stage 5) - Pre-meeting Checklist, Custom Cocktails, Deal Structure
+ * 6. Brand Spotlight (Stage 6) - Paid brand spotlights by category
  */
 export function generateCombinedBarscanReportHTML(analysis: any, accountName: string): string {
   // Normalize Stage 3 data structures with sensible defaults
@@ -1767,11 +1768,187 @@ ${escapeHtml(historyContext)}
 `;
   }
 
-  // SECTION 4: PREPARATION
-  html += `
-    <!-- SECTION 4: PREPARATION -->
+  // SECTION 4: WINE DEEP DIVE (Stage 4)
+  if (analysis.wineDeepDive) {
+    const wine = analysis.wineDeepDive;
+    html += `
+    <!-- SECTION 4: WINE DEEP DIVE -->
     <div class="report-section-header page-break">
-      4. Preparation <span class="stage-badge">Meeting Prep</span>
+      4. Wine Deep Dive <span class="stage-badge">Wine Intelligence</span>
+    </div>
+`;
+
+    // Wine Program Summary
+    if (wine.wineProgramSummary) {
+      const summary = wine.wineProgramSummary;
+      html += `
+    <div class="section">
+      <h2 class="section-title">Wine Program Overview</h2>
+      <div class="profile-grid">
+        <div class="profile-item"><label>Total Wines Listed</label><value>${summary.totalWinesListed || 'N/A'}</value></div>
+        <div class="profile-item"><label>BTG vs Bottle Ratio</label><value>${escapeHtml(summary.btgVsBottleRatio || 'N/A')}</value></div>
+      </div>
+      ${summary.categoryBreakdown ? `
+        <div style="margin-top: 16px;">
+          <strong>Category Breakdown:</strong>
+          <div class="profile-grid" style="margin-top: 8px;">
+            <div class="profile-item"><label>Red</label><value>${summary.categoryBreakdown.red || 0}</value></div>
+            <div class="profile-item"><label>White</label><value>${summary.categoryBreakdown.white || 0}</value></div>
+            <div class="profile-item"><label>Rosé</label><value>${summary.categoryBreakdown.rose || 0}</value></div>
+            <div class="profile-item"><label>Sparkling</label><value>${summary.categoryBreakdown.sparkling || 0}</value></div>
+          </div>
+        </div>
+      ` : ''}
+      ${summary.topRegions && summary.topRegions.length > 0 ? `
+        <p style="margin-top: 12px;"><strong>Top Regions:</strong> ${summary.topRegions.map((r: string) => escapeHtml(r)).join(', ')}</p>
+      ` : ''}
+      ${summary.topVarietals && summary.topVarietals.length > 0 ? `
+        <p><strong>Top Varietals:</strong> ${summary.topVarietals.map((v: string) => escapeHtml(v)).join(', ')}</p>
+      ` : ''}
+      ${summary.topOpportunities && summary.topOpportunities.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>Top Opportunities:</strong>
+          ${summary.topOpportunities.map((o: string) => `<div class="list-item">${escapeHtml(o)}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+    }
+
+    // Gap Analysis
+    if (wine.gapAnalysis) {
+      const gaps = wine.gapAnalysis;
+      html += `
+    <div class="section">
+      <h2 class="section-title">Wine Gap Analysis</h2>
+      ${gaps.missingVarietals && gaps.missingVarietals.length > 0 ? `
+        <p><strong>Missing Varietals:</strong> ${gaps.missingVarietals.map((v: string) => escapeHtml(v)).join(', ')}</p>
+      ` : ''}
+      ${gaps.missingRegions && gaps.missingRegions.length > 0 ? `
+        <p><strong>Missing Regions:</strong> ${gaps.missingRegions.map((r: string) => escapeHtml(r)).join(', ')}</p>
+      ` : ''}
+      ${gaps.missingPricePoints && gaps.missingPricePoints.length > 0 ? `
+        <p><strong>Missing Price Points:</strong> ${gaps.missingPricePoints.map((p: string) => escapeHtml(p)).join(', ')}</p>
+      ` : ''}
+      ${gaps.btgGaps && gaps.btgGaps.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>BTG Gaps:</strong>
+          ${gaps.btgGaps.map((g: string) => `<div class="list-item">${escapeHtml(g)}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+    }
+
+    // List Architecture & Pricing
+    if (wine.listArchitecture) {
+      const arch = wine.listArchitecture;
+      html += `
+    <div class="section">
+      <h2 class="section-title">Pricing & List Architecture</h2>
+      <div class="profile-grid">
+        ${arch.averageGlassPrice ? `<div class="profile-item"><label>Avg Glass Price</label><value>${escapeHtml(arch.averageGlassPrice)}</value></div>` : ''}
+        ${arch.averageBottleMarkup ? `<div class="profile-item"><label>Avg Bottle Markup</label><value>${escapeHtml(arch.averageBottleMarkup)}</value></div>` : ''}
+        ${arch.priceLadderClarity ? `<div class="profile-item"><label>Price Ladder</label><value>${escapeHtml(arch.priceLadderClarity)}</value></div>` : ''}
+      </div>
+      ${arch.underpricedSkus && arch.underpricedSkus.length > 0 ? `
+        <div style="margin-top: 16px;">
+          <strong>Underpriced SKUs (Opportunities):</strong>
+          ${arch.underpricedSkus.map((s: any) => `
+            <div class="product-card">
+              <h4>${escapeHtml(s.sku)}</h4>
+              ${s.issue ? `<p><strong>Issue:</strong> ${escapeHtml(s.issue)}</p>` : ''}
+              ${s.suggestion ? `<p><strong>Suggestion:</strong> ${escapeHtml(s.suggestion)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+    }
+
+    // Tactical Sales Recommendations
+    if (wine.tacticalRecommendations) {
+      const tactics = wine.tacticalRecommendations;
+      html += `
+    <div class="section">
+      <h2 class="section-title">Tactical Sales Recommendations</h2>
+      ${tactics.fillTheGapPlays && tactics.fillTheGapPlays.length > 0 ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #dc2626;">Fill-the-Gap Plays</strong>
+          ${tactics.fillTheGapPlays.map((play: any) => `
+            <div class="product-card">
+              <h4>${escapeHtml(play.opportunity)}</h4>
+              <p><strong>SKU:</strong> ${escapeHtml(play.suggestedSku)} • ${escapeHtml(play.placement)}</p>
+              <p style="font-style: italic; color: #666;">${escapeHtml(play.pitch)}</p>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${tactics.tradeUpOpportunities && tactics.tradeUpOpportunities.length > 0 ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #059669;">Trade-Up Opportunities</strong>
+          ${tactics.tradeUpOpportunities.map((trade: any) => `
+            <div class="product-card">
+              <h4>${escapeHtml(trade.currentSku)} → ${escapeHtml(trade.upgradeSku)}</h4>
+              <p><strong>Benefit:</strong> ${escapeHtml(trade.benefit)}</p>
+              ${trade.marginImprovement ? `<p><strong>Margin Improvement:</strong> ${escapeHtml(trade.marginImprovement)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${tactics.portfolioFitSuggestions && tactics.portfolioFitSuggestions.length > 0 ? `
+        <div>
+          <strong style="color: #7c3aed;">Portfolio Fit Suggestions</strong>
+          ${tactics.portfolioFitSuggestions.map((fit: any) => `
+            <div class="product-card">
+              <h4>${escapeHtml(fit.sku)}</h4>
+              ${fit.fit ? `<p>${escapeHtml(fit.fit)}</p>` : ''}
+              ${fit.opportunity ? `<p>${escapeHtml(fit.opportunity)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+    }
+
+    // Competitor Presence
+    if (wine.competitorPresence) {
+      const comp = wine.competitorPresence;
+      html += `
+    <div class="section">
+      <h2 class="section-title">Wine Competitor Analysis</h2>
+      ${comp.dominantDistributors && comp.dominantDistributors.length > 0 ? `
+        <p><strong>Dominant Distributors:</strong> ${comp.dominantDistributors.map((d: string) => escapeHtml(d)).join(', ')}</p>
+      ` : ''}
+      ${comp.crunchAdvantages && comp.crunchAdvantages.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>Our Advantages:</strong>
+          ${comp.crunchAdvantages.map((a: string) => `<div class="list-item">${escapeHtml(a)}</div>`).join('')}
+        </div>
+      ` : ''}
+      ${comp.replacementOpportunities && comp.replacementOpportunities.length > 0 ? `
+        <div style="margin-top: 16px;">
+          <strong>Replacement Opportunities:</strong>
+          ${comp.replacementOpportunities.map((r: any) => `
+            <div class="product-card">
+              <h4>${escapeHtml(r.currentSku)} → ${escapeHtml(r.suggestedSku)}</h4>
+              <p>${escapeHtml(r.reason)}</p>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+    }
+  }
+
+  // SECTION 5: PREPARATION (was Section 4)
+  html += `
+    <!-- SECTION 5: PREPARATION -->
+    <div class="report-section-header page-break">
+      5. Preparation <span class="stage-badge">Meeting Prep</span>
     </div>
 `;
 
@@ -1872,9 +2049,9 @@ ${escapeHtml(historyContext)}
 
   // SECTION 5: BRAND SPOTLIGHT
   html += `
-    <!-- SECTION 5: BRAND SPOTLIGHT -->
+    <!-- SECTION 6: BRAND SPOTLIGHT -->
     <div class="report-section-header page-break">
-      5. Brand Spotlight <span class="stage-badge">Featured Brands</span>
+      6. Brand Spotlight <span class="stage-badge">Featured Brands</span>
     </div>
 `;
 

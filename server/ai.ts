@@ -2969,18 +2969,28 @@ export async function generateStage4WineDeepDive(options: StageOptions): Promise
   const baseContext = buildBaseContext(options);
 
   // Build wine portfolio context from brands - STRICT filtering for actual wine products only
+  console.log(`[STAGE 4 WINE] options.brands count: ${options.brands?.length || 0}`);
+  if (options.brands && options.brands.length > 0) {
+    console.log(`[STAGE 4 WINE] Brand categories: ${options.brands.map(b => `${b.name}:${b.category}`).slice(0, 10).join(', ')}`);
+  }
+  
   const winePortfolio = options.brands?.filter(b => {
     const category = b.category?.toLowerCase() || '';
     // Only include actual wine categories - NOT spirits with "wine" in the name
-    return category === 'wine' || 
+    const isWine = category === 'wine' || 
            category.includes('wine') ||
            category === 'red wine' ||
            category === 'white wine' ||
            category === 'sparkling' ||
            category === 'rosé' ||
            category === 'rose';
+    if (isWine) {
+      console.log(`[STAGE 4 WINE] Found wine brand: ${b.name} (${b.category})`);
+    }
+    return isWine;
   }) || [];
 
+  console.log(`[STAGE 4 WINE] Wine portfolio count: ${winePortfolio.length}`);
   const hasWinePortfolio = winePortfolio.length > 0;
   
   const winePortfolioContext = hasWinePortfolio ? `

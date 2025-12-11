@@ -471,10 +471,15 @@ async function hydrateStageContext(
     hydrated.trainingDataContext = trainingDataContext;
   }
 
-  // Re-fetch brand information if missing
-  if (!hydrated.brandInformation) {
-    console.log(`[BARSCAN HYDRATE] Re-fetching brand information`);
+  // Re-fetch brand information if missing OR if brands array is missing
+  // (brands array is critical for Stage 4 Wine Deep Dive to filter wine products)
+  if (!hydrated.brandInformation || !hydrated.brands || hydrated.brands.length === 0) {
+    console.log(`[BARSCAN HYDRATE] Re-fetching brand information (brandInfo: ${!!hydrated.brandInformation}, brands: ${hydrated.brands?.length || 0})`);
     const brands = await storage.getBrandsByCompany(companyId, accountZone || undefined);
+    console.log(`[BARSCAN HYDRATE] Fetched ${brands.length} brands from Airtable`);
+    if (brands.length > 0) {
+      console.log(`[BARSCAN HYDRATE] Brand categories: ${brands.slice(0, 10).map(b => `${b.name}:${b.category}`).join(', ')}`);
+    }
     let brandInformation = "";
     for (const brand of brands.slice(0, 10)) {
       brandInformation += `\n\n=== BRAND: ${brand.name} ===\n`;
