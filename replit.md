@@ -104,6 +104,16 @@ Advanced menu parsing and analysis using GPT-5 function calling. Features includ
 ### Price List Document Format
 Price list documents should contain "price", "pricing", "cost", or "wholesale" in their titles. The parser extracts brand names, prices, and bottle sizes to calculate `costPerOz` for pour cost calculations. All prices represent wholesale/distributor costs.
 
+### Seasonal Intelligence System
+Location-aware seasonal context automatically injected into all BARSCAN stages. The `server/seasonality.ts` module provides:
+- **50-state coverage:** All US states mapped to 7 regional patterns (northeast, midwest, west_coast, southeast, southwest, mountain, tourist_market) plus Costa Rica
+- **Monthly buyer behavior:** Tracks receptiveness levels, buyer mood, best categories to pitch, and categories to avoid based on current month
+- **Regional characteristics:** Peak/low seasons, buying cycles, strong categories, and strategic guidance per region
+- **Control state awareness:** Identifies states with less distributor flexibility and longer lead times
+- **Tourist market detection:** Special handling for high-tourism cities (Miami, Las Vegas, Nashville, etc.)
+
+Location data (city, state, country) flows from account → StageOptions → AI prompt. Seasonal context is computed at Stage 1 and cached through subsequent stages via `seasonalContextCache`. Non-US/non-Costa Rica locations skip seasonal context gracefully.
+
 ### Social Intelligence Gathering
 Automatic social media intelligence collection for accounts using Puppeteer, including website link extraction, Instagram profile scraping (bio, followers, posts), and content analysis. Data is gathered in the background upon account creation or manually refreshed, and integrated into BARSCAN reports.
 

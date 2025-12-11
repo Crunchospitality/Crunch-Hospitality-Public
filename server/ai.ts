@@ -2,6 +2,7 @@ import OpenAI from "openai";
 import { PDFParse } from "pdf-parse";
 import sharp from "sharp";
 import type { Brand, PreferredBrandSetting, Incentive, CompanyIncentive } from "@shared/schema";
+import { getSeasonalContext, extractStateFromAddress, extractCityFromAddress } from "./seasonality";
 
 /**
  * Preprocess image for better OCR in low-light conditions
@@ -1974,6 +1975,35 @@ export interface StageOptions {
   accountHistoryContext?: string; // Prior visit history for this account
   companyIntelligence?: string; // Pre-digested company document intelligence
   brandIntelligence?: string; // Pre-digested brand document intelligence
+  // Location data for seasonal intelligence
+  accountAddress?: string; // Full address for state/city extraction
+  accountCity?: string; // City name
+  accountState?: string; // State code (e.g., 'FL')
+  accountCountry?: string; // Country name
+  seasonalContextCache?: string; // Pre-computed seasonal context (persisted through stages)
+}
+
+// Helper function to compute seasonal context - called once in Stage 1, then cached
+export function computeSeasonalContext(options: StageOptions): string {
+  try {
+    const stateCode = options.accountState || 
+      (options.accountAddress ? extractStateFromAddress(options.accountAddress) : '');
+    const city = options.accountCity || 
+      (options.accountAddress ? extractCityFromAddress(options.accountAddress) : '');
+    const country = options.accountCountry || 'United States';
+    
+    const seasonal = getSeasonalContext(stateCode || null, city || null, country || null);
+    if (seasonal) {
+      return `
+## SEASONAL INTELLIGENCE
+${seasonal.fullContext}
+`;
+    }
+    return "";
+  } catch (err) {
+    console.error('[AI] Error computing seasonal context:', err);
+    return "";
+  }
 }
 
 // Shared context builder for all stages - Implements Master Ruleset
@@ -1999,6 +2029,38 @@ PREFERRED BRAND MODE: ADVANCED
 Active Settings:
 ${settingsInfo}
 `;
+  }
+
+  // Build Seasonal Intelligence Context (use cache if available to preserve across stages)
+  // NOTE: Do NOT mutate options - let caller persist seasonalContextCache explicitly
+  let seasonalContext = "";
+  if (options.seasonalContextCache) {
+    // Use cached seasonal context from previous stage
+    seasonalContext = options.seasonalContextCache;
+  } else {
+    // Compute seasonal context for first time
+    try {
+      const stateCode = options.accountState || 
+        (options.accountAddress ? extractStateFromAddress(options.accountAddress) : '');
+      const city = options.accountCity || 
+        (options.accountAddress ? extractCityFromAddress(options.accountAddress) : '');
+      const country = options.accountCountry || 'United States';
+      
+      const seasonal = getSeasonalContext(stateCode || null, city || null, country || null);
+      if (seasonal) {
+        seasonalContext = `
+## SEASONAL INTELLIGENCE
+${seasonal.fullContext}
+`;
+      } else {
+        // Non-US/non-Costa Rica location or missing data - skip seasonal context
+        console.log('[AI] Skipping seasonal context for non-US location or missing data');
+        seasonalContext = "";
+      }
+    } catch (err) {
+      console.error('[AI] Error generating seasonal context:', err);
+      seasonalContext = "";
+    }
   }
 
   return `# CRUNCH HOSPITALITY — MASTER AI UNIVERSAL RULESET
@@ -2110,6 +2172,8 @@ ${options.companyDocsContext}
 ${options.trainingDataContext || 'Use general hospitality best practices.'}
 
 ${preferredBrandSection}
+
+${seasonalContext}
 
 ## ACCOUNT INFORMATION
 Account: ${options.accountName}

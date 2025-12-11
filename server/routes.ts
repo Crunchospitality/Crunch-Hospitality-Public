@@ -4,7 +4,7 @@ import { storage } from "./airtable-storage";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { analyzeMenusAndGeneratePitch, extractTextFromFile, extractTextFromAttachmentURL, correctAccountName, generateDataCollectionInsights, generateBrandFeedbackDescription, generateStage1Overview, generateStage2Tactics, generateStage3Analysis, generateStage4WineDeepDive, generateStage5Prep, generateStage6BrandSpotlight, generateStage4PrepAndBrands, combineStageResults, StageOptions, Stage4WineResult, Stage5PrepResult, Stage6BrandSpotlightResult } from "./ai";
+import { analyzeMenusAndGeneratePitch, extractTextFromFile, extractTextFromAttachmentURL, correctAccountName, generateDataCollectionInsights, generateBrandFeedbackDescription, generateStage1Overview, generateStage2Tactics, generateStage3Analysis, generateStage4WineDeepDive, generateStage5Prep, generateStage6BrandSpotlight, generateStage4PrepAndBrands, combineStageResults, StageOptions, Stage4WineResult, Stage5PrepResult, Stage6BrandSpotlightResult, computeSeasonalContext } from "./ai";
 import {
   insertAccountSchema,
   insertCompanyDocumentSchema,
@@ -432,7 +432,13 @@ async function hydrateStageContext(
   companyId: string,
   accountZone: string
 ): Promise<any> {
+  // Debug: Log incoming seasonalContextCache
+  console.log(`[BARSCAN HYDRATE] Input seasonalContextCache: ${stageOptions.seasonalContextCache?.length || 0} chars`);
+  
   const hydrated = { ...stageOptions };
+  
+  // Debug: Verify spread copied seasonalContextCache
+  console.log(`[BARSCAN HYDRATE] After spread seasonalContextCache: ${hydrated.seasonalContextCache?.length || 0} chars`);
   
   // Re-fetch company docs context if missing
   if (!hydrated.companyDocsContext) {
@@ -511,6 +517,28 @@ async function hydrateStageContext(
   // Ensure menuText is preserved (critical for Stage 3/4 when individual menu fields are missing)
   if (!hydrated.menuText && stageOptions.menuText) {
     hydrated.menuText = stageOptions.menuText;
+  }
+
+  // Preserve location data for seasonal intelligence (persisted from Stage 1)
+  if (!hydrated.accountAddress && stageOptions.accountAddress) {
+    hydrated.accountAddress = stageOptions.accountAddress;
+  }
+  if (!hydrated.accountCity && stageOptions.accountCity) {
+    hydrated.accountCity = stageOptions.accountCity;
+  }
+  if (!hydrated.accountState && stageOptions.accountState) {
+    hydrated.accountState = stageOptions.accountState;
+  }
+  if (!hydrated.accountCountry && stageOptions.accountCountry) {
+    hydrated.accountCountry = stageOptions.accountCountry;
+  }
+  
+  // Preserve pre-computed seasonal context string (avoids recomputation in later stages)
+  if (!hydrated.seasonalContextCache && stageOptions.seasonalContextCache) {
+    hydrated.seasonalContextCache = stageOptions.seasonalContextCache;
+    console.log(`[BARSCAN HYDRATE] Preserved seasonalContextCache: ${stageOptions.seasonalContextCache?.length || 0} chars`);
+  } else if (hydrated.seasonalContextCache) {
+    console.log(`[BARSCAN HYDRATE] seasonalContextCache already present: ${hydrated.seasonalContextCache?.length || 0} chars`);
   }
 
   // Log menu text availability for debugging
@@ -2276,6 +2304,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           accountHistoryContext,
           companyIntelligence,
           brandIntelligence: brandIntelligenceContext,
+          // Location data for seasonal intelligence
+          accountAddress: accountDetails?.formattedAddress || undefined,
+          accountCity: accountDetails?.city || undefined,
+          accountState: accountDetails?.state || undefined,
+          accountCountry: accountDetails?.country || 'United States',
         };
 
         // Generate Stage 1: Overview
@@ -2338,15 +2371,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`[STAGE 1 DEBUG] combinedMenuText length: ${combinedMenuText?.length || 0} chars`);
         console.log(`[STAGE 1 DEBUG] Individual menus - cocktail: ${cocktailMenuText?.length || 0}, wine: ${wineListText?.length || 0}, food: ${foodMenuText?.length || 0}`);
         
+        // Compute seasonal context once for all stages (will be cached on stageContext)
+        const seasonalContextCache = computeSeasonalContext(stageOptions);
+        stageOptions.seasonalContextCache = seasonalContextCache;
+        
         const stageContext = {
           stageOptions,
           completedStages: ['stage1'],
           stage1Result,
           menuText: combinedMenuText || undefined,
           accountHistoryContext: accountHistoryContext || undefined, // Persist for subsequent stages
+          seasonalContextCache: seasonalContextCache || undefined, // Persist for subsequent stages
         };
 
-        console.log(`[STAGE 1 DEBUG] stageContext.menuText: ${stageContext.menuText?.length || 0} chars, stageOptions.menuText: ${stageOptions.menuText?.length || 0} chars`);
+        console.log(`[STAGE 1 DEBUG] stageContext.menuText: ${stageContext.menuText?.length || 0} chars, stageOptions.menuText: ${stageOptions.menuText?.length || 0} chars, seasonalCache: ${seasonalContextCache?.length || 0} chars`);
 
         const visit = await storage.createVisit({
           accountId: validAccountId,
@@ -2532,6 +2570,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         accountHistoryContext,
         companyIntelligence,
         brandIntelligence: brandIntelligenceContext,
+        // Location data for seasonal intelligence
+        accountAddress: account?.formattedAddress || undefined,
+        accountCity: account?.city || undefined,
+        accountState: account?.state || undefined,
+        accountCountry: account?.country || 'United States',
       };
 
       // Generate Stage 1: Overview
@@ -2540,12 +2583,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`[PROGRESSIVE BARSCAN] Stage 1 complete for visit ${visitId}`);
 
       // Build stage context
+      // Compute seasonal context once for all stages (will be cached on stageContext)
+      const seasonalContextCache = computeSeasonalContext(stageOptions);
+      stageOptions.seasonalContextCache = seasonalContextCache;
+      
       const stageContext = {
         stageOptions,
         completedStages: ['stage1'],
         stage1Result,
         menuText: menuText || undefined,
         accountHistoryContext: accountHistoryContext || undefined, // Persist for subsequent stages
+        seasonalContextCache: seasonalContextCache || undefined, // Persist for subsequent stages
       };
 
       // Update visit with Stage 1 results
@@ -2613,11 +2661,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!stageContext.stageOptions) {
         stageContext.stageOptions = {};
       }
+      
+      // Inherit seasonalContextCache from stageContext if not on stageOptions (persisted from Stage 1)
+      console.log(`[STAGE 2] seasonalContextCache - stageContext: ${stageContext.seasonalContextCache?.length || 0}, stageOptions: ${stageContext.stageOptions?.seasonalContextCache?.length || 0}`);
+      if (!stageContext.stageOptions.seasonalContextCache && stageContext.seasonalContextCache) {
+        stageContext.stageOptions.seasonalContextCache = stageContext.seasonalContextCache;
+        console.log(`[STAGE 2] Copied seasonalContextCache from stageContext to stageOptions: ${stageContext.seasonalContextCache.length} chars`);
+      }
 
       // Re-fetch stripped context data (company docs, training data, brand info)
       const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
       const accountZone = account?.zone || stageContext.stageOptions.accountZone || 'USA';
       const stageOptions = await hydrateStageContext(stageContext.stageOptions, companyId || '', accountZone);
+      
+      console.log(`[STAGE 2] After hydrate - seasonalContextCache: ${stageOptions.seasonalContextCache?.length || 0} chars`);
       
       // Add prior stage results
       stageOptions.priorStages = stageContext.stage1Result;
@@ -2705,6 +2762,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Ensure stageOptions exists (can be stripped from truncated data)
       if (!stageContext.stageOptions) {
         stageContext.stageOptions = {};
+      }
+      
+      // Inherit seasonalContextCache from stageContext if not on stageOptions (persisted from Stage 1)
+      if (!stageContext.stageOptions.seasonalContextCache && stageContext.seasonalContextCache) {
+        stageContext.stageOptions.seasonalContextCache = stageContext.seasonalContextCache;
       }
 
       // Re-fetch stripped context data
@@ -2822,6 +2884,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!stageContext.stageOptions) {
         stageContext.stageOptions = {};
       }
+      
+      // Inherit seasonalContextCache from stageContext if not on stageOptions (persisted from Stage 1)
+      if (!stageContext.stageOptions.seasonalContextCache && stageContext.seasonalContextCache) {
+        stageContext.stageOptions.seasonalContextCache = stageContext.seasonalContextCache;
+      }
 
       // Re-fetch stripped context data
       const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
@@ -2923,6 +2990,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!stageContext.stageOptions) {
         stageContext.stageOptions = {};
       }
+      
+      // Inherit seasonalContextCache from stageContext if not on stageOptions (persisted from Stage 1)
+      if (!stageContext.stageOptions.seasonalContextCache && stageContext.seasonalContextCache) {
+        stageContext.stageOptions.seasonalContextCache = stageContext.seasonalContextCache;
+      }
 
       // Re-fetch stripped context data
       const account = visit.accountId ? await storage.getAccount(visit.accountId) : null;
@@ -3021,6 +3093,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Ensure stageOptions exists (can be stripped from truncated data)
       if (!stageContext.stageOptions) {
         stageContext.stageOptions = {};
+      }
+      
+      // Inherit seasonalContextCache from stageContext if not on stageOptions (persisted from Stage 1)
+      if (!stageContext.stageOptions.seasonalContextCache && stageContext.seasonalContextCache) {
+        stageContext.stageOptions.seasonalContextCache = stageContext.seasonalContextCache;
       }
 
       // Re-fetch stripped context data
