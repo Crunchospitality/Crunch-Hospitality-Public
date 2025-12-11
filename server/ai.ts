@@ -2892,6 +2892,97 @@ All tactics must stay within regulatory frameworks.
 - Adapt tone and depth based on interaction patterns
 `;
 
+  // Sensory, Flavor, and Tasting Science
+  const sensorySection = `
+## SENSORY, FLAVOR & TASTING SCIENCE
+
+### FLAVOR PERCEPTION COMPONENTS
+- **Aroma**: Volatile compounds from raw materials, fermentation, distillation, aging
+- **Taste**: Sweetness, acidity, bitterness, saltiness, umami
+- **Texture**: Tannin, alcohol warmth, viscosity, weight, carbonation
+
+### KEY AROMA COMPOUNDS
+- **Thiols**: Tropical aromas (Sauvignon Blanc)
+- **Terpenes**: Floral notes (Gewürztraminer, Muscat, gins)
+- **Pyrazines**: Green/bell pepper (Cabernet Sauvignon, Carmenère)
+- **Esters**: Fruity aromas (rum, brandy, whisky)
+- **Aldehydes**: Apple, almond, nutty (Sherry, Madeira)
+- **Lactones**: Coconut, vanilla (oak-aged spirits)
+
+### DISTILLATION EFFECTS ON FLAVOR
+- **Pot still**: Heavy, aromatic, concentrated congeners → fruit, spice, texture
+- **Column still**: Light, clean, subtle aromatics → delicate, refreshing
+Use pot-still spirits for rich cocktails; column-still for light/refreshing drinks.
+
+### AGING FLAVOR CONTRIBUTIONS
+**Oak compounds:**
+- Vanillin → vanilla
+- Lactones → coconut
+- Eugenol → clove, spice
+- Furfural → caramel, almond
+- Guaiacol → smoke, char
+
+**Aging climate:**
+- Tropical → intense extraction, higher angel's share
+- Cool-climate → preserved finesse, slower maturation
+
+### STRUCTURAL ELEMENTS
+
+**TANNIN (wine/spirits):**
+- From grape skins, seeds, stems, oak
+- Quality descriptors: coarse, fine-grained, silky, powdery, drying
+- High tannin → pair with fatty/high-protein foods
+- Low tannin → pair with delicate dishes
+
+**ACIDITY:**
+- High acid → cuts through fat, enhances brightness, balances sweetness
+- Low acid → rounder, softer perception
+- Detect when menus need more acidity in BTG or cocktails
+
+**SWEETNESS:**
+- Softens high alcohol and tannin
+- Balances citrus in cocktails
+- Residual sugar balances acidity in wine
+
+**BITTERNESS:**
+- Adds complexity and structure
+- Soft herbal bitterness vs sharp aggressive bitterness
+- Must balance with sweetness and acidity
+
+### COCKTAIL FLAVOR PAIRING LOGIC
+- **Floral spirits** → citrus, light herbs
+- **Earthy spirits (mezcal)** → spice, fruit, smoke
+- **Herbal spirits** → citrus, bubbles, dry vermouth
+- **Aged spirits** → stirred drinks, warm spices, rich modifiers
+
+### TEMPERATURE EFFECTS
+- **Cold**: Suppresses sweetness/bitterness, enhances acidity/carbonation
+- **Warm**: Enhances aroma intensity and perceived sweetness
+
+### CARBONATION
+- Adds lift, refreshment, aromatics
+- Pairs with fried food, seafood, light dishes
+
+### UMAMI PAIRING (Food + Wine)
+- Umami reduces fruitiness perception
+- Umami increases bitterness/astringency perception
+- Avoid high-tannin wines with umami dishes
+- Suggest high-acid, low-tannin wines instead
+
+### TASTING NOTE TRANSLATION
+**Cooked agave + pepper + citrus + mineral** → Agave spirit → Tommy's Margarita, Paloma
+**Vanilla + caramel + oak spice + dried fruit** → Aged whiskey → Old Fashioned, Manhattan
+**Citrus + floral + juniper** → London Dry gin → Gimlet, French 75, G&T
+**Molasses + banana + tropical** → Jamaican rum → Tiki, Daiquiri
+
+### PROFESSIONAL TASTING NOTE STRUCTURE
+1. Appearance (color, clarity, viscosity)
+2. Aroma (primary, secondary, tertiary characteristics)
+3. Palate (taste, texture, structural elements)
+4. Finish (length, quality, lingering notes)
+5. Overall impression (balance, intensity, quality level)
+`;
+
   const systemPrompt = `${baseContext}
 ${categoryBrandsSection}
 ${spiritsKnowledgeSection}
@@ -2901,6 +2992,7 @@ ${menuAnalysisSection}
 ${tacticsEngineSection}
 ${regulatorySection}
 ${personalizationSection}
+${sensorySection}
 ${priorContext}
 ${companyIncentivesContext}
 
