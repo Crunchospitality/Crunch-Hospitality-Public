@@ -2457,6 +2457,252 @@ ${escapeHtml(historyContext)}
     </div>
 `;
     }
+
+    // NEW: Food & Wine Pairing Analysis
+    if (wine.foodWinePairing) {
+      const pairing = wine.foodWinePairing;
+      html += `
+    <div class="section">
+      <h2 class="section-title">Food & Wine Pairing Analysis</h2>
+      ${pairing.alignmentQuality ? `<p><strong>Current Alignment:</strong> ${escapeHtml(pairing.alignmentQuality)}</p>` : ''}
+      ${pairing.topPairings && pairing.topPairings.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong style="color: #22c55e;">Top Dish-Wine Pairings:</strong>
+          ${pairing.topPairings.map((p: any) => `
+            <div class="product-card" style="border-left: 3px solid #22c55e;">
+              <h4>${escapeHtml(p.dish || '')} + ${escapeHtml(p.wine || '')}</h4>
+              ${p.why ? `<p>${escapeHtml(p.why)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${pairing.missingPairings && pairing.missingPairings.length > 0 ? `
+        <div style="margin-top: 16px;">
+          <strong style="color: #f59e0b;">Missing Pairings (Opportunity):</strong>
+          ${pairing.missingPairings.map((p: any) => `
+            <div class="product-card" style="border-left: 3px solid #f59e0b;">
+              <h4>${escapeHtml(p.dish || '')}</h4>
+              <p><strong>Add:</strong> ${escapeHtml(p.suggestedWine || '')}</p>
+              ${p.rationale ? `<p>${escapeHtml(p.rationale)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${pairing.staffTrainingNotes && pairing.staffTrainingNotes.length > 0 ? `
+        <div style="margin-top: 12px; background: #f0f7ff; padding: 12px; border-radius: 6px;">
+          <strong>Staff Training Notes:</strong>
+          ${pairing.staffTrainingNotes.map((n: string) => `<div class="list-item">${escapeHtml(n)}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+    }
+
+    // NEW: Guest Behavior Insights
+    if (wine.guestBehaviorInsights) {
+      const guest = wine.guestBehaviorInsights;
+      html += `
+    <div class="section">
+      <h2 class="section-title">Guest Behavior Insights</h2>
+      ${guest.likelyPreferences ? `<p><strong>Guest Preferences:</strong> ${escapeHtml(guest.likelyPreferences)}</p>` : ''}
+      ${guest.cuisineInfluence ? `<p><strong>Cuisine Influence:</strong> ${escapeHtml(guest.cuisineInfluence)}</p>` : ''}
+      ${guest.priceTierBehavior ? `<p><strong>Price Behavior:</strong> ${escapeHtml(guest.priceTierBehavior)}</p>` : ''}
+      ${guest.regionalTrends ? `<p><strong>Regional Trends:</strong> ${escapeHtml(guest.regionalTrends)}</p>` : ''}
+      ${guest.dishSpecificPredictions && guest.dishSpecificPredictions.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong>Dish-Specific Wine Predictions:</strong>
+          ${guest.dishSpecificPredictions.map((p: any) => `
+            <div class="product-card">
+              <h4>When guests order: ${escapeHtml(p.dish || '')}</h4>
+              <p>They'll likely want: ${escapeHtml(p.likelyWineChoice || '')}</p>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+    }
+
+    // NEW: Flavor Architecture Mapping
+    if (wine.flavorArchitectureMapping) {
+      const flavor = wine.flavorArchitectureMapping;
+      html += `
+    <div class="section">
+      <h2 class="section-title">Flavor Architecture Mapping</h2>
+      ${flavor.cuisineFlavorProfile ? `
+        <div style="background: linear-gradient(135deg, #f0f7ff 0%, #fff 100%); padding: 12px; border-radius: 6px; margin-bottom: 12px;">
+          <strong style="color: #667eea;">Cuisine Flavor Profile:</strong>
+          <p style="margin: 4px 0 0 0;">${escapeHtml(flavor.cuisineFlavorProfile)}</p>
+        </div>
+      ` : ''}
+      <div class="profile-grid">
+        ${flavor.acidityNeeds ? `<div class="profile-item"><label>Acidity Needs</label><value>${escapeHtml(flavor.acidityNeeds)}</value></div>` : ''}
+        ${flavor.salinityNeeds ? `<div class="profile-item"><label>Salinity/Mineral</label><value>${escapeHtml(flavor.salinityNeeds)}</value></div>` : ''}
+        ${flavor.herbalNeeds ? `<div class="profile-item"><label>Herbal Notes</label><value>${escapeHtml(flavor.herbalNeeds)}</value></div>` : ''}
+        ${flavor.textureMatching ? `<div class="profile-item"><label>Texture/Weight</label><value>${escapeHtml(flavor.textureMatching)}</value></div>` : ''}
+      </div>
+      ${flavor.recommendedVarietals && flavor.recommendedVarietals.length > 0 ? `
+        <div style="margin-top: 16px;">
+          <strong>Recommended Varietals by Cuisine Match:</strong>
+          ${flavor.recommendedVarietals.map((v: any) => `
+            <div class="product-card" style="border-left: 3px solid #667eea;">
+              <h4>${escapeHtml(v.varietal || '')}</h4>
+              <p><strong>Why:</strong> ${escapeHtml(v.cuisineMatch || '')}</p>
+              ${v.specificDishes && v.specificDishes.length > 0 ? `<p><strong>Pairs with:</strong> ${v.specificDishes.map((d: string) => escapeHtml(d)).join(', ')}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+    }
+
+    // NEW: Competitive Positioning
+    if (wine.competitivePositioning) {
+      const comp = wine.competitivePositioning;
+      html += `
+    <div class="section">
+      <h2 class="section-title">Competitive Positioning</h2>
+      ${comp.segmentComparison ? `<p><strong>Segment Comparison:</strong> ${escapeHtml(comp.segmentComparison)}</p>` : ''}
+      ${comp.neighborhoodContext ? `<p><strong>Neighborhood Context:</strong> ${escapeHtml(comp.neighborhoodContext)}</p>` : ''}
+      ${comp.trendAlignment ? `<p><strong>Trend Alignment:</strong> ${escapeHtml(comp.trendAlignment)}</p>` : ''}
+      ${comp.differentiationOpportunities && comp.differentiationOpportunities.length > 0 ? `
+        <div style="margin-top: 12px;">
+          <strong style="color: #22c55e;">Differentiation Opportunities:</strong>
+          ${comp.differentiationOpportunities.map((o: string) => `<div class="list-item" style="color: #22c55e;">${escapeHtml(o)}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+    }
+
+    // NEW: Risk Assessment
+    if (wine.riskAssessment) {
+      const risk = wine.riskAssessment;
+      html += `
+    <div class="section">
+      <h2 class="section-title">Wine Program Risk Assessment</h2>
+      ${risk.risks && risk.risks.length > 0 ? `
+        ${risk.risks.map((r: any) => `
+          <div class="product-card" style="border-left: 3px solid ${r.severity === 'high' ? '#dc2626' : r.severity === 'medium' ? '#f59e0b' : '#22c55e'};">
+            <h4 style="color: ${r.severity === 'high' ? '#dc2626' : r.severity === 'medium' ? '#f59e0b' : '#22c55e'};">${escapeHtml(r.risk || '')}</h4>
+            <span class="category" style="background: ${r.severity === 'high' ? '#dc2626' : r.severity === 'medium' ? '#f59e0b' : '#22c55e'};">${(r.severity || 'medium').toUpperCase()}</span>
+            ${r.solution ? `<p style="margin-top: 8px;"><strong>Solution:</strong> ${escapeHtml(r.solution)}</p>` : ''}
+          </div>
+        `).join('')}
+      ` : ''}
+      ${risk.quickWins && risk.quickWins.length > 0 ? `
+        <div style="margin-top: 16px; background: #f0fff4; padding: 12px; border-radius: 6px;">
+          <strong style="color: #22c55e;">Quick Wins:</strong>
+          ${risk.quickWins.map((w: string) => `<div class="list-item">${escapeHtml(w)}</div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+    }
+
+    // NEW: BTG vs Bottle Strategy
+    if (wine.btgVsBottleStrategy) {
+      const btg = wine.btgVsBottleStrategy;
+      html += `
+    <div class="section">
+      <h2 class="section-title">BTG vs Bottle Strategy</h2>
+      ${btg.btgAdditions && btg.btgAdditions.length > 0 ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #3b82f6;">By-the-Glass Additions (Volume Drivers):</strong>
+          ${btg.btgAdditions.map((b: any) => `
+            <div class="product-card" style="border-left: 3px solid #3b82f6;">
+              <h4>${escapeHtml(b.wine || '')}</h4>
+              <p>${escapeHtml(b.rationale || '')}</p>
+              ${b.pairingNote ? `<p><strong>Pairs with:</strong> ${escapeHtml(b.pairingNote)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${btg.bottleOnlyAdditions && btg.bottleOnlyAdditions.length > 0 ? `
+        <div style="margin-bottom: 16px;">
+          <strong style="color: #8b5cf6;">Bottle-Only Additions (Prestige):</strong>
+          ${btg.bottleOnlyAdditions.map((b: any) => `
+            <div class="product-card" style="border-left: 3px solid #8b5cf6;">
+              <h4>${escapeHtml(b.wine || '')}</h4>
+              <p>${escapeHtml(b.rationale || '')}</p>
+              ${b.occasionNote ? `<p><strong>Occasion:</strong> ${escapeHtml(b.occasionNote)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${btg.seasonalLto && btg.seasonalLto.length > 0 ? `
+        <div>
+          <strong style="color: #f59e0b;">Seasonal/LTO Recommendations:</strong>
+          ${btg.seasonalLto.map((s: any) => `
+            <div class="product-card" style="border-left: 3px solid #f59e0b;">
+              <h4>${escapeHtml(s.wine || '')}</h4>
+              <p><strong>Timing:</strong> ${escapeHtml(s.timing || '')}</p>
+              ${s.rationale ? `<p>${escapeHtml(s.rationale)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+`;
+    }
+
+    // NEW: First 3 Moves Action Plan
+    if (wine.firstThreeMoves && wine.firstThreeMoves.length > 0) {
+      html += `
+    <div class="section">
+      <h2 class="section-title">First 3 Moves - Action Plan</h2>
+      <div style="background: linear-gradient(135deg, #f0f7ff 0%, #fff5f5 100%); padding: 16px; border-radius: 8px;">
+        ${wine.firstThreeMoves.map((move: any) => `
+          <div class="action-item" style="margin-bottom: 12px; padding: 12px; background: white; border-radius: 6px; border-left: 4px solid ${move.priority === 1 ? '#22c55e' : move.priority === 2 ? '#3b82f6' : '#8b5cf6'};">
+            <h4 style="color: ${move.priority === 1 ? '#22c55e' : move.priority === 2 ? '#3b82f6' : '#8b5cf6'};">Move #${move.priority}: ${escapeHtml(move.action || '')}</h4>
+            ${move.rationale ? `<p><strong>Why:</strong> ${escapeHtml(move.rationale)}</p>` : ''}
+            ${move.foodPairing ? `<p><strong>Food Pairing:</strong> ${escapeHtml(move.foodPairing)}</p>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+`;
+    }
+
+    // NEW: Storytelling Hooks
+    if (wine.storytellingHooks && wine.storytellingHooks.length > 0) {
+      html += `
+    <div class="section">
+      <h2 class="section-title">Somm-Level Storytelling Hooks</h2>
+      ${wine.storytellingHooks.map((hook: any) => `
+        <div class="product-card" style="background: #fefce8; border-left: 3px solid #b8860b;">
+          <h4 style="color: #b8860b;">${escapeHtml(hook.wine || '')}</h4>
+          <p style="font-style: italic;">"${escapeHtml(hook.story || '')}"</p>
+          ${hook.guestAppeal ? `<p><strong>Guest Appeal:</strong> ${escapeHtml(hook.guestAppeal)}</p>` : ''}
+        </div>
+      `).join('')}
+    </div>
+`;
+    }
+
+    // NEW: Guest Experience Outcome
+    if (wine.guestExperienceOutcome) {
+      const exp = wine.guestExperienceOutcome;
+      html += `
+    <div class="section">
+      <h2 class="section-title">Guest Experience Outcome</h2>
+      ${exp.overall ? `
+        <div style="background: linear-gradient(135deg, #f0fff4 0%, #fff 100%); padding: 16px; border-radius: 8px; margin-bottom: 16px;">
+          <p style="font-size: 15px; font-weight: 500; color: #22c55e; margin: 0;">${escapeHtml(exp.overall)}</p>
+        </div>
+      ` : ''}
+      ${exp.specificImprovements && exp.specificImprovements.length > 0 ? `
+        ${exp.specificImprovements.map((imp: any) => `
+          <div class="product-card">
+            <h4>${escapeHtml(imp.recommendation || '')}</h4>
+            <p style="color: #22c55e;"><strong>Guest Experience:</strong> ${escapeHtml(imp.guestExperience || '')}</p>
+          </div>
+        `).join('')}
+      ` : ''}
+    </div>
+`;
+    }
   }
 
   // SECTION 5: PREPARATION (was Section 4)

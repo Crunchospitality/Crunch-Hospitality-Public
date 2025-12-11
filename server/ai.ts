@@ -4276,11 +4276,26 @@ Account: ${options.priorStages.metadata?.accountName}
 Venue: ${options.priorStages.aboutAccount?.venueType}, ${options.priorStages.aboutAccount?.priceTier}
 Menu Style: ${options.priorStages.menuStyle?.classification}
 Neighborhood: ${(options.priorStages.aboutAccount as any)?.neighborhood || 'Unknown'}
+Cuisine Type: ${(options.priorStages.aboutAccount as any)?.cuisineType || options.priorStages.menuStyle?.classification || 'Unknown'}
 ` : '';
+
+  // CRITICAL: Include food menu for wine pairing analysis
+  const foodMenuContext = options.foodMenuText ? `
+## FOOD MENU (CRITICAL FOR WINE PAIRING ANALYSIS)
+Use this food menu to create precise wine-food pairings. Map wines to specific dishes.
+${options.foodMenuText}
+` : (options.menuText ? `
+## MENU (Combined - Look for food items for pairing analysis)
+${options.menuText}
+` : `
+## FOOD MENU: Not available
+Infer food style from venue type, cuisine, and cocktail menu flavors.
+`);
 
   const systemPrompt = `${baseContext}
 ${priorContext}
 ${winePortfolioContext}
+${foodMenuContext}
 
 ## YOUR TASK: STAGE 4 - WINE REPORT
 
@@ -4390,28 +4405,120 @@ Identify:
 NOTE: Do NOT provide competitor tasting notes or brand stories.
 Only: Identify, note position, and suggest replacement SKU from portfolio.
 
-## SECTION 7 — FOOD & WINE PAIRING ALIGNMENT (CUISINE PAIRING LOGIC)
-Based on the food menu (if available):
-- Current wine/food alignment quality
-- Pairings that are missing
-- How portfolio wines align with their cuisine
+## SECTION 7 — FOOD & WINE PAIRING ALIGNMENT (CRITICAL - USE FOOD MENU)
+**IMPORTANT**: Reference specific dishes from the food menu above.
+Analyze:
+- Current wine/food alignment quality - which wines pair well with which dishes?
+- Missing pairings - identify dishes that have NO good wine match on the list
+- Portfolio wines that align with their cuisine - be specific about which wines pair with which dishes
 - Staff training opportunities around pairing
-Tie wine varieties to specific dishes on the food menu.
+- Create a "Top 5 Food-Wine Pairings" list with specific dish + wine combinations
 
-## SECTION 7B — REVENUE MODELING (NEW - CRITICAL)
-Provide 1–2 concrete examples of how wine BTG placements increase revenue:
-- Example: "Adding a $14 BTG Albariño at 4x markup = $XX profit per glass, projected 10 glasses/day = $XX/week"
+Example output style:
+"The grilled octopus would pair beautifully with a crisp Albariño - currently missing from the BTG lineup. The lamb shank calls for a medium-bodied red with good structure - recommend adding a Côtes du Rhône or Rioja Reserva."
+
+## SECTION 7B — REVENUE MODELING (MANDATORY)
+Provide 2–3 concrete examples of how wine BTG placements increase revenue:
+- Example: "Adding a $14 BTG Albariño at 4x markup = $10.50 profit per glass, projected 10 glasses/day = $735/week"
 - Show margin improvement from trade-up opportunities
 - Demonstrate ROI for switching to portfolio wines
-Use realistic volume estimates based on venue type and traffic.
+- Compare current glass pour profitability vs recommended alternatives
+Use realistic volume estimates based on venue type, traffic, and cuisine.
 
-## SECTION 7C — SEASONAL WINE OPPORTUNITIES (NEW - CRITICAL)
+## SECTION 7C — SEASONAL WINE OPPORTUNITIES (MANDATORY)
 Recommend wine swaps based on:
-- Current weather/season
+- Current weather/season (what's appropriate now?)
 - Guest patterns (patio season, holiday gatherings, etc.)
 - Upcoming holidays (Valentine's Day, Mother's Day, Thanksgiving, etc.)
 - Culinary menu shifts (lighter summer fare, hearty winter dishes)
-Provide specific timing recommendations.
+Provide specific timing recommendations for when to execute.
+
+## SECTION 7D — GUEST BEHAVIOR INSIGHTS (MANDATORY - NEW)
+Explain what types of wines the guests at THIS SPECIFIC VENUE are most likely to prefer based on:
+- Cuisine style and flavor profile of the food menu
+- Price tier of the venue
+- Regional drinking trends (what do people in this area drink?)
+- Demographic tendencies based on venue type and neighborhood
+- What guests ordering specific dishes would likely want to pair
+
+Example style:
+"Guests at Mediterranean-focused venues consistently favor saline, mineral-driven whites and floral aromatics."
+"Diners ordering the seafood pasta would naturally gravitate toward crisp whites with good acidity."
+
+## SECTION 7E — FLAVOR ARCHITECTURE MAPPING (MANDATORY - NEW)
+Map the venue's cuisine flavor profile to wine characteristics.
+Identify flavor gaps and pairing opportunities by mapping:
+- Acidity requirements (acidic foods need acidic wines)
+- Salinity and mineral needs (seafood, coastal cuisine)
+- Herbal notes (Mediterranean herbs, Asian aromatics)
+- Fruit profile alignment (fruity wines with fruit-forward dishes)
+- Texture and weight matching (heavy dishes need fuller wines)
+- Aromatic intensity matching
+
+Provide reasoning for each recommended varietal or region based on cuisine analysis.
+
+Example: "The heavy emphasis on grilled meats with chimichurri suggests wines with good tannin structure and herbal complexity - Malbec, Tempranillo, or Grenache-based blends would excel."
+
+## SECTION 7F — COMPETITIVE POSITIONING INSIGHT (MANDATORY - NEW)
+Briefly mention how this wine list compares to:
+- Similar restaurants in the segment
+- Neighboring competitors
+- Trend-driven markets in this region
+
+Example style:
+"Comparable venues in this segment usually feature at least one Albariño or Vinho Verde BTG for pairing versatility."
+"Most upscale Mediterranean restaurants in Miami have expanded their Greek wine selections significantly."
+
+## SECTION 7G — RISK ASSESSMENT & SOLUTIONS (MANDATORY - NEW)
+Identify 2-3 risks associated with the current wine program:
+- Over-reliance on certain regions or distributors
+- Missing price tiers
+- Lack of aromatic diversity
+- BTG stagnation
+- Vintage fatigue
+
+Then provide simple, safe solutions for each.
+
+Example:
+"Risk: The list leans heavily into French/Napa at the expense of global value.
+Solution: Add one Portuguese or South African white for immediate depth without disrupting brand identity."
+
+## SECTION 7H — BTG VS BOTTLE STRATEGIC RECOMMENDATIONS (MANDATORY - NEW)
+Clearly separate recommendations into three categories:
+1. **BTG Additions** - volume drivers, everyday pours, pairing workhorses
+2. **Bottle-Only Additions** - prestige, special occasion, sommelier recommendations
+3. **Seasonal/LTO** - limited time offerings, seasonal rotations
+
+This helps the buyer visualize real placements with specific rationale for each category.
+
+## SECTION 7I — FIRST 3 MOVES ACTION PLAN (MANDATORY - NEW)
+Provide the buyer and rep with a clear, minimal set of FIRST STEPS:
+
+Example:
+1. Add one mineral-driven white BTG (Albariño, Grüner, or Vinho Verde) - pairs with seafood appetizers
+2. Fill the $60–$90 bottle gap with a Portuguese or Chilean option
+3. Introduce one chilled red option for trend alignment and summer versatility
+
+Make these specific, actionable, and low-risk.
+
+## SECTION 7J — SOMM-LEVEL STORYTELLING HOOKS (MANDATORY - NEW)
+For each key recommendation, add 1–2 lines explaining the story/value:
+- Terroir and origin story
+- Climate influence on the wine
+- Winemaking style
+- Food compatibility rationale
+- Why guests will respond positively
+
+Example:
+"Albariño's coastal Atlantic salinity mirrors the citrus and herb flavors in Mediterranean cuisine - it's practically made for grilled seafood."
+
+## SECTION 7K — GUEST EXPERIENCE OUTCOME (MANDATORY - NEW)
+Explain what the guest will feel, taste, or experience if the buyer follows each major recommendation.
+Paint a picture of the improved dining experience.
+
+Example:
+"A crisp, aromatic BTG white enhances seafood dishes and elevates perceived menu value. Guests will feel like they're getting expert-level pairing without asking."
+"The addition of a Portuguese red creates a talking point that differentiates the venue from competitors."
 
 ## SECTION 8 — TACTICAL WINE RECOMMENDATIONS
 ${hasWinePortfolio ? `Provide:
@@ -4523,6 +4630,54 @@ OUTPUT JSON:
       "holidayOpportunities": ["Specific holidays with wine opportunities"],
       "culinaryAlignment": "How wine recommendations match seasonal menu changes",
       "timingRecommendations": ["When to execute specific recommendations"]
+    },
+    "foodWinePairing": {
+      "alignmentQuality": "Assessment of current wine/food matching",
+      "topPairings": [{ "dish": "specific dish name", "wine": "wine recommendation", "why": "pairing rationale" }],
+      "missingPairings": [{ "dish": "dish that needs pairing", "suggestedWine": "wine to add", "rationale": "why this pairing works" }],
+      "staffTrainingNotes": ["pairing training opportunity 1", "pairing training opportunity 2"]
+    },
+    "guestBehaviorInsights": {
+      "likelyPreferences": "What guests at this venue prefer based on cuisine and demographics",
+      "cuisineInfluence": "How the food menu affects wine choices",
+      "priceTierBehavior": "How the venue's price point affects wine ordering",
+      "regionalTrends": "Local/regional drinking trends",
+      "dishSpecificPredictions": [{ "dish": "dish name", "likelyWineChoice": "what guests ordering this would want" }]
+    },
+    "flavorArchitectureMapping": {
+      "cuisineFlavorProfile": "Summary of the venue's dominant flavor themes",
+      "acidityNeeds": "Wines needed for acidic dishes",
+      "salinityNeeds": "Wines for seafood and coastal flavors",
+      "herbalNeeds": "Wines for herb-forward dishes",
+      "textureMatching": "Weight/body matching for heavier vs lighter dishes",
+      "recommendedVarietals": [{ "varietal": "grape name", "cuisineMatch": "why it fits", "specificDishes": ["dish1", "dish2"] }]
+    },
+    "competitivePositioning": {
+      "segmentComparison": "How this list compares to similar restaurants",
+      "neighborhoodContext": "Competitor wine programs in the area",
+      "trendAlignment": "How aligned with current wine trends",
+      "differentiationOpportunities": ["opportunity1", "opportunity2"]
+    },
+    "riskAssessment": {
+      "risks": [{ "risk": "description of risk", "severity": "high/medium/low", "solution": "how to mitigate" }],
+      "quickWins": ["easy fix 1", "easy fix 2"]
+    },
+    "btgVsBottleStrategy": {
+      "btgAdditions": [{ "wine": "name", "rationale": "why BTG", "pairingNote": "what it pairs with" }],
+      "bottleOnlyAdditions": [{ "wine": "name", "rationale": "why bottle-only", "occasionNote": "when guests order this" }],
+      "seasonalLto": [{ "wine": "name", "timing": "when to offer", "rationale": "why seasonal" }]
+    },
+    "firstThreeMoves": [
+      { "priority": 1, "action": "First action to take", "rationale": "Why this is first", "foodPairing": "What dishes it pairs with" },
+      { "priority": 2, "action": "Second action to take", "rationale": "Why this is second", "foodPairing": "What dishes it pairs with" },
+      { "priority": 3, "action": "Third action to take", "rationale": "Why this is third", "foodPairing": "What dishes it pairs with" }
+    ],
+    "storytellingHooks": [
+      { "wine": "wine name", "story": "Terroir/origin/winemaker story", "guestAppeal": "Why guests will respond" }
+    ],
+    "guestExperienceOutcome": {
+      "overall": "Summary of improved guest experience",
+      "specificImprovements": [{ "recommendation": "what to do", "guestExperience": "what guest will feel/taste/experience" }]
     }
   }
 }`;

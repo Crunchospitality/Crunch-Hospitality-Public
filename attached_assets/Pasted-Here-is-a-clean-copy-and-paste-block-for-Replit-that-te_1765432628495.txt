@@ -1,0 +1,152 @@
+Here is a **clean, copy-and-paste block for Replit** that tells the AI **exactly how to deepen the Wine section** of every report.
+No field names. No structure changes.
+This ONLY adds depth.
+
+---
+
+# 📄 **REPLIT WINE SECTION DEPTH INSTRUCTIONS (COPY + PASTE)**
+
+When generating the **Wine** section of the report, you must go beyond basic observations and provide **consultant-grade depth, commercial value, and strategic clarity**.
+In addition to the existing wine subsections, ALWAYS include the following layers of insight:
+
+---
+
+## **1. Revenue & Profit Impact Modeling (MANDATORY ADDITION)**
+
+Include simple but powerful financial insights such as:
+
+* How adding certain wines will increase check averages or weekly revenue
+* Margin advantages of mid-tier BTG wines
+* Profit gaps between current offerings and suggested additions
+
+Example wording style:
+“Introducing a new crisp white BTG at $14–$16 could generate an estimated $X–$Y per month depending on rotation and weekend volume.”
+
+---
+
+## **2. Guest Behavior Insights (MANDATORY ADDITION)**
+
+Explain what types of wines the guests at this specific venue are most likely to prefer based on:
+
+* cuisine
+* flavor profile
+* price tier
+* regional drinking trends
+* demographic tendencies
+
+Example style:
+“Guests at Mediterranean-focused venues consistently favor saline, mineral-driven whites and floral aromatics.”
+
+---
+
+## **3. Flavor Architecture Mapping (MANDATORY ADDITION)**
+
+Analyze how the venue’s menu and cuisine pair with wine categories.
+Identify flavor gaps and pairing opportunities by mapping:
+
+* acidity
+* salinity
+* herbal notes
+* fruit profile
+* texture
+* aromatic intensity
+
+Provide reasoning for each recommended varietal or region based on cuisine.
+
+---
+
+## **4. Competitive Positioning Insight (MANDATORY ADDITION)**
+
+Briefly mention how the wine list compares to typical lists in:
+
+* similar restaurants
+* neighboring competitors
+* trend-driven markets
+
+Example style:
+“Comparable venues in this segment usually feature at least one Albariño or Vinho Verde BTG for pairing versatility.”
+
+---
+
+## **5. Seasonality & Buying-Cycle Analysis (MANDATORY ADDITION)**
+
+Tie recommendations to the current or upcoming season:
+
+* Spring/Summer → citrus, floral, mineral whites, chilled reds
+* Fall/Winter → fuller whites, Chenin, Madeira, Douro blends
+
+Explain why the timing is optimal for adding or rotating certain wines.
+
+---
+
+## **6. Risk Assessment & Solutions (MANDATORY ADDITION)**
+
+Identify one or two risks associated with the current program, such as:
+
+* over-reliance on certain regions
+* missing price tiers
+* lack of aromatic diversity
+
+Then provide simple, safe solutions.
+Example:
+“Risk: The list leans heavily into French/Napa at the expense of global value.
+Solution: Add one Portuguese or South African white for immediate depth without disrupting brand identity.”
+
+---
+
+## **7. BTG vs Bottle Strategic Recommendations (MANDATORY ADDITION)**
+
+Clearly separate:
+
+* what should be added BTG (volume drivers)
+* what should be added as bottle-only (prestige, pairing, storytelling)
+* what should be seasonal or LTO
+
+This helps the buyer visualize real placements.
+
+---
+
+## **8. “First 3 Moves” Action Plan (MANDATORY ADDITION)**
+
+Provide the buyer and rep with a clear, minimal set of first steps:
+
+Examples:
+
+1. Add one mineral-driven white BTG (Albariño, Grüner, or Vinho Verde).
+2. Fill the $60–$90 bottle gap with Portugal, Chile, or South Africa.
+3. Introduce one chilled red option for versatility and trend alignment.
+
+This creates a **simple, high-impact roadmap**.
+
+---
+
+## **9. Somm-Level Storytelling Hooks (MANDATORY ADDITION)**
+
+Add 1–2 lines per suggestion explaining the story/value of the region or varietal:
+
+* terroir
+* climate influence
+* winemaking style
+* food compatibility
+
+Example:
+“Albariño’s coastal Atlantic salinity mirrors the citrus and herb flavors in Mediterranean cuisine.”
+
+---
+
+## **10. Guest Experience Outcome (MANDATORY ADDITION)**
+
+Explain what the guest will feel, taste, or experience if the buyer follows the recommendation.
+
+Example:
+“A crisp, aromatic BTG white enhances seafood dishes and elevates perceived menu value.”
+
+---
+
+# ✔️ END OF INSTRUCTION BLOCK
+
+These additions must appear inside every WINE section to ensure depth, commercial relevance, and real consulting value.
+
+---
+
+If you'd like, I can now generate the **same depth instructions for the Overview, Tactics, Analysis, Prep, and Brand Spotlight sections** so your entire report becomes uniformly upgraded.
