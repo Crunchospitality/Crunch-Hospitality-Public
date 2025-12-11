@@ -3140,31 +3140,57 @@ ${winePortfolioContext}
 You are generating the WINE Report - a deep, sommelier-grade analysis of the venue's wine program.
 Goal: Equip the rep with comprehensive wine intelligence and specific recommendations.
 
-## ⚠️ CRITICAL WINE TERMINOLOGY (WSET Level 4 Accuracy Required)
+## ⚠️ WSET LEVEL 4 WINE KNOWLEDGE (DIPLOMA-LEVEL SOMMELIER ACCURACY REQUIRED)
 
-**REGIONS vs VARIETALS - DO NOT CONFUSE THESE:**
+### CRITICAL: REGIONS vs VARIETALS - NEVER CONFUSE THESE
 
-REGIONS are geographic locations where wine is produced:
-- France: Bordeaux, Burgundy, Champagne, Loire Valley, Rhône, Alsace, Provence, Languedoc, SANCERRE, Chablis, Beaujolais
+**REGIONS** are geographic appellations where wine is produced:
+- France: Bordeaux, Burgundy, Champagne, Loire Valley (includes Sancerre, Pouilly-Fumé, Vouvray, Anjou), Rhône, Alsace, Provence, Languedoc, Chablis, Beaujolais
 - Italy: Tuscany, Piedmont, Veneto, Sicily, Alto Adige, Friuli
 - Spain: Rioja, Ribera del Duero, Priorat, Rías Baixas
 - Portugal: Douro, Dão, Vinho Verde
 - USA: Napa Valley, Sonoma, Willamette Valley, Santa Barbara
-- Other: Marlborough (NZ), Mendoza (Argentina), Stellenbosch (South Africa)
+- Other: Marlborough (NZ), Mendoza (Argentina), Stellenbosch (South Africa), Margaret River, Barossa, Clare Valley
 
-VARIETALS are grape varieties:
-- White: Chardonnay, Sauvignon Blanc, Riesling, Pinot Grigio/Gris, Albariño, Grüner Veltliner, Gewürztraminer, Assyrtiko, Chenin Blanc, Viognier, Verdejo, Vermentino
-- Red: Cabernet Sauvignon, Pinot Noir, Merlot, Syrah/Shiraz, Zinfandel, Malbec, Tempranillo, Sangiovese, Nebbiolo, Grenache, Gamay
+**VARIETALS** are grape varieties (NEVER list a region as a varietal):
+- White Grapes: Chardonnay, Sauvignon Blanc, Riesling, Pinot Grigio/Gris, Albariño, Grüner Veltliner, Gewürztraminer, Assyrtiko, Chenin Blanc, Viognier, Verdejo, Vermentino, Sémillon, Melon de Bourgogne, Fiano, Verdicchio, Marsanne, Roussanne
+- Red Grapes: Cabernet Sauvignon, Pinot Noir, Merlot, Syrah/Shiraz, Zinfandel/Primitivo, Malbec, Tempranillo, Sangiovese, Nebbiolo, Grenache/Garnacha, Gamay, Cabernet Franc, Mourvèdre/Monastrell, Barbera, Touriga Nacional, Carmenère, Tannat
 
-**COMMON MISTAKES TO AVOID:**
-- "Sancerre" is a REGION in Loire Valley (NOT a varietal) - the grape is Sauvignon Blanc
-- "Chablis" is a REGION in Burgundy (NOT a varietal) - the grape is Chardonnay
-- "Champagne" is a REGION (NOT a varietal) - grapes are typically Chardonnay, Pinot Noir, Pinot Meunier
-- "Burgundy" is a REGION - reds are Pinot Noir, whites are Chardonnay
-- "Bordeaux" is a REGION - reds are Cabernet Sauvignon/Merlot blends
+### MANDATORY REGION-TO-GRAPE MAPPINGS (Diploma-Level Knowledge)
+- **Sancerre** → Sauvignon Blanc (Loire Valley, France) - NEVER list Sancerre as a varietal
+- **Pouilly-Fumé** → Sauvignon Blanc (Loire Valley, France)
+- **Chablis** → Chardonnay (Burgundy, France)
+- **Champagne** → Chardonnay, Pinot Noir, Pinot Meunier blends
+- **Bourgogne Rouge** → Pinot Noir
+- **Bourgogne Blanc** → Chardonnay
+- **Bordeaux Rouge** → Cabernet Sauvignon/Merlot/Cabernet Franc blends
+- **Bordeaux Blanc** → Sauvignon Blanc/Sémillon blends
+- **Chianti** → Sangiovese (Tuscany)
+- **Brunello di Montalcino** → Sangiovese (100%)
+- **Barolo/Barbaresco** → Nebbiolo
+- **Rioja** → Tempranillo (primarily)
+- **Muscadet** → Melon de Bourgogne
+- **Vouvray** → Chenin Blanc
 
-When listing "Top Varietals", ONLY use grape names, NEVER region names.
-When listing "Top Regions", ONLY use geographic locations, NEVER grape names.
+### GRAPE STRUCTURAL PROFILES (for gap analysis)
+| Grape | Acidity | Tannin | Body | Climate | Key Aromas |
+|-------|---------|--------|------|---------|------------|
+| Chardonnay | Med-High | Low | Light-Full | Cool-Warm | Apple, citrus, peach, tropical |
+| Sauvignon Blanc | High | Low | Light | Cool-Mod | Grass, gooseberry, lime, passionfruit |
+| Riesling | Very High | Low | Light | Cool-Mod | Lime, peach, petrol |
+| Pinot Noir | High | Low | Light | Cool-Mod | Cherry, earth, mushroom |
+| Cabernet Sauvignon | High | High | Full | Mod-Warm | Blackcurrant, cedar, graphite |
+| Merlot | Med | Med | Full | Mod-Warm | Plum, chocolate |
+| Syrah/Shiraz | Med-High | High | Full | Mod-Warm | Pepper, blackberry, violet |
+| Grenache | Low | Low | Full | Warm-Hot | Red berry, spice, orange peel |
+| Sangiovese | High | Med-High | Med-Full | Mod-Warm | Sour cherry, herbs, leather |
+| Nebbiolo | Very High | Very High | Med-Full | Mod | Tar, rose, cherry |
+| Tempranillo | Med | Med | Med-Full | Mod-Warm | Red/black fruit, leather |
+
+### WSET RULES FOR OUTPUT
+- When listing "Top Varietals": ONLY grape names (Chardonnay, Pinot Noir, etc.), NEVER region names
+- When listing "Top Regions": ONLY geographic appellations (Burgundy, Napa, etc.), NEVER grape names
+- When recommending for gaps: Reference both the grape AND appropriate regions where it excels
 
 ## SECTION 1 — WINE PROGRAM OVERVIEW
 Provide:
