@@ -1804,6 +1804,114 @@ ${escapeHtml(historyContext)}
 `;
   }
 
+  // Wine List Analysis (Stage 3)
+  if (analysis.wineListAnalysis) {
+    const wine = analysis.wineListAnalysis;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Wine List Analysis</h2>
+      <div class="profile-grid">
+        ${wine.btgStructure ? `<div class="profile-item"><label>BTG Structure</label><value>${escapeHtml(wine.btgStructure)}</value></div>` : ''}
+        ${wine.varietalBalance ? `<div class="profile-item"><label>Varietal Balance</label><value>${escapeHtml(wine.varietalBalance)}</value></div>` : ''}
+      </div>
+      ${wine.regionFocus ? `
+        <p style="margin: 12px 0;"><strong>Region Focus:</strong> ${escapeHtml(wine.regionFocus)}</p>
+      ` : ''}
+      ${wine.bottlePricingTiers ? `
+        <p style="margin: 8px 0;"><strong>Bottle Pricing:</strong> ${escapeHtml(wine.bottlePricingTiers)}</p>
+      ` : ''}
+      ${wine.seasonalAlignment ? `
+        <p style="margin: 8px 0;"><strong>Seasonal Alignment:</strong> ${escapeHtml(wine.seasonalAlignment)}</p>
+      ` : ''}
+      ${wine.placementOpportunities && wine.placementOpportunities.length > 0 ? `
+        <div style="background: #fdf2f8; padding: 12px; border-radius: 6px; margin-top: 12px;">
+          <strong style="color: #be185d;">Placement Opportunities:</strong>
+          <ul style="margin: 8px 0; padding-left: 20px;">
+            ${wine.placementOpportunities.map((opp: string) => `<li>${escapeHtml(opp)}</li>`).join('')}
+          </ul>
+        </div>
+      ` : ''}
+    </div>
+`;
+  }
+
+  // Back-Bar Analysis (Stage 3)
+  if (analysis.backBarAnalysis) {
+    const bar = analysis.backBarAnalysis;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Back-Bar Analysis</h2>
+      <div class="profile-grid">
+        ${bar.categoryStrength ? `<div class="profile-item"><label>Category Strength</label><value>${escapeHtml(bar.categoryStrength)}</value></div>` : ''}
+        ${bar.priceTierEmphasis ? `<div class="profile-item"><label>Price Tier Focus</label><value>${escapeHtml(bar.priceTierEmphasis)}</value></div>` : ''}
+      </div>
+      ${bar.spaceAvailable ? `
+        <p style="margin: 12px 0;"><strong>Space Available:</strong> ${escapeHtml(bar.spaceAvailable)}</p>
+      ` : ''}
+      ${bar.brandDominance && bar.brandDominance.length > 0 ? `
+        <p style="margin: 8px 0;"><strong>Dominant Brands:</strong> ${bar.brandDominance.map((b: string) => escapeHtml(b)).join(', ')}</p>
+      ` : ''}
+      ${bar.missingFoundationalSpirits && bar.missingFoundationalSpirits.length > 0 ? `
+        <div style="background: #fef3c7; padding: 12px; border-radius: 6px; margin: 12px 0;">
+          <strong style="color: #b45309;">Missing Foundational Spirits:</strong>
+          <ul style="margin: 8px 0; padding-left: 20px;">
+            ${bar.missingFoundationalSpirits.map((s: string) => `<li>${escapeHtml(s)}</li>`).join('')}
+          </ul>
+        </div>
+      ` : ''}
+      ${bar.replacementOpportunities && bar.replacementOpportunities.length > 0 ? `
+        <div style="background: #d1fae5; padding: 12px; border-radius: 6px; margin: 12px 0;">
+          <strong style="color: #059669;">Replacement Opportunities:</strong>
+          <ul style="margin: 8px 0; padding-left: 20px;">
+            ${bar.replacementOpportunities.map((r: string) => `<li>${escapeHtml(r)}</li>`).join('')}
+          </ul>
+        </div>
+      ` : ''}
+      ${bar.connectionToMenuConcept ? `
+        <p style="margin: 8px 0; color: #666; font-style: italic;">${escapeHtml(bar.connectionToMenuConcept)}</p>
+      ` : ''}
+    </div>
+`;
+  }
+
+  // Historical Evolution (Stage 3)
+  if (analysis.historicalEvolution) {
+    const history = analysis.historicalEvolution;
+    html += `
+    <div class="section">
+      <h2 class="section-title">Historical Evolution</h2>`;
+    
+    if (history.addedSkus && history.addedSkus.length > 0) {
+      html += `<p><strong>Added SKUs:</strong> ${history.addedSkus.map((s: string) => escapeHtml(s)).join(', ')}</p>`;
+    }
+    if (history.removedSkus && history.removedSkus.length > 0) {
+      html += `<p><strong>Removed SKUs:</strong> ${history.removedSkus.map((s: string) => escapeHtml(s)).join(', ')}</p>`;
+    }
+    if (history.priceChanges && history.priceChanges.length > 0) {
+      html += `<p><strong>Price Changes:</strong> ${history.priceChanges.map((p: string) => escapeHtml(p)).join('; ')}</p>`;
+    }
+    if (history.categoryExpansions && history.categoryExpansions.length > 0) {
+      html += `<p><strong>Category Expansions:</strong> ${history.categoryExpansions.map((c: string) => escapeHtml(c)).join(', ')}</p>`;
+    }
+    if (history.priorRecommendationsActedOn && history.priorRecommendationsActedOn.length > 0) {
+      html += `
+        <div style="background: #dbeafe; padding: 12px; border-radius: 6px; margin: 12px 0;">
+          <strong style="color: #1d4ed8;">Prior Recommendations Acted On:</strong>
+          <ul style="margin: 8px 0; padding-left: 20px;">
+            ${history.priorRecommendationsActedOn.map((r: string) => `<li>${escapeHtml(r)}</li>`).join('')}
+          </ul>
+        </div>`;
+    }
+    if (history.trajectoryAnalysis) {
+      html += `
+        <p style="margin-top: 12px;"><strong>Trajectory:</strong> ${escapeHtml(history.trajectoryAnalysis)}</p>`;
+    }
+    
+    html += `
+    </div>
+`;
+  }
+
   // Opportunity Map (use normalized - handles both array format from Stage 3 and object format)
   if (normalized.opportunityMap) {
     const opp = normalized.opportunityMap;
