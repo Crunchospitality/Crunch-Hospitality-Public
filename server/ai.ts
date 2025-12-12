@@ -2293,6 +2293,52 @@ export async function generateStage1Overview(options: StageOptions): Promise<Sta
 - **Nightlife**: Simple, fast, high-ABV drinks, recognizable brands, bottle service appeal
 - **Hotels**: Consistency, luxury cues, international recognition, program scalability
 
+### REALISTIC PRICING BENCHMARKS (US Market 2024-2025)
+Based on actual upscale casual/cocktail bar menus:
+
+**Happy Hour Pricing:**
+- Wine BTG: $5-7, Spirits: $5-7, Martinis/Classics: $7-9
+
+**Craft Cocktail Pricing by Venue Tier:**
+- Upscale cocktail bars: $14-18
+- Casual dining with craft program: $12-15
+- Neighborhood bars: $10-13
+- Hotel bars/Lounges: $16-22
+- Fine dining: $18-25
+
+**Wine BTG Pricing:**
+- Value tier: $10-12
+- Mid-tier: $12-15
+- Premium: $15-20
+- Luxury: $20-35
+
+**Wine Bottle Pricing:**
+- Entry: $40-55
+- Mid-range: $55-80
+- Premium: $80-120
+- Prestige: $120-200+
+
+**Bottle Service (Typical):**
+- Well/Value: $200-275
+- Call brands: $275-325
+- Premium: $325-450
+- Ultra-premium: $450-700+
+
+**Food Pricing Indicators:**
+- Small plates: $8-16 (indicates casual-upscale)
+- Entrees: $24-45 (upscale casual)
+- Entrees: $45-75 (fine dining)
+
+**Common Premium Spirit Brands (Reference):**
+- Vodka: Ketel One, Grey Goose, Belvedere, Tito's
+- Tequila: Patrón, Don Julio, Casamigos, Herradura, Clase Azul
+- Mezcal: Del Maguey, Ilegal, Montelobos, Banhez
+- Gin: Hendrick's, Tanqueray, Bombay Sapphire, Barr Hill
+- Rum: Bacardi, Santa Teresa 1796, Ron Zacapa, Plantation
+- Whiskey: Woodford Reserve, Angel's Envy, Bulleit, Maker's Mark
+- Bourbon: Buffalo Trace, Four Roses, Old Forester
+- Scotch: Johnnie Walker, Macallan, Glenfiddich, Oban
+
 ### MENU ANALYSIS INTELLIGENCE
 Every menu reveals: venue concept, price tier, target demographic, labor capability, flavor direction
 - Cocktail analysis: Base Spirit + Acid + Sweetener + Modifier framework
