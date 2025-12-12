@@ -2339,6 +2339,61 @@ Based on actual upscale casual/cocktail bar menus:
 - Bourbon: Buffalo Trace, Four Roses, Old Forester
 - Scotch: Johnnie Walker, Macallan, Glenfiddich, Oban
 
+### REAL-WORLD MENU TRAINING: THE SYLVESTER (Miami Nightclub/Bar)
+Source: The Sylvester, Miami - modern cocktail bar with nightlife focus
+
+**Craft Cocktail Program ($18 Standard):**
+- Gator's Kiss (Party Shot 1.5oz): Patron Reposado, Midori, Lime Cordial - $12
+- Sunny Daniels: Ketel One, Vanilla Yogurt, Verjus, Passion Fruit, Clarified & Carbonated - $18
+- Dama Verde: Grey Goose, Matcha, Honeydew Cordial, Whey - $18
+- Love Juice: Roku, Midori, Pineapple, Yogurt Clarified, Fancy Water - $18
+- Vaxxxed & Waxxxed: Don Julio Blanco, Chinola Passion Fruit, Aperol, Lime, Firewater Tincture - $18
+- Albino Gator: Ilegal Joven, Watermelon, Cilantro, Mint, Jalapeño, Clarified & Carbonated - $18
+- Blurred Lines: Zacapa 23, Coconut, Lime, Pound Cake Whey, Coquito Tincture - $18
+- Give Em The Bird: Santa Teresa 1796, Strawberry, Pineapple, Martini Bitter, Whey (Clarified) - $18
+- Coochie Couture: El Tesoro Blanco, Raspberry Cordial, Coconut Espuma - $18
+- Caife Ponte: Teeling, Mr. Black, Cold Brew, Salted Cardamom Cream, B&G - $18
+- Summer Thyme: Tanqueray, Mango, Thyme, Campari, Cocchi Rosa - $18
+- Banana Hammock: Maker's Mark, Banana, Cacao Butter, Maple, Cherry Bark Vanilla - $18
+
+**Rush Hour (Progressive Happy Hour) - Tues-Sat 5pm-8pm:**
+- 5pm-6pm: Cocktails & House Spirits $8
+- 6pm-7pm: Cocktails & House Spirits $9
+- 7pm-8pm: Cocktails & House Spirits $10
+- Happy Hour Wine BTG: $6
+- Happy Hour Beer: $5
+- HH Cocktails: Break Check, Gridlock, Cruise Control, Merge or Die, Calle Ocho-Fashioned
+
+**Beer/Seltzer ($8-12):**
+- High Noon $9, Coors Banquet $9, Pacifico $9, Estrella Damm $8
+- Funky Buddah Floridian $9, Jai Alai IPA $9, Sylvester Michelada $12
+
+**Wine Program (BTG/Bottle):**
+- Sparkling: La Gioiosa Prosecco $16/$60, Lallier Brut Champagne $22/$85, Ruinart Blanc De Blancs $220 (bottle)
+- White: Sea Sun Chardonnay $16/$60, Matanzas Creek Sauvignon Blanc $18/$70
+- Rosé: Barton & Guestier Cotes de Provence $16/$60
+- Red: Caymus Walking Fool Cabernet $16/$60, Belle Glos Clark & Telephone Pinot Noir $18/$80
+
+**No Hangovers (N/A Section):**
+- Heineken 0.0% $8, NDO Still Water $6, Perrier $6, Red Bull $7
+- Zero Hero: Seedlip Garden, Almave Blanco, Honeydew, Cucumber, Lemon, Vanilla Yogurt - $15
+- Venetian Pathway: Pathfinder Hemp & Root, Raspberry Cordial, Fancy Water - $15
+- Sex Panther: Ritual Zero Proof Rum, Vanilla, Passion Fruit, Mint, Red Bull Yellow - $15
+
+**Bar Snacks ($3-6):**
+- Voodoo Chips $3, Plantain Chips $3, White Cheddar Popcorn $3, Shark Bites $3
+- Beef Jerky $6, Key Lime Pretzels $6
+
+**Key Insights from The Sylvester:**
+- Craft cocktails use premium bases at consistent $18 (Patron, Don Julio, Ilegal, Zacapa, Santa Teresa)
+- Modern techniques: clarification, carbonation, whey, espuma, tinctures
+- N/A cocktails priced at $15 (same labor, premium non-alc spirits: Seedlip, Almave, Ritual)
+- Progressive happy hour creates urgency and traffic flow
+- Wine BTG multiplier: ~3.75x bottle price
+- Champagne positioned as premium with wide BTG/bottle spread ($22/$85)
+- Local craft beer represented (Funky Buddah, Cigar City Jai Alai)
+- Bar snacks priced low ($3-6) to encourage drinking over dining
+
 ### MENU ANALYSIS INTELLIGENCE
 Every menu reveals: venue concept, price tier, target demographic, labor capability, flavor direction
 - Cocktail analysis: Base Spirit + Acid + Sweetener + Modifier framework
