@@ -251,7 +251,7 @@ Generate a detailed JSON response with this exact structure:
 Return ONLY valid JSON, no markdown or explanation.`;
 
   const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o',
+    model: 'gpt-5.1',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
   });
@@ -405,7 +405,7 @@ Return ONLY valid JSON.`;
     attempts++;
     
     const response = await getOpenAI().chat.completions.create({
-      model: 'gpt-4o',
+      model: 'gpt-5.1',
       messages: [{ role: 'user', content: prompt }],
       response_format: { type: 'json_object' },
     });
@@ -578,7 +578,7 @@ Generate a detailed JSON tactics report:
 Provide 5-10 recommended products, 3-5 drop-in replacements, 2-3 batching improvements, 2-3 speed wins, 3-5 scripted sales lines, 3-5 substitutions, and 3-5 brand stories. Each MUST include ABV and pricing from the catalog. DO NOT invent any brand names. Return ONLY valid JSON.`;
 
   const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o',
+    model: 'gpt-5.1',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
   });
@@ -685,7 +685,7 @@ Generate a detailed JSON preparation report:
 Include 5-8 questions, role-specific talking points for all 4 roles, meeting setup items, activation readiness checklist, and 4-6 concrete ideas to offer. Return ONLY valid JSON.`;
 
   const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o',
+    model: 'gpt-5.1',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
   });
@@ -935,7 +935,7 @@ CRITICAL:
 - Return ONLY valid JSON`;
 
   const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o',
+    model: 'gpt-5.1',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
   });

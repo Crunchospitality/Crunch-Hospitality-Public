@@ -247,7 +247,7 @@ Format your response with clear headers. Extract EVERY piece of pricing and logi
 
     const openai = getOpenAIClient();
     const response = await openai.chat.completions.create({
-      model: 'gpt-4o',
+      model: 'gpt-5.1',
       messages: [{ role: 'user', content: prompt }],
       max_tokens: 4000,
       temperature: 0.3
@@ -352,7 +352,7 @@ Format your response with clear headers. Be EXHAUSTIVELY detailed - extract ever
 
     const openai = getOpenAIClient();
     const response = await openai.chat.completions.create({
-      model: 'gpt-4o',
+      model: 'gpt-5.1',
       messages: [{ role: 'user', content: prompt }],
       max_tokens: 4000,
       temperature: 0.3
