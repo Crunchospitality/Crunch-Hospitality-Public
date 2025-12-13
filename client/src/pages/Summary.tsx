@@ -392,9 +392,9 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
       }
       const endpoint = `/api/visits/${propVisitId}/barscan/stage${stage}`;
       
-      // Use AbortController for timeout (3 minutes for AI + PDF generation)
+      // Use AbortController for timeout (5 minutes for AI + PDF generation)
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 180000);
+      const timeoutId = setTimeout(() => controller.abort(), 300000);
       
       try {
         const response = await fetch(endpoint, {
@@ -502,7 +502,7 @@ export default function Summary({ visitId: propVisitId, initialTab }: SummaryPro
       }
       
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 180000);
+      const timeoutId = setTimeout(() => controller.abort(), 300000);
       
       try {
         const response = await fetch(`/api/visits/${propVisitId}/wine-intelligence`, {
