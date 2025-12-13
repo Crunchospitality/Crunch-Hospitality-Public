@@ -118,8 +118,15 @@ function reconstructTableFromRawText(rawText: string, filename: string): string 
 let openaiClient: OpenAI | null = null;
 
 export function getOpenAIClient(): OpenAI {
-  const apiKey = process.env.AI_INTEGRATIONS_OPENAI_API_KEY || process.env.OPENAI_API_KEY;
-  const baseURL = process.env.AI_INTEGRATIONS_OPENAI_BASE_URL;
+  // Prioritize direct OpenAI API key for access to latest models (GPT-5.2)
+  // Fall back to Replit AI Integrations if no direct key is provided
+  const directApiKey = process.env.OPENAI_API_KEY;
+  const replitApiKey = process.env.AI_INTEGRATIONS_OPENAI_API_KEY;
+  const replitBaseURL = process.env.AI_INTEGRATIONS_OPENAI_BASE_URL;
+  
+  const apiKey = directApiKey || replitApiKey;
+  // Only use Replit's base URL if using Replit's API key (not direct OpenAI)
+  const baseURL = !directApiKey && replitBaseURL ? replitBaseURL : undefined;
   
   if (!apiKey) {
     throw new Error("OpenAI API key is not configured. Please set up the OpenAI integration to enable AI-powered analysis.");
@@ -130,6 +137,7 @@ export function getOpenAIClient(): OpenAI {
       apiKey,
       ...(baseURL && { baseURL }),
     });
+    console.log(`[OpenAI] Using ${directApiKey ? 'direct OpenAI API' : 'Replit AI Integrations'}`);
   }
   
   return openaiClient;
@@ -992,7 +1000,7 @@ ${foodMenuText ? `=== FOOD MENU ===\n${foodMenuText}\n\n` : ""}
 TASK: Create a comprehensive Pre-Meeting Sales Report following the complete structure above. Include ALL sections: metadata, enhanced account profiling, menu style classification, recommended products (following Preferred Brand rules if enabled), pour cost analysis, competition analysis, custom cocktails, brand spotlight by category, relevant incentives, and shareable summary.`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5.1",
+    model: "gpt-5.2",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },
@@ -1156,7 +1164,7 @@ Output the complete transcription:`;
       
       try {
         const response = await client.chat.completions.create({
-          model: "gpt-5.1",
+          model: "gpt-5.2",
           max_completion_tokens: maxTokensPerPage,
           messages: [
             {
@@ -1342,7 +1350,7 @@ export async function extractTextFromFile(buffer: Buffer, filename: string): Pro
       // Using gpt-5.2-pro - OpenAI's most accurate model (released December 2025)
       const client = getOpenAIClient();
       const response = await client.chat.completions.create({
-        model: "gpt-5.1",
+        model: "gpt-5.2",
         max_completion_tokens: 4096,
         messages: [
           {
@@ -1596,7 +1604,7 @@ Set realistic due dates (within the next 1-2 weeks from TODAY'S DATE shown above
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5.1",
+      model: "gpt-5.2",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
@@ -1695,7 +1703,7 @@ Identify any significant changes between the snapshots that would be relevant fo
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5.1",
+      model: "gpt-5.2",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
@@ -1727,7 +1735,7 @@ export async function correctAccountName(name: string): Promise<string> {
     const openai = getOpenAIClient();
     
     const response = await openai.chat.completions.create({
-      model: "gpt-5.1",
+      model: "gpt-5.2",
       messages: [
         {
           role: "system",
@@ -1820,7 +1828,7 @@ export async function generateBrandFeedbackDescription(
     }
 
     const response = await openai.chat.completions.create({
-      model: "gpt-5.1",
+      model: "gpt-5.2",
       messages: [
         {
           role: "system",
@@ -1934,7 +1942,7 @@ Generate both Distributor Insights and Brand Insights from this data.`;
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5.1",
+      model: "gpt-5.2",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
@@ -2602,7 +2610,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5.1",
+    model: "gpt-5.2",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate the Stage 1 Overview Report. Provide deep, actionable intelligence that helps the rep understand this venue at a strategic level." },
@@ -3553,7 +3561,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5.1",
+    model: "gpt-5.2",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate the Stage 2 Tactics Report. Create specific, actionable sales strategies and tactics for this exact account." },
@@ -4185,7 +4193,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5.1",
+    model: "gpt-5.2",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate the Stage 3 Analysis Report. Provide detailed menu breakdown and product recommendations - use exact SKU names from the approved list only." },
@@ -4784,7 +4792,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5.1",
+    model: "gpt-5.2",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate Stage 4 Wine Deep Dive. Analyze the wine program comprehensively and provide actionable recommendations using our wine portfolio." },
@@ -5181,7 +5189,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5.1",
+    model: "gpt-5.2",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate the Stage 5 Prep Report. Create actionable meeting prep content and custom cocktails using only portfolio products." },
@@ -5409,7 +5417,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5.1",
+    model: "gpt-5.2",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate the Stage 6 Brand Spotlight Report. Provide featured brand content and relevant incentives customized for this account." },
@@ -5569,7 +5577,7 @@ OUTPUT JSON:
 }`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5.1",
+    model: "gpt-5.2",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: "Generate Stage 4 Prep & Brands. Create actionable meeting prep content and custom cocktails using only approved products." },
@@ -5850,7 +5858,7 @@ Generate the complete IntelligenceReportResult with:
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5.1",
+      model: "gpt-5.2",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
@@ -6018,7 +6026,7 @@ Return ONLY valid JSON matching the WineIntelligenceResult structure.`;
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5.1",
+      model: "gpt-5.2",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt }

@@ -23,9 +23,22 @@ let openaiClient: OpenAI | null = null;
 // Using gpt-5.2-pro - OpenAI's most accurate model (released December 2025)
 function getOpenAI(): OpenAI {
   if (!openaiClient) {
+    // Prioritize direct OpenAI API key for access to latest models (GPT-5.2)
+    // Fall back to Replit AI Integrations if no direct key is provided
+    const directApiKey = process.env.OPENAI_API_KEY;
+    const replitApiKey = process.env.AI_INTEGRATIONS_OPENAI_API_KEY;
+    const replitBaseURL = process.env.AI_INTEGRATIONS_OPENAI_BASE_URL;
+    
+    const apiKey = directApiKey || replitApiKey;
+    const baseURL = !directApiKey && replitBaseURL ? replitBaseURL : undefined;
+    
+    if (!apiKey) {
+      throw new Error("OpenAI API key is not configured.");
+    }
+    
     openaiClient = new OpenAI({
-      baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-      apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+      apiKey,
+      ...(baseURL && { baseURL }),
     });
   }
   return openaiClient;
@@ -251,7 +264,7 @@ Generate a detailed JSON response with this exact structure:
 Return ONLY valid JSON, no markdown or explanation.`;
 
   const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-5.1',
+    model: 'gpt-5.2',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
   });
@@ -405,7 +418,7 @@ Return ONLY valid JSON.`;
     attempts++;
     
     const response = await getOpenAI().chat.completions.create({
-      model: 'gpt-5.1',
+      model: 'gpt-5.2',
       messages: [{ role: 'user', content: prompt }],
       response_format: { type: 'json_object' },
     });
@@ -578,7 +591,7 @@ Generate a detailed JSON tactics report:
 Provide 5-10 recommended products, 3-5 drop-in replacements, 2-3 batching improvements, 2-3 speed wins, 3-5 scripted sales lines, 3-5 substitutions, and 3-5 brand stories. Each MUST include ABV and pricing from the catalog. DO NOT invent any brand names. Return ONLY valid JSON.`;
 
   const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-5.1',
+    model: 'gpt-5.2',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
   });
@@ -685,7 +698,7 @@ Generate a detailed JSON preparation report:
 Include 5-8 questions, role-specific talking points for all 4 roles, meeting setup items, activation readiness checklist, and 4-6 concrete ideas to offer. Return ONLY valid JSON.`;
 
   const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-5.1',
+    model: 'gpt-5.2',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
   });
@@ -935,7 +948,7 @@ CRITICAL:
 - Return ONLY valid JSON`;
 
   const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-5.1',
+    model: 'gpt-5.2',
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
   });
