@@ -174,6 +174,7 @@ Pre-digests documents marked with "Add to Analysis" checkbox in Airtable to deep
 
 ### CRM/Data Management
 **Airtable:** Manages users, companies, accounts, reports, company documents, brands, and brand feedback analytics.
+- **Caching:** 5-minute in-memory cache for accounts and visits queries to improve mobile loading performance. Cache automatically invalidates on create/update/delete operations.
 
 ### UI Libraries
 **Radix UI:** Accessible UI component primitives.

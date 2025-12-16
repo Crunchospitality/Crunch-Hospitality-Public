@@ -81,8 +81,22 @@ export class AirtableStorage implements IStorage {
     }
   }
 
+  // In-memory cache for accounts (5 minute TTL)
+  private accountsCache: Map<string, { accounts: Account[], timestamp: number }> = new Map();
+  private CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+  
   // Accounts
   async getAccounts(companyId?: string): Promise<Account[]> {
+    const cacheKey = companyId || 'all';
+    const cached = this.accountsCache.get(cacheKey);
+    
+    // Return cached data if still valid
+    if (cached && (Date.now() - cached.timestamp) < this.CACHE_TTL) {
+      console.log(`[getAccounts] Cache HIT for ${cacheKey} (${cached.accounts.length} accounts)`);
+      return cached.accounts;
+    }
+    
+    const startTime = Date.now();
     const accounts: Account[] = [];
 
     await this.base('Accounts')
@@ -97,19 +111,31 @@ export class AirtableStorage implements IStorage {
         fetchNextPage();
       });
 
-    // Filter by companyId if provided
+    // Filter by companyId in memory (Airtable formulas don't work well with linked record IDs)
     let filteredAccounts = accounts;
     if (companyId) {
-      console.log(`[getAccounts] Filtering accounts by companyId: ${companyId}`);
       filteredAccounts = accounts.filter(a => a.companyId === companyId);
-      console.log(`[getAccounts] Found ${filteredAccounts.length} accounts for company (out of ${accounts.length} total)`);
     }
 
-    return filteredAccounts.sort((a, b) => {
+    const sortedAccounts = filteredAccounts.sort((a, b) => {
       if (!a.lastVisit) return 1;
       if (!b.lastVisit) return -1;
       return new Date(b.lastVisit).getTime() - new Date(a.lastVisit).getTime();
     });
+
+    // Cache the results
+    this.accountsCache.set(cacheKey, { accounts: sortedAccounts, timestamp: Date.now() });
+    
+    const duration = Date.now() - startTime;
+    console.log(`[getAccounts] Cache MISS - Fetched ${sortedAccounts.length} accounts for ${cacheKey} in ${duration}ms`);
+
+    return sortedAccounts;
+  }
+  
+  // Invalidate accounts cache
+  invalidateAccountsCache() {
+    this.accountsCache.clear();
+    console.log('[getAccounts] Cache invalidated');
   }
 
   async getAccount(id: string): Promise<Account | undefined> {
@@ -179,6 +205,7 @@ export class AirtableStorage implements IStorage {
     try {
       const record = await this.base('Accounts').create(fields);
       console.log(`✅ Created account with Google data: ${account.name} (Place ID: ${account.googlePlaceId || 'none'})`);
+      this.invalidateAccountsCache(); // Invalidate cache on create
       return this.mapAirtableRecordToAccount(record);
     } catch (error: any) {
       // Handle unknown fields gracefully - keep removing unknown fields until it works
@@ -204,6 +231,7 @@ export class AirtableStorage implements IStorage {
               console.log(`✅ Account created after removing fields: ${removedFields.join(', ')}`);
               console.log(`   To enable these fields, add them to your Airtable Accounts table.`);
             }
+            this.invalidateAccountsCache(); // Invalidate cache on create
             return this.mapAirtableRecordToAccount(record);
           } catch (retryError: any) {
             if (retryError.message?.includes('Unknown field name')) {
@@ -224,6 +252,7 @@ export class AirtableStorage implements IStorage {
         if (account.companyId) minimalFields['Company'] = [account.companyId];
         if (account.userId) minimalFields['User'] = [account.userId];
         const record = await this.base('Accounts').create(minimalFields);
+        this.invalidateAccountsCache(); // Invalidate cache on create
         return this.mapAirtableRecordToAccount(record);
       }
       throw error;
@@ -246,12 +275,14 @@ export class AirtableStorage implements IStorage {
 
     try {
       await this.base('Accounts').update(id, fields);
+      this.invalidateAccountsCache(); // Invalidate cache on update
     } catch (error: any) {
       // If Zone field doesn't exist, retry without it
       if (error.message?.includes('Zone') && fields['Zone'] !== undefined) {
         console.warn('Zone field not found in Accounts table, updating without it');
         delete fields['Zone'];
         await this.base('Accounts').update(id, fields);
+        this.invalidateAccountsCache(); // Invalidate cache on update
       } else {
         throw error;
       }
@@ -483,8 +514,18 @@ export class AirtableStorage implements IStorage {
     await this.base('Company Documents').destroy(id);
   }
 
+  // In-memory cache for visits (5 minute TTL)
+  private visitsCache: { visits: Visit[], timestamp: number } | null = null;
+  
   // Visits (mapped to Reports table)
   async getVisits(): Promise<Visit[]> {
+    // Return cached data if still valid
+    if (this.visitsCache && (Date.now() - this.visitsCache.timestamp) < this.CACHE_TTL) {
+      console.log(`[getVisits] Cache HIT (${this.visitsCache.visits.length} visits)`);
+      return this.visitsCache.visits;
+    }
+    
+    const startTime = Date.now();
     const visitRecords: any[] = [];
 
     // Use promise wrapper to ensure ALL pages are fetched before continuing
@@ -503,7 +544,6 @@ export class AirtableStorage implements IStorage {
               console.error('[getVisits] Error fetching pages:', err);
               reject(err);
             } else {
-              console.log(`[getVisits] Fetched all ${visitRecords.length} records from Reports table`);
               resolve();
             }
           }
@@ -515,10 +555,24 @@ export class AirtableStorage implements IStorage {
       visitRecords.map(record => this.mapAirtableRecordToVisit(record))
     );
 
-    // Return all visits sorted by date - don't filter out based on completeness
-    return visits.sort(
+    // Sort by date
+    const sortedVisits = visits.sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
+    
+    // Cache the results
+    this.visitsCache = { visits: sortedVisits, timestamp: Date.now() };
+    
+    const duration = Date.now() - startTime;
+    console.log(`[getVisits] Cache MISS - Fetched ${sortedVisits.length} visits in ${duration}ms`);
+
+    return sortedVisits;
+  }
+  
+  // Invalidate visits cache
+  invalidateVisitsCache() {
+    this.visitsCache = null;
+    console.log('[getVisits] Cache invalidated');
   }
 
   async getVisitsByAccount(accountId: string): Promise<Visit[]> {
@@ -752,6 +806,7 @@ export class AirtableStorage implements IStorage {
 
     try {
       const record = await this.base('Reports').create(fields);
+      this.invalidateVisitsCache(); // Invalidate cache on create
       return await this.mapAirtableRecordToVisit(record);
     } catch (error: any) {
       console.error('Airtable create visit error:', error);
@@ -802,6 +857,7 @@ export class AirtableStorage implements IStorage {
 
       // Delete the visit/report record itself
       await this.base('Reports').destroy(id);
+      this.invalidateVisitsCache(); // Invalidate cache on delete
       console.log(`Deleted visit/report ${id}`);
     } catch (error: any) {
       console.error('Error deleting visit:', error);
@@ -2544,6 +2600,7 @@ export class AirtableStorage implements IStorage {
         'Report Data': JSON.stringify(reportData),
         'Meeting Notes': meetingNotes, // Also store in dedicated field if exists
       });
+      this.invalidateVisitsCache(); // Invalidate cache on update
     } catch (error) {
       console.error('Error updating meeting notes:', error);
       throw error;
@@ -2569,6 +2626,7 @@ export class AirtableStorage implements IStorage {
       await this.base('Reports').update(visitId, {
         'Report Data': JSON.stringify(reportData),
       });
+      this.invalidateVisitsCache(); // Invalidate cache on update
     } catch (error) {
       console.error('Error updating action report:', error);
       throw error;
@@ -2699,6 +2757,7 @@ export class AirtableStorage implements IStorage {
 
       console.log(`📝 [AIRTABLE] Updating Airtable with fields: ${Object.keys(fields).join(', ')} (${reportDataString.length} chars)`);
       await this.base('Reports').update(visitId, fields);
+      this.invalidateVisitsCache(); // Invalidate cache on update
       console.log(`✅ Updated BARSCAN analysis for visit ${visitId}`);
     } catch (error: any) {
       // Handle unknown field gracefully
@@ -2728,6 +2787,7 @@ export class AirtableStorage implements IStorage {
         }
         
         await this.base('Reports').update(visitId, { 'Report Data': JSON.stringify(reportData) });
+        this.invalidateVisitsCache(); // Invalidate cache on update
       } else {
         console.error('Error updating BARSCAN analysis:', error);
         throw error;
@@ -2763,6 +2823,7 @@ export class AirtableStorage implements IStorage {
       }
 
       await this.base('Reports').update(visitId, fields);
+      this.invalidateVisitsCache(); // Invalidate cache on completion
       console.log(`✅ Visit ${visitId} marked as completed`);
     } catch (error) {
       console.error('Error completing visit:', error);
