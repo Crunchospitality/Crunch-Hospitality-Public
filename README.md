@@ -1,140 +1,97 @@
-# Spirit Sales Companion
+# Crunch Hospitality
 
-AI-powered mobile sales tool for liquor sales professionals. Analyzes restaurant menus to generate intelligent pitch recommendations and pour cost analysis.
+AI-powered mobile sales tool for beverage distributor reps. Uploads a restaurant menu, generates a full account brief: product recommendations, pour cost analysis, competitive gaps, sales tactics, and a shareable PDF.
 
-## Overview
+## How It Works
 
-Spirit Sales Companion is a mobile-first web application that empowers liquor sales teams with data-driven insights during account visits. The platform integrates with Airtable for centralized data management and uses OpenAI to analyze menus and generate personalized sales strategies.
+A rep uploads or photographs a restaurant or hotel menu. The BARSCAN V2 pipeline runs a 6-stage sequential AI analysis and produces a rep-ready account brief calibrated to the exact brands that distributor carries.
 
-## Key Features
+| Stage | Output |
+|---|---|
+| 1 — Overview | Account snapshot, venue profile, menu analysis |
+| 2 — Tactics | Sales tactics, strategic questions, opening lines |
+| 3 — Analysis | Product recommendations, opportunity map, pour cost |
+| 4 — Wine Deep Dive | BTG margin analysis, gap analysis, tactical SKU suggestions |
+| 5 — Prep | Pre-meeting checklist, deal structure, custom cocktail concept |
+| 6 — Brand Spotlight | Featured brand content by category, incentives, PDF generation |
 
-### BARSCAN V2 Analysis
-Progressive 6-stage AI-powered analysis workflow:
-1. **Overview** - Account snapshot, venue profile, menu analysis
-2. **Tactics** - Sales tactics, strategic questions, opening lines
-3. **Analysis** - Opportunity mapping, product recommendations, pour cost calculations
-4. **Wine Deep Dive** - Comprehensive wine program analysis with gap identification
-5. **Prep** - Pre-meeting checklist, deal structure, custom cocktail suggestions
-6. **Brand Spotlight** - Featured brand content with PDF report generation
-
-### Core Capabilities
-- **Menu Analysis** - Upload PDF/image menus for AI-powered extraction and analysis
-- **Pour Cost Calculator** - Profitability analysis using price list data
-- **Account Management** - Account lifecycle management with Airtable sync
-- **Meeting Mode** - Document meeting outcomes with AI-driven action reports
-- **Brand Library** - Access to sales materials and brand documents from Airtable
-- **Multi-Region Support** - Costa Rica and Florida zones with distinct spirit portfolios
-
-### Report Generation
-- Comprehensive PDF reports generated after Stage 6 completion
-- Reports synced back to Airtable with document attachments
-- Shareable summary content for each analysis stage
+17 GPT-5.2 API calls across the pipeline. Reports only generate after the full sequence completes.
 
 ## Tech Stack
 
-### Frontend
-- React 18 with TypeScript
-- Vite for build tooling
-- Tailwind CSS with shadcn/ui components
-- TanStack Query for server state management
-- Wouter for client-side routing
-- Framer Motion for animations
+**Frontend:** React 18 + TypeScript, Vite, Tailwind CSS, shadcn/ui, TanStack Query, Wouter
 
-### Backend
-- Express.js with TypeScript (ESM modules)
-- In-memory storage with IStorage interface (designed for future database migration)
-- Multer for file uploads (PDF, JPG, PNG, max 10MB)
-- pdf-lib for PDF generation
+**Backend:** Express.js + TypeScript (ESM), PostgreSQL via Neon + Drizzle ORM, Multer for file uploads
 
-### Integrations
-- **Airtable** - Primary data store for accounts, visits, documents, and brands
-- **OpenAI** - Menu text extraction and AI analysis (via Replit AI Integrations)
-- **Replit Object Storage** - File storage for menus and generated reports
-- **Google Places API** - Account creation with location data enrichment
+**AI:** OpenAI GPT-5.2 — menu OCR via Vision API (pdftoppm page-by-page rendering), structured extraction via function calling, 6-stage report generation
+
+**Integrations:** Airtable (18 tables — users, accounts, brands, documents, incentives, reports, billing), Stripe (subscriptions + credit packs), Google Places API, Cloud Object Storage
 
 ## Getting Started
 
 ### Prerequisites
+
 - Node.js 18+
-- Airtable account with configured base
-- Required API keys (see Environment Variables)
+- PostgreSQL database (Neon recommended)
+- Airtable base configured per [AIRTABLE_SETUP.md](./AIRTABLE_SETUP.md)
+- API keys listed in `.env.example`
 
 ### Installation
 
 ```bash
-# Install dependencies
 npm install
-
-# Start development server
+cp .env.example .env   # fill in your keys
 npm run dev
 ```
 
-The application runs on port 5000.
+The app runs on port 5000 (Express serves both API and Vite frontend).
 
 ### Environment Variables
 
-Required secrets:
-- `AIRTABLE_PAT` - Airtable Personal Access Token
-- `AIRTABLE_BASE_ID` - Airtable Base ID
-- `GOOGLE_PLACES_API_KEY` - Google Places API key
+See [`.env.example`](./.env.example) for the full list. Required:
 
-Optional/Auto-configured:
-- OpenAI API key is provided via Replit AI Integrations
-- Object storage is configured via Replit's built-in Object Storage
-
-### Airtable Configuration
-
-The application expects the following tables in your Airtable base:
-- **Accounts** - Account records with fields for name, address, zone, company
-- **Visits** - Visit records linked to accounts with BARSCAN analysis data
-- **Company Documents** - Brand materials, price lists, training documents
-- **Brands** - Brand catalog with SKU information and pricing
+- `OPENAI_API_KEY`
+- `AIRTABLE_PAT` + `AIRTABLE_BASE_ID`
+- `STRIPE_SECRET_KEY` + `STRIPE_PUBLISHABLE_KEY` + `STRIPE_WEBHOOK_SECRET`
+- `GOOGLE_PLACES_API_KEY`
+- `DATABASE_URL`
 
 ## Project Structure
 
 ```
-├── client/                 # React frontend
-│   ├── src/
-│   │   ├── components/     # Reusable UI components
-│   │   ├── pages/          # Route pages
-│   │   ├── hooks/          # Custom React hooks
-│   │   └── lib/            # Utilities and helpers
-├── server/                 # Express backend
-│   ├── routes.ts           # API endpoints
-│   ├── airtable-storage.ts # Airtable integration layer
-│   ├── objectStorage.ts    # Replit Object Storage wrapper
-│   ├── reportGenerator.ts  # PDF generation
-│   └── storage.ts          # Storage interface
-├── shared/                 # Shared types and schemas
-│   └── schema.ts           # Data types and Zod schemas
-└── attached_assets/        # Uploaded files and generated content
+├── client/                   # React frontend
+│   └── src/
+│       ├── pages/            # 20 route pages
+│       ├── components/       # UI components (shadcn/ui base)
+│       └── lib/              # Query client, utilities
+├── server/                   # Express backend
+│   ├── ai.ts                 # All OpenAI calls — 6-stage BARSCAN pipeline
+│   ├── airtable-storage.ts   # Airtable integration layer (18 tables)
+│   ├── routes.ts             # 47 REST API endpoints
+│   ├── menu-intelligence.ts  # Structured menu parsing + pour cost
+│   ├── account-history.ts    # Prior visit context + menu diff
+│   ├── document-intelligence.ts  # Webhook-triggered doc pre-digestion
+│   ├── social-scraper.ts     # Website + Instagram scraping
+│   ├── seasonality.ts        # 50-state buyer behavior context
+│   ├── stripe-routes.ts      # Billing — subscriptions, credits, seats
+│   ├── report-generator.ts   # PDF generation
+│   └── usage-tracking.ts     # Per-user credit tracking to Airtable
+└── shared/
+    └── schema.ts             # Drizzle schema + Zod types
 ```
 
-## API Endpoints
+## Airtable Setup
 
-### Accounts
-- `GET /api/accounts` - List accounts (filtered by company/zone)
-- `POST /api/accounts` - Create new account
-- `GET /api/accounts/:id` - Get account details
-- `PUT /api/accounts/:id` - Update account
+See [AIRTABLE_SETUP.md](./AIRTABLE_SETUP.md) for the full table schema and field definitions required to run the app.
 
-### Visits
-- `GET /api/visits/:id` - Get visit with analysis
-- `POST /api/visits` - Create new visit
-- `POST /api/visits/:id/generate-stage` - Generate BARSCAN stage
+## Billing
 
-### Documents
-- `GET /api/company-documents` - List company documents
-- `POST /api/upload-menu` - Upload menu for analysis
+Stripe handles three purchase modes: base subscription (monthly/annual), per-seat add-ons, and usage-based credit packs. Every report generation event is tracked back to Airtable for reconciliation. See [stripe-routes.ts](./server/stripe-routes.ts).
 
-## Mobile Design
+## Multi-Region Support
 
-The application is designed with a mobile-first approach featuring:
-- iOS-native feel with smooth interactions
-- Horizontally scrollable tab navigation with pill-style design
-- Bottom navigation bar with safe area support
-- Dark theme optimized for field use
+Costa Rica and Florida operate as distinct zones with localized UI (Spanish/English), territory-filtered brand portfolios, and regional AI output. A 50-state seasonal intelligence module (see [seasonality.ts](./server/seasonality.ts)) injects buyer behavior context by region and month into every report.
 
 ## License
 
-Proprietary - Crunch Hospitality
+Proprietary — Crunch Hospitality
