@@ -1,0 +1,51 @@
+I need you to help me produce a clean Markdown file of this project’s build session for a Y Combinator application.
+
+Goal:
+Create a file called yc-crunch-agent-session.md that documents the strongest parts of this project’s development process in a way that shows product thinking, technical iteration, debugging, and shipped outcome.
+
+What I want included:
+1. A short project summary at the top:
+   - Crunch Hospitality is an AI-powered mobile sales tool for liquor sales professionals.
+   - It analyzes restaurant and hotel menus to generate pitch recommendations, product opportunities, pour cost analysis, and account intelligence.
+
+2. A section called “What this session shows”
+   - Explain that this project involved real product development, workflow design, AI analysis logic, report generation, and iteration.
+
+3. A section called “Core build details”
+   Include specific details from this project such as:
+   - 6-stage AI workflow
+   - menu scanning / menu analysis
+   - buyer pitch generation
+   - account intelligence
+   - product recommendations
+   - PDF report generation
+   - Airtable sync
+   - multi-region support
+   - mobile-first field sales design
+
+4. A section called “My role”
+   - State that I led product direction, workflow design, commercialization, RevOps thinking, and feature iteration.
+
+5. A section called “Development highlights”
+   Summarize the strongest implementation work in a founder-friendly way:
+   - what was built
+   - how the workflow works
+   - what technical/product challenges had to be solved
+   - how the product became more useful through iteration
+
+6. A section called “Outcome”
+   - Make it clear this is a real business tool, not a toy project
+   - Explain that the system helps sales reps turn unstructured menu data into structured commercial insights and action
+
+Instructions:
+- Do not make this generic
+- Do not write filler
+- Use the actual product details already present in this repo
+- Make it sound sharp, credible, and YC-ready
+- Write in first person where appropriate
+- Keep it concise but substantial
+- Output everything into a single file named yc-crunch-agent-session.md
+
+After creating the file, also give me:
+1. A shorter version I can use if I want a more compact upload
+2. A recommended final edit for maximum YC impact
